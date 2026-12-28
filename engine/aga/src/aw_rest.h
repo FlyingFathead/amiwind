@@ -107,12 +107,18 @@ int AW_RestStart(int count);                    /* COUNT hours: the open window'
  * STARTED (the hours run; AW_RestHealedBusy 1 until the report), FULL (health and magicka full: no Until Healed, the
  * window closed), ENEMIES (refused: enemies near, sNotifyMessage2), WAIT_ONLY (the window offers only Wait here: closed,
  * nothing passed), REFUSED (another refusal: water, the air, no game, a window up); WHY the window's line or the reason.
- * AW_RestHealedFull: the last such rest passed all its hours (no wilderness cut, no WakeUpPC, not closed by other code). */
+ * AW_RestHealedAllHours: the last such rest passed all its hours (no wilderness cut, no WakeUpPC, not closed by other
+ * code). Its hours only, never that it healed: an hour restores a tenth of the modified Endurance in health, none at 0,
+ * so the caller judges healed by the live health against its maximum (round 2, the review of ec750c5199). Its report
+ * line ("...: after: ...") ends "; healed: health at its maximum" or "; NOT healed: health H/M, below its maximum";
+ * at its maximum with the level-up box opened by the rest, "; health H/M before the level-up box's choices: not judged
+ * here" (round 4: the line is a snapshot before choices that can raise the maximum; dbg autorest's own line once the
+ * game has the keys again is the verdict, "dbg autorest: healed: ..." or the rest asked again). */
 enum {AW_REST_HEALED_REFUSED=-3,AW_REST_HEALED_WAIT_ONLY=-2,AW_REST_HEALED_ENEMIES=-1,AW_REST_HEALED_FULL=0,
       AW_REST_HEALED_STARTED=1};
 int AW_RestHealedBegin(char *why,int size);
 int AW_RestHealedBusy(void);
-int AW_RestHealedFull(void);
+int AW_RestHealedAllHours(void);
 /* A refused bed (the trespass crime, CRIME-59; NULL until it lands): the bed's reference and its owner or faction. */
 extern void (*aw_rest_bed_refused)(unsigned long reference,const char *owner);
 /* v0.0.62 (CRIME-59; OpenMW sleepInBed): someone else's bed is a crime when seen; the hook (aw_crime.c) commits it and

@@ -2757,6 +2757,58 @@ static int get_spells(const unsigned char *p,int bytes,int n){
     }
     return at;
 }
+/* The imported preset's AWID names the learnt spells even if the table changed.
+ * Stage both lists first. Never call AW_MadeReset here: the current world's
+ * made items and the actors that carry them belong to this game. */
+int AW_ActorPresetSpells(const unsigned char *data,int bytes,int (*lookup)(const char *)){
+    const unsigned char *tail,*ids,*p,*end,*custom;
+    int count,i,k,n,at,old_cap,old_n,len,ok=0;
+    aw_made_spell_t *old;
+    struct aw_actor_spell_s *list;
+    aw_actor_t *player;
+    if(!data || !st || !lookup || bytes<28 || memcmp(data+bytes-4,"AWTR",4) ||
+       u32(data+bytes-8)>(uint32_t)(bytes-8))return 0;
+    n=AW_ActorStateIdsBytes(data,bytes-8);
+    if(n<0 || (unsigned)n>u32(data+bytes-8))return 0;
+    tail=data+bytes-8-u32(data+bytes-8);ids=data+bytes-8-n;
+    if(ids-tail<23 || memcmp(tail,"AWPS",4) || (tail[4]!=1 && tail[4]!=2))return 0;
+    at=12+38*tail[5]+(tail[4]==2?8:0);
+    if(at+6>ids-tail || memcmp(tail+at,"AWKT",4))return 0;
+    at+=6+(U16(tail+at+4)+7)/8;
+    if(at+5>ids-tail || memcmp(tail+at,"AWMD",4))return 0;
+    custom=tail+at;
+    /* ids_walk already checked the lengths of all three tables. */
+    p=ids+AW_ACTOR_IDS_HEAD;
+    for(i=0;i<(int)(U16(ids+2)+U16(ids+4));i++)p+=3+p[2];
+    count=U16(ids+6);
+    if(count<1 || count>AW_ACTOR_SPELLS || !(player=AW_ActorPlayer()))return 0;
+    if(change_entries+count-player->spells_capacity>AW_ACTOR_CHANGES_ALL)return 0;
+    list=AW_TryMalloc(sizeof(*list)*count);
+    if(!list)return 0;
+    for(i=0;i<count;i++){
+        char id[IDS_ID_MAX+1];
+        len=p[2];memcpy(id,p+3,len);id[len]=0;p+=3+len;
+        k=lookup(id);
+        if(k<0 || (unsigned)k>=st->aspt.rows){free(list);return 0;}
+        list[i].spell=(uint16_t)k;list[i].change=1;
+    }
+    old=made_spells;old_n=made_spell_count;old_cap=made_spell_cap;
+    made_spells=NULL;made_spell_count=made_spell_cap=0;
+    n=get_spells(custom+5,(int)(ids-custom-5),custom[4]);
+    if(n>=0 && n+18<=ids-custom){
+        end=custom+5+n;
+        if(!memcmp(end,"AWEN",4) && !end[4] && !memcmp(end+5,"AWPL",4) &&
+           AW_ActorPlayerSpellsBytes(end+5,(unsigned long)(ids-end-5))==ids-end-5 &&
+           (int)U16(end+11)==count)ok=1;
+    }
+    if(!ok){
+        free(list);free(made_spells);made_spells=old;made_spell_count=old_n;made_spell_cap=old_cap;return 0;
+    }
+    change_entries+=count-player->spells_capacity;
+    free(old);free(player->spells);
+    player->spells=list;player->nspells=player->spells_capacity=(unsigned char)count;
+    return 1;
+}
 static int get_items(const unsigned char *p,int bytes,int n){
     int i,j,at=0;
     for(i=0;i<n;i++){

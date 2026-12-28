@@ -13,6 +13,86 @@
 #include "aw_inspect.h"
 #include <assert.h>
 #include <sys/stat.h>
+
+#ifdef AW_EXPORT_SWAP
+#include <unistd.h>
+#include <dirent.h>
+/* In the fixture DF0: is part of the leaf name. Change just its two
+ * bindings when export closes the scratch file after byte comparison.
+ * AW_EXPORT_SWAP 1: the second disk holds another aw-export.tmp; 2: and the
+ * destination's name; 3: an aw-export.tmp with the same bytes as the first
+ * disk's (the same name and bytes, another file); 4: another aw-export.tmp put
+ * in its place as the export closes the file it wrote, before anything checks it.
+ * AW_EXPORT_RETRY 1: once the first disk is back, its left aw-export.tmp is
+ * rewritten in place (the same file, other bytes) before the next export. */
+static int swap_pending;
+static char second_disk[4096];   /* every DF0: file of the second disk as the change left it */
+static void other_file(const char *path,const char *value){
+    FILE *out=fopen(path,"wb");
+    assert(out && fputs(value,out)>=0 && fclose(out)==0);
+}
+static int by_name(const void *a,const void *b){return strcmp(*(char *const *)a,*(char *const *)b);}
+/* the whole disk as the fixture has it: every DF0: file, in name order, with its bytes */
+static void disk_text(char *out,size_t size){
+    DIR *d=opendir(".");struct dirent *e;struct stat st;char *names[64];int n=0,i,c;size_t k;FILE *f;
+    assert(d);
+    while((e=readdir(d))!=NULL)
+        if(!strncmp(e->d_name,"DF0:",4) && !stat(e->d_name,&st) && S_ISREG(st.st_mode)){
+            assert(n<64);names[n++]=strdup(e->d_name);
+        }
+    closedir(d);qsort(names,n,sizeof(*names),by_name);
+    out[0]=0;k=0;
+    for(i=0;i<n;i++){
+        k+=(size_t)snprintf(out+k,size-k,"%s=",names[i]);assert(k<size);
+        f=fopen(names[i],"rb");assert(f);
+        while((c=fgetc(f))!=EOF){assert(k+2<size);out[k++]=(char)c;}
+        out[k++]=';';out[k]=0;fclose(f);free(names[i]);
+    }
+}
+int __real_fclose(FILE *);
+int __wrap_fclose(FILE *stream){
+    struct stat opened,named;
+    int change=swap_pending && !fstat(fileno(stream),&opened) &&
+        !stat("DF0:aw-export.tmp",&named) &&
+        opened.st_dev==named.st_dev && opened.st_ino==named.st_ino;
+    int result=__real_fclose(stream);
+    if(change){
+        swap_pending=0;
+        assert(!result && !rename("DF0:aw-export.tmp","original.tmp"));
+#if AW_EXPORT_SWAP == 3
+        {
+            FILE *a=fopen("original.tmp","rb"),*b=fopen("DF0:aw-export.tmp","wb");int c;
+            assert(a && b);
+            while((c=fgetc(a))!=EOF)assert(fputc(c,b)!=EOF);
+            assert(!fclose(a) && !fclose(b));
+        }
+#else
+        other_file("DF0:aw-export.tmp","unrelated recovery");
+#endif
+#if AW_EXPORT_SWAP == 2
+        other_file("DF0:swap.log","unrelated log");
+#endif
+        disk_text(second_disk,sizeof(second_disk));
+    }
+    return result;
+}
+#if AW_EXPORT_SWAP == 4
+int __real_close(int);
+int __wrap_close(int fd){
+    struct stat opened,named;
+    int change=swap_pending && !fstat(fd,&opened) && !stat("DF0:aw-export.tmp",&named) &&
+        opened.st_dev==named.st_dev && opened.st_ino==named.st_ino;
+    int result=__real_close(fd);
+    if(change){   /* the export's file put aside under another name, another file in its place */
+        swap_pending=0;
+        assert(!result && !rename("DF0:aw-export.tmp","original.tmp"));
+        other_file("DF0:aw-export.tmp","unrelated recovery");
+        disk_text(second_disk,sizeof(second_disk));
+    }
+    return result;
+}
+#endif
+#endif
 server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;viddef_t vid;double realtime;
 char com_gamedir[MAX_OSPATH];byte *host_basepal;int con_asked_reply;
 void (*aw_logtofile_print)(const char *msg);   /* console.c's hook */
@@ -24,7 +104,7 @@ static const char *pinned_text;static char cell_id[96];
 static edict_t player_edict;static client_t client;
 typedef void (*command_t)(void);
 static struct {const char *name;command_t fn;} commands[4];static int command_count;
-static const char *argv_now[4];static int argc_now;
+static const char *argv_now[5];static int argc_now;
 void Cmd_AddCommand(char *name,xcommand_t fn){commands[command_count].name=name;commands[command_count++].fn=fn;}
 int Cmd_Argc(void){return argc_now;}
 char *Cmd_Argv(int i){return (char *)(i<argc_now?argv_now[i]:"");}
@@ -87,6 +167,17 @@ static void run(const char *a0,const char *a1){
     assert(!"command registered");
 }
 static void shot(const char *name){run("aw_screenshot",name);}
+static void export_to_disk(const char *name,const char *kind,const char *dest){
+    int i;
+    argv_now[0]="aw_logtofile";argv_now[1]="export";argv_now[2]=name;argv_now[3]=kind;argv_now[4]=dest;
+    argc_now=dest?5:kind?4:3;printed[0]=0;
+    for(i=0;i<command_count;i++)if(!strcmp(commands[i].name,argv_now[0])){
+        commands[i].fn();
+        assert(printed[0] && printed[strlen(printed)-1]=='\n');
+        return;
+    }
+    assert(!"log command registered");
+}
 static void logto(const char *name){run("aw_logtofile",name);}
 static int has(const char *text,const char *part){return strstr(text,part)!=NULL;}
 static char file_text[65536];
@@ -245,6 +336,7 @@ int main(void){
     Con_Printf("step 3 done\n");
 
     /* off (any case): closed with its line, the hook gone; later prints stay out of the file */
+    export_to_disk("run2",NULL,NULL);assert(has(printed,"close the log first"));
     logto("OFF");
     assert(!aw_logtofile_open && !aw_logtofile_print && !AW_LogToFileSegment()[0] && !aw_combat_table);
     t=read_file("game/logs/run2.log");
@@ -252,6 +344,80 @@ int main(void){
     Con_Printf("after the log\n");
     assert(!has(read_file("game/logs/run2.log"),"after the log"));
     logto("off");assert(has(printed,"already off"));
+    /* The native fixture uses ordinary files named DF0:... in its temporary folder. */
+    export_to_disk("../run2",NULL,NULL);assert(has(printed,"Usage:"));
+    export_to_disk("run2","log","bad:dest");assert(has(printed,"Usage:"));
+    export_to_disk("run2",NULL,NULL);assert(has(printed,"verified") && has(read_file("DF0:run2.log"),"step 3 done"));
+    export_to_disk("run2",NULL,NULL);assert(has(printed,"exists") && has(read_file("DF0:run2.log"),"step 3 done"));
+    export_to_disk("run2","frames",NULL);assert(has(printed,"verified") && read_file("DF0:run2-f.csv"));
+    export_to_disk("run2","combat","battle");assert(has(printed,"verified") && read_file("DF0:battle-c.csv"));
+    assert(read_file("game/logs/run2.log") && !read_file("DF0:aw-export.tmp"));
+#ifdef AW_EXPORT_SWAP
+    /* A verified copy on the first disk gives no authority to publish
+     * or clean up an unrelated scratch file on the second disk. */
+    swap_pending=1;
+    export_to_disk("run2","log","swap");
+    assert(!swap_pending);
+    assert(!has(printed,"Export: verified") && has(printed,"Export failed"));
+#if AW_EXPORT_SWAP == 3
+    {static char first[65536];strcpy(first,read_file("original.tmp"));
+     t=read_file("DF0:aw-export.tmp");assert(t && !strcmp(t,first));}
+#else
+    t=read_file("DF0:aw-export.tmp");assert(t && !strcmp(t,"unrelated recovery"));
+#endif
+#if AW_EXPORT_SWAP == 2
+    t=read_file("DF0:swap.log");assert(t && !strcmp(t,"unrelated log"));
+#else
+    assert(access("DF0:swap.log",F_OK)!=0);
+#endif
+    t=read_file("original.tmp");assert(t && has(t,"step 3 done\n"));
+    t=read_file("game/logs/run2.log");assert(t && has(t,"step 3 done\n"));
+    assert(printed[0] && printed[strlen(printed)-1]=='\n');
+    /* EDITOR-DISK-SWAP-WRONG-DISK-77: the player is told which disk to put back, and the whole second disk is as the
+     * change left it (every DF0: file the same, none added or removed) */
+    {
+        static char now[4096],log_bytes[65536];
+        disk_text(now,sizeof(now));assert(!strcmp(now,second_disk));
+        assert(has(printed,"moved or removed") && has(printed,"back the disk named DF0"));
+        /* another export with the second disk in: its aw-export.tmp is not the one left, so it stays */
+        printed[0]=0;
+        export_to_disk("run2","log","swap2");
+        disk_text(now,sizeof(now));assert(!strcmp(now,second_disk));
+        assert(access("DF0:swap2.log",F_OK)!=0);
+        assert(has(printed,"cannot create") || has(printed,"not the copy an earlier export left"));
+        /* the first disk back (the second one's files put aside): the next export removes the scratch file the first
+         * disk was left with, then works */
+        assert(!rename("DF0:aw-export.tmp","second-export.tmp"));
+#if AW_EXPORT_SWAP == 2
+        assert(!rename("DF0:swap.log","second-swap.log"));
+#endif
+        assert(!rename("original.tmp","DF0:aw-export.tmp"));
+        strcpy(log_bytes,read_file("game/logs/run2.log"));
+#if defined(AW_EXPORT_RETRY) && AW_EXPORT_RETRY == 1
+        {   /* the left file rewritten in place before the retry: the same file, other bytes, so it is not removed */
+            struct stat was,is_now;static char before[4096];
+            assert(!stat("DF0:aw-export.tmp",&was));other_file("DF0:aw-export.tmp","rewritten in place");
+            assert(!stat("DF0:aw-export.tmp",&is_now) && is_now.st_ino==was.st_ino);
+            disk_text(before,sizeof(before));
+            printed[0]=0;
+            export_to_disk("run2","log","swap");
+            t=read_file("DF0:aw-export.tmp");assert(t && !strcmp(t,"rewritten in place"));
+            assert(access("DF0:swap.log",F_OK)!=0);
+            disk_text(now,sizeof(now));assert(!strcmp(now,before));
+            assert(!has(printed,"Export: verified") && has(printed,"not the copy an earlier export left"));
+        }
+#else
+        export_to_disk("run2","log","swap");
+        assert(has(printed,"Export: verified") && access("DF0:aw-export.tmp",F_OK)!=0);
+        t=read_file("DF0:swap.log");assert(t && !strcmp(t,log_bytes));
+#endif
+        /* the second disk's files, put aside, are as they were */
+        t=read_file("second-export.tmp");assert(t && (AW_EXPORT_SWAP==3?!strcmp(t,log_bytes):!strcmp(t,"unrelated recovery")));
+#if AW_EXPORT_SWAP == 2
+        t=read_file("second-swap.log");assert(t && !strcmp(t,"unrelated log"));
+#endif
+    }
+#endif
     /* without a segment the shots go to shots/ again, still never over a file there */
     shot(NULL);assert(has(printed,"Shot: shots/shot0005.pcx; "));
 

@@ -71,7 +71,8 @@ class PlansOnce(unittest.TestCase):
     def test_a_path_run_plans_at_the_keys_stage(self):
         glue = uncommented(code('aw_interact.c'))
         keys = function(glue, 'static void keys_frame(edict_t *p){')
-        self.assertIn('start_walk(p);\n    if(ix.path)plan_route(p);\n}', keys)
+        # PLAYTHROUGH-HEALTH-CHECK-REST-77 round 3: the walk that did not set out (hurt, fb_sets_out) plans nothing
+        self.assertIn('if(start_walk(p) && ix.path)plan_route(p);\n}', keys)
         self.assertEqual(glue.count('AW_PathfindPlan('), 1)
         plan = function(glue, 'static void plan_route(edict_t *p){')
         self.assertIn('kind=AW_PathfindPlan(feet,goal,goal_global,&plan,ix.route_why,sizeof(ix.route_why),about,'
@@ -558,7 +559,7 @@ class OverTheMapBorders(unittest.TestCase):
         self.assertIn(keep, keys)
         self.assertLess(keys.index('ix.cross=!ix.map[0] && outdoors();'), keys.index(keep))
         self.assertIn('far_start(p);', keys)
-        for start in ('far_start(p);', 'plan_route(p);', 'start_walk(p);', 'fly_keys(p,is_here);'):
+        for start in ('far_start(p);', 'plan_route(p);', 'start_walk(p)', 'fly_keys(p,is_here);'):
             if start in keys:
                 self.assertLess(keys.index(keep), keys.index(start), start)
         # each run starts with none kept (a stale place of an earlier run is never measured against)

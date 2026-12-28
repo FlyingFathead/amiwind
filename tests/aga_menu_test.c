@@ -35,6 +35,12 @@ static int own_cursor;   /* the menu's own (AmiWind) cursor strokes drawn: AW_UI
 static int box_x,box_y,box_w,box_h,black_x,black_y,black_w,black_h,version_x,version_y,version_w,version_h,version_small,title_registered;
 static void (*title_cmd)(void);static int test_argc=1;static const char *test_argv[3]={"","",""};static int miniwind_lines;
 static char title_label[64];
+/* MENU-TEXT-LEFT-OF-TRIANGLE-77: where the labels of the title menu (the first 6) and of the pause menu (the last 6) were
+ * last drawn: their text box's x and width (-1: not drawn since the test cleared it) */
+#define WATCHED 12
+static const char *const watched_names[WATCHED]={"New game","Load game","Options","Credits","Exit game","Extras",
+    "Return To Game","New Game","Save Game","Load Game","Options Menu","Exit Game"};
+static int watched_x[WATCHED],watched_w[WATCHED];
 extern cvar_t aw_title_box_place,aw_title_box_bottom,aw_title_box_rows,aw_title_box_bar,aw_title_version_place,
     aw_title_version_font,aw_title_version_shown;
 /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box (aw_scene.c), drawn instead of the menu while the test says so */
@@ -184,7 +190,7 @@ int AW_UIPausedCaption(void){return paused_caption;}
 int AW_UIBackground(void){return 1;}int AW_UILogo(int x,int y){assert(x==60 && y==10);logos++;return 1;}
 /* AMIWIND-CREDITS-PAGE-77: the UI font's advance at each size, one width for every letter (14 px: 7, as every other
  * check of this file assumes; 12: 6; 16 and the fallback font: 8), and aw_ui.c AW_UILine as it is, on those widths */
-static int ui_advance(void){return ui_font_size==12?6:ui_font_size==14?7:8;}
+static int ui_advance(void){return ui_font_size==12?6:ui_font_size==14?7:ui_font_size==20?10:8;}   /* 20: see check_title_centred */
 int AW_UIWidth(const char *s){return (int)strlen(s)*ui_advance();}
 const char *AW_UILine(const char *text,int width,char *out,int capacity){
  const char *p=text,*space=NULL;int used=0,pixels=0,word_used=0,a;
@@ -249,6 +255,7 @@ static int extras_colour=-1;   /* EXTRAS-MENU-54: the ink of the Extras row's la
 /* AMIWIND-CREDITS-PAGE-77: the credits pages' rows drawn (at x 16, 276 wide: the group's text column), each fitting */
 static struct{char text[128];int y,h;} credit_rows[64];static int credit_count;
 void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+h<=200 && x>=0 && x+w<=320);note(s);
+ {int i;for(i=0;i<WATCHED;i++)if(!strcmp(s,watched_names[i])){watched_x[i]=x;watched_w[i]=w;}}
  /* (kept from the last reset: draw_credits and seen() reset it before the draw they read, at most 8 rows a draw) */
  if(x==16 && w==276){assert(AW_UIWidth(s)<=w && strlen(s)<128);
   if(credit_count<64){strcpy(credit_rows[credit_count].text,s);credit_rows[credit_count].y=y;credit_rows[credit_count].h=h;credit_count++;}}
@@ -1103,6 +1110,67 @@ static void check_title_styles(void){
  M_Keydown(K_ESCAPE);assert(!aw_menu_fullscreen() && config_writes==writes+1);
  title_set("3");
 }
+/* MENU-TEXT-LEFT-OF-TRIANGLE-77: every label of the title menu is centred on its box's centre, within one column, in every
+ * style, at every UI font size (the fallback font, 12, 14 the default, 16) and in every window of the scrolling list.
+ * With the bar that is the box's centre, not the rows' (the rows are 12 columns narrower than the box: the bar's 10 and
+ * its gap of 2); in style 3, the default, the box's centre is the screen's, under the title art's triangle. A label
+ * starts inside the frame and, with the bar, ends at least 2 columns before the bar, never under it. The box, the lit
+ * row (4 inside the frame, as wide as before) and the bar (4 inside the frame's right edge) are where they were. A label
+ * 90 columns wide (size 20 here: a font of 10 columns a letter, wider than any UI font of today) widens the rows by 4
+ * more, so it too ends 2 columns before the bar. The pause menu has no bar and no such offset: its labels are on its
+ * box's centre. Fails on the code before (a9fe671239): with the bar each label 6 columns left of the box's centre (the
+ * dev3 route walk's still of the title menu: the labels at 497 of 1024, the frame at 511, the triangle at 515). */
+static int off_centre(int x,int w,const char *s,int centre2){   /* twice the label's centre less CENTRE2 (twice a centre) */
+ int tw=AW_UIWidth(s),tx=x+(w-tw)/2;   /* its first column, as aw_ui.c AW_UITextBox draws it */
+ return 2*tx+tw-centre2;
+}
+static void check_title_centred(void){
+ static const int sizes[]={0,12,14,16,20};
+ int s,f,k,i,d,tw,tx,shown,lit,box2,checked=0;char arg[2]={0,0};
+ sv.active=false;intro_missing=0;miniwind_lines=0;
+ for(s=1;s<=3;s++)for(f=0;f<5;f++){
+  arg[0]=(char)('0'+s);title_set(arg);ui_font_size=sizes[f];
+  front();mx=160;my=63;
+  for(k=0;k<(s==1?1:3);k++){   /* style 1 shows every row; 2 and 3 scroll through three windows of four */
+   if(k)M_Keydown(K_MWHEELDOWN);
+   for(i=0;i<WATCHED;i++)watched_x[i]=-1;
+   box_w=-1;scroll_draws=0;highlight_w=-1;M_Draw();
+   /* (the rows end at 192; at size 20 the version line in the menus' font is wide enough to reach the box's columns,
+    * and the box keeps above it: title_layout) */
+   assert(box_w>0 && (f==4 || box_y+box_h==196) && scroll_draws==(s!=1));
+   assert(box_w==(f==4?(s==1?106:122):(s==1?96:108)));   /* the box of today at every UI font size */
+   box2=2*box_x+box_w;
+   if(s==3)assert(box2==320);   /* style 3: the box on the screen's centre, under the triangle */
+   if(s!=1)assert(scroll_x+10+4==box_x+box_w);   /* the bar where it was */
+   lit=highlight_w>=0;
+   if(lit)assert(highlight_x==box_x+4 && highlight_w==box_w-8-(s==1?0:12));   /* the lit row where it was */
+   for(i=shown=0;i<6;i++){
+    if(watched_x[i]<0)continue;
+    shown++;tw=AW_UIWidth(watched_names[i]);tx=watched_x[i]+(watched_w[i]-tw)/2;
+    d=off_centre(watched_x[i],watched_w[i],watched_names[i],box2);
+    if(d<-2 || d>2){
+     fprintf(stderr,"MENU-TEXT-LEFT-OF-TRIANGLE-77: style %d, UI font %d, window %d: \"%s\" centred at %d.%d, the box at %d.%d\n",
+            s,sizes[f],k,watched_names[i],(2*tx+tw)/2,(2*tx+tw)%2*5,box2/2,box2%2*5);
+     assert(!"a title label off the box's centre by more than one column");
+    }
+    assert(tx>=box_x+4 && tx+tw<=box_x+box_w-4);   /* inside the frame */
+    if(s!=1)assert(tx+tw<=scroll_x-2);   /* 2 columns before the bar, never under it */
+    checked++;
+   }
+   assert(shown==(s==1?6:4));
+  }
+ }
+ assert(checked==5*6+2*5*3*4);
+ /* the pause menu: six labels on its box's centre (the box drawn at 28, 264 wide: 160) */
+ ui_font_size=14;title_set("3");
+ key_dest=key_game;sv.active=true;M_ToggleMenu_f();
+ for(i=0;i<WATCHED;i++)watched_x[i]=-1;
+ box_w=-1;M_Draw();assert(!AW_MenuFrontEnd() && box_x==28 && box_w==264);
+ for(i=6;i<WATCHED;i++){
+  assert(watched_x[i]>=0);d=off_centre(watched_x[i],watched_w[i],watched_names[i],2*box_x+box_w);assert(d>=-2 && d<=2);
+ }
+ M_Keydown(K_ESCAPE);assert(key_dest==key_game);sv.active=false;
+}
 int main(int argc,char **argv){
  vid.width=320;vid.height=200;vid.rowbytes=320;vid.buffer=pixels;
  M_Init();assert(picker && front && aw_menu_fullscreen && !aw_menu_fullscreen());
@@ -1245,6 +1313,7 @@ int main(int argc,char **argv){
  }
  check_menu_script();
  check_title_styles();
+ check_title_centred();
  return 0;
 }
 

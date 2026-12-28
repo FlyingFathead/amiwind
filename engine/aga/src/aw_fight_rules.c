@@ -8,6 +8,7 @@
 #include "aw_combat.h"     /* before aw_fight.h: the weapon rating takes the combat layer's sheets (AW_FightArmRating) */
 #include "aw_fight.h"
 #include "aw_aimpoint.h"   /* the one aim point (AIM-LEVEL-WALK-CENTRE-MASS-74) */
+#include "aw_rest.h"       /* what dbg autorest's rest asked gave (AW_REST_HEALED_*, AW_AutorestAsked) */
 
 static int lower(int c){return c>='A' && c<='Z'?c-'A'+'a':c;}
 static int same(const char *a,const char *b){
@@ -179,8 +180,12 @@ int AW_AutorestArgs(int argc,char **argv,char *why,int size){
     return -1;
 }
 /* a fight now leads to FIGHT from every state but a rest whose hours run (the rest window holds the world); the player's
- * death ends everything; a rest that ended is judged by its fight first (the wilderness roll's creature), then by its
- * hours (all of them: healed by the window's own measure), then by the tries */
+ * death ends everything; a rest that ended is judged by its fight first (the wilderness roll's creature), then, once the
+ * game has the keys again (a level-up box closed, its new maximum in), by his LIVE health against its current maximum
+ * (round 2, the review of ec750c5199: before, every hour passed counted as healed, and a modified Endurance of 0, whose
+ * hour restores no health, reported healed at 60 of 100), then by its progress (all its hours passed and no health
+ * back: no rest again), then by the tries. In IDLE a recovery that could not heal him is healed once his health is at
+ * its maximum by his own means */
 int AW_AutorestStep(int state,const aw_autorest_view_t *v,int *act){
     *act=AW_AUTOREST_NONE;
     if(v->dead){
@@ -190,7 +195,9 @@ int AW_AutorestStep(int state,const aw_autorest_view_t *v,int *act){
     if(state==AW_AUTOREST_RESTING){
         if(v->resting)return state;
         if(v->fighting){*act=AW_AUTOREST_FOUGHT;return AW_AUTOREST_FIGHT;}
-        if(v->full){*act=AW_AUTOREST_HEALED;return AW_AUTOREST_IDLE;}
+        if(!v->keys)return state;   /* the level-up box after a full rest: judged with its numbers in */
+        if(!v->injured){*act=AW_AUTOREST_HEALED;return AW_AUTOREST_IDLE;}
+        if(v->full && !(v->health_now>v->health_at_ask)){*act=AW_AUTOREST_NO_PROGRESS;return AW_AUTOREST_IDLE;}
         if(v->tries>=AW_AUTOREST_TRIES){*act=AW_AUTOREST_GIVE_UP;return AW_AUTOREST_IDLE;}
         *act=AW_AUTOREST_AGAIN;return AW_AUTOREST_DUE;
     }
@@ -208,11 +215,44 @@ int AW_AutorestStep(int state,const aw_autorest_view_t *v,int *act){
         if(!v->near && v->ready)*act=AW_AUTOREST_ASK;
         return state;
     }
+    if(v->end==AW_AUTOREST_END_BLOCKED && !v->injured)*act=AW_AUTOREST_RECOVERED;
     return AW_AUTOREST_IDLE;
+}
+int AW_AutorestEnd(int end,int act){
+    switch(act){
+    case AW_AUTOREST_FOUGHT:return AW_AUTOREST_END_OPEN;
+    case AW_AUTOREST_HEALED:case AW_AUTOREST_RECOVERED:return AW_AUTOREST_END_HEALED;
+    case AW_AUTOREST_GIVE_UP:case AW_AUTOREST_NO_PROGRESS:case AW_AUTOREST_DIED:return AW_AUTOREST_END_BLOCKED;
+    default:return end;
+    }
+}
+int AW_AutorestAsked(int result,int *end){
+    switch(result){
+    case AW_REST_HEALED_STARTED:*end=AW_AUTOREST_END_OPEN;return AW_AUTOREST_RESTING;
+    case AW_REST_HEALED_ENEMIES:*end=AW_AUTOREST_END_OPEN;return AW_AUTOREST_WAITING;
+    case AW_REST_HEALED_FULL:*end=AW_AUTOREST_END_HEALED;return AW_AUTOREST_IDLE;
+    default:*end=AW_AUTOREST_END_BLOCKED;return AW_AUTOREST_IDLE;   /* only Wait offered, the water, the air, no game */
+    }
+}
+int AW_AutorestFailedKept(int failed,int act,int injured){
+    if(!failed || !injured)return 0;   /* healed: by the rest, by his own means */
+    return act!=AW_AUTOREST_FOUGHT && act!=AW_AUTOREST_DIED;   /* a new fight: a new recovery; died: none */
+}
+int AW_AutorestOutcome(int on,int state,int fighting,int end){
+    if(!on)return AW_AUTOREST_RECOVERY_NONE;
+    if(state==AW_AUTOREST_FIGHT && fighting)return AW_AUTOREST_RECOVERY_FIGHTING;
+    if(state!=AW_AUTOREST_IDLE)return AW_AUTOREST_RECOVERY_PENDING;   /* settling, due, resting, waiting for enemies */
+    if(end==AW_AUTOREST_END_HEALED)return AW_AUTOREST_RECOVERY_HEALED;
+    if(end==AW_AUTOREST_END_BLOCKED)return AW_AUTOREST_RECOVERY_BLOCKED;
+    return AW_AUTOREST_RECOVERY_NONE;
 }
 const char *AW_AutorestStateWord(int state){
     static const char *const words[5]={"idle","fighting","rest due","resting","waiting for the enemies near to go"};
     return state>=0 && state<5?words[state]:"idle";
+}
+const char *AW_AutorestRecoveryWord(int recovery){
+    static const char *const words[5]={"none","a fight on","under way","healed","blocked"};
+    return recovery>=0 && recovery<5?words[recovery]:"none";
 }
 float AW_FightHealTotal(int magnitude_min,int magnitude_max,int duration){
     float mid=(float)(magnitude_min+magnitude_max)*.5f;

@@ -8,6 +8,10 @@ void AW_RemoteBusy(double now);              /* long work inside a frame, modal 
 const char *AW_RemoteConsoleLog(void);
 /* The console copy in console.log, collected and appended in one write at the poll, on the heartbeat, when full
  * and at exit (SESSION-STALL-AFTER-LONG-FRAME-62). */
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+int AW_SerialFull(void);
+void AW_SerialLog(const char *msg);
+#endif
 void AW_RemoteLog(const char *msg);
 void AW_RemoteLogFlush(void);
 int AW_LampLitCount(void);

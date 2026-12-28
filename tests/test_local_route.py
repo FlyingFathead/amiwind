@@ -955,6 +955,184 @@ class Evidence(unittest.TestCase):
             self.assertIn(words, native, words)
 
 
+class SwimChecks(unittest.TestCase):
+    """ROUTE-WALK-SWIM-POINT-NO-WAY-77, the review of 30e2c3b714: the swim's step never takes an unset height (the
+    engine's floor probe writes none when it finds no floor), a swimmer's step is held up by its middle only where he
+    swims there, and a place is swum only with the point of his feet in the water as well as the box's middle (sv_phys.c
+    SV_CheckWater, waterlevel 2). Natively: tests/aga_localroute_test.c dock_to_water, deep_crossing, water_layer and
+    wet_midpoint (37, 41 to 43), each of the last two failing on 30e2c3b714."""
+
+    def setUp(self):
+        self.core = uncommented(code('aw_localroute.c'))
+        self.native = (ROOT / 'tests' / 'aga_localroute_test.c').read_text(encoding='utf-8')
+
+    def test_the_swim_step_never_takes_an_unset_height(self):
+        judge = function(self.core, 'static int judge(aw_lr_search_t *s,int n,int d){')
+        self.assertIn('int swum=swim_step(s,n,d,m,a,b,top,limit,kind,kind==AW_LR_WATER?z:s->swim_z);', judge)
+        self.assertNotIn('swim_step(s,n,d,m,a,b,top,limit,kind,z);', judge)
+        # why: the engine's floor probe returns on no floor before it writes the height or the normal
+        floor = function(uncommented(code('aw_pathfind.c')), 'static int lr_floor(void *context,')
+        self.assertLess(floor.index('if(tr.fraction>=1)return AW_LR_DROP;'), floor.index('*z=tr.endpos[2];'))
+        for words in ('    deep_crossing();\n', 'if(rest<bottom){w.drops++;return AW_LR_DROP;}',
+                      'assert(floor_probe(NULL,8,0,a[2]+9,a[2]-17.5f,&z,&nz,&bl)==AW_LR_DROP && z==-12345 && '
+                      'nz==-6789);', 'assert(w.drops>0);   /* the steps off the pier'):
+            self.assertIn(words, self.native, words)
+
+    def test_a_swimmers_middle_and_point_swim_only_where_he_swims(self):
+        swims = function(self.core, 'static int swims_at(const aw_lr_io_t *io,float x,float y,float h){')
+        self.assertIn('return io->water && io->water(io->context,x,y,h-AW_LR_SWIM_FEET) && '
+                      'io->water(io->context,x,y,h);', swims)
+        self.assertEqual(self.core.count('->water('), 2)    # asked nowhere else
+        lip = function(self.core, 'static int lip_free(const aw_lr_io_t *io,')
+        self.assertIn('if(wet && (kind==AW_LR_WATER || kind==AW_LR_DROP)){', lip)
+        self.assertIn('if(kind==AW_LR_WATER && m[2]>h)h=m[2];', lip)
+        self.assertIn('if(swims_at(io,m[0],m[1],h)){kind=AW_LR_OPEN;m[2]=h;nz=1;}', lip)
+        self.assertNotIn('if(kind==AW_LR_WATER){kind=AW_LR_OPEN;', lip)
+        self.assertIn('if(!swims_at(s->io,b[0],b[1],h))return -1;', function(self.core, 'static int swim_step('))
+        self.assertIn('if(swims_at(s->io,s->ox+(float)c*s->step,s->oy+(float)c*s->step,s->z0)){',
+                      function(self.core, 'int AW_LocalSearchSwim(aw_lr_search_t *s,float surface){'))
+        # the feet's point: the box's bottom (16.625 under its middle, the same over it) plus one
+        self.assertRegex(code('aw_localroute.h'), r'#define AW_LR_SWIM_FEET 15\.625f ')
+        for words in ('    water_layer();\n', '    wet_midpoint();\n',
+                      'assert(st==AW_LR_NONE && s.swim_steps==0 && !(s.flags[(AW_LR_SIZE0/2)*AW_LR_SIZE0+'
+                      'AW_LR_SIZE0/2]&64));',
+                      'else assert(st==AW_LR_NONE && s.closed[AW_LR_WATER]==1 && s.swim_steps==0);',
+                      '{"a swimmer\'s middle: a bed dry raised",6,-100,3,0},',
+                      '{"a swimmer\'s middle: feet dry",4.25f,0,5,0}};'):
+            self.assertIn(words, self.native, words)
+
+
+WALL_HARNESS = r'''#include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include "aw_localroute.h"
+typedef float vec3_t[3];
+typedef struct {struct {vec3_t mins,maxs,origin;} v;} edict_t;
+typedef struct {int allsolid,startsolid;float fraction;vec3_t endpos;struct {vec3_t normal;float dist;} plane;
+                edict_t *ent;} trace_t;
+#define MOVE_NOMONSTERS 1
+#define NUM_FOR_EDICT(e) ((int)((e)-sv.edicts))
+#define VectorCopy(a,b) ((b)[0]=(a)[0],(b)[1]=(a)[1],(b)[2]=(a)[2])
+static edict_t edicts[8];
+static struct {edict_t *edicts;} sv={edicts};
+@PICK@
+static int (*aw_chim_pick)(const float *start,const float *end,aw_chim_pick_t *out);
+typedef struct {edict_t *p;int type;} lr_probe_t;
+typedef struct {aw_lr_search_t s;} lr_block_t;
+static lr_block_t block,*lr=&block;
+static lr_probe_t lr_who;
+static int moves,picks;
+static void words(char *out,int size,const char *fmt,...){
+    va_list ap;va_start(ap,fmt);vsnprintf(out,(size_t)size,fmt,ap);va_end(ap);
+}
+static void AW_PathfindBlockerName(int blocker,char *out,int size){
+    if(blocker>0)snprintf(out,(size_t)size,"entity %d",blocker);else snprintf(out,(size_t)size,"the map");
+}
+@BLOCKER@
+/* the map stops the player's box half way along any step at a face too steep to stand on: 8 of 16 */
+static trace_t SV_Move(vec3_t a,vec3_t mins,vec3_t maxs,vec3_t b,int type,edict_t *pass){
+    trace_t tr;int k;
+    memset(&tr,0,sizeof(tr));moves++;
+    tr.fraction=0.5f;for(k=0;k<3;k++)tr.endpos[k]=a[k]+(b[k]-a[k])*0.5f;
+    tr.plane.normal[0]=-1;tr.ent=sv.edicts;
+    return tr;
+}
+/* the first placed model's face 19 along the doubled ray (19 of 32): past the box's front at the stop (8 + 7.32) */
+static int pick_behind(const float *start,const float *end,aw_chim_pick_t *out){
+    memset(out,0,sizeof(*out));picks++;
+    out->fraction=19.0f/32;out->pid=3;out->ref=4294967295u;out->model=41;
+    out->origin[0]=start[0]+24;out->origin[1]=start[1];out->origin[2]=start[2];
+    strcpy(out->name,"ex_common_house_tall_02");
+    (void)end;return 1;
+}
+static int pick_none(const float *start,const float *end,aw_chim_pick_t *out){
+    (void)start;(void)end;(void)out;picks++;return 0;
+}
+int AW_PathfindLocalWall(float at[3],char *name,int size,int *candidate);
+@REGION@
+static void wall(const char *what,int kind,int blocker){
+    float at[3];char name[160];int k,candidate=-1;
+    block.s.wall_kind=kind;block.s.wall_blocker=blocker;moves=picks=0;
+    k=AW_PathfindLocalWall(at,name,sizeof(name),&candidate);
+    printf("%s: %s, candidate %d, %d box traces, %d picks: %s; at %.0f %.0f %.0f\n",what,
+           k==AW_LR_SOLID?"solid":k==AW_LR_STEEP?"steep":"other",candidate,moves,picks,name,at[0],at[1],at[2]);
+}
+int main(void){
+    edict_t *p=&edicts[1];
+    (void)SV_Move;(void)lr_blocker;   /* the region may not trace (since cec6ba7664's review) */
+    p->v.mins[0]=-7.32f;p->v.mins[1]=-7.12f;p->v.mins[2]=-16.625f;
+    p->v.maxs[0]=7.32f;p->v.maxs[1]=7.12f;p->v.maxs[2]=16.625f;
+    lr_who.p=p;lr_who.type=MOVE_NOMONSTERS;
+    /* a 16-unit step +X; its ends synthetic, 30 to 38 (a plan's own wall_to is at its start's height: wall_seen) */
+    block.s.wall_from[0]=100;block.s.wall_from[1]=200;block.s.wall_from[2]=30;
+    block.s.wall_to[0]=116;block.s.wall_to[1]=200;block.s.wall_to[2]=38;
+    aw_chim_pick=pick_behind;
+    wall("behind",AW_LR_SOLID,0);
+    wall("entity",AW_LR_SOLID,5);
+    aw_chim_pick=pick_none;
+    wall("none",AW_LR_SOLID,0);
+    wall("steep",AW_LR_STEEP,-1);
+    return 0;
+}
+'''
+
+
+class CorridorWall(unittest.TestCase):
+    """ROUTE-WALK-DETOUR-LEAVES-LINE-77, the reviews of 30e2c3b714 and cec6ba7664: a placed model collides as the map,
+    so no probe of the plan says which placement stopped the box; the placement a ray along the failed step meets is
+    named, always as a candidate (it may lie behind the land that stopped him), an entity the closing probe met is
+    named as it is; the blocked line names what is in the way first (its cut by the read-back:
+    tests/test_route_walks.py)."""
+
+    @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+    def test_a_ray_s_placement_is_only_a_candidate(self):
+        """Built from the engine's own AW_PathfindLocalWall over a map that stops the player's box (half extents 7.32
+        by 7.12) 8 along a 16-unit step, the model's face 19 along the doubled ray: the box's front at the stop
+        reaches 15.32, so the model is behind what stopped him. Up to cec6ba7664 it was named confirmed (a retrace at
+        the step's start height stopping within the box's half diagonal of the ray's hit: 6 <= 19 <= 20.21). The step's
+        ends are synthetic, set by the fixture (30 to 38): they test the naming function, not an uphill search (a plan
+        stores its wall step's end at the start's height, aw_localroute.c wall_seen)."""
+        engine = code('aw_pathfind.c')
+        region = engine[engine.index('\n}\n', engine.index('void AW_PathfindLocalCorridor(')) + 3:
+                        engine.index('int AW_PathfindLocalRun(void){')]
+        self.assertIn('int AW_PathfindLocalWall(float at[3],char *name,int size,int *candidate){', region)
+        inspect = code('aw_inspect.h')
+        pick = inspect[inspect.index('typedef struct {\n    float fraction;'):
+                       inspect.index('} aw_chim_pick_t;') + len('} aw_chim_pick_t;')]
+        blocker = re.search(r'^static int lr_blocker\(.*$', engine, re.M).group(0)
+        source = WALL_HARNESS.replace('@PICK@', pick).replace('@BLOCKER@', blocker).replace('@REGION@', region)
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / 'wall'
+            built = subprocess.run(['cc', '-std=gnu89', '-O1', *UBSAN, *OWN_WARNINGS, '-I' + str(SRC), '-x', 'c', '-',
+                                    '-lm', '-o', str(exe)], input=source, capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60).stdout.split('\n')
+        self.assertEqual(out[:4], [
+            'behind: solid, candidate 1, 0 box traces, 1 picks: ex_common_house_tall_02 (reference 4294967295, model '
+            '41) at local 124 200 30; at 116 200 38',
+            'entity: solid, candidate 0, 0 box traces, 0 picks: entity 5; at 116 200 38',
+            'none: solid, candidate 0, 0 box traces, 3 picks: the map; at 116 200 38',
+            'steep: steep, candidate 0, 0 box traces, 0 picks: ; at 116 200 38'])
+
+    def test_the_blocked_line_says_it_first(self):
+        self.assertIn('int AW_PathfindLocalWall(float at[3],char *name,int size,int *candidate);',
+                      code('aw_pathfind.h'))
+        glue = uncommented(code('aw_interact.c'))
+        words = function(glue, 'static void lr_corridor_words(const aw_lr_search_t *s,char *out,int size){')
+        self.assertIn('kind=AW_PathfindLocalWall(at,name,sizeof(name),&candidate);', words)
+        self.assertIn('candidate?" (a candidate)":""', words)
+        self.assertLess(words.index('"in the way%s: %s, the step closed at local'), words.index('searched only within'))
+        self.assertIn('corr[400]', function(glue, 'static void lr_no_way(edict_t *p){'))
+        # the wording: the search was constrained, never that the player kept within it
+        for name in ('aw_interact.c', 'aw_localroute.h', 'aw_localroute.c', 'aw_pathfind.h'):
+            self.assertNotIn('kept to the leg', code(name), name)
+        for doc in ('docs/WAYPOINT_PATHS.md', 'docs/FS-UAE-DEVELOPMENT.md'):
+            text = (ROOT / doc).read_text(encoding='utf-8')
+            self.assertNotIn('kept to the leg', text, doc)
+            self.assertNotIn('A way round something on a leg keeps to the line', text, doc)
+
+
 class Lists(unittest.TestCase):
     def test_the_build_and_release_lists(self):
         makefile = (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8')

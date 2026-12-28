@@ -18,8 +18,9 @@ Rules (docs/BUILD_CACHE.md "Work pool"):
   * a workspace over its quota is reported over quota, and `enforce --on-over-quota CMD` runs CMD for that
     lease only (for example a command that pauses the job's container): the job is paused, not the machine;
   * the job returns its lease when it ends (`return`); returned and expired leases are handed to the
-    garbage collector (tools/build_gc.py --work-pool ROOT), which removes their workspaces with the same
-    dry-run-first rules as everything else.
+    garbage collector (tools/build_gc.py plan --work-pool ROOT), which lists their workspaces as expired by the
+    same rules as everything else (a dry-run report that authorises no deletion; its deletion is closed in this
+    release).
 
 Commands:
   work_pool.py init ROOT --capacity GB [--reserve GB]
@@ -263,7 +264,8 @@ def main(argv=None):
             return 3 if over else 0
         elif args.action == 'return':
             pool.give_back(args.lease)
-            print(f'returned {args.lease}; its workspace is collected by tools/build_gc.py')
+            print(f'returned {args.lease}; tools/build_gc.py plan lists its workspace as expired (a report: '
+                  f'deletion is closed in this release)')
         else:
             print(pool.link(args.lease, args.pool, args.sha256, args.relative))
     except (OSError, ValueError) as exc:

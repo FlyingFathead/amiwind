@@ -2004,7 +2004,10 @@ class DiagnosticOutputTests(unittest.TestCase):
             'tools/route_spans.py': 'the route spans (not a builder stage) read the game console of finished walk '
                                     'runs, read-only, for the walked evidence of the saved routes; the image step '
                                     'reads only the committed digest config/route-stretches-walks.json '
-                                    '(ROUTE-PIECES-NETWORK-77)'}
+                                    '(ROUTE-PIECES-NETWORK-77)',
+            'tools/adf_image.py': 'the floppy exchange tool (not a builder stage) judges the game\'s logs on a floppy '
+                                  'image by their names and first bytes for its content check, read-only, and never '
+                                  'reads a stage\'s log (ADF-BOOTBLOCK-GUARD-77)'}
         found = []
         for path in sorted((ROOT / 'tools').rglob('*.py')):
             relative = path.relative_to(ROOT).as_posix()

@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -80,7 +80,10 @@ page's tab changes the page; Esc, Enter, Backspace or Back returns to the choice
 
 The title menu's box shows four rows at a time and keeps the same height at
 every UI font size, so it stays clear of the game's title art; the rows scroll
-inside it, with a scrollbar on its right edge. Up, Down and Tab move the
+inside it, with a scrollbar on its right edge. Each label is centred on the
+box's centre, which in the default style is the screen's, under the triangle of
+the title art; the scrollbar's width is left out of the centring, and a label
+always ends before the bar. Up, Down and Tab move the
 selection (from the last row to the first and back) and the list follows it;
 the mouse wheel scrolls the list one row at a time, as do the bar's arrows; a
 click on the bar moves the list there and its thumb can be dragged; a click on

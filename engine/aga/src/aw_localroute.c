@@ -15,10 +15,11 @@
 #define F_LIP 16              /* a step between it and a point stood on refused as a rise (judge's rules 2 and 4) */
 #define F_SLIDE 32            /* slid on, not stood on: a floor too steep to stand on, reached down a slide (aw_localroute.h
                                * SLIDES; a plan with drops only) */
+#define F_SWIM 64             /* swum, not stood on: the box's middle in water (aw_localroute.h SWIMS; a plan that swims) */
 #define Z_UNIT 8.0f           /* the heights are kept in 1/8 units from the start's */
 
 static const char *const kind_names[AW_LR_KINDS]={"open","solid","steep","drop","rise","water","not loaded",
-                                                   "failed before","corner","too deep to fall"};
+                                                   "failed before","corner","too deep to fall","outside the corridor"};
 const char *AW_LocalKindName(int kind){return kind>=0 && kind<AW_LR_KINDS?kind_names[kind]:"?";}
 static const signed char step_dx[8]={1,1,0,-1,-1,-1,0,1};
 static const signed char step_dy[8]={0,1,1,1,0,-1,-1,-1};
@@ -107,7 +108,7 @@ static float goal_flat(const aw_lr_search_t *s,int n){
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: point N stood on the floor the target is used from (a plan with drops) */
 static int landed(const aw_lr_search_t *s,int n){
     float z;
-    if(!(s->drop_most>0) || !(s->flags[n]&F_STOOD) || (s->flags[n]&F_SLIDE))return 0;
+    if(!(s->drop_most>0) || !(s->flags[n]&F_STOOD) || (s->flags[n]&(F_SLIDE|F_SWIM)))return 0;   /* swum: no floor */
     z=s->z0+(float)s->z[n]/Z_UNIT;
     return z>=s->land_lo && z<=s->land_hi;
 }
@@ -204,15 +205,62 @@ void AW_LocalSearchDrops(aw_lr_search_t *s,float most,float look,float land_lo,f
     if(s->fall_look<most)s->fall_look=most;
     s->land_lo=land_lo;s->land_hi=land_hi;
 }
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77 (aw_localroute.h SWIMS): he swims with the box's middle at X Y H where SV_CheckWater
+ * reads waterlevel 2 (sv_phys.c): the point of his feet (AW_LR_SWIM_FEET under the middle) and the middle both in water
+ * or slime (IO->water: a point's contents, no trace; lava is walked). 0 with no water probe. Up to 30e2c3b714 the middle
+ * alone was asked: the box's middle in a layer of water with the feet in the dry gap under it read as swum */
+static int swims_at(const aw_lr_io_t *io,float x,float y,float h){
+    return io->water && io->water(io->context,x,y,h-AW_LR_SWIM_FEET) && io->water(io->context,x,y,h);
+}
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77 (aw_localroute.h SWIMS): the swim height under the water's SURFACE; a start in the
+ * water swims at its own height (the depth he swims at: no sink, no lift), and is swum */
+int AW_LocalSearchSwim(aw_lr_search_t *s,float surface){
+    int c=s->size/2,first=c*s->size+c;
+    if(!s->io || !s->io->water)return 0;
+    s->swim=1;s->swim_z=surface-AW_LR_SWIM_DEPTH;
+    if(swims_at(s->io,s->ox+(float)c*s->step,s->oy+(float)c*s->step,s->z0)){
+        s->swim_z=s->z0;s->flags[first]|=F_SWIM;
+    }
+    return 1;
+}
+/* ROUTE-WALK-DETOUR-LEAVES-LINE-77 (aw_localroute.h THE CORRIDOR) */
+void AW_LocalSearchCorridor(aw_lr_search_t *s,const float a[2],const float b[2],float half){
+    if(!(half>0) || !a || !b){s->corridor_half=0;return;}
+    s->corridor_a[0]=a[0];s->corridor_a[1]=a[1];s->corridor_b[0]=b[0];s->corridor_b[1]=b[1];s->corridor_half=half;
+}
+float AW_LocalCorridorOff(const aw_lr_search_t *s,float x,float y){
+    float dx=s->corridor_b[0]-s->corridor_a[0],dy=s->corridor_b[1]-s->corridor_a[1],l2=dx*dx+dy*dy,t,px,py;
+    t=l2>0?((x-s->corridor_a[0])*dx+(y-s->corridor_a[1])*dy)/l2:0;
+    t=t<0?0:t>1?1:t;
+    px=s->corridor_a[0]+dx*t-x;py=s->corridor_a[1]+dy*t-y;
+    return (float)sqrt(px*px+py*py);
+}
 
 /* ---- a step ---- */
+/* ROUTE-WALK-DETOUR-LEAVES-LINE-77 (aw_localroute.h THE CORRIDOR): the wall, from the popped point nearest the goal (N),
+ * the step in direction D toward the goal closed by KIND: an object met (a solid) before any other kind, then the step
+ * most toward the goal; a corner, a failed approach and the corridor's own edge are none */
+static void wall_seen(aw_lr_search_t *s,int n,int d,int kind,int blocker){
+    float a[3],gx,gy,gl,toward;int was,is;
+    if(kind==AW_LR_CORNER || kind==AW_LR_FAILED || kind==AW_LR_CORRIDOR)return;
+    point_of(s,n,a);
+    gx=s->goal[0]-a[0];gy=s->goal[1]-a[1];gl=(float)sqrt(gx*gx+gy*gy);
+    toward=gl>0?((float)step_dx[d]*gx+(float)step_dy[d]*gy)/(gl*((d&1)?1.41421356f:1.f)):0;
+    if(!(toward>0))return;   /* away from the goal: not in its way */
+    was=s->wall_kind==AW_LR_SOLID;is=kind==AW_LR_SOLID;
+    if(s->wall_kind!=AW_LR_OPEN && (was>is || (was==is && toward<=s->wall_toward)))return;
+    s->wall_kind=kind;s->wall_blocker=blocker;s->wall_toward=toward;
+    memcpy(s->wall_from,a,sizeof(a));
+    s->wall_to[0]=a[0]+(float)step_dx[d]*s->step;s->wall_to[1]=a[1]+(float)step_dy[d]*s->step;s->wall_to[2]=a[2];
+}
 static void close_step(aw_lr_search_t *s,int n,int d,int m,int kind,int blocker,int both){
     s->tried[n]|=(unsigned char)(1u<<d);s->open[n]&=(unsigned char)~(1u<<d);
     if(both && m>=0){s->tried[m]|=(unsigned char)(1u<<((d+4)&7));s->open[m]&=(unsigned char)~(1u<<((d+4)&7));}
     if(both && m>=0 && kind==AW_LR_RISE){s->flags[n]|=F_LIP;s->flags[m]|=F_LIP;}   /* line_ok's step beside */
     if(n==s->closest)s->why[d]=(unsigned char)kind;   /* the nearest popped point's steps, said */
+    if(n==s->closest)wall_seen(s,n,d,kind,blocker);   /* ... and what is in its way (THE CORRIDOR) */
     s->closed[kind]++;
-    if(kind!=AW_LR_CORNER)s->near=1;
+    if(kind!=AW_LR_CORNER && kind!=AW_LR_CORRIDOR)s->near=1;   /* the corridor's edge is nothing to keep clear of */
     if(kind==AW_LR_SOLID && blocker>=0){
         int i;
         for(i=0;i<s->blocker_n;i++)if(s->blockers[i]==blocker)break;
@@ -269,8 +317,8 @@ static int floor_at(const aw_lr_io_t *io,float bx,float by,const float a[3],floa
  * steeper than AW_LR_WALKABLE_Z, AW_LR_STEEP. At most AW_LR_LIP_PROBES probes in all (*PROBES), each counted in
  * *TRACES; past them a rise past the line is AW_LR_RISE */
 #define KEPT_OFF (0.5f/Z_UNIT)
-static int lip_free(const aw_lr_io_t *io,const float p[3],const float q[3],int force,int kept,int steep,int *probes,
-                    long *traces,int *blocker){
+static int lip_free(const aw_lr_io_t *io,const float p[3],const float q[3],int force,int kept,int steep,int wet,
+                    int *probes,long *traces,int *blocker){
     float dx=q[0]-p[0],dy=q[1]-p[1],rise=(float)fabs(q[2]-p[2]),line=AW_LR_STEP_HEIGHT-(kept?KEPT_OFF:0.f),m[3],top,nz;
     int kind;
     if(rise<=line && !force)return AW_LR_OPEN;
@@ -279,12 +327,22 @@ static int lip_free(const aw_lr_io_t *io,const float p[3],const float q[3],int f
     (*probes)++;
     kind=floor_at(io,m[0],m[1],p[2]<=q[2]?p:q,rise>AW_LR_STEP_HEIGHT?rise:AW_LR_STEP_HEIGHT,0.f,&top,&m[2],&nz,
                   blocker,traces);
+    /* ROUTE-WALK-SWIM-POINT-NO-WAY-77 (SWIMS): WET, a step with a swum end: a middle whose floor probe met a liquid
+     * (WATER: lr_floor groups water, slime and lava) or no floor in range is swum only where he swims (swims_at, the
+     * check swim_step makes of a point), at the higher of its floor and the lower end's height (the swimmer's level);
+     * else its kind, as a step with no swum end has it. Up to 30e2c3b714 a liquid floor was swum unchecked: a middle in
+     * lava, or on a bed whose raised height is dry, held up a swimmer's step */
+    if(wet && (kind==AW_LR_WATER || kind==AW_LR_DROP)){
+        float h=p[2]<=q[2]?p[2]:q[2];
+        if(kind==AW_LR_WATER && m[2]>h)h=m[2];   /* the bed higher than the swimmer's level: at its height */
+        if(swims_at(io,m[0],m[1],h)){kind=AW_LR_OPEN;m[2]=h;nz=1;}
+    }
     if(kind!=AW_LR_OPEN)return kind;
     if(steep && nz<AW_LR_WALKABLE_Z)return AW_LR_STEEP;   /* a climb past the slope's rise: a slope that steep slides */
     *blocker=-1;   /* what the floor stood on, not a blocker */
     force=force && (dx*dx+dy*dy)*.25f>AW_LR_DIP_RUN*AW_LR_DIP_RUN;   /* a dip probed every AW_LR_DIP_RUN at most */
-    kind=lip_free(io,p,m,force,kept&1,steep,probes,traces,blocker);
-    return kind!=AW_LR_OPEN?kind:lip_free(io,m,q,force,kept&2,steep,probes,traces,blocker);
+    kind=lip_free(io,p,m,force,kept&1,steep,wet,probes,traces,blocker);
+    return kind!=AW_LR_OPEN?kind:lip_free(io,m,q,force,kept&2,steep,wet,probes,traces,blocker);
 }
 /* LOCALROUTE-SLOPE-THEN-LIP-76 (aw_localroute.h rule 1): floor_at's box at BX BY started in a solid from every height
  * within LIMIT over A: dropped once more from the step height higher (a walkable slope and a step up one after the
@@ -312,7 +370,8 @@ static int low_corner(const aw_lr_search_t *s,int n,int d,float high){
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the step from N in direction D to M, found open, is a drop step (down past what a
  * step takes: only a plan with drops opens one) */
 static int drop_of(const aw_lr_search_t *s,int n,int d,int m){
-    return s->drop_most>0 && (float)(s->z[n]-s->z[m])/Z_UNIT>step_limit(s,d)+0.01f;
+    /* ROUTE-WALK-SWIM-POINT-NO-WAY-77: an entry into the water is no drop (SWIMS) */
+    return s->drop_most>0 && !((s->flags[n]|s->flags[m])&F_SWIM) && (float)(s->z[n]-s->z[m])/Z_UNIT>step_limit(s,d)+0.01f;
 }
 /* GOTO-WAYPOINT-BELOW-NO-DROP-77 (aw_localroute.h SLIDES): the height of the place the slide down to point N began, the
  * last point on N's way stood on, not slid on (N itself when it is stood on): he is off the ground from there until he
@@ -384,6 +443,46 @@ static int slide_ok(const aw_lr_search_t *s,int n,int d,float za,float zb,int st
     if(steep)return za-zb>=run*AW_LR_SLOPE_RISE*0.70710678f;
     return zb<=za+1.0f/Z_UNIT;
 }
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77 (aw_localroute.h SWIMS): the floor probe at B from A's height (dropped from TOP; a
+ * step rises or falls LIMIT at most) found the box's middle under water there (KIND AW_LR_WATER, standing at Z) or no
+ * floor in range (AW_LR_DROP; Z then the swim height). B is swum at the swim height (the bed's where it lies higher) when
+ * he swims there (swims_at: his feet and the box's middle in water) and the box is clear (the floor probe dropped it
+ * through that height, else one more probe from the same TOP on down to it). -1: no water to swim in there (lava, the water's surface lower, a dry floor under the range: the step
+ * judged as before); 0 closed; 1 an entry, down into the water past a step from a point stood on, open (one way: the box
+ * swept level over the edge at A's height, its fall the floor probes' own column); 2 B swum, its height in B[2] (rules 2
+ * and 3 judge the step) */
+static int swim_step(aw_lr_search_t *s,int n,int d,int m,const float a[3],float b[3],float top,float limit,int kind,
+                     float z){
+    float h=s->swim_z,nz,lo[3],hi[3];int blocker=-1;
+    if(kind==AW_LR_WATER && z>h)h=z;   /* the bed higher than the swim height: he swims at its height */
+    if(h>top)return -1;
+    if(kind==AW_LR_DROP && h<a[2]-limit-AW_LR_RISE_MARGIN){   /* below the probe's range: on down to it */
+        if(a[2]-h>AW_LR_FALL_LOOK)return -1;
+        s->traces++;
+        kind=s->io->floor(s->io->context,b[0],b[1],top,h,&z,&nz,&blocker);
+        if(kind==AW_LR_OPEN)return -1;   /* a dry floor over the swim height: a drop */
+        if(kind==AW_LR_WATER && z>h)h=z;
+        else if(kind!=AW_LR_DROP && kind!=AW_LR_WATER){close_step(s,n,d,m,kind,blocker,0);return 0;}
+    }
+    if(!swims_at(s->io,b[0],b[1],h))return -1;   /* his feet and the middle: points' contents, no trace */
+    if(s->flags[m]&F_STOOD){   /* one height a point: swum before at this one, else another level */
+        if(!(s->flags[m]&F_SWIM) || fabs(h-b[2])>1.0f){close_step(s,n,d,m,AW_LR_RISE,-1,0);return 0;}
+    }else{
+        float k=(h-s->z0)*Z_UNIT;
+        if(k>32767.f || k<-32767.f){close_step(s,n,d,m,AW_LR_RISE,-1,0);return 0;}
+        s->z[m]=(short)(k<0?k-0.5f:k+0.5f);s->flags[m]|=F_STOOD|F_SWIM;s->stood++;
+        keep_clear(s,m,top);
+    }
+    b[2]=s->z0+(float)s->z[m]/Z_UNIT;
+    if(a[2]-b[2]<=limit || (s->flags[n]&F_SWIM))return 2;   /* within a step (or swum on): rules 2 and 3 */
+    /* an entry: off the edge at A's height, then down the column the floor probes dropped the box through */
+    memcpy(lo,a,sizeof(lo));memcpy(hi,b,sizeof(hi));lo[2]=hi[2]=a[2]+AW_LR_LIFT;
+    s->traces++;
+    if(!s->io->sweep(s->io->context,lo,hi,&blocker)){close_step(s,n,d,m,AW_LR_SOLID,blocker,0);return 0;}
+    s->tried[n]|=(unsigned char)(1u<<d);s->open[n]|=(unsigned char)(1u<<d);
+    s->closed[AW_LR_OPEN]++;s->swim_steps++;s->swim_entries++;
+    return 1;
+}
 /* judge the step from point N in direction D (aw_localroute.h): 1 open */
 static int judge(aw_lr_search_t *s,int n,int d){
     float a[3],b[3],lo[3],hi[3],z,nz,run,rise,top,limit;int m=neighbour(s,n,d),kind,blocker=-1,wide=0,steep=0,slide;
@@ -396,6 +495,14 @@ static int judge(aw_lr_search_t *s,int n,int d){
     if((d&1) && !(has_step(s,n,(d+7)&7) && has_step(s,n,(d+1)&7))){close_step(s,n,d,m,AW_LR_CORNER,-1,0);return 0;}
     point_of(s,n,a);point_of(s,m,b);
     if(AW_LocalFailHit(s->fails,a,b,s->now)){close_step(s,n,d,m,AW_LR_FAILED,-1,0);return 0;}
+    /* ROUTE-WALK-DETOUR-LEAVES-LINE-77 (aw_localroute.h THE CORRIDOR): out of the drawn leg's corridor and no nearer its
+     * line than A, closed without a probe */
+    if(s->corridor_half>0){
+        float off=AW_LocalCorridorOff(s,b[0],b[1]);
+        if(off>s->corridor_half && off>=AW_LocalCorridorOff(s,a[0],a[1])-0.01f){
+            close_step(s,n,d,m,AW_LR_CORRIDOR,-1,0);return 0;
+        }
+    }
     run=(d&1)?s->step*1.41421356f:s->step;
     limit=run*AW_LR_SLOPE_RISE;
     if(limit<AW_LR_STEP_HEIGHT)limit=AW_LR_STEP_HEIGHT;
@@ -410,6 +517,14 @@ static int judge(aw_lr_search_t *s,int n,int d){
             /* GOTO-WAYPOINT-BELOW-NO-DROP-77 (SLIDES): in a plan with drops a floor too steep to stand on is slid on (B
              * slid on, judged below), never a point stood on before */
             if(s->drop_most>0 && !((s->flags[m]&F_STOOD) && !(s->flags[m]&F_SLIDE))){kind=AW_LR_OPEN;steep=1;}
+        }
+        /* ROUTE-WALK-SWIM-POINT-NO-WAY-77 (SWIMS): water at B, or no floor: swum when the box's middle is in water */
+        if(s->swim && !sliding && (kind==AW_LR_WATER || kind==AW_LR_DROP)){
+            /* Z only on WATER: on DROP the floor probe writes nothing (aw_pathfind.c lr_floor), the swim height stands
+             * in (up to 30e2c3b714 the unset Z was passed, and not read) */
+            int swum=swim_step(s,n,d,m,a,b,top,limit,kind,kind==AW_LR_WATER?z:s->swim_z);
+            if(swum==0 || swum==1)return swum;
+            if(swum==2){kind=AW_LR_OPEN;z=b[2];nz=1;blocker=-1;}   /* B's height kept (stood, below) */
         }
         if(kind==AW_LR_DROP && s->drop_most>0)return drop_step(s,n,d,m,a,b,top);   /* a plan with drops */
         if(kind==AW_LR_SOLID && !sliding){   /* a slope then a step up: past the limit, rule 4's alone */
@@ -469,13 +584,14 @@ static int judge(aw_lr_search_t *s,int n,int d){
         int dip=(d&1) && low_corner(s,n,d,a[2]>b[2]?a[2]:b[2]);
         if(fabs(rise)>AW_LR_STEP_HEIGHT-KEPT_OFF || dip){   /* both ends' heights kept */
             int probes=0;
-            kind=lip_free(s->io,a,b,dip,3,wide,&probes,&s->traces,&blocker);
+            kind=lip_free(s->io,a,b,dip,3,wide,((s->flags[n]|s->flags[m])&F_SWIM)!=0,&probes,&s->traces,&blocker);
             if(kind!=AW_LR_OPEN){close_step(s,n,d,m,kind==AW_LR_DROP?AW_LR_RISE:kind,blocker,1);return 0;}
         }
     }
     s->tried[n]|=(unsigned char)(1u<<d);s->open[n]|=(unsigned char)(1u<<d);
     if(!slide){s->tried[m]|=(unsigned char)(1u<<((d+4)&7));s->open[m]|=(unsigned char)(1u<<((d+4)&7));}
     else s->slide_steps++;
+    if((s->flags[n]|s->flags[m])&F_SWIM)s->swim_steps++;   /* SWIMS */
     s->closed[AW_LR_OPEN]++;
     return 1;
 }
@@ -516,7 +632,7 @@ int AW_LocalStep(const aw_lr_io_t *io,const float a[3],float bx,float by,float b
     if(!io->sweep(io->context,lo,hi,blocker))return AW_LR_SOLID;
     if(fabs(b[2]-a[2])>AW_LR_STEP_HEIGHT){   /* 4. the floor between (LOCALROUTE-LIP-BETWEEN-POINTS-76) */
         int probes=0;
-        kind=lip_free(io,a,b,0,0,wide,&probes,traces,blocker);   /* A the caller's, B the probe's: neither kept */
+        kind=lip_free(io,a,b,0,0,wide,0,&probes,traces,blocker);   /* A the caller's, B the probe's: neither kept */
         return kind==AW_LR_DROP?AW_LR_RISE:kind;
     }
     return AW_LR_OPEN;
@@ -539,6 +655,11 @@ int AW_LocalWalk(const aw_lr_io_t *io,const float a[3],const float dir[2],float 
 static unsigned long step_cost(const aw_lr_search_t *s,int n,int d,int m){
     float run=(d&1)?s->step*1.41421356f:s->step,dz=(float)fabs((float)(s->z[m]-s->z[n])/Z_UNIT),c,slope;
     c=run;
+    if((s->flags[n]|s->flags[m])&F_SWIM){   /* SWIMS: its run AW_LR_SWIM_COST times (its time), and its height */
+        c*=AW_LR_SWIM_COST;
+        if(s->near)c*=AW_LR_NEAR;
+        return (unsigned long)((c+dz*AW_LR_CLIMB)*COST_UNIT+0.5f);
+    }
     if((s->flags[n]|s->flags[m])&F_SLIDE){   /* SLIDES: its run and its height, the drop's own cost on the step onto it */
         if(s->near)c*=AW_LR_NEAR;
         return (unsigned long)((c+dz*AW_LR_CLIMB+((s->flags[n]&F_SLIDE)?0.f:AW_LR_DROP_COST))*COST_UNIT+0.5f);
@@ -594,6 +715,7 @@ static int line_ok(const aw_lr_search_t *s,int a,int b){
         m=neighbour(s,n,d);
         if(m<0 || drop_of(s,n,d,m))return 0;   /* never across a drop step: its top and its landing stay points */
         if((s->flags[n]|s->flags[m])&F_SLIDE)return 0;   /* nor a slide (SLIDES) */
+        if((s->flags[n]^s->flags[m])&F_SWIM)return 0;   /* nor the shore: its points stay route points (SWIMS) */
         if(e>=0 && !beside_ok(s,n,d,e))return 0;
         n=m;
     }
@@ -665,6 +787,7 @@ static void popped(aw_lr_search_t *s,int n){
     point_of(s,n,p);flat=(float)sqrt(flat2(p,s->goal));
     if(s->closest>=0 && !(flat<s->closest_flat))return;
     s->closest=n;s->closest_flat=flat;memcpy(s->closest_at,p,sizeof(p));memset(s->why,0,sizeof(s->why));
+    s->wall_kind=AW_LR_OPEN;   /* ROUTE-WALK-DETOUR-LEAVES-LINE-77: its wall from here on (close_step) */
 }
 int AW_LocalSearchRun(aw_lr_search_t *s,int budget){
     long limit=s->traces+budget;

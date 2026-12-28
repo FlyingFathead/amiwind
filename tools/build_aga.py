@@ -487,6 +487,10 @@ def stage_debug_catalogues(id1, debug_luma=False):
             except credits_text.CreditsError as error:
                 raise ValueError(f'Invalid credits: {error}') from None
         payloads.append((name, raw))
+    preset = (ROOT/'config'/'hors-super.aws').read_bytes()
+    if hashlib.sha256(preset).hexdigest() != 'df8e92317eecd28b3ea21c91f5fadbf6c1d7e00f7eea6752aed43ad123cf1d38':
+        raise ValueError('Unexpected Hors preset. Check the conversion and update the reviewed digest.')
+    payloads.append(('hors-super.aws', preset))
     for name, raw in payloads:
         (Path(id1)/name).write_bytes(raw)
     return {name: {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
@@ -4458,7 +4462,9 @@ def finalize_image(args):
 
 # Experimental engine compile switches by name -> the define (engine/aga/Makefile EXTRA_DEFINES).
 # widecoord: positions as 24 bits of 1/256 units, +/-32,768 (engine/aga/src/aw_coord.h, CHIM-FRAME-COORD-RANGE-33).
-ENGINE_EXPERIMENTS={'widecoord':'-DAW_EXP_WIDECOORD'}
+# serialdebug: the EXPERIMENTAL serial debug link, compiled in (engine/aga/src/aw_serial_amiga.h; it opens only with the
+# -awserial start option; docs/EXPERIMENTAL-SERIAL.md, SERIAL-DEBUG-BRIDGE-77). For a debug image, never a shipped one.
+ENGINE_EXPERIMENTS={'serialdebug':'-DAW_SERIAL_DEBUG=1','widecoord':'-DAW_EXP_WIDECOORD'}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='action',required=True)

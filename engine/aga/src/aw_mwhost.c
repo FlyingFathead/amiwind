@@ -10347,7 +10347,13 @@ extern void (*aw_inventory_light_out_sound)(void);   /* aw_inventory.c; not in a
 static void light_out_sound(void);
 static int ui_sound(const char *id);
 static void hands_item_sound(int up);
+static int preset_spells(const unsigned char *data,int bytes){
+    if(!AW_MwscriptActors() || !AW_ActorPresetSpells(data,bytes,console_spell_row))return 0;
+    applied_race=applied_birth=applied_class=-2;applied_n=0;creation_generation++;
+    return 1;
+}
 void AW_MwscriptInit(void){
+    aw_preset_spells=preset_spells;
     Cvar_RegisterVariable(&mwscript);Cvar_RegisterVariable(&aw_fx_bound);
     aw_inventory_light_out_sound=light_out_sound;   /* "torch out" in the water (PLAYER-LIGHT-WATER-SOUND-73) */
     aw_worldui_sound=ui_sound;   /* the inventory window's item and button sounds (DBG-WINDOW-TARGETS-73) */

@@ -1,6 +1,6 @@
 # Networking notes: the two-Amiga arena and future transports
 
-_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
+_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
 
 These are planning notes, not a feature. No networked mode exists in AmiWind today, and normal play never needs a
 network stack. Nothing here has been measured by AmiWind yet.
@@ -34,18 +34,16 @@ TCP/IP over the same serial cable (SLIP or PPP), or a raw serial path for the lo
 The shape of the protocol to keep, whichever link is chosen:
 
 - The game's own compact binary messages: fixed-width fields, one stated byte order, little parsing on the 68k.
-- The protocol kept apart from the backend. `bsdsocket.library` is the first backend and the design is not tied to one
-  stack; serial over a null-modem cable is another backend of the same protocol.
+- The protocol kept apart from the backend. `bsdsocket.library` is the proposed network backend and the design is not tied to one
+  stack. A direct null-modem cable can carry the same duel messages without a network stack.
 - Fast-changing state (positions, view angles) is sent often and may be dropped. The events that matter (match start
   and end, a hit that kills) are sent reliably.
 - The other player's movement is smoothed between updates.
-- One machine decides each roll and sends the result, as the roadmap states. The duel is hosted by one of the two
-  Amigas, as in Quake's listen server: that player's machine is the authority and the other is the client, over a
-  null-modem cable or TCP/IP. A dedicated server program is only a possible later deployment of the same messages and
-  rules.
+- One machine decides each roll and sends the result. For a direct duel the player choosing **Host Duel** runs
+  the match on their Amiga. For a dedicated match a third machine runs the same rules and both Amigas are clients.
 
-The data volume is small (a few hundred bytes a second per player, as the roadmap states). The open questions are
-latency, loss, CPU time per message and keeping both simulations in agreement.
+Measure traffic in both directions, including framing and retries. The open questions are latency, loss, CPU time
+per message and how closely each player's view tracks the match.
 
 The order of work:
 
@@ -54,6 +52,43 @@ The order of work:
 3. Reliable messages through the datagram layer.
 4. Two players kept in step.
 5. Only then the arena's combat.
+
+### Dedicated Vivec Arena matches
+
+**Proposal for the second stage.** First get the two-Amiga direct duel working. Then let two Amigas join one
+headless match server over a LAN. A Linux machine such as a Raspberry Pi is a candidate. Its performance still
+needs measuring. Each player runs their own copy of AmiWind and renders the fight locally.
+
+**Keep the debug arena as the framework.** The existing [Arena Pit](COMBAT.md) in
+[`aw_arena.c`](../engine/aga/src/aw_arena.c) already sets up fighters, runs a local fight and shows a result.
+Keep `dbgmode arenapit` available for solo practice and regression checks. Share the round logic and
+[`aw_combat.c`](../engine/aga/src/aw_combat.c) rules across solo, direct and dedicated play. Separate simulation
+from drawing, local input and the debugger's world capture and restore. For multiplayer require the Vivec pit
+(`vai000`) on both ends. Refuse a missing or incompatible map before the round starts, even though the debug
+room can fall back to another scene.
+
+**Joining a match.** Both players use **Extras → Vivec Arena → Join Duel**, select the same server and mark
+themselves ready. The four Arena commands stay the same. `connect` joins the selected match, `host` opens a
+direct duel, `disconnect` leaves and `combatlog` reads the local history. The dedicated process runs separately.
+With network cards both clients can connect directly. A serial-only Amiga could instead use a local serial-to-network
+bridge that forwards duel messages. Keep debug access off in every Arena mode and in network, dedicated and demo
+sessions, and keep file transfers and campaign saves outside the match.
+
+**Running a round.** The server accepts two compatible fighters. It checks the game version, arena data, rules
+and agreed loadouts before starting. Clients send numbered movement, aim and action inputs. The server handles
+movement, collision, combat rolls, damage and the winner. It needs the matching collision and rules data, but
+can run without graphics or audio. Send current positions frequently and number the confirmed combat events
+within each round so that retransmission cannot count a hit twice. Both combat logs use those same events.
+
+**First acceptance run.** On a private LAN, run one server and two clients. Check a rejected map mismatch and
+a refused third fighter. Play a round with a block, a hit and a finishing blow. Compare both logs and final health
+with the server's record. Repeat with delayed and duplicate messages. Disconnect one client mid-round, then try
+losing the server. Both players must be able to return to the menu with no invented winner or campaign changes.
+Repeat on two physical Amigas and record round-trip times, frame times, traffic and server load.
+
+The inherited `-dedicated` switch in [`host.c`](../engine/aga/src/host.c) selects a Quake server mode. A working
+AmiWind Arena server still needs implementation and testing. Resolve [NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md)
+before the network trial and verify that a machine without networking can still play locally.
 
 ## TCP/IP stacks to evaluate
 

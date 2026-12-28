@@ -224,8 +224,10 @@ class EngineSources(unittest.TestCase):
         catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
         # DBG-HORS-AFTER-CENSUS-67: the bare form walks out of the census office; DBG-HORS0-SCRIPTED-STATE-73: 0 is the
         # same state at this start's place
-        self.assertIn('PLAYTESTING|aw hors|aw_debug_hors|[0] (a new game, reset as New Game does, as Hors', catalogue)
-        self.assertIn('0: the same state at Seyda Neen\'s centre; in play or from the main menu)', catalogue)
+        self.assertIn('PLAYTESTING|aw hors|aw_debug_hors|[0 / super / supergear] (a new game, reset as New Game does, as Hors', catalogue)
+        self.assertIn('0: the same state at Seyda Neen\'s centre; in play or from the main menu; super:', catalogue)
+        # SAVE-IMPORT-57: the Hors test save presets
+        self.assertIn('super: a partial save after the main quest, Tyravel Manor; supergear: in play, alive:', catalogue)
 
     @unittest.expectedFailure  # EXPERIMENTAL, unfinished: the quick character screen work in progress
     # (docs/EXPERIMENTAL_FLAGS.md); this check passes once that part is written

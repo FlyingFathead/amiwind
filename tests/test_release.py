@@ -112,6 +112,40 @@ class Release(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Unexpected distributable'):
                 inspect_source(root)
 
+    def test_save_fixture_is_only_the_reviewed_file(self):
+        # SAVE-IMPORT-57 (review 20261228T090544Z): the packaged Hors save is the reviewed file, pinned by the
+        # builder's digest; another file, a truncated one or a one-byte edit with a valid header is refused
+        reviewed = (Path(__file__).resolve().parents[1] / 'config/hors-super.aws').read_bytes()
+        digest = 'df8e92317eecd28b3ea21c91f5fadbf6c1d7e00f7eea6752aed43ad123cf1d38'
+        self.assertEqual((len(reviewed), hashlib.sha256(reviewed).hexdigest()), (47137, digest))
+        changed = bytearray(reviewed)
+        changed[len(changed) // 2] ^= 1
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'repo'
+            fixture(root)
+            name = 'config/hors-super.aws'
+            (root / 'config').mkdir()
+            listing = root / 'tools/release-files.json'
+            listing.write_text(json.dumps(json.loads(listing.read_text()) + [name]) + '\n')
+            (root / name).write_bytes(reviewed)
+            self.assertEqual(inspect_source(root)[name], reviewed)
+            for label, data in (('replaced by another save of its size', b'AWS4' + b'\1' * (len(reviewed) - 4)),
+                                ('one byte changed', bytes(changed)),
+                                ('the header alone', b'AWS4'),
+                                ('truncated to half', reviewed[:len(reviewed) // 2]),
+                                ('one byte short', reviewed[:-1]),
+                                ('one byte more', reviewed + b'\0'),
+                                ('another magic', b'AWS3' + reviewed[4:])):
+                with self.subTest(label):
+                    (root / name).write_bytes(data)
+                    with self.assertRaisesRegex(ValueError, 'Invalid save fixture: config/hors-super.aws'):
+                        inspect_source(root)
+            (root / name).write_bytes(reviewed)
+            self.assertEqual(inspect_source(root)[name], reviewed)
+        import release as packaging
+        self.assertEqual(packaging.SAVE_FIXTURE_SHA256, {name: digest})
+        self.assertEqual(packaging.SAVE_FIXTURES, {name})
+
     def test_selected_screenshot_requires_tracking_exception(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/'repo';fixture(root)

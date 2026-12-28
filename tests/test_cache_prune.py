@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The cache prune (tools/cache_prune.py): keep exactly what the kept build runs use, list the rest, apply only a fresh
-list, verify that nothing a kept run uses is dropped (BUILD-RUN-RETENTION-71, BUILD-CACHE-NO-RETENTION-55)."""
+"""The cache prune (tools/cache_prune.py): keep exactly what the kept build runs use, list the rest, verify that nothing
+a kept run uses is dropped (BUILD-RUN-RETENTION-71, BUILD-CACHE-NO-RETENTION-55); the apply is closed in this release
+and refused (CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77)."""
 import contextlib
 import gzip
 import hashlib
@@ -240,36 +241,53 @@ class ApplyTest(Workspace):
         for found in expect:
             self.assertTrue((self.cache / found).exists(), found)          # refused: nothing touched
 
-    def test_apply_removes_exactly_the_list_and_keeps_what_was_used_since(self):
-        expect = self.build()
-        path, _ = self.dry()
-        late = self.files['other'][0].relative_to(self.cache).as_posix()
-        with open(self.cache / 'chim-units' / '.provenance' / 'reuse.jsonl', 'a', encoding='utf-8') as log:
-            log.write(json.dumps({'at': iso(time.time()), 'cache': 'variant', 'job': None, 'key': key(5),
-                                  'run': 'a-check-after-the-dry-run'}, sort_keys=True, separators=(',', ':')) + '\n')
-        self.assertEqual(cache_prune.apply(path, jobs=1, out=quiet), 0)    # 0: the verify after it passed
-        for found in expect:
-            self.assertEqual((self.cache / found).exists(), found in {late, late.replace('.pickle', '.meta.json')},
-                             found)
-        for name in ('used', 'origin', 'untold', 'grace', 'module', 'blobs'):
-            for found in self.files[name]:
-                self.assertTrue(found.exists(), found)
-        self.assertTrue(self.files['linked'].exists() or not HARD_LINKS)
-        journal = sorted(self.out.glob('plan.list.gz.applied-*.gz'))
-        self.assertEqual(len(journal), 1)
-        with gzip.open(journal[0], 'rt', encoding='utf-8') as stream:
-            text = stream.read()
-        self.assertIn('skipped\tused since the dry run\t' + late, text)
-        self.assertTrue(cache_prune.verify(path, jobs=1, out=quiet)['pass'])
+    # CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77, the review of this release's prune: its removal took a path by its path
+    # after its last look, and its move replaced a file already at its target and then removed the path. The apply is
+    # closed in this release: every way into it is refused before anything is read or changed, and the dry run and the
+    # verify still run.
 
-    def test_move_to_moves_the_listed_paths(self):
+    def inventory(self):
+        """Everything under the test's folder: kind, inode, size, written and bytes of each path."""
+        found = {}
+        for top, folders, files in os.walk(self.temp.name):
+            for name in folders + files:
+                path = os.path.join(top, name)
+                info = os.lstat(path)
+                data = Path(path).read_bytes() if os.path.isfile(path) and not os.path.islink(path) else None
+                found[path] = (info.st_mode & 0o170000, info.st_ino, info.st_size, info.st_mtime_ns, data)
+        return found
+
+    def test_the_apply_is_refused_before_anything_changes(self):
         expect = self.build()
         path, _ = self.dry()
         target = Path(self.temp.name) / 'moved'
-        self.assertEqual(cache_prune.apply(path, move_to=target, jobs=1, out=quiet, verify_after=False), 0)
+        before = self.inventory()
+        for move_to in (None, target):
+            with self.subTest(move_to=move_to):
+                lines = []
+                self.assertEqual(cache_prune.apply(path, jobs=1, move_to=move_to, out=lambda line='', **_:
+                                                   lines.append(str(line))), 2)
+                self.assertEqual(lines, ['REFUSED: ' + cache_prune.APPLY_CLOSED])
+                argv = ['--apply', str(path), '--jobs', '1'] + (['--move-to', str(move_to)] if move_to else [])
+                with contextlib.redirect_stdout(io.StringIO()) as printed:
+                    self.assertEqual(cache_prune.main(argv), 2)
+                self.assertIn('REFUSED: the apply is closed in this release', printed.getvalue())
+                self.assertEqual(self.inventory(), before)           # nothing removed, moved, made or written
+        self.assertFalse(target.exists())
+        self.assertFalse(sorted(self.out.glob('*.applied-*.gz')))    # no journal: refused before it
         for found in expect:
-            self.assertFalse((self.cache / found).exists(), found)
-            self.assertTrue((target / found).exists(), found)
+            self.assertTrue((self.cache / found).exists(), found)
+        # the removal and the move it used, called directly, refuse too, before they look at anything
+        first = sorted(expect)[0]
+        for move_to in (None, target):
+            with self.subTest(direct=move_to), self.assertRaises(getattr(cache_prune, 'Closed', ())):
+                cache_prune._take_out(self.cache / first, first, move_to)
+        self.assertEqual(self.inventory(), before)
+        # the dry run and the verify still run
+        self.assertTrue(cache_prune.verify(path, jobs=1, out=quiet)['pass'])
+        again, summary = self.dry('again')
+        self.assertTrue(summary['verify']['pass'], summary['verify'])
+        self.assertEqual(cache_prune.read_list(again)[1], cache_prune.read_list(path)[1])
 
 
 class VerifyTest(Workspace):

@@ -76,6 +76,20 @@ class Scan(unittest.TestCase):
             self.assertEqual(registry.totals(found)['cvars'], {'count': 4, 'static_bytes': 96,
                                                                'zone_bytes': 32 + 40 + 32 + 32})
 
+    def test_off_by_default_experiments_are_not_in_the_default_engine(self):
+        # SERIAL-DEBUG-BRIDGE-77: the serial debug link's level is defined in its adapter header and registered under
+        # its compile switch, which no default build sets; its #else branch is what the default engine registers
+        with tempfile.TemporaryDirectory() as temp:
+            base = engine(Path(temp), {
+                'a.c': 'void A(void){\n#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG\n'
+                       'Cvar_RegisterVariable(&serial_level);Cmd_AddCommand("aw_s",f);\n#if 1\nCmd_AddCommand("aw_t",f);\n'
+                       '#endif\n#else\nCmd_AddCommand("aw_e",f);\n#endif\n'
+                       '#ifdef AW_SERIAL_DEBUG\nCmd_AddCommand("aw_u",f);\n#endif\n'
+                       '#if defined(AW_OTHER) && AW_OTHER\nCmd_AddCommand("aw_o",f);\n#endif\n}\n'})
+            found = registry.scan(base)
+            self.assertEqual(found['problems'], [])
+            self.assertEqual([r['name'] for r in found['commands']], ['aw_e', 'aw_o'])
+
     def test_a_registration_that_cannot_be_read_is_a_problem(self):
         with tempfile.TemporaryDirectory() as temp:
             base = engine(Path(temp), {'a.c': 'void A(void){Cmd_AddCommand(name,f);Cvar_RegisterVariable(&x);}\n'})

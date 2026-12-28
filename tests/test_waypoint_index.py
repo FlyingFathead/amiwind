@@ -146,6 +146,38 @@ class Index(unittest.TestCase):
             self.assertEqual(wi.main(['check', str(self.dir)]), 1)
         self.assertIn('problem(s)', out.getvalue())
 
+    def test_a_retired_route_keeps_its_line_and_is_looked_for_in_retired(self):
+        """MAP-PATH-PICK-AND-RETIRE-77: a route retired (its file moved into retired/) keeps its index line and gains
+        a '# retired' comment line; the check looks for its file there; a '# put back' line undoes it, and the newest
+        line of an id decides. The lines are made plain like the fields, and refused over 512 bytes."""
+        a = wi.add(self.dir, self.put('balmora_loop.awpoint'), 'Balmora loop')
+        wi.add(self.dir, self.put('pelagiad.awpoint'), 'Pelagiad')
+        self.assertEqual(wi.retired(self.dir), {})
+        (self.dir / wi.RETIRED).mkdir()
+        (self.dir / 'balmora_loop.awpoint').rename(self.dir / wi.RETIRED / 'balmora_loop.awpoint')
+        self.assertIn('index.txt line 2: balmora_loop.awpoint is not in the folder', wi.check(self.dir))
+        wi.note(self.dir, wi.RETIRED_MARK, a['id'], 'balmora_loop.awpoint', 'retired/balmora_loop.awpoint',
+                '2026-12-28 05:10:02 UTC', 'the maintainer', 'a stray\tfirst point \u2014 on Red Mountain')
+        self.assertEqual(wi.check(self.dir), [])
+        self.assertEqual(wi.retired(self.dir), {'r001': {'file': 'balmora_loop.awpoint', 'moved': 'retired/balmora_loop.awpoint',
+                                                         'at': '2026-12-28 05:10:02 UTC', 'who': 'the maintainer',
+                                                         'why': 'a stray first point - on Red Mountain'}})
+        self.assertEqual([r['id'] for r in wi.read(self.dir)], ['r001', 'r002'], 'its line stays')
+        self.assertEqual(wi.next_id(wi.read(self.dir)), 'r003', 'its id is never used again')
+        (self.dir / wi.RETIRED / 'balmora_loop.awpoint').rename(self.dir / wi.RETIRED / 'elsewhere.txt')
+        self.assertIn('index.txt line 2: balmora_loop.awpoint is retired, and retired/balmora_loop.awpoint is not there',
+                      wi.check(self.dir))
+        (self.dir / wi.RETIRED / 'elsewhere.txt').rename(self.dir / 'balmora_loop.awpoint')
+        wi.note(self.dir, wi.BACK_MARK, a['id'], 'balmora_loop.awpoint', '2026-12-28 05:11:00 UTC', 'the maintainer')
+        self.assertEqual((wi.retired(self.dir), wi.check(self.dir)), ({}, []))
+        lines = (self.dir / wi.INDEX).read_text(encoding='ascii').split('\n')
+        self.assertEqual([l.split('\t')[0] for l in lines], [wi.HEADER, 'r001', 'r002', '# retired', '# put back', ''])
+        with self.assertRaises(ValueError):
+            wi.note(self.dir, '# gone', a['id'])
+        with self.assertRaises(ValueError):
+            wi.note(self.dir, wi.RETIRED_MARK, a['id'], 'x' * 520)
+        self.assertEqual(len((self.dir / wi.INDEX).read_text(encoding='ascii').split('\n')), 6, 'nothing written')
+
     def test_the_range_of_generated_folders(self):
         self.put('a.awpoint')
         (self.dir / wi.INDEX).write_text(wi.HEADER + '\nr900001\ta.awpoint\tA\t\t\t\t\n', encoding='ascii')

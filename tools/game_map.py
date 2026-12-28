@@ -43,7 +43,8 @@ THE LAYERS beside the tiles (the page draws and switches them; none is baked int
                         docks, doors, rocks, ground pieces and the rest, each of the kind its record id and model name
                         give it (see THE KINDS; each the convex outline of its model's points, as placed: the
                         reference's position, rotation and scale; tools/prepare_scenery.py model_geometry; a rock's,
-                        that of its part above the land), each row
+                        that of its part above the land, and a rock standing in the water's, that of its part at
+                        the water line, with its squares: see THE COLLISION), each row
                         with its reference number, its bottom's and top's height and, for steps and stairs, the axis
                         they are walked along (OBJECT_ROW); its title, the game name of its record (a door, a
                         container, an activator) or else the interior a door on it leads into (object_titles); and a
@@ -53,6 +54,10 @@ THE LAYERS beside the tiles (the page draws and switches them; none is baked int
                         lava (see THE LAVA), a switch one of the kind switch (see THE SWITCHES);
   flora.json            the trees and plants (see THE KINDS) the same way, its own layer: off by default on the page so
                         it does not hide the ground;
+  seabed.json           the rocks standing in the water as they reach down to the land under it (rows of the kind
+                        seabed: each the outline of its collision points more than a step above the land under them,
+                        the outline a rock on the land has), for the page to draw faintly under the solid rocks; never
+                        read by the crossing check: a swimmer at the surface does not reach it (see THE COLLISION);
   pins.json             known places from the master's references (the Seyda Neen census office's doors, Balmora's
                         silt strider, Pelagiad's tavern door, Fort Moonmoth's door) at their exact positions.
 THE ROADS: each land texture whose record name or file name says road or cobble is a road (index "textures": road);
@@ -85,7 +90,24 @@ through, an NC string or an empty RootCollisionNode). A row whose model has no c
 0) and is never in the way; a row whose collision triangles reach other than its drawn ones carries their outline,
 which the crossing check uses. A rock's outline and top are those of its collision points more than a step above the
 land under them (exposed_outline: a rock is mostly buried, and its buried part is ground); a rock with none above it
-is left out, counted rock_buried.
+is left out, counted rock_buried. A ROCK STANDING IN THE WATER (the land under one of its points lower than the water
+there, or no land: each exterior cell's own water height, CELL WHGT, else SEA_LEVEL) is read from its collision
+TRIANGLES, not its points (sea_band): on a grid of SEA_STEP squares over it, a square is in the way where the rock
+holds a place between the lowest a walker there reaches plus a step and the top of his box: a swimmer is taken to
+float with the middle of his box at the water line (map_paths.SWIM_DEPTH: half his height under it, an estimate from
+the engine's swim rule, which says when he swims, not how deep he floats), a walker in shallower water stands on the
+land under it, and on dry land a square is in the way from a step over the land up, as for a rock on the land. A place
+is held where a triangle passes between those heights anywhere in the square (faces_in_band: each face cut to the
+square, so a rock thinner than a square is never lost) or inside the solid the triangles close (read along a vertical
+line through the square's middle: each face entered from above counts by its facing). The water is each square's own
+cell's (a rock across two cells of different water is read for each). The row's outline is the convex outline of
+those squares (for the drawing and the first test), its last field the squares themselves (OBJECT_ROW band), which the
+crossing check tests, each run with the water level it was read for, kept however small (a tip at the surface is in
+the way); a rock none of whose squares is in the way is left out, counted rock_under_water. Every rock standing in the
+water that shows above the land under it also has a row in seabed.json: its outline down to that land
+(exposed_outline), drawn faintly, never checked.
+A rock standing in the water whose triangles were not read (more than COLLISION_TRIANGLES) keeps the outline of its
+points over the land, counted rock_sea_unclipped. A rock of a map made without the land (no LAND) is read as before.
 THE OVERVIEW: the game's own world map (world/map.awm, tools/prepare_world_ui.py map_asset) covers the box of every
 exterior cell record (record_bounds) at most 512 pixels a side, and the engine puts the player on it at
 ((x - x0) * w / (x1 - x0), (y1 - y) * h / (y1 - y0)) (the engine's world UI, map_player). The index carries that
@@ -139,7 +161,7 @@ import numpy as np  # noqa: E402
 from mwad.markers import is_hidden_marker  # noqa: E402  (OpenMW's isHiddenMarker: a DivineMarker has no model)
 
 FORMAT = 'aw-game-map-1'
-TOOL_VERSION = 8           # 2: the objects' rows carry the reference, the bottom and a stair's axis; 3: their title
+TOOL_VERSION = 9           # 2: the objects' rows carry the reference, the bottom and a stair's axis; 3: their title
 #                            (the record's own name, or the interior a door on a building leads into) and a deck's
 #                            walking surface read from its model; 4: the lava pools as rows of their own kind, with
 #                            their visible part, and the lava rock textures; 5: the place index (place-index.json);
@@ -148,7 +170,10 @@ TOOL_VERSION = 8           # 2: the objects' rows carry the reference, the botto
 #                            flora), the kind ground, each row's collision (collision_shape), a rock's part above
 #                            the land, the hidden markers (a DivineMarker) left out; 8: a deck's walking surface
 #                            read from its collision triangles (collision_shape walk), the planks the player stands on
-#                            in the game
+#                            in the game; 9: a rock standing in the water read from its collision triangles at the
+#                            water line, its squares in its row (sea_band, OBJECT_ROW band), its part down to the land
+#                            under the water in seabed.json; a collision outline carried when its shape differs
+#                            from the drawn one, not its box alone (collision_field)
 CELL = 8192
 TILE = 256
 SQUARES = 16
@@ -168,6 +193,13 @@ MIN_AREA = 64 * 64          # an object's outline smaller than this (square unit
 COLLISION_SLACK = 16        # a collision outline whose box differs from the drawn one's by more than this (units) on a
 #                             side is carried in its row (collision_field)
 COLLISION_POINTS = 4096     # at most this many of a rock model's collision points are kept (collision_points)
+COLLISION_TRIANGLES = 65536  # at most this many of a rock model's collision triangles are kept (collision_triangles):
+#                             a rock standing in the water is read from them (sea_band)
+SEA_STEP = 16               # the squares (units a side) a rock standing in the water is read on (sea_band): a quarter
+#                             of the width of the player's box (map_paths: 58.6 units)
+SEA_SQUARES = 1 << 18       # at most this many squares a rock (a larger one is read on squares twice as wide)
+SEA_JITTER = (0.0137, 0.0291)   # each square's line is read this share of a square off its middle, so it never runs
+#                             exactly along a triangle's edge (two triangles would count the face there twice)
 SWITCH_REACH = CELL         # what a switch acts on: its record's nearest placed reference at most this far (units)
 # a deck's walking surface (walk_samples, walk_grid): its model's faces that can be stood on (within 60 degrees of
 # level) with a walker's head room over them, sampled every WALK_STEP of the model's units, then put on a world grid
@@ -770,7 +802,7 @@ def model_outline(task):
         wanted = len(task) > 3 and bool(task[3])
         try:
             collision = collision_shape(raw, _WORKER['nif'], v, len(task) > 4 and bool(task[4]),
-                                        faces=faces if wanted else None)
+                                        faces=faces if wanted else None, drawn_faces=faces)
             walk = collision.pop('walk', None)
         except Exception as error:  # noqa: BLE001 (its outline still drawn and checked as before; counted)
             collision = {'source': 'unread', 'reason': '%s: %s' % (type(error).__name__, str(error)[:120]),
@@ -781,19 +813,22 @@ def model_outline(task):
         return model, None, 0.0, 0.0, '%s: %s' % (type(error).__name__, str(error)[:120]), None, None, None
 
 
-def collision_shape(raw, N, drawn, points=False, faces=None):
+def collision_shape(raw, N, drawn, points=False, faces=None, drawn_faces=None):
     """The game's collision rule for the model RAW whose drawn points are DRAWN (N x 3, its own units): the triangles
     under a root RootCollisionNode, else the drawn ones; none for an NC string or an empty RootCollisionNode
     (tools/collision_source.py model_collision, OpenMW's rule): {'source': 'rcn' | 'visual' | 'none', 'reason',
     'outline' (the collision triangles' convex outline when they are not the drawn ones, else None), 'zmin', 'zmax'
-    (theirs; None for none), 'points' (with POINTS: their points, collision_points; else None)}. Collision triangles
+    (theirs; None for none), 'points' (with POINTS: their points, collision_points; else None), 'triangles' (with
+    POINTS: the collision triangles themselves, collision_triangles, of the drawn faces DRAWN_FACES for 'visual'; else
+    None)}. Collision triangles
     that make no outline count as none. With FACES (the drawn faces, a deck's model), also 'walk': the walking
     surface the player stands on in the game, walk_samples of the collision triangles (the drawn ones for 'visual'),
     None for none: a deck's height is its collision's top, never a drawn plank the collision does not hold."""
     import collision_source
     from mwad.scene import unpack_geometry
     source, result, reason = collision_source.model_collision(raw, N)
-    out = {'source': source, 'reason': reason, 'outline': None, 'zmin': None, 'zmax': None, 'points': None}
+    out = {'source': source, 'reason': reason, 'outline': None, 'zmin': None, 'zmax': None, 'points': None,
+           'triangles': None}
     if faces is not None:
         out['walk'] = None
     if source == 'none':
@@ -807,9 +842,21 @@ def collision_shape(raw, N, drawn, points=False, faces=None):
     out['zmin'], out['zmax'] = float(v[:, 2].min()), float(v[:, 2].max())
     if points:
         out['points'] = collision_points(v)
+        out['triangles'] = collision_triangles(v, drawn_faces if got is None else got[1])
     if faces is not None:
         out['walk'] = walk_samples(v, faces if got is None else got[1])
     return out
+
+
+def collision_triangles(v, faces):
+    """A model's collision triangles in its own units, {'v': N x 3 float32, 'f': M x 3 int32} (FACES' first three
+    indices into V), or None without faces or with more than COLLISION_TRIANGLES of them (sea_band reads them)."""
+    if faces is None:
+        return None
+    f = np.array([fc[:3] for fc in faces], dtype=np.int64).reshape(-1, 3)
+    if not len(f) or len(f) > COLLISION_TRIANGLES or f.min() < 0 or f.max() >= len(v):
+        return None
+    return {'v': np.asarray(v, dtype=np.float32)[:, :3], 'f': f.astype(np.int32)}
 
 
 def collision_points(v):
@@ -988,12 +1035,266 @@ def exposed_outline(ref, points, land):
     return (poly, float(p[:, 2].max())) if len(poly) >= 3 else None
 
 
-def collision_field(ref, collision, flat_box):
+class CellWater:
+    """The water's level at a global point by the map's own rule (names.json, the page, route_checks MapGround): the
+    exterior cell's own water height there (its CELL WHGT, world 'cells' 'water'), else SEA_LEVEL (a cell with no
+    record, or none of its own: the sea, with or without LAND)."""
+
+    def __init__(self, world):
+        self.levels = {k: float(c.get('water', SEA_LEVEL)) for k, c in world['cells'].items()}
+
+    def __call__(self, x, y):
+        return self.levels.get((math.floor(x / CELL), math.floor(y / CELL)), SEA_LEVEL)
+
+    def many(self, xs, ys):
+        """The levels at the points XS, YS (arrays)."""
+        xs, ys = np.asarray(xs, dtype=np.float64), np.asarray(ys, dtype=np.float64)
+        out = np.full(xs.shape, SEA_LEVEL)
+        cx, cy = np.floor(xs / CELL).astype(np.int64), np.floor(ys / CELL).astype(np.int64)
+        for key in set(zip(cx.tolist(), cy.tolist())):
+            level = self.levels.get(key, SEA_LEVEL)
+            if level != SEA_LEVEL:
+                out[(cx == key[0]) & (cy == key[1])] = level
+        return out
+
+
+def water_at(water, xs, ys):
+    """The water's levels under the points XS, YS (arrays) from WATER (CellWater, a water(x, y) -> level function or a
+    number), SEA_LEVEL where it gives none."""
+    xs = np.asarray(xs, dtype=np.float64)
+    if water is None:
+        return np.full(xs.shape, SEA_LEVEL)
+    if isinstance(water, (int, float)):
+        return np.full(xs.shape, float(water))
+    if hasattr(water, 'many'):
+        return water.many(xs, ys)
+    return np.array([SEA_LEVEL if (w := water(float(x), float(y))) is None else w for x, y in zip(xs, ys)],
+                    dtype=np.float64)
+
+
+def placed_points(ref, v):
+    """The points V (N x 3, a model's own units) as REF places them: turned, scaled and moved."""
+    from prepare_scenery import reference_rotation
+    return np.asarray(v, dtype=np.float64)[:, :3] @ reference_rotation(ref).T * ref.get('scale', 1.0) + \
+        np.array(ref['position'])
+
+
+def stands_in_water(ref, points, land, water):
+    """A rock placed by REF stands in the water: the land under one of its POINTS (its model's units) lies under the
+    water's level there (WATER, water_at), or there is no land under it (LAND, land_at); never without LAND."""
+    if land is None or points is None or not len(points):
+        return False
+    p = placed_points(ref, points)
+    ground, level = land_at(land, p[:, 0], p[:, 1]), water_at(water, p[:, 0], p[:, 1])
+    with np.errstate(invalid='ignore'):
+        return bool(np.any(np.isnan(ground) | (ground < level)))
+
+
+SEA_PAIRS = 1 << 20         # at most this many (triangle, square) pairs read at once by sea_band (its memory)
+SEA_CLIP_PAIRS = 1 << 16    # at most this many (triangle, square) pairs clipped at once by faces_in_band (its memory)
+SEA_EDGE = 1e-6             # a share of a square: a face this near a square's side or corner counts as touching it
+
+
+def faces_in_band(t, x0, y0, step, nx, ny, low, high):
+    """The squares of a grid (X0 Y0 its south-west corner, NX x NY squares of STEP units) where a face of the triangles T
+    (T x 3 x 3, global units) passes between the square's LOW and HIGH (arrays of NX * NY): a boolean array of NX * NY.
+    Each face, upright ones included, is cut to each square it covers on the ground (its corners, its edges where they
+    cross the square's sides, and the square's corners inside it, a face's height there from its plane): the heights
+    it reaches inside the square are those of the cut, so a face is never missed between two lines read through the
+    squares (sea_band), however thin the rock, and never counted in a square it does not reach. A face that only touches
+    a square's side or corner counts there (SEA_EDGE): the rule errs toward the way being blocked."""
+    out = np.zeros(nx * ny, dtype=bool)
+    if not len(t):
+        return out
+    zmin, zmax = t[:, :, 2].min(1), t[:, :, 2].max(1)
+    finite = np.isfinite(high)
+    near = (zmax >= float(low.min())) & (zmin <= (float(high[finite].max()) if finite.all() else np.inf))
+    t, zmin, zmax = t[near], zmin[near], zmax[near]
+    if not len(t):
+        return out
+    eps = SEA_EDGE * step
+    i0 = np.clip(np.floor((t[:, :, 0].min(1) - eps - x0) / step).astype(np.int64), 0, nx - 1)
+    i1 = np.clip(np.floor((t[:, :, 0].max(1) + eps - x0) / step).astype(np.int64), 0, nx - 1)
+    j0 = np.clip(np.floor((t[:, :, 1].min(1) - eps - y0) / step).astype(np.int64), 0, ny - 1)
+    j1 = np.clip(np.floor((t[:, :, 1].max(1) + eps - y0) / step).astype(np.int64), 0, ny - 1)
+    w = i1 - i0 + 1
+    count = w * (j1 - j0 + 1)
+    total = np.cumsum(count)
+    start = 0
+    while start < len(count):
+        stop = max(start + 1, int(np.searchsorted(total, (total[start - 1] if start else 0) + SEA_CLIP_PAIRS, 'right')))
+        n = count[start:stop]
+        k = np.repeat(np.arange(start, stop), n)
+        off = np.arange(int(n.sum())) - np.repeat(np.cumsum(n) - n, n)
+        si, sj = i0[k] + off % w[k], j0[k] + off // w[k]
+        sq = sj * nx + si
+        lo, hi = low[sq], high[sq]
+        pick = (zmax[k] >= lo) & (zmin[k] <= hi) & ~out[sq]
+        k, sq, si, sj, lo, hi = k[pick], sq[pick], si[pick], sj[pick], lo[pick], hi[pick]
+        if len(k):
+            P = t[k]                                                  # pairs x 3 corners x xyz
+            sx0, sy0 = x0 + si * step - eps, y0 + sj * step - eps
+            sx1, sy1 = sx0 + step + 2 * eps, sy0 + step + 2 * eps
+            zs, oks = [], []                                           # the cut's corners: heights, and whether real
+            for v in range(3):                                         # its corners inside the square
+                px, py = P[:, v, 0], P[:, v, 1]
+                zs.append(P[:, v, 2])
+                oks.append((px >= sx0) & (px <= sx1) & (py >= sy0) & (py <= sy1))
+            for v in range(3):                                         # its edges where they cross the square's sides
+                A, B = P[:, v], P[:, (v + 1) % 3]
+                dx, dy = B[:, 0] - A[:, 0], B[:, 1] - A[:, 1]
+                for side, along, other, d_along, o_lo, o_hi in ((sx0, 0, 1, dx, sy0, sy1), (sx1, 0, 1, dx, sy0, sy1),
+                                                                (sy0, 1, 0, dy, sx0, sx1), (sy1, 1, 0, dy, sx0, sx1)):
+                    moves = d_along != 0
+                    u = (side - A[:, along]) / np.where(moves, d_along, 1.0)
+                    o = A[:, other] + u * (B[:, other] - A[:, other])
+                    zs.append(A[:, 2] + u * (B[:, 2] - A[:, 2]))
+                    oks.append(moves & (u >= 0) & (u <= 1) & (o >= o_lo) & (o <= o_hi))
+            a, b, c = P[:, 0], P[:, 1], P[:, 2]                         # the square's corners inside a face that is not
+            D = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1])   # upright
+            flat = np.abs(D) > 1e-9
+            Ds = np.where(flat, D, 1.0)
+            for qx, qy in ((sx0, sy0), (sx1, sy0), (sx1, sy1), (sx0, sy1)):
+                l1 = ((b[:, 1] - c[:, 1]) * (qx - c[:, 0]) + (c[:, 0] - b[:, 0]) * (qy - c[:, 1])) / Ds
+                l2 = ((c[:, 1] - a[:, 1]) * (qx - c[:, 0]) + (a[:, 0] - c[:, 0]) * (qy - c[:, 1])) / Ds
+                l3 = 1.0 - l1 - l2
+                zs.append(np.clip(l1 * a[:, 2] + l2 * b[:, 2] + l3 * c[:, 2], zmin[k], zmax[k]))
+                oks.append(flat & (l1 >= -1e-9) & (l2 >= -1e-9) & (l3 >= -1e-9))
+            zs, oks = np.stack(zs), np.stack(oks)
+            got_lo, got_hi = np.where(oks, zs, np.inf).min(0), np.where(oks, zs, -np.inf).max(0)
+            hit = (got_hi >= got_lo) & (got_hi >= lo) & (got_lo <= hi)
+            out[sq[hit]] = True
+        start = stop
+    return out
+
+
+def sea_band(ref, triangles, land, water, step=SEA_STEP):
+    """Where a rock placed by REF stands in the way at the water line, from its collision TRIANGLES (collision_triangles,
+    its model's units), on a world grid of STEP squares over it (twice as wide while it would have more than
+    SEA_SQUARES): {'band': the row's band field [x0, y0, step, nx, ny, j, i, n, water, ...] (OBJECT_ROW; x0 y0 the
+    grid's south-west corner, a multiple of the step; each run a row J of squares, its first square I and N squares
+    east, all under one water level WATER, the level of the exterior cell they are in: a run ends where the cell does),
+    'poly': the convex outline of those squares, 'top': the rock's highest point, 'squares': how many}, or None when no
+    square is in the way.
+    A square is in the way where the rock holds a place in it from its LOW to its HIGH: on dry land (the land there,
+    LAND, not under the water, WATER, water_at) from a step over the land up (map_paths.STEP_UNITS, no top: a rock on
+    the land's rule); in the water, from a step over the lowest a walker there reaches, the land where it is shallower
+    than a swimmer reaches under the surface, else the water's level less map_paths.SWIM_DEPTH (no land: the same), up
+    to that plus his height (map_paths.WALKER_HEIGHT): a swimmer at the surface passes over what lies deeper and under
+    what overhangs higher. A place is held where a face passes between LOW and HIGH anywhere in the square
+    (faces_in_band: a face cut to the square, so a rock thinner than a square is never lost between two lines), and
+    inside the solid the faces close, read on the vertical line through the square (SEA_JITTER off its middle): going
+    down the line, each face entered counts one by its facing (up +1, down -1) and the line is inside where the count
+    is not 0, so a rock that is open under the land is solid down from its top, and a gap between two parts, an inlet
+    or a hole stays open where no face reaches and the line finds no inside."""
+    import map_paths
+    t = placed_points(ref, triangles['v'])[np.asarray(triangles['f'], dtype=np.int64)]
+    if not len(t):
+        return None
+    x_lo, x_hi = float(t[:, :, 0].min()), float(t[:, :, 0].max())
+    y_lo, y_hi = float(t[:, :, 1].min()), float(t[:, :, 1].max())
+    while True:
+        # the grid reaches a square past a face that touches its side (SEA_EDGE), on every side alike: a face on the
+        # line at the rock's lowest x or y holds the square beyond it too, as one on its highest does and one inside
+        # the grid does (faces_in_band)
+        edge = SEA_EDGE * step
+        x0, y0 = math.floor((x_lo - edge) / step) * step, math.floor((y_lo - edge) / step) * step
+        nx, ny = int((x_hi + edge - x0) // step) + 1, int((y_hi + edge - y0) // step) + 1
+        if nx * ny <= SEA_SQUARES:
+            break
+        step *= 2
+    jx, jy = SEA_JITTER
+    ii, jj = np.meshgrid(np.arange(nx), np.arange(ny))
+    lx, ly = x0 + (ii.ravel() + 0.5 + jx) * step, y0 + (jj.ravel() + 0.5 + jy) * step
+    ground, level = land_at(land, lx, ly), water_at(water, lx, ly)
+    with np.errstate(invalid='ignore'):
+        dry = ~np.isnan(ground) & (ground >= level)
+        floor = np.where(dry, ground, np.where(np.isnan(ground), level - map_paths.SWIM_DEPTH,
+                                               np.maximum(ground, level - map_paths.SWIM_DEPTH)))
+    low = floor + map_paths.STEP_UNITS
+    high = np.where(dry, np.inf, floor + map_paths.WALKER_HEIGHT)
+    occupied = faces_in_band(t, x0, y0, step, nx, ny, low, high)
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    d = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1])   # its facing: up > 0
+    keep = np.abs(d) > 1e-9                         # an upright face bounds no inside on a vertical line
+    a, b, c, d = a[keep], b[keep], c[keep], d[keep]
+    xs, ys = np.stack([a[:, 0], b[:, 0], c[:, 0]]), np.stack([a[:, 1], b[:, 1], c[:, 1]])
+    i0 = np.maximum(np.ceil((xs.min(0) - x0) / step - 0.5 - jx).astype(np.int64), 0)
+    i1 = np.minimum(np.floor((xs.max(0) - x0) / step - 0.5 - jx).astype(np.int64), nx - 1)
+    j0 = np.maximum(np.ceil((ys.min(0) - y0) / step - 0.5 - jy).astype(np.int64), 0)
+    j1 = np.minimum(np.floor((ys.max(0) - y0) / step - 0.5 - jy).astype(np.int64), ny - 1)
+    w = np.maximum(i1 - i0 + 1, 0)
+    count = w * np.maximum(j1 - j0 + 1, 0)
+    total = np.cumsum(count)
+    got_s, got_z, got_f = [], [], []
+    start = 0
+    while start < len(count):
+        stop = max(start + 1, int(np.searchsorted(total, (total[start - 1] if start else 0) + SEA_PAIRS, 'right')))
+        n = count[start:stop]
+        if n.sum():
+            k = np.repeat(np.arange(start, stop), n)
+            off = np.arange(int(n.sum())) - np.repeat(np.cumsum(n) - n, n)
+            si, sj = i0[k] + off % w[k], j0[k] + off // w[k]
+            px, py = x0 + (si + 0.5 + jx) * step, y0 + (sj + 0.5 + jy) * step
+            A, B, C, D = a[k], b[k], c[k], d[k]
+            l1 = ((B[:, 1] - C[:, 1]) * (px - C[:, 0]) + (C[:, 0] - B[:, 0]) * (py - C[:, 1])) / D
+            l2 = ((C[:, 1] - A[:, 1]) * (px - C[:, 0]) + (A[:, 0] - C[:, 0]) * (py - C[:, 1])) / D
+            l3 = 1.0 - l1 - l2
+            on = (l1 >= 0) & (l2 >= 0) & (l3 >= 0)
+            got_s.append((sj * nx + si)[on])
+            got_z.append((l1 * A[:, 2] + l2 * B[:, 2] + l3 * C[:, 2])[on])
+            got_f.append(np.sign(D)[on])
+        start = stop
+    if got_s:                                       # no line met a face (a rock thinner than a square): its faces alone
+        s, z, f = np.concatenate(got_s), np.concatenate(got_z), np.concatenate(got_f)
+    else:
+        s, z, f = np.zeros(0, dtype=np.int64), np.zeros(0), np.zeros(0)
+    if len(s):
+        order = np.lexsort((-z, s))                 # each square's faces, the highest first
+        s, z, f = s[order], z[order], f[order]
+        first = np.ones(len(s), dtype=bool)
+        first[1:] = s[1:] != s[:-1]
+        last = np.ones(len(s), dtype=bool)
+        last[:-1] = s[1:] != s[:-1]
+        count_after = np.cumsum(f)
+        inside = count_after - (count_after - f)[first][np.cumsum(first) - 1]   # the count just under each face
+        under = np.full(len(s), -np.inf)
+        under[:-1] = z[1:]
+        under[last] = -np.inf                       # the next face down the line, none under the lowest
+        lo, hi = low[s], high[s]
+        held = ((z >= lo) & (z <= hi)) | ((inside != 0) & (z >= lo) & (under <= hi))
+        occupied[s[held]] = True
+    if not occupied.any():
+        return None
+    top = float(t[:, :, 2].max())                   # the rock's own top: a thin tip between two lines kept
+    level = np.round(level, 2).reshape(ny, nx)
+    runs, corners = [], []
+    for j, row in enumerate(occupied.reshape(ny, nx)):
+        if not row.any():
+            continue
+        lv = level[j]
+        cut = np.ones(nx, dtype=bool)               # a run starts at a held square after a free one or another water
+        cut[1:] = ~row[:-1] | (lv[1:] != lv[:-1])
+        starts = np.flatnonzero(row & cut).tolist()
+        for e0 in starts:
+            e1 = e0 + 1
+            while e1 < nx and row[e1] and not cut[e1]:
+                e1 += 1
+            runs += [j, e0, e1 - e0, float(lv[e0])]
+            corners += [[x0 + e0 * step, y0 + j * step], [x0 + e1 * step, y0 + j * step],
+                        [x0 + e1 * step, y0 + (j + 1) * step], [x0 + e0 * step, y0 + (j + 1) * step]]
+    return {'band': [int(x0), int(y0), int(step), nx, ny] + runs, 'poly': hull(corners), 'top': top,
+            'squares': int(occupied.sum())}
+
+
+def collision_field(ref, collision, flat_box, drawn=None):
     """The row's collision field (OBJECT_ROW) of an object placed by REF whose model's collision rule is COLLISION
     (collision_shape, or None: not read, as for a map's older outlines) and whose drawn outline's box is FLAT_BOX: 0
     when its model has no collision (never in the way); its collision outline as placed, [x0, y0, x1, y1, ...], when
-    that box differs from the drawn one's by more than COLLISION_SLACK on a side; else None (the drawn outline is its
-    collision; its collision 'unread': None, its outline checked as drawn)."""
+    that box differs from the drawn one's by more than COLLISION_SLACK on a side, or, with DRAWN (the drawn outline as
+    placed, [[x, y], ...]), when a corner of either outline lies more than COLLISION_SLACK outside the other (a
+    diamond inside a square of the same box); else None (the drawn outline is its collision; its collision 'unread':
+    None, its outline checked as drawn)."""
     if not collision or collision['source'] == 'unread':
         return None
     if collision['source'] == 'none':
@@ -1002,9 +1303,17 @@ def collision_field(ref, collision, flat_box):
         return None
     poly = placed(ref, collision['outline'], collision['zmin'], collision['zmax'])[0]
     box = [min(p[0] for p in poly), min(p[1] for p in poly), max(p[0] for p in poly), max(p[1] for p in poly)]
-    if all(abs(a - b) <= COLLISION_SLACK for a, b in zip(box, flat_box)):
+    if all(abs(a - b) <= COLLISION_SLACK for a, b in zip(box, flat_box)) and (
+            drawn is None or len(drawn) < 3 or len(poly) < 3 or not _apart(poly, drawn)):
         return None
     return [v for p in poly for v in p]
+
+
+def _apart(a, b):
+    """Two convex outlines A and B differ: a corner of either lies more than COLLISION_SLACK outside the other."""
+    import map_paths
+    return any(map_paths.point_poly_distance(p, b) > COLLISION_SLACK for p in a) or \
+        any(map_paths.point_poly_distance(p, a) > COLLISION_SLACK for p in b)
 
 
 def walk_grid(ref, samples):
@@ -1115,8 +1424,10 @@ OBJECT_ROW = ('kind, id, cell x, cell y, top z, outline x0 y0 x1 y1 ... (global 
               'pool, the kind lava: its damage a second and the part of it the land does not bury), for a switch (the '
               'kind switch) {script, acts [{verb, id, ref}]} (what its script does to which object: switch_acts), '
               'collision: 0 (its model has no collision in the game: never in the way), its collision outline x0 y0 '
-              'x1 y1 ... (where that is not its drawn one) or null (its outline is its collision: collision_field); a '
-              'row ends early when its last fields are null')
+              'x1 y1 ... (where that is not its drawn one) or null (its outline is its collision: collision_field), '
+              'band [x0, y0, step, nx, ny, j, i, n, water, ...] or null (a rock standing in the water: the squares '
+              'where it is in the way at the water line, each run a row j, its first square i, n squares, and the '
+              'water level of the cell it lies in: sea_band); a row ends early when its last fields are null')
 
 
 def switch_targets(world):
@@ -1156,7 +1467,7 @@ def land_grid(walk, land):
     return out if any(v is not None for v in out) else None
 
 
-def object_layers(world, outlines, land=None, pools=None):
+def object_layers(world, outlines, land=None, pools=None, seabed=None):
     """(objects, flora, counts): every exterior reference whose record has a model with an outline, as
     [kind, id, cx, cy, top z, [x0, y0, x1, y1, ...], reference, bottom z, axis, title, walk, ground, lava] rows
     (OBJECT_ROW, without the last fields that are null); the flora in its own list. TITLE is the record's
@@ -1170,11 +1481,16 @@ def object_layers(world, outlines, land=None, pools=None):
     object) is a row of the kind switch however small, its last field {script, acts} (switch_acts). The kind is
     kind_rule's (KIND_RULES: the record id and the model's name), a tree or plant goes to the flora; a rock whose
     model's collision points are known is drawn as its part above LAND (exposed_outline; none above it: left out,
-    counted rock_buried); every other row carries its collision field (collision_field: 0 for a model with no
+    counted rock_buried); one standing in the water (stands_in_water: the land under it lower than the cell's water,
+    CellWater, or none) whose collision triangles are known, as its part at the water line (sea_band: its squares the
+    row's last field BAND; none in the way: left out, counted rock_under_water; kept however small), and its part above
+    the land under the water appended to SEABED (a list, when given: rows of the kind seabed, as OBJECT_ROW's first
+    eight fields); every other row carries its collision field (collision_field: 0 for a model with no
     collision). OUTLINES: {model: (outline, zmin, zmax[, axis[, walk samples[, collision]]])}, collision as
     collision_shape gives it."""
     import map_paths
     objects, flora, counts = [], [], {'small': 0, 'no_outline': 0}
+    water = CellWater(world)
     molten, lava_land = world.get('molten') or {}, LavaLand(land)
     switches = world.get('switches') or {}
     targets = switch_targets(world) if switches else {}
@@ -1209,9 +1525,25 @@ def object_layers(world, outlines, land=None, pools=None):
                 flora.append(_trimmed(['flora', ref['id'], cx, cy, round(top), flat, ref.get('number', 0),
                                        round(bottom), None, title]))
                 continue
+            band = None
             if kind == 'rock' and collision and collision.get('points'):
-                # a rock: its part above the land (exposed_outline), its drawn outline kept for none
+                # a rock: its part above the land (exposed_outline), its drawn outline kept for none; one standing in
+                # the water: its part at the water line (sea_band), its part above the land under the water drawn in
+                # the seabed layer only
                 shown = exposed_outline(ref, collision['points'], land)
+                if stands_in_water(ref, collision['points'], land, water):
+                    if shown is not None and seabed is not None:
+                        seabed.append(['seabed', ref['id'], cx, cy, round(shown[1]),
+                                       [v for p in shown[0] for v in p], ref.get('number', 0), round(bottom)])
+                    if collision.get('triangles') is None:     # not read: its part above the land, as before
+                        counts['rock_sea_unclipped'] = counts.get('rock_sea_unclipped', 0) + 1
+                    else:
+                        cut = sea_band(ref, collision['triangles'], land, water)
+                        if cut is None:
+                            counts['rock_under_water'] = counts.get('rock_under_water', 0) + 1
+                            continue
+                        counts['rock_sea'] = counts.get('rock_sea', 0) + 1
+                        shown, band = (cut['poly'], cut['top']), cut['band']
                 if shown is None:
                     counts['rock_buried'] = counts.get('rock_buried', 0) + 1
                     continue
@@ -1230,7 +1562,8 @@ def object_layers(world, outlines, land=None, pools=None):
                     counts['lava'] = counts.get('lava', 0) + 1
                     counts['lava_buried'] = counts.get('lava_buried', 0) + (not visible)
                     continue
-            if kind != 'door' and area(poly) < MIN_AREA:
+            if kind != 'door' and band is None and area(poly) < MIN_AREA:
+                # (a rock standing in the water is kept however little of it is in the way: a tip at the surface)
                 counts['rock_small' if kind == 'rock' else 'small'] = \
                     counts.get('rock_small' if kind == 'rock' else 'small', 0) + 1
                 continue
@@ -1238,9 +1571,9 @@ def object_layers(world, outlines, land=None, pools=None):
             stair = walk is not None and land is not None and map_paths.land_under(kind, ref['id'])
             hit = None if kind == 'rock' and collision and collision.get('points') else \
                 collision_field(ref, collision, [min(p[0] for p in poly), min(p[1] for p in poly),
-                                                 max(p[0] for p in poly), max(p[1] for p in poly)])
+                                                 max(p[0] for p in poly), max(p[1] for p in poly)], poly)
             objects.append(_trimmed([kind, ref['id'], cx, cy, round(top), flat, ref.get('number', 0), round(bottom),
-                                     axis, title, walk, land_grid(walk, land) if stair else None, None, hit]))
+                                     axis, title, walk, land_grid(walk, land) if stair else None, None, hit, band]))
             counts[kind] = counts.get(kind, 0) + 1
             counts['walked_on'] = counts.get('walked_on', 0) + (walk is not None)
             # walked on, in the way, and no walking surface read: a point on it is unmeasured (map_paths.unmeasured_at)
@@ -1253,6 +1586,8 @@ def object_layers(world, outlines, land=None, pools=None):
     counts['named_by_door'] = object_titles(world, objects)
     counts['named'] = sum(1 for r in objects if len(r) > 9 and r[9] and r[9].get('name'))
     counts['flora'] = len(flora)
+    if seabed is not None:
+        counts['seabed'] = len(seabed)
     return objects, flora, counts
 
 
@@ -1704,12 +2039,15 @@ def make(a):
         'format': 'aw-game-map-names-1', 'regions': world['regions'],
         'cells': [{'cell': list(k), 'name': c['name'], 'region': c['region'], 'water': c['water']}
                   for k, c in sorted(world['cells'].items())]})
-    objects, flora, object_counts = object_layers(world, outlines, LandHeights(folder), pools)
+    seabed = []
+    objects, flora, object_counts = object_layers(world, outlines, LandHeights(folder), pools, seabed)
     row = OBJECT_ROW
     write_json(folder / 'objects.json', {'format': 'aw-game-map-objects-1', 'kinds': list(KINDS), 'row': row,
                                          'objects': objects}, compact=True)
     write_json(folder / 'flora.json', {'format': 'aw-game-map-objects-1', 'kinds': ['flora'], 'row': row,
                                        'objects': flora}, compact=True)
+    write_json(folder / 'seabed.json', {'format': 'aw-game-map-objects-1', 'kinds': ['seabed'], 'row': row,
+                                        'objects': seabed}, compact=True)
     textures = []
     for number in sorted(set(world['textures']) | {0}):
         ident, name = ('(default)', DEFAULT_TEXTURE) if number == 0 else world['textures'][number]
@@ -1739,13 +2077,16 @@ def make(a):
         'kind_rules': [{'kind': k, 'pattern': p, 'names': w} for k, p, w in KIND_RULES],
         'collision_rule': 'the game\'s own collision of each model (the triangles under a root RootCollisionNode, '
                           'else the drawn ones; none for an NC string or an empty RootCollisionNode); a rock is drawn '
-                          'and checked as its part more than a step above the land',
+                          'and checked as its part more than a step above the land; a rock standing in the water as '
+                          'its part at the water line, from a swimmer\'s depth under the surface to the top of his '
+                          'box (its squares in its row, read from its collision triangles), its part down to the land '
+                          'under the water drawn in the seabed layer only',
         'water': 'each exterior cell\'s own water height (its CELL WHGT, in names.json), else sea_level',
         'sea_level': SEA_LEVEL,
         'layers': {'tiles': 'tiles/{z}/{x}_{y}.' + ext, 'heights': 'heights/{x}_{y}.f32', 'heights9': 'heights9.f32',
                    'heights17': 'heights17.f32', 'places': 'places.json', 'place_index': 'place-index.json',
                    'squares': 'squares.u16', 'names': 'names.json', 'objects': 'objects.json', 'flora': 'flora.json',
-                   'pins': 'pins.json'},
+                   'seabed': 'seabed.json', 'pins': 'pins.json'},
         'engine': engine_numbers(),
         'frames': None,
         'counts': {'tiles': counts, 'objects': object_counts, 'places': len(named),
@@ -1771,14 +2112,17 @@ def make(a):
         say('no known place found (the masters hold none of them)')
     say('the map %s: %d tiles in %d levels, %.1f MB of tiles, %d objects (%d with a title, %d of them from a door; '
         '%d decks with their walking surface, %d walked on without one (UNMEASURED); %d lava pools; %d switches; %d '
-        'rocks, %d more under the land, %d too small above it; %d ground pieces; %d with no collision, %d with a '
-        'collision outline of their own), %d flora, %d named places, %d switches placed, %d models without an '
-        'outline, %d missing textures; %.1f s' % (
+        'rocks, %d more under the land, %d too small above it, %d of them standing in the water cut at the water '
+        'line, %d more under it, %d in the water not cut (triangles not read), %d in the seabed layer; %d ground '
+        'pieces; %d with no collision, %d with a collision outline of their own), %d flora, %d named places, %d '
+        'switches placed, %d models without an outline, %d missing textures; %.1f s' % (
             map_id, sum(counts.values()), len(levels), tile_bytes / 1e6, len(objects), object_counts['named'],
             object_counts['named_by_door'], object_counts.get('walked_on', 0), object_counts.get('walk_unread', 0),
             object_counts.get('lava', 0),
             object_counts.get('switch', 0), object_counts.get('rock', 0), object_counts.get('rock_buried', 0),
-            object_counts.get('rock_small', 0), object_counts.get('ground', 0), object_counts.get('no_collision', 0),
+            object_counts.get('rock_small', 0), object_counts.get('rock_sea', 0),
+            object_counts.get('rock_under_water', 0), object_counts.get('rock_sea_unclipped', 0),
+            object_counts.get('seabed', 0), object_counts.get('ground', 0), object_counts.get('no_collision', 0),
             object_counts.get('collision_outline', 0), len(flora), len(named), len(places['switches']), len(why),
             len(missing), time.time() - t0))
     return 0

@@ -11,6 +11,7 @@
 #include <string.h>
 #include "aw_combat.h"   /* before aw_fight.h: its weapon rating takes the combat sheets (AW_FightArmRating) */
 #include "aw_fight.h"
+#include "aw_rest.h"     /* what dbg autorest's rest asked gives (AW_REST_HEALED_*) */
 
 static int near(float a,float b){return fabsf(a-b)<.001f;}
 static int starts(const char *s,const char *prefix){return !strncmp(s,prefix,strlen(prefix));}
@@ -90,13 +91,38 @@ static void autorest(void){
     /* due: asked only once the game has the keys (no window, no console, no pause, no walk's own move) */
     v.ready=0;assert(ar_step(AW_AUTOREST_DUE,&v,&act)==AW_AUTOREST_DUE && act==AW_AUTOREST_NONE);
     v.ready=1;s=ar_step(AW_AUTOREST_DUE,&v,&act);assert(s==AW_AUTOREST_DUE && act==AW_AUTOREST_ASK);
-    /* resting: nothing while the rest runs; all its hours passed: HEALED; short (a cut, a wake): again, at most 3 */
+    /* resting: nothing while the rest runs; then, the game's keys back (a level-up box closed), HEALED only by the live
+     * health at its maximum; short (a cut, a wake) and still hurt: again, at most 3 */
+    v.keys=1;v.health_now=60;v.health_at_ask=60;v.injured=1;
     v.resting=1;v.tries=1;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_RESTING && act==AW_AUTOREST_NONE);
     v.fighting=1;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_RESTING);   /* the rest's hours are its own */
-    v.fighting=0;v.resting=0;v.full=1;
+    v.fighting=0;v.resting=0;v.full=1;v.health_now=100;v.injured=0;
     assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_HEALED);
-    v.full=0;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_DUE && act==AW_AUTOREST_AGAIN);
+    v.full=0;v.health_now=80;v.injured=1;
+    assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_DUE && act==AW_AUTOREST_AGAIN);
     v.tries=AW_AUTOREST_TRIES;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_GIVE_UP);
+    /* round 2 (the review of ec750c5199): every hour passed is no proof of healing. A modified Endurance of 0, 60 of
+     * 100 health, magicka full: its one hour passes whole and restores no health: NO_PROGRESS (no rest again), never
+     * HEALED; fails on ec750c5199, where all the hours passed read HEALED */
+    v.tries=1;v.full=1;v.health_now=60;v.health_at_ask=60;v.injured=1;
+    assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_NO_PROGRESS);
+    assert(AW_AutorestEnd(AW_AUTOREST_END_OPEN,act)==AW_AUTOREST_END_BLOCKED);
+    v.tries=AW_AUTOREST_TRIES;   /* the last try too: no progress, not merely spent */
+    assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_NO_PROGRESS);
+    /* all its hours, some health back, still below the maximum (a level-up's new maximum): asked again */
+    v.tries=1;v.health_now=100;v.health_at_ask=60;v.injured=1;
+    assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_DUE && act==AW_AUTOREST_AGAIN);
+    /* the level-up box after a full rest (no keys): judged once it closes, with its new maximum in */
+    v.keys=0;v.injured=0;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_RESTING && act==AW_AUTOREST_NONE);
+    v.keys=1;v.injured=1;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_DUE && act==AW_AUTOREST_AGAIN);
+    v.injured=0;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_HEALED);
+    /* idle after a recovery that could not heal him: healed by his own means (a potion, a spell, a bed) */
+    v.end=AW_AUTOREST_END_BLOCKED;v.injured=1;
+    assert(ar_step(AW_AUTOREST_IDLE,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_NONE);
+    v.injured=0;assert(ar_step(AW_AUTOREST_IDLE,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_RECOVERED);
+    assert(AW_AutorestEnd(AW_AUTOREST_END_BLOCKED,act)==AW_AUTOREST_END_HEALED);
+    v.end=AW_AUTOREST_END_HEALED;assert(ar_step(AW_AUTOREST_IDLE,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_NONE);
+    v.end=AW_AUTOREST_END_NONE;v.health_now=60;v.health_at_ask=60;v.injured=1;v.full=0;v.keys=1;
     /* a short rest cut by a creature of the wilderness: that fight first, then the rest again */
     v.tries=1;v.fighting=1;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_FIGHT && act==AW_AUTOREST_FOUGHT);
     /* enemies near (the window's refusal): waiting, asked again once none is near, given up after the wait */
@@ -111,7 +137,37 @@ static void autorest(void){
     assert(ar_step(AW_AUTOREST_IDLE,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_NONE);
     assert(!strcmp(AW_AutorestStateWord(AW_AUTOREST_WAITING),"waiting for the enemies near to go"));
     assert(!strcmp(AW_AutorestStateWord(AW_AUTOREST_IDLE),"idle") && !strcmp(AW_AutorestStateWord(99),"idle"));
-    printf("aga_fight_test: dbg autorest: on / off / status; the fight, its end, the rest asked, again, waited, given up\n");
+    /* round 2: how the recovery ended, kept apart from its number. What the rest asked gave: started and enemies near
+     * (asked again once none is near) open; nothing to heal healed; only Wait offered and every other refusal blocked */
+    {int end=-1;
+     assert(AW_AutorestAsked(AW_REST_HEALED_STARTED,&end)==AW_AUTOREST_RESTING && end==AW_AUTOREST_END_OPEN);
+     end=-1;assert(AW_AutorestAsked(AW_REST_HEALED_ENEMIES,&end)==AW_AUTOREST_WAITING && end==AW_AUTOREST_END_OPEN);
+     end=-1;assert(AW_AutorestAsked(AW_REST_HEALED_FULL,&end)==AW_AUTOREST_IDLE && end==AW_AUTOREST_END_HEALED);
+     end=-1;assert(AW_AutorestAsked(AW_REST_HEALED_WAIT_ONLY,&end)==AW_AUTOREST_IDLE && end==AW_AUTOREST_END_BLOCKED);
+     end=-1;assert(AW_AutorestAsked(AW_REST_HEALED_REFUSED,&end)==AW_AUTOREST_IDLE && end==AW_AUTOREST_END_BLOCKED);
+     end=-1;assert(AW_AutorestAsked(-99,&end)==AW_AUTOREST_IDLE && end==AW_AUTOREST_END_BLOCKED);}
+    /* the end after each act: a fight opens a new one; healed and recovered heal; given up, no progress, died block */
+    assert(AW_AutorestEnd(AW_AUTOREST_END_BLOCKED,AW_AUTOREST_FOUGHT)==AW_AUTOREST_END_OPEN);
+    assert(AW_AutorestEnd(AW_AUTOREST_END_OPEN,AW_AUTOREST_HEALED)==AW_AUTOREST_END_HEALED);
+    assert(AW_AutorestEnd(AW_AUTOREST_END_OPEN,AW_AUTOREST_GIVE_UP)==AW_AUTOREST_END_BLOCKED);
+    assert(AW_AutorestEnd(AW_AUTOREST_END_OPEN,AW_AUTOREST_DIED)==AW_AUTOREST_END_BLOCKED);
+    {static const int keep[]={AW_AUTOREST_NONE,AW_AUTOREST_OVER,AW_AUTOREST_ASK,AW_AUTOREST_AGAIN};int i,e;
+     for(i=0;i<4;i++)for(e=AW_AUTOREST_END_NONE;e<=AW_AUTOREST_END_BLOCKED;e++)assert(AW_AutorestEnd(e,keep[i])==e);}
+    /* the recovery as a walk reads it: off none; a fight on; anything but idle under way; idle: how it ended */
+    assert(AW_AutorestOutcome(0,AW_AUTOREST_RESTING,0,AW_AUTOREST_END_BLOCKED)==AW_AUTOREST_RECOVERY_NONE);
+    assert(AW_AutorestOutcome(1,AW_AUTOREST_FIGHT,1,AW_AUTOREST_END_OPEN)==AW_AUTOREST_RECOVERY_FIGHTING);
+    assert(AW_AutorestOutcome(1,AW_AUTOREST_FIGHT,0,AW_AUTOREST_END_OPEN)==AW_AUTOREST_RECOVERY_PENDING);   /* settling */
+    assert(AW_AutorestOutcome(1,AW_AUTOREST_DUE,0,AW_AUTOREST_END_OPEN)==AW_AUTOREST_RECOVERY_PENDING);
+    assert(AW_AutorestOutcome(1,AW_AUTOREST_RESTING,0,AW_AUTOREST_END_OPEN)==AW_AUTOREST_RECOVERY_PENDING);
+    assert(AW_AutorestOutcome(1,AW_AUTOREST_WAITING,0,AW_AUTOREST_END_OPEN)==AW_AUTOREST_RECOVERY_PENDING);
+    assert(AW_AutorestOutcome(1,AW_AUTOREST_IDLE,0,AW_AUTOREST_END_HEALED)==AW_AUTOREST_RECOVERY_HEALED);
+    assert(AW_AutorestOutcome(1,AW_AUTOREST_IDLE,0,AW_AUTOREST_END_BLOCKED)==AW_AUTOREST_RECOVERY_BLOCKED);
+    assert(AW_AutorestOutcome(1,AW_AUTOREST_IDLE,0,AW_AUTOREST_END_NONE)==AW_AUTOREST_RECOVERY_NONE);
+    assert(!strcmp(AW_AutorestRecoveryWord(AW_AUTOREST_RECOVERY_BLOCKED),"blocked"));
+    assert(!strcmp(AW_AutorestRecoveryWord(AW_AUTOREST_RECOVERY_PENDING),"under way"));
+    assert(!strcmp(AW_AutorestRecoveryWord(-1),"none"));
+    printf("aga_fight_test: dbg autorest: on / off / status; the fight, its end, the rest asked, again, waited, given up; "
+           "healed by the live health (no progress at Endurance 0); the recovery's end apart from its number\n");
 }
 static void attack_words(void){
     aw_fight_args_t a;char why[96];

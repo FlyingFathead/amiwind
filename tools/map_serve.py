@@ -23,9 +23,9 @@ THE INBOX (format: docs/TOOLKIT_MAP.md "The Map's inbox") is a drop folder: one 
 (nothing is written into a repository from a page). Its subfolders:
   saved/     seyda_neen_to_balmora.awpoint  Save as .awpoint: every save its own file, never overwritten, named from its
              index.txt                      title (the typed one, else the places at its two ends) and listed in the
-                                            folder's index (tools/waypoint_index.py); a changed path is a new file
-                                            (NAME_2 ...) whose line replaces the old one's, the same path again writes
-                                            nothing
+                                            folder's index (tools/waypoint_index.py); a changed path (or its From
+                                            or To alone) is a new file (NAME_2 ...) whose line replaces the old
+                                            one's, the same path again writes nothing
              checks.txt                     the route checks list (tools/route_checks.py), written again after every
                                             save and commit: each route VERIFIED only by a passed walk in
              walks.txt                      walks.txt, which the playtest that walks the routes writes
@@ -40,7 +40,10 @@ THE INBOX (format: docs/TOOLKIT_MAP.md "The Map's inbox") is a drop folder: one 
   places/    ENTRY-YYYYMMDD-HHMMSS.json     Mark spot for an entry (aw-map-place-1, tools/map_issues.py)
 An item is finished when ITEM.done.json (aw-map-inbox-done-1: what became of it) lies beside it; until then the Map
 shows it as waiting for the coordinator. A file of the same name is moved into its folder's history/ first, never
-removed; the server never removes an inbox file.
+removed; the server never removes an inbox file. A drawn path retired from the map (Retire) is moved into its
+folder's retired/ with its finishing record, under its own name (NAME-2 ... where taken), and a line in
+retired/RETIRED.txt says when, who and why; a saved path's index keeps its line and gains a '# retired' one
+(tools/waypoint_index.py). Put back moves it home again under its own name.
 
 THE ROUTES
   GET  /game-map/index.json, /game-map/maps/ID/...       the map's files, read only
@@ -52,6 +55,9 @@ THE ROUTES
   GET  /map-paths/links.json                              the validation overlay: saved/links.json's "overlay" rows
                                                           (overlay_rows), its counts and what could not be drawn
   POST /map-paths/save {path, from, to, passes}           Save as .awpoint: into saved/ and its index (save_route)
+  POST /map-paths/retire {kind, file, why}                Retire: a drawn path of saved/, paths/ or examples/ moved
+                                                          into that folder's retired/ (retire), never removed
+  POST /map-paths/put-back {kind, file}                   Put back: the retired path moved home again (put_back)
   GET  /map-library/list.json                             the library's routes with their status (waypoint_presets)
   GET  /map-inbox/list.json                               the inbox's items, waiting or finished
   POST /map-inbox/example {start, end, awpoint}           Save as an example
@@ -233,6 +239,77 @@ def free_name(folder, stem, ext):
     return name
 
 
+# ---- retired paths (MAP-PATH-PICK-AND-RETIRE-77): a drawn path taken off the map is moved into retired/ beside it,
+# never removed or changed, with a line saying when, who and why; put back moves it home again ----
+RETIRE_KINDS = ('saved', 'paths', 'examples')     # the inbox folders of drawn paths
+RETIRED = waypoint_index.RETIRED                 # the subfolder of each
+RETIRED_LOG = 'RETIRED.txt'                      # its record: one line per retire and per put back, the newest last
+RETIRED_HEADER = '# retired v1: action, UTC, who, kind, file, moved to, id, why'
+RETIRE_WHY_MAX = 200                             # characters of the reason at most
+RETIRE_POST_MAX = 4096
+RETIRE_FILE = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.awpoint$')
+EXT, DONE_EXT = '.awpoint', '.done.json'          # a route file and its finishing record beside it (_done)
+
+
+def free_pair(back, stem):
+    """STEM, or STEM-2, STEM-3 ...: the first for which neither STEM.awpoint nor STEM.done.json is in BACK, so a move
+    into it replaces nothing."""
+    name, k = stem, 1
+    while (back / (name + EXT)).exists() or (back / (name + DONE_EXT)).exists():
+        k += 1
+        name = '%s-%d' % (stem, k)
+    return name
+
+
+def retire_request(body, why_needed):
+    """A retire or put-back body checked: (kind, file, why): KIND one of RETIRE_KINDS, FILE a route file's name
+    (no folder), WHY the reason made one plain line (waypoint_index.ascii_text), needed when WHY_NEEDED; a ValueError
+    naming what is wrong otherwise."""
+    if not isinstance(body, dict):
+        raise ValueError('the body is {kind, file, why}')
+    kind, name = body.get('kind'), body.get('file')
+    if kind not in RETIRE_KINDS:
+        raise ValueError('kind is one of ' + ', '.join(RETIRE_KINDS))
+    if not isinstance(name, str) or not RETIRE_FILE.match(name):
+        raise ValueError('file is the name of a route file (.awpoint) in that folder')
+    why = body.get('why')
+    if why is not None and not isinstance(why, str):
+        raise ValueError('why is a text')
+    why = waypoint_index.ascii_text(why or '')
+    if len(why) > RETIRE_WHY_MAX:
+        raise ValueError('why is at most %d characters' % RETIRE_WHY_MAX)
+    if why_needed and not why:
+        raise ValueError('say why it is retired: the reason is kept with it')
+    return kind, name, why
+
+
+def retired_log(back):
+    """{moved name: {action, at, who, kind, file, moved, id, why}} of BACK/RETIRED_LOG (a kind's retired/ folder), the
+    newest line of each file moved there; {} for none."""
+    try:
+        text = (back / RETIRED_LOG).read_text(encoding='utf-8')
+    except (OSError, UnicodeDecodeError):
+        return {}
+    out = {}
+    for line in text.split('\n'):
+        parts = line.split('\t')
+        if len(parts) == 8 and parts[0] in ('retired', 'put back'):
+            row = dict(zip(('action', 'at', 'who', 'kind', 'file', 'moved', 'id', 'why'), parts))
+            out[row['moved']] = row
+    return out
+
+
+def log_retired(back, action, at, kind, name, moved, row_id, why):
+    """One line of BACK/RETIRED_LOG (made with its header when missing): ACTION 'retired' or 'put back'."""
+    path = back / RETIRED_LOG
+    old = path.read_text(encoding='utf-8') if path.exists() else RETIRED_HEADER + '\n'
+    line = '\t'.join(waypoint_index.ascii_text(v) for v in (action, at, map_paths.DRAWN_BY, kind, name, moved,
+                                                            row_id or '-', why or '-'))
+    part = path.with_name(path.name + '.%d.part' % os.getpid())        # its lines only grow: written whole, in place
+    part.write_text(old + ('' if old.endswith('\n') else '\n') + line + '\n', encoding='utf-8', newline='\n')
+    os.replace(part, path)
+
+
 def check_comment(body, stamp):
     """A comment for the inbox (aw-map-comment-1), checked: {kind, about, global_xyz, cell, map, note}; the note kept
     word for word (1 to NOTE_MAX characters, line ends as given); a ValueError naming what is wrong otherwise."""
@@ -316,12 +393,15 @@ def post_event(file, event):
 
 def revision_key(text):
     """What a saved path is, for "is this save the same path again": its parsed content (the engine's rules) and its
-    points' deck marks (a save that marks a point on a deck, its own line as drawn, is a new file), without the rows
-    that change on every save (when it was saved, the page's comment rows)."""
+    points' deck marks (a save that marks a point on a deck, its own line as drawn, is a new file) and the places
+    picked for its fields (a file without any has the key it had before), without the rows that change on every save
+    (when it was saved, the page's comment rows)."""
     got = map_paths.parse_awpoint(text)
-    return json.dumps([got['name'], got['title'], got['note'], got['colour'], got['place'], got['followground'],
-                       got['points'], got['notes'], got['nodes'], got['point_comments'], got['find'], got['decks']],
-                      sort_keys=True)
+    key = [got['name'], got['title'], got['note'], got['colour'], got['place'], got['followground'], got['points'],
+           got['notes'], got['nodes'], got['point_comments'], got['find'], got['decks']]
+    if got['places']:            # another place picked for a field is another path (MAP-SAVE-PICKED-PLACES-77)
+        key.append(got['places'])
+    return json.dumps(key, sort_keys=True)
 
 
 def end_name(value):
@@ -369,11 +449,15 @@ def route_description(path, passes=()):
 def save_route(folder, title, text, frm='', to='', desc=''):
     """TEXT, a path's .awpoint titled TITLE, put into FOLDER and its index (tools/waypoint_index.py), nothing
     overwritten: (row, 'new' | 'revision' | 'unchanged'). The current line of that title (the newest no other line
-    replaces) is the path saved before: when its file holds the same path (revision_key), nothing is written; else
-    the file is a new one (the title's name, NAME_2, NAME_3 ... where taken) whose line replaces it."""
+    replaces) is the path saved before: when its file holds the same path (revision_key) and its line the same two
+    ends (FRM and TO, which the file leaves out), nothing is written; else the file is a new one (the title's name,
+    NAME_2, NAME_3 ... where taken) whose line replaces it, so a From or To changed alone is saved too. A retired
+    route (waypoint_index.retired) is never the path saved before: a path of its title saved again is a new route."""
     rows = waypoint_index.read(folder)
-    before = waypoint_index.find_title(rows, title)
-    if before is not None:
+    gone = waypoint_index.retired(folder)
+    before = waypoint_index.find_title([r for r in rows if r['id'] not in gone], title)
+    if before is not None and (before['from'], before['to']) == (waypoint_index.field('from', frm),
+                                                                waypoint_index.field('to', to)):
         try:
             if revision_key((folder / before['file']).read_text(encoding='utf-8')) == revision_key(text):
                 return before, 'unchanged'
@@ -781,11 +865,12 @@ class MapService:
             self._places = (key, map_paths.place_index_of(index, root))
         return self._places[1]
 
-    def place_names(self, title, frm, to):
+    def place_names(self, title, frm, to, places=None):
         """What a save says about its title's, from's and to's place names (map_paths.PlaceIndex lines: a name that is
-        not the game's own spelling, or names no place), at most WARNINGS_MAX; none without a map."""
+        not the game's own spelling, or names no place; never a place picked from the page's suggestions, PLACES), at
+        most WARNINGS_MAX; none without a map."""
         index = self.place_index()
-        return index.lines(title or '', frm or '', to or '')[:WARNINGS_MAX] if index is not None else []
+        return index.lines(title or '', frm or '', to or '', places)[:WARNINGS_MAX] if index is not None else []
 
     def mark_decks(self, path, unmeasured=None):
         """PATH's follow-ground points on a deck of the served map marked with the deck and the Z of its walking
@@ -906,7 +991,7 @@ class MapService:
                     c = checks.get(item['id'])
                     item['check'] = None if c is None else {
                         'verified': c['verified'], 'in_game': c['in_game'], 'map_check': c['map_check'],
-                        'look': c['look'][:40], 'under_deck': c['under_deck'], 'walkable': c['walkable'],
+                        'look': c['look'][:40], 'under_deck': c.get('under_deck') or [], 'walkable': c['walkable'],
                         'steep': route_checks.steep_text(c['steep']), 'ends': c['ends'], 'walk': c.get('walk_mark')}
                 h.send_json({'ok': True, 'folder': str(folder) if folder is not None and self.may_write and
                              self.may_write(h) else None, 'paths': listed, 'index_problems': checked[:20]})
@@ -964,7 +1049,9 @@ class MapService:
         """The saved paths (the inbox's saved/) by its index (tools/waypoint_index.py): [{id, file, title, from, to,
         replaces, replaced_by, description, points, saved, followground}], the newest line first, the full title from
         the index; then any .awpoint without a line (id None, its own TITLE); a file that does not read by the
-        engine's rules is left out. ('index' says what the index's check found.)"""
+        engine's rules is left out. A retired route (its file in retired/, waypoint_index.retired) is listed with
+        retired {moved, at, why}, read from where it was moved; every other item has retired None. ('index' says what
+        the index's check found.)"""
         out = []
         if folder is None or not folder.is_dir():
             return out
@@ -972,11 +1059,13 @@ class MapService:
             rows = waypoint_index.read(folder)
         except ValueError:
             rows = []
+        gone = waypoint_index.retired(folder)
         by = {r['replaces']: r['id'] for r in rows if r['replaces']}
         listed = {r['file'] for r in rows}
         loose = sorted((f for f in folder.glob('*.awpoint') if f.name not in listed and map_paths.NAME.match(f.stem)),
                        key=lambda f: f.stat().st_mtime, reverse=True)
-        items = [(r, folder / r['file']) for r in reversed(rows)] + [(None, f) for f in loose]
+        items = [(r, folder / (gone[r['id']]['moved'] if r['id'] in gone else r['file'])) for r in reversed(rows)]
+        items += [(None, f) for f in loose]
         for row, f in items[:INBOX_LIST_MAX]:
             try:
                 if f.stat().st_size > PATH_POST_MAX:
@@ -987,10 +1076,12 @@ class MapService:
             item = {'id': None, 'file': f.name, 'title': got['title'] or f.stem, 'from': '', 'to': '', 'replaces': '',
                     'replaced_by': None, 'description': '', 'name': got['name'] or f.stem,
                     'points': len(got['points']), 'saved': got['head'].get('saved'),
-                    'followground': got['followground']}
+                    'followground': got['followground'], 'retired': None}
             if row:
-                item.update({k: row[k] for k in ('id', 'title', 'from', 'to', 'replaces', 'description')},
+                item.update({k: row[k] for k in ('id', 'file', 'title', 'from', 'to', 'replaces', 'description')},
                             replaced_by=by.get(row['id']))
+                if row['id'] in gone:
+                    item['retired'] = {k: gone[row['id']][k] for k in ('moved', 'at', 'why')}
             out.append(item)
         return out
 
@@ -1082,6 +1173,15 @@ class MapService:
                 row['done'] = done
                 row['state'] = 'finished' if done or row.get('held') else 'waiting'
                 out['items'].append(row)
+        # the drawn paths retired from paths/ and examples/ (their retired/RETIRED.txt), for Put back, and a saved
+        # file retired without an index line; the saved paths of the index come with /map-paths/list.json
+        out['retired'] = []
+        for kind in RETIRE_KINDS:
+            back = inbox / kind / RETIRED
+            for r in retired_log(back).values():
+                if r['action'] == 'retired' and (back / r['moved']).is_file() and (kind != 'saved' or r['id'] == '-'):
+                    out['retired'].append({k: r[k] for k in ('kind', 'file', 'moved', 'at', 'why')})
+        out['retired'].sort(key=lambda r: r['at'], reverse=True)
         return out
 
     def list_library(self):
@@ -1169,6 +1269,10 @@ class MapService:
     def post(self, h, parts):
         if parts == ['map-paths', 'save']:
             return self.save(h)
+        if parts == ['map-paths', 'retire']:
+            return self.retire(h)
+        if parts == ['map-paths', 'put-back']:
+            return self.put_back(h)
         if parts == ['map-route', 'check']:
             return self.check(h)
         if len(parts) == 2 and parts[0] == 'map-inbox':
@@ -1225,6 +1329,113 @@ class MapService:
         h.send_json({'ok': True, 'file': 'comments/' + name, 'comment': doc, 'notified': notified})
         return True
 
+    def retire(self, h):
+        """Retire (MAP-PATH-PICK-AND-RETIRE-77): a drawn path taken off the map. The body {kind (saved, paths or
+        examples), file (its name in that folder), why (the reason, kept with it)}: the file, and its finishing record
+        beside it, moved into the folder's retired/ (under its own name, or NAME-2 ... where that is taken), never
+        removed or changed; a line in retired/RETIRED.txt (when, who, why) and, for a saved path, a '# retired' line
+        in the folder's index (waypoint_index.note), whose own line stays (its id is never reused). Put back
+        (put_back) moves it home again."""
+        body = self._body(h, RETIRE_POST_MAX, 'a retire')
+        if body is None:
+            return True
+        try:
+            kind, name, why = retire_request(body, True)
+        except ValueError as error:
+            h.send_json({'ok': False, 'error': str(error)}, 400)
+            return True
+        folder = self._drop(h, kind)
+        if folder is None:
+            return True
+        at, row, title = utc_stamp(), None, None
+        with self.lock:
+            if not (folder / name).is_file():
+                h.send_json({'ok': False, 'error': '%s/%s is not there: retired already, or never saved' % (kind, name)},
+                            404)
+                return True
+            if kind == 'saved':
+                try:
+                    row = next((r for r in waypoint_index.read(folder) if r['file'] == name), None)
+                except ValueError as error:
+                    h.send_json({'ok': False, 'error': 'the saved paths\' index does not read: %s' % error}, 409)
+                    return True
+            try:
+                title = (row or {}).get('title') or map_paths.parse_awpoint(
+                    (folder / name).read_text(encoding='utf-8'))['title']
+            except (OSError, ValueError, UnicodeDecodeError):
+                title = None
+            back = folder / RETIRED
+            back.mkdir(exist_ok=True)
+            moved = free_pair(back, name[:-len(EXT)])
+            os.replace(folder / name, back / (moved + EXT))
+            done = folder / (name[:-len(EXT)] + DONE_EXT)
+            if done.is_file():
+                os.replace(done, back / (moved + DONE_EXT))
+            if row:
+                waypoint_index.note(folder, waypoint_index.RETIRED_MARK, row['id'], name, RETIRED + '/' + moved + EXT,
+                                    at, map_paths.DRAWN_BY, why)
+            log_retired(back, 'retired', at, kind, name, moved + EXT, row and row['id'], why)
+            checks = self.write_checks(folder) if kind == 'saved' else None
+        where = '%s/%s/%s' % (kind, RETIRED, moved + EXT)
+        notified = self.event('retired path %s' % (row['id'] if row else kind + '/' + name), back / (moved + EXT), why)
+        h.send_json({'ok': True, 'kind': kind, 'file': name, 'moved': where, 'id': row['id'] if row else None,
+                     'title': title, 'at': at, 'why': why, 'notified': notified, 'checks_problem': checks})
+        return True
+
+    def put_back(self, h):
+        """Put back (the undo of retire): the body {kind, file (the name it had in its folder)}: the newest retired
+        file of that name moved home from retired/ under that name, its finishing record with it, a 'put back' line in
+        retired/RETIRED.txt and, for a saved path, a '# put back' line in the index. Refused when nothing of that name
+        is retired or a file of that name is in the folder again (nothing is moved then)."""
+        body = self._body(h, RETIRE_POST_MAX, 'a put back')
+        if body is None:
+            return True
+        try:
+            kind, name, _ = retire_request(body, False)
+        except ValueError as error:
+            h.send_json({'ok': False, 'error': str(error)}, 400)
+            return True
+        folder = self._drop(h, kind)
+        if folder is None:
+            return True
+        at, back, row = utc_stamp(), folder / RETIRED, None
+        with self.lock:
+            moved = None
+            if kind == 'saved':
+                try:
+                    row = next((r for r in waypoint_index.read(folder) if r['file'] == name), None)
+                except ValueError as error:
+                    h.send_json({'ok': False, 'error': 'the saved paths\' index does not read: %s' % error}, 409)
+                    return True
+            if row:                     # a saved path of the index: its '# retired' line says where it went
+                rec = waypoint_index.retired(folder).get(row['id'])
+                rel = rec['moved'] if rec else ''
+                if rel.startswith(RETIRED + '/') and RETIRE_FILE.match(rel[len(RETIRED) + 1:]):
+                    moved = rel[len(RETIRED) + 1:]
+            else:                       # any other: the newest retire of that name in RETIRED.txt
+                log = [r for r in retired_log(back).values() if r['file'] == name and r['action'] == 'retired']
+                if log and RETIRE_FILE.match(log[-1]['moved']):
+                    moved = log[-1]['moved']
+            if moved is None or not (back / moved).is_file():
+                h.send_json({'ok': False, 'error': '%s/%s is not retired' % (kind, name)}, 404)
+                return True
+            if (folder / name).exists() or (folder / (name[:-len(EXT)] + DONE_EXT)).exists():
+                h.send_json({'ok': False, 'error': '%s/%s is in the folder again: nothing was moved' % (kind, name)}, 409)
+                return True
+            os.replace(back / moved, folder / name)
+            done = back / (moved[:-len(EXT)] + DONE_EXT)
+            if done.is_file():
+                os.replace(done, folder / (name[:-len(EXT)] + DONE_EXT))
+            if row:
+                waypoint_index.note(folder, waypoint_index.BACK_MARK, row['id'], name, at, map_paths.DRAWN_BY)
+            log_retired(back, 'put back', at, kind, name, moved, row and row['id'], '')
+            checks = self.write_checks(folder) if kind == 'saved' else None
+        notified = self.event('put back path %s' % (row['id'] if row else kind + '/' + name), folder / name,
+                              row['title'] if row else None)
+        h.send_json({'ok': True, 'kind': kind, 'file': kind + '/' + name, 'id': row['id'] if row else None,
+                     'at': at, 'notified': notified, 'checks_problem': checks})
+        return True
+
     def event(self, what, path, about=None):
         """One line in the events file (the notify setting) for a file the page wrote: True when written, False when
         it could not be, None when no events file is set."""
@@ -1235,15 +1446,19 @@ class MapService:
 
     def save(self, h):
         """Save as .awpoint: the path into the inbox's saved/ and its index (save_route: a new file, a new one that
-        replaces the path of the same title, or nothing when it is the same path again). The body: {path (aw-map-
-        path-1), from, to (the places at its two ends, the page's nearest named places, or none), passes (the places
-        it passes, in order)}; no title typed: one from its ends (route_title); no note: a description of its length
-        and the places it passes (route_description). A typed title, from or to that is not the game's own spelling of
-        a place, or names none, is said in the answer's "names", the file's '# place:' lines and the event line, never
-        refused (place_names). A follow-ground point on a deck of the served map is saved as drawn, its own Z kept,
-        with its '# deck:' line naming the deck and the Z of its walking surface there (mark_decks); the marks the save
-        put, changed or took off are the answer's "decks" ([{point, z (its own, kept), walked, deck}]), which the
-        page takes; the crossing check reads each point at its walked height."""
+        replaces the path of the same title, or nothing when it is the same path with the same ends again; the
+        answer's from and to are the ends its index line holds, which the page compares with its own). The body:
+        {path (aw-map-path-1), from, to (the places at its two ends, the page's nearest named places, or none),
+        passes (the places it passes, in order)}; no title typed: one from its ends (route_title); no note: a
+        description of its length and the places it passes (route_description). A typed title, from or to that is not
+        the game's own spelling of a place, or names none, is said in the answer's "names", the file's '# place:' lines
+        and the event line, never refused (place_names); a place picked from the page's suggestions for a field (the
+        path's "places") is kept in the file's '# FIELD place:' rows and never said. A follow-ground point on a deck of
+        the served map is saved as drawn, its own Z kept, with its '# deck:' line naming the deck and the Z of its
+        walking surface there (mark_decks); the marks the save put, changed or took off are the answer's "decks"
+        ([{point, z (its own, kept), walked, deck}]), which the page takes; the crossing check reads each point at its
+        walked height. A first or last point far off the rest (map_paths.stray_ends) is said in a '# warning:' line
+        and the answer's "strays", never refused."""
         body = self._body(h, PATH_POST_MAX, 'a map path')
         if body is None:
             return True
@@ -1258,13 +1473,21 @@ class MapService:
             passes = body.get('passes') or []
             if not isinstance(passes, list) or len(passes) > 200:
                 raise ValueError('passes is a list of place names')
-            names = self.place_names(path.get('title'), frm, to)       # the typed title, from and to
+            # the places picked for its fields that its from and to (as sent) still hold: its '# FIELD place:' rows
+            places = map_paths.clean_places(path.get('places'), {'from': frm, 'to': to})
+            if places:
+                path['places'] = places
+            else:
+                path.pop('places', None)
+            names = self.place_names(path.get('title'), frm, to, places)       # the typed title, from and to
             path['title'] = title = route_title(path, frm, to)
             desc = route_description(path, passes)
             unmeasured = []
             decks = self.mark_decks(path, unmeasured)
             switched = self.switch_uses(path)        # a gate on the way: its switch pressed (USE) before it
             warnings = self.crossing_warnings(path)
+            # a first or last point far off the rest (a stray end, MAP-DRAW-STRAY-FIRST-POINT-77): a warning line
+            strays = [map_paths.stray_text(s) for s in map_paths.stray_ends(map_paths.walked_points(path))]
             head = [map_paths.comment_line('saved: ' + utc_stamp()),
                     map_paths.comment_line('drawn by: ' + map_paths.DRAWN_BY)]
             head += [map_paths.comment_line('warning: point %d is on %s, whose walking surface the map has not read: '
@@ -1273,7 +1496,7 @@ class MapService:
             head += [map_paths.comment_line('switch: %s (ref %s) passed: its switch ref %s used before point %d, put in '
                                             'by the map' % (s['id'] or 'a gate', s['gate'] or '?', s['ref'], s['point']))
                      for s in switched]
-            head += [map_paths.comment_line('warning: ' + w) for w in warnings]
+            head += [map_paths.comment_line('warning: ' + w) for w in strays + warnings]
             head += [map_paths.comment_line('place: ' + n) for n in names]
             text = map_paths.path_awpoint(path, head=head)
             with self.lock:
@@ -1287,6 +1510,8 @@ class MapService:
         if how != 'unchanged':
             what = 'saved path %s' % row['id'] if how == 'new' else 'saved path %s, replaces %s' % (row['id'],
                                                                                                  row['replaces'])
+            if strays:
+                what += ', with %d stray end point%s to look at' % (len(strays), '' if len(strays) == 1 else 's')
             if warnings:
                 what += ', with %d crossing warning%s' % (len(warnings), '' if len(warnings) == 1 else 's')
             if names:
@@ -1301,7 +1526,7 @@ class MapService:
         h.send_json({'ok': True, 'how': how, 'id': row['id'], 'file': 'saved/' + row['file'], 'title': row['title'],
                      'from': row['from'], 'to': row['to'], 'replaces': row['replaces'],
                      'description': row['description'], 'folder': str(folder), 'notified': notified,
-                     'warnings': warnings, 'names': names, 'checks_problem': checks, 'decks': decks,
+                     'warnings': warnings, 'strays': strays, 'names': names, 'checks_problem': checks, 'decks': decks,
                      'unmeasured': unmeasured, 'switches': switched})
         return True
 
@@ -1324,7 +1549,9 @@ class MapService:
             folder.mkdir(parents=True, exist_ok=True)
             _write(folder / name, text)
         notified = self.event('example route', folder / name, map_paths.parse_awpoint(text)['title'])
-        h.send_json({'ok': True, 'file': 'examples/' + name, 'text': text, 'notified': notified})
+        # a loop (its start and end one place) is saved with its warning line: said, never refused
+        warnings = [map_paths.SAME_PLACE] if map_paths.same_place(body.get('start'), body.get('end')) else []
+        h.send_json({'ok': True, 'file': 'examples/' + name, 'text': text, 'notified': notified, 'warnings': warnings})
         return True
 
     def propose(self, h):

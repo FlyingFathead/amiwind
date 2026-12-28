@@ -1,0 +1,16 @@
+{
+ "fixture": "a route walk session on v0.0.77-dev5 that ended before its walk began (route r186, 27 December 2026): the fields the read-back reads, as the session wrote them, the image's folder cut to its build run",
+ "tag": "r186-010948",
+ "image": "/vol/build/2026_12_27_v0.0.77-dev5_full-v0.0.77-dev5_a050128/image",
+ "fast_mb": "32",
+ "map": "seyda",
+ "start": "map",
+ "result": "23:15:36 smoke RESULT FAIL the map did not load and settle in 120 s: screen game, signon 4, world leaves 207, map maps/sl0070.chim (STALL unknown: pc 3 of 5 samples in exec idle; game waits on SIGF_DOS; pending: no request of the game queued on any handler port (taken by a handler, or the call is not a file call); stack scan (inferred): request held by DH0; the game's packet on its stack: SEEK (arg1 $41AEE110, arg2 $00000000, arg3 1; res1 1101979920, res2 0); handlers: DH0 running, DF0 idle on its port (waits $40000100), CON idle on its port, ramlib busy (waits $00000010, not its port bit 8); pc 00F81478 00F81478 00F811BC 00F81478 00F8145E)",
+ "clock": {
+  "maps": [
+   "none",
+   "maps/seyda-chim.chim",
+   "maps/sl0070.chim"
+  ]
+ }
+}

@@ -1,6 +1,6 @@
 # Portable FS-UAE launcher
 
-_Last updated with AmiWind v0.0.49-dev1 (24 October 2026)._
+_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -117,7 +117,30 @@ using a matching `resources/emulators/` template if present. Otherwise it uses
 the embedded accelerated A1200/AGA, 68040/FPU/JIT, 2 MiB Chip and 32 MiB Z3 preset.
 This is the accelerated development target. Stock A1200 performance is unproven.
 
-On reruns it updates only the ROM/HDF paths, HDF type and the corrected
+For each HDF launch, the launcher clears floppy image paths for DF0 through
+DF3 in the configuration it writes. It keeps the drive count, types and
+manual disk swap list. The normal A1200 profile leaves DF0 empty. For an
+HDF-only session without floppy drives, set `floppy_drive_count = 0` in
+the configuration. Use a separate preset for intentional floppy boots.
+
+The boot disk has boot priority 6 (`hard_drive_0_priority = 6`), above the
+priority 5 of DF0, and the image's own partition table gives its boot
+partition the same value; for such a disk the partition table decides. The
+launcher also sets `workbench_disk = 0`, so FS-UAE does not put a Workbench
+disk into DF0. Together this lets the HDF start ahead of a bootable disk left
+in DF0. It does not stop the emulator from checking the floppy drives, and if
+the HDF cannot start, the next drive may still be tried. A configuration
+priority of -128 or lower still makes a disk not bootable. An older image
+whose partition table holds priority 0 keeps it when only the configuration
+is edited: rebuild the image.
+
+With a drive enabled you can insert a checked exchange disk after boot.
+Wait for all writes to finish and eject every disk before resetting the
+Amiga. A reset inside FS-UAE does not rerun this launcher. Additional
+emulator settings and command-line overrides can change what is mounted.
+Clearing a path does not scan the disk or change its contents.
+
+On reruns the launcher also updates the ROM/HDF paths, HDF type and the corrected
 `uae_cpu_24bit_addressing = false` option, removing the rejected old
 `uae_address_space_24` spelling. Other emulator settings and comments are kept.
 An already matching config is not rewritten. Replaced configs are backed up

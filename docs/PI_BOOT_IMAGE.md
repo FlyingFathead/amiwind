@@ -1,6 +1,6 @@
 # Your own AmiWind boot stick for the Raspberry Pi
 
-_Last updated with AmiWind v0.0.59 (3 November 2026)._
+_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
 
 A USB stick or SD card that starts a Raspberry Pi straight into AmiWind: power on, a short line saying
 "Starting AmiWind v... on Amiberry ... on the Raspberry Pi ...", and you are on the prison ship. It is a plain
@@ -88,6 +88,8 @@ What the first stick taught us, all built in:
 - A start line on the screen before Amiberry takes it, so a failed start never looks like a hang; a clear message
   if `kick.rom` or the AmiWind image is missing.
 - The hardware watchdog (a hung Pi reboots by itself), a kept system journal, a console on tty2, a quiet boot.
+- The AmiWind image is set to start ahead of the floppy drive: its partition table and `amiwind.uae` give it boot
+  priority 6, above the 5 of DF0, and every floppy drive starts empty.
 - Sound to the 3.5 mm jack (Pi OS Lite's default). For HDMI sound, set the HDMI card as the default in
   `/etc/asound.conf`.
 

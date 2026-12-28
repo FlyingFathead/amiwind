@@ -155,7 +155,46 @@
  * walk plans again to its goal. AW_LR_NONE (WHY): a step of the way back closed (he came in by a way he cannot walk back:
  * down a slope too steep to climb, off a ledge), the trail walked back to its end with no other way open from any of
  * its points, no trail, or AW_LR_BACK_TRACES probes spent. AW_LocalBackRun traces at most BUDGET probes a call (past
- * it by one step's own at most, AW_LR_STEP_PROBES less one); nothing is allocated. */
+ * it by one step's own at most, AW_LR_STEP_PROBES less one); nothing is allocated.
+ *
+ * SWIMS (ROUTE-WALK-SWIM-POINT-NO-WAY-77), only in a plan that asks for them (AW_LocalSearchSwim; every other plan is as
+ * above, deep water closing its steps): the player swims where the box's middle is under water (sv_phys.c SV_CheckWater
+ * waterlevel 2: sv_user.c SV_WaterMove, no gravity, no ground hold, aw_walk.c AW_WalkPlayer), and at the walk's level
+ * view (pitch 0, no up key) a swimmer keeps his depth (aw_spawn.c, SWIM-PLAYER-DOES-NOT-STAY-AT-DEPTH-68). So a point
+ * whose floor probe finds water there, or no floor within the step's range, is SWUM (F_SWIM) when the box's middle and
+ * the point of his feet (AW_LR_SWIM_FEET under it: SV_CheckWater reads the feet first, then the middle) lie in water (the
+ * water probe's water or slime, never lava: LAVA.md, it is walked on) at the plan's SWIM HEIGHT: the water's surface less
+ * AW_LR_SWIM_DEPTH, or the start's own height when the plan starts in the water (the depth he swims at), or the bed's
+ * where it lies higher (a swimmer rides up a bank: sv_phys.c SV_FlyMove clips along it); the box is clear there (the
+ * floor probe dropped it through that height, or one more probe drops it on down to it from the same top). A step
+ * between two points, either swum, is judged by rules 2 and 3 (the swim's levels a step apart at most; out of the water
+ * up a bank or a step within rule 2: the step move takes a swimmer up, sv_phys.c SV_WalkMove with waterlevel); rule 4's
+ * middle on a liquid (the floor probe's WATER: water, slime or lava) or with no floor in range is swum only where he
+ * swims by the same check, at the higher of its floor and the lower end's height, and is judged by its kind otherwise.
+ * A planned position is the box's middle (the box is symmetric, 16.625 over and under it): at the swim height, 1 under
+ * the surface, both points SV_CheckWater needs for waterlevel 2 are wet in water deeper than the box, and a layer of
+ * water over a dry gap (the feet in the gap) is not swum. A step from a point stood on down into the
+ * water past rule 2 (off a dock, a bank) is an ENTRY, one way, down only, at most AW_LR_FALL_LOOK: the box swept level
+ * over the edge at the dock's height, the fall below it the floor probe's own trace; no landing in water costs health
+ * (aw_move.c player_fall), so no fall limit applies. A swum step costs AW_LR_SWIM_COST times its run (the time it
+ * takes: the land first where it is no longer), an entry its height more. A swum point is never a drop's top or landing (DROPS), never
+ * the floor a plan with drops ends on, never straightened across to the land: the shore's points stay route points.
+ *
+ * THE CORRIDOR (ROUTE-WALK-DETOUR-LEAVES-LINE-77), only in a plan that asks for it (AW_LocalSearchCorridor: a waypoint
+ * walk's leg from the point before to the next one, its DRAWN LINE): a step to a point farther than HALF from that line
+ * segment (level) is closed, no probe traced, unless the point lies nearer the line than the one it is taken from (a
+ * plan started outside walks back in). It constrains the SEARCH: the plan's points (the box's middle at each), never
+ * where the walk carries him between them or off them, nor a plan without it (a grid route's leg, the recovery's: the
+ * walk's own lr_shape). HALF is AW_LR_CORRIDOR_HALF, chosen from the lattices and the player's box: four
+ * of the widest lattice's spacing, so beside an obstacle centred on the line a row of lattice points lies inside the
+ * corridor with the box (7.32 to its side) clear of the obstacle whenever the obstacle is at most 2 x (64 - 7.32 - 8) =
+ * 97 across on the lattices 8 apart (2 x (64 - 7.32 - 16) = 81 on the widest): 390 and 325 of the original's units, a
+ * tree, a rock, a cart, a hut's corner. Up to v0.0.77-dev5 a plan's way round went wherever its
+ * lattice reached (the widest 1008 across): r129's walk up Red Mountain left its leg by 520 and died there. A way that
+ * needs more is no way: the plan ends with its corridor's closed steps counted, and WALL says what closed the step from
+ * the popped point nearest the goal most toward it (an object met first, else the kind of ground), the walk's blocked
+ * line names it first (aw_interact.c lr_no_way; a placed model a ray along that step found, never named by the probe,
+ * always as a candidate: aw_pathfind.h AW_PathfindLocalWall). */
 #ifndef AW_LOCALROUTE_H
 #define AW_LOCALROUTE_H
 
@@ -205,11 +244,21 @@
                                     * starts on the land, not on a rock's top with no way down toward the goal */
 #define AW_LR_DROP_COST 64.0f      /* a drop step costs this much more than its run and its height (DROPS above) */
 #define AW_LR_FALL_LOOK 512.0f     /* a drop's floor is looked for this far down at least (2048 original units) */
+#define AW_LR_SWIM_DEPTH 1.0f      /* SWIMS: the box's middle this far under the water's surface (waterlevel 2 needs it
+                                    * under; walked in off a beach he swims from where it first dips under) */
+#define AW_LR_SWIM_FEET 15.625f    /* SWIMS: the point of his feet under the box's middle, as SV_CheckWater reads it
+                                    * (sv_phys.c: the box's bottom, 16.625 under the middle, plus 1) */
+#define AW_LR_SWIM_COST 1.5f       /* SWIMS: a swum step costs this many times its run: the time a unit swum takes (sv_user.c
+                                    * SV_WaterMove, 0.7 the speed); under AW_LR_GREED, so a plan in the water still heads
+                                    * for its goal (at walk_route's 4 a plan across open water spent its 3000 probes
+                                    * within 160 units of its start) */
+#define AW_LR_CORRIDOR_HALF 64.0f  /* THE CORRIDOR: a waypoint leg's search constrained to this either side of its drawn
+                                    * line (256 original units: 4 x AW_LR_STEP_WIDE; the plan's points only) */
 
 /* what closed a step (or opened it): the line's counts. AW_LR_FALL: a floor below the edge deeper than the player
- * survives (DROPS above) */
+ * survives (DROPS above). AW_LR_CORRIDOR: a step out of the drawn leg's corridor (THE CORRIDOR above) */
 enum {AW_LR_OPEN,AW_LR_SOLID,AW_LR_STEEP,AW_LR_DROP,AW_LR_RISE,AW_LR_WATER,AW_LR_UNLOADED,AW_LR_FAILED,AW_LR_CORNER,
-      AW_LR_FALL,AW_LR_KINDS};
+      AW_LR_FALL,AW_LR_CORRIDOR,AW_LR_KINDS};
 const char *AW_LocalKindName(int kind);
 
 /* the engine's probes, in the scene's units, the box's origin (its middle) given and answered:
@@ -219,11 +268,15 @@ const char *AW_LocalKindName(int kind);
  *        *BLOCKER what it met: -1 nothing, 0 the map, else an entity number; on AW_LR_OPEN what the box stands on: -1
  *        the land (or a map that does not tell the land from its objects), 0 an object of the map's scenery (a
  *        rock, a house), else the entity (a brush model)
- * SWEEP: the box from A to B; 1 when nothing is met, else 0 with *BLOCKER */
+ * SWEEP: the box from A to B; 1 when nothing is met, else 0 with *BLOCKER
+ * WATER (SWIMS above; may be NULL: no plan swims): 1 when the point X Y Z lies in water a player swims in (water or
+ *        slime, never lava): a point's contents, no box traced, so not counted in a plan's probes (the floor probe
+ *        that found the water there tells it the same way) */
 typedef struct {
     void *context;
     int (*floor)(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker);
     int (*sweep)(void *context,const float a[3],const float b[3],int *blocker);
+    int (*water)(void *context,float x,float y,float z);
 } aw_lr_io_t;
 
 /* a failed approach (a stall on a local route): where the player stood, the way he faced (a unit vector on the level),
@@ -292,6 +345,16 @@ typedef struct {
     float fall_least;
     int drop_at;
     float drop_from[3],drop_to[3];
+    /* SWIMS (above): SWIM 1 when the plan swims, its swim height, the swum steps found open (entries among them) */
+    int swim;
+    float swim_z;
+    long swim_steps,swim_entries;
+    /* THE CORRIDOR (above): its drawn line (two points, level) and HALF its width (0: none); WALL what closed the step
+     * from the popped point nearest the goal most toward it (WALL_KIND AW_LR_OPEN: nothing recorded), the step's two
+     * points (WALL_TO at WALL_FROM's height) and what the probe met (WALL_BLOCKER as BLOCKERS) */
+    float corridor_a[2],corridor_b[2],corridor_half;
+    int wall_kind,wall_blocker;
+    float wall_from[3],wall_to[3],wall_toward;
 } aw_lr_search_t;
 
 /* bytes of the block for SIZE points a side */
@@ -305,6 +368,16 @@ void AW_LocalSearchBegin(aw_lr_search_t *s,void *block,int size,float step,const
  * (above 0; 0 takes none), a drop's floor looked for down to LOOK (at least AW_LR_FALL_LOOK and MOST), its region the
  * box heights LAND_LO to LAND_HI */
 void AW_LocalSearchDrops(aw_lr_search_t *s,float most,float look,float land_lo,float land_hi);
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77: the plan just begun in S swims (SWIMS above) where the water's SURFACE lies at that
+ * height (the box's middle's units); its start in the water swims at its own height. 0 when it cannot (IO has no water
+ * probe): the plan as before. A start counts as in the water, as every swum point does, with his feet's point and the
+ * box's middle in it (SWIMS above) */
+int AW_LocalSearchSwim(aw_lr_search_t *s,float surface);
+/* ROUTE-WALK-DETOUR-LEAVES-LINE-77: the search of the plan just begun in S is constrained to the corridor HALF either
+ * side of the line from A to B (level; THE CORRIDOR above; HALF 0: none) */
+void AW_LocalSearchCorridor(aw_lr_search_t *s,const float a[2],const float b[2],float half);
+/* the level distance from X Y to S's corridor's line */
+float AW_LocalCorridorOff(const aw_lr_search_t *s,float x,float y);
 /* the search on, BUDGET probes at most (a step's last probes may go past it, by AW_LR_STEP_PROBES less one at most):
  * AW_LR_RUNNING, or its end (AW_LR_FOUND, AW_LR_PARTIAL, AW_LR_NONE), the route then in S->route */
 int AW_LocalSearchRun(aw_lr_search_t *s,int budget);

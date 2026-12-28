@@ -485,7 +485,15 @@ static const char *const far_names[4]={"Full","Light","Strong","Strong + small f
 static int far_index(void){int i,v=(int)Cvar_VariableValue("aw_cull")&AW_CULL_TEST;for(i=0;i<4;i++)if(far_values[i]==v)return i;return -1;}
 static void far_step(int direction){int i=far_index();i=i<0?0:(i+direction+4)%4;Cvar_SetValue("aw_cull",far_values[i]|((int)Cvar_VariableValue("aw_cull")&~AW_CULL_TEST));}
 static int front_height(void){int size=AW_UIFontSize();return size>=16?18:16;}
-static int front_width(void){int i,w=96,n;for(i=0;i<FRONT_ROWS;i++){n=AW_UIWidth(front_items[i].name)+16;if(n>w)w=n;}return w;}
+/* the rows' width (the box is wider by the bar): the widest label and 8 columns at each side, at least 96. With the bar
+ * a label is centred on the box's centre (MENU-TEXT-LEFT-OF-TRIANGLE-77, title_layout), 6 columns right of the rows'
+ * own centre, so the rows take 4 more for the widest label to end 2 columns before the bar, as the rows do; at every UI
+ * font size of today the widest label is far under 96 - 20 and the box is the same. */
+static int front_width(int bar){
+    int i,w=96,n;
+    for(i=0;i<FRONT_ROWS;i++){n=AW_UIWidth(front_items[i].name)+16+(bar?4:0);if(n>w)w=n;}
+    return w;
+}
 /* TITLE-MENU-STYLE-SETTING-77: the title menu's parts are saved flags (config.cfg), and a style is a preset of them
  * (dbg ui titlemenu 1/2/3, aw_title_menu; Options > Prefs > Title menu). 1 is the box of every row with no scrollbar,
  * as before the list scrolled; 2 the scrolling box of four rows at the left (TITLE-MENU-SCROLL-LIST-77); 3, the
@@ -525,14 +533,20 @@ static int header_lines(char lines[2][AW_MINIWIND_HEADER],int *h){
 static int header_bottom(void){char lines[2][AW_MINIWIND_HEADER];int h,n=header_lines(lines,&h);return n<0?0:2+n*(h+4)+6;}
 #define CONSOLE_ADVANCE 4   /* a console glyph's advance: 3 columns and a clear one, 5 rows (aw_console_glyphs.c) */
 static const char title_version[]="AmiWind v" AMIWIND_VERSION;
+/* MENU-TEXT-LEFT-OF-TRIANGLE-77: a label is centred in text_x, text_w, the inside of the box's frame, so on the box's
+ * centre (style 3: the screen's, under the title art's triangle) whether the bar takes the right of the box or not.
+ * Centred in the rows' own width it sat 6 columns left of the box's centre with the bar (the rows are 12 narrower than
+ * the box: the bar's 10 columns and its 2 column gap). The rows' rectangle (the lit fill, the pointer, a click, dbg
+ * menurows) and the bar are where they were. */
 typedef struct{
     int x,y,w,h;                                    /* the box's frame */
     int rows_x,rows_y,rows_w,row_h,shown,bar,bar_x; /* the rows shown and the bar (bar 0: none drawn) */
+    int text_x,text_w;                              /* the column each label is centred in */
     int ver_x,ver_y,ver_w,ver_h,ver_font,ver_shown; /* the version line's dark rectangle */
 } title_layout_t;
 static void title_layout(title_layout_t *l){
     int screen_w=(int)vid.width,screen_h=(int)vid.height;
-    int top=header_bottom(),bottom=screen_h,rows,line,corner=title_flag(4),place=title_flag(0),width=front_width();
+    int top=header_bottom(),bottom=screen_h,rows,line,corner=title_flag(4),place=title_flag(0),width;
     l->ver_font=title_flag(5);l->ver_shown=title_flag(6);
     if(l->ver_font){l->ver_w=CONSOLE_ADVANCE*(int)strlen(title_version)-1+6;l->ver_h=9;}
     else{l->ver_w=AW_UIWidth(title_version)+8;l->ver_h=20;}   /* as the line was drawn before v0.0.77 */
@@ -541,6 +555,7 @@ static void title_layout(title_layout_t *l){
     l->row_h=front_height();
     rows=title_flag(2);if(!rows)rows=FRONT_ROWS;
     l->bar=rows<FRONT_ROWS && title_flag(3);
+    width=front_width(l->bar);
     l->w=width+(l->bar?FRONT_BAR_W:0);
     l->x=place==0?8:place==2?screen_w-8-l->w:(screen_w-l->w)/2;
     /* the version line in the box's columns: the box keeps below it (an upper corner) or above it (a lower one) */
@@ -555,6 +570,7 @@ static void title_layout(title_layout_t *l){
     }
     l->shown=rows;l->rows_x=l->x+4;l->rows_y=line-rows*l->row_h;l->rows_w=width-8;
     l->y=l->rows_y-4;l->h=rows*l->row_h+8;l->bar_x=l->x+width-2;   /* the bar right of the rows, 4 inside the frame */
+    l->text_x=l->x+4;l->text_w=l->w-8;   /* the frame's inside: a label on the box's centre (rows_x, rows_w with no bar) */
 }
 static int front_shown(void){title_layout_t l;title_layout(&l);return l.shown;}
 /* dbg ui titlemenu [1/2/3] (aw_title_menu): sets a style's flags; with no argument, the style, every flag and where
@@ -1560,9 +1576,11 @@ void M_Draw(void){
          * how its parts are drawn is the title menu's style (title_layout) */
         front_view();title_layout(&l);
         AW_UIBox(l.x,l.y,l.w,l.h);
-        for(i=0;i<l.shown;i++){
-            row=front_scroll+i;
-            label(l.rows_x,l.rows_y+i*l.row_h,l.rows_w,l.row_h,front_items[row].name,front_ready(row),row==selection);
+        for(i=0;i<l.shown;i++){   /* the lit fill over the row, its label on the box's centre (MENU-TEXT-LEFT-OF-TRIANGLE-77) */
+            int on;
+            row=front_scroll+i;yy=l.rows_y+i*l.row_h;on=front_ready(row);
+            if(on && row==selection)AW_UIFill(l.rows_x,yy,l.rows_w,l.row_h,colours[3]);
+            AW_UITextBox(l.text_x,yy,l.text_w,l.row_h,front_items[row].name,on?colours[1]:colours[2]);
         }
         if(l.bar)AW_UIScrollbar(l.bar_x,l.rows_y,l.shown*l.row_h,FRONT_ROWS,l.shown,front_scroll);
         if(l.ver_shown){

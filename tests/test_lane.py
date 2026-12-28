@@ -62,7 +62,11 @@ class Rules(unittest.TestCase):
         self.assertIn('    lane_checks();\n', (ROOT / 'tests' / 'aga_goto_test.c').read_text(encoding='latin-1'))
         native.NativeSourceTests().compile_run(
             'aga_goto_test.c', [SRC / 'aw_interact_rules.c', SRC / 'aw_listbox_rules.c', SRC / 'mathlib.c',
-                                SRC / 'aw_pathfind_rules.c', SRC / 'aw_move_rules.c'], cflags=UBSAN)
+                                SRC / 'aw_pathfind_rules.c', SRC / 'aw_move_rules.c',
+                                # PLAYTHROUGH-HEALTH-CHECK-REST-77: the same fixture holds the walk's hold beside dbg
+                                # autorest's rules and the rest's hours (as tests/test_goto_interact.py links it)
+                                SRC / 'aw_fight_rules.c', SRC / 'aw_combat_rules.c', SRC / 'aw_rest_rules.c'],
+            cflags=UBSAN)
 
     def test_the_debug_huds_mark(self):
         hud = (ROOT / 'tests' / 'aga_hud_test.c').read_text(encoding='latin-1')

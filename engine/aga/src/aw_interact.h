@@ -666,7 +666,12 @@ int AW_InteractViewWords(float yaw,float pitch,char *out,int size);
 
 /* What a use changed. The screen by the remote console's names (aw_remote.c screen_name, AW_RemoteScreen). */
 enum {AW_IX_SCREEN_GAME,AW_IX_SCREEN_DIALOGUE,AW_IX_SCREEN_CONTAINER,AW_IX_SCREEN_BOOK,AW_IX_SCREEN_MESSAGEBOX,
-      AW_IX_SCREEN_OTHER};
+      AW_IX_SCREEN_OTHER,
+      /* PLAYTHROUGH-HEALTH-CHECK-REST-77 round 4: the rest window ("rest", aw_wait.c AW_WaitWindowName), which a bed's
+       * use opens (its script's ShowRestMenu, aw_mwhost.c, AW_RestOpen with the bed). Up to 0bb5cda68e it read as
+       * OTHER, so a bed used by dbg interact ended "failed: nothing happened" with its window up (read in the source and
+       * run natively, tests/aga_walkhurt_glue_test.c; not seen in a run) */
+      AW_IX_SCREEN_REST};
 int AW_InteractScreen(const char *name);
 /* OPENING-PLAYED-FROM-RESTART-75: a script's message box over the game while the run walks (WALKING: a stage that
  * moves the player by his keys: the walk, the route, the outdoor walk, the door in the way, the orbit), its scene still
@@ -700,10 +705,11 @@ typedef struct {int screen;unsigned long scene;int loading,loaded;long items;int
                } aw_ix_seen_t;
 unsigned long AW_InteractHash(const char *text);
 /* The changes from BEFORE to NOW as bits, in the order they are told (AW_InteractMain): the scene (another scene, or
- * NOW->loaded: the same one loaded again), a window, the item, a mover, a hinged door, a message box, a notice, a
- * magic effect on the player. Nothing while NOW is loading. */
+ * NOW->loaded: the same one loaded again), a window, the item, a mover, a hinged door, a message box, the rest window
+ * (round 4: a bed's, AW_IX_SCREEN_REST; a window over the game, it ends the watch at once), a notice, a magic effect on
+ * the player. Nothing while NOW is loading. */
 enum {AW_IX_DOOR_USED=1,AW_IX_DIALOGUE=2,AW_IX_CONTAINER=4,AW_IX_BOOK=8,AW_IX_ITEM=16,AW_IX_LEVER=32,AW_IX_OPENED=64,
-      AW_IX_CLOSED=128,AW_IX_MESSAGE=256,AW_IX_NOTICE=512,AW_IX_EFFECT=1024,AW_IX_OUTCOMES=11};
+      AW_IX_CLOSED=128,AW_IX_MESSAGE=256,AW_IX_REST=512,AW_IX_NOTICE=1024,AW_IX_EFFECT=2048,AW_IX_OUTCOMES=12};
 /* DBG-INTERACT-NOTICE-READS-NOTHING-74: the quiet changes, a notice and a magic effect on the player: told as the
  * outcome only when nothing else changed by the watch's end, never ending the watch nor starting its settling time, so a
  * window, a door's load or an item that comes after them is still the outcome; with another outcome they follow it
@@ -1031,18 +1037,134 @@ int AW_InteractUseRange(unsigned long reference,const char *what,char *words,int
  * (IN_WATER), and not KEPT (left fighting the player after a fight back of this walk, so not fought again on it): 1,
  * the walk holds and the player fights back as dbg fightallhostiles once fights (aw_fight.h AW_FightBackStart: his own
  * keys, view and swings, autoheal's potions; the walk's keys let go). At the fight's end, with dbg autorest on, the walk
- * holds for its rest until healed (aw_fight.h AW_AutorestOwed; AW_IX_REST_WAIT seconds at most, and the level-up box
- * after it AW_IX_BOX_WAIT more); then the stage goes on from where he stands, the walk's clocks and the step
- * executor's moved on by the time held. Each step one line: "attacked while ...", "the fight back is over ...",
- * "holds for dbg autorest's rest ...", "walk resumed ...". Before (v0.0.77-dev4) the walk walked on while he was hit. */
+ * holds for its recovery (aw_fight.h AW_AutorestRecovery: the rest until healed, asked again while enemies near refuse
+ * it) while that recovery is under way, AW_IX_REST_WAIT seconds at most; then the stage goes on from where he stands,
+ * the walk's clocks moved on by the time held, and the step executor's held as the time passes (aw_menudelay.h
+ * AW_ScriptHold), so no waitfor and no batch runs out during the hold. Each step one line: "attacked while ...", "the
+ * fight back is over ...", "holds for dbg autorest's rest ...", "walk resumed ...", or the stop. Before (v0.0.77-dev4)
+ * the walk walked on while he was hit.
+ * NEVER ON HURT AFTER A RECOVERY THAT DID NOT HEAL (round 2, the review of ec750c5199): with dbg autorest on, a walk does
+ * not travel on while the player's health is below its maximum after the recovery of a fight was refused (a cell
+ * where the window offers only Wait, the water, the air), given up (enemies near past AW_AUTOREST_WAIT, the tries spent,
+ * rests that restored no health) or did not come and pass in AW_IX_REST_WAIT: the walk ends failed with the reason,
+ * no point or leg after it (AW_InteractNextLeg), resumed only after a recovery of the player's own (a potion, a spell, a
+ * bed, dbg rest healed, or dbg autorest off). Healed is the live health against its current maximum, never the hours.
+ * ROUND 3 (the review of 3a3bbe3544): (1) NO TRAVEL IS ASKED FOR BEFORE THE RULE IS: every way a run sets out (the walk
+ * and its run key, the way over the map borders, the flight and the Levitate cast for it, the teleport and its command)
+ * asks the rule first, as a leg after a point does (travels 1), so a run started hurt after such a recovery ends failed
+ * with nothing sent; up to 3a3bbe3544 the run's first stage (its keys) was no travel, and the teleport's command, the
+ * run key or the next leg went out before the rule saw a travelling stage. The use where he stands is no travel: the
+ * face and its orbit and half round about a target in reach, the jump, his own magic, the use's watch (a bed, a shrine,
+ * a healer used where he stands goes on). (2) A RECOVERY A WALK GAVE UP ON STAYS GIVEN UP: a walk that stopped because
+ * the recovery did not come and pass in time (EXPIRED) or he was hurt again after it (HURT) marks it failed (aw_fight.h
+ * AW_AutorestWalkFailed); every later walk then stops before it sets out (WHY FAILED), never held for it again with a new
+ * wait, until he is healed, dbg autorest is turned off or a new fight brings a new recovery. Up to 3a3bbe3544 a walk
+ * started again at once held anew for 360 s, and one after a HURT stop walked on hurt. (3) A FIGHTER THE WALK CANNOT
+ * KEEP ENDS THE WALK: the kept list holds AW_IX_FIGHT_KEPT; one more still fighting him after a fight back (or one whose
+ * fight back did not start) ends the walk failed with its reference (WHY KEPT), never fought again and again; up to
+ * 3a3bbe3544 it was left out of the list and fought again at once, again and again. THE ONE DELIBERATE EXCEPTION to
+ * "never on hurt": the fight back over, a fighter kept still fighting him (the recovery FIGHTING: no rest can be asked
+ * with an enemy near) releases the walk hurt, so that he walks away from the fighter he cannot reach. Exactly (round 4,
+ * the review of 0bb5cda68e): at the fight back's end every fighter still at him is kept (or the walk ends, KEPT), and a
+ * REST hold releases on FIGHTING only while every fighter at him is a kept one (fighting_kept); any other fight on (one
+ * the hold cannot fight back now: a window over the game, the run not walking, dbg fightallhostiles on's own) is held
+ * for as a recovery under way, AW_IX_REST_WAIT at most, then EXPIRED when he is hurt.
+ * ROUND 4 (the review of 0bb5cda68e): (1) A RECOVERY STILL PENDING IS WAITED FOR BEFORE ANY WAY IS SENT: a run started
+ * (or a leg, a cast for a flight) while dbg autorest's recovery after a fight is still settling, due, asked or under
+ * way, the player hurt or the fight new to this walk, sends nothing of its way: the walk holds for the rest as after a
+ * fight back (aw_interact.c fb_defer, the run's KEYS stage kept), and once it settles the way is chosen afresh and asks
+ * again: refused or given up, the run ends failed with nothing sent; healed, the way goes out once. The teleport and the
+ * flight hold for it too. (2) HIS OWN LEVITATE IS A WAY OUT: asked before it is cast or drunk (aw_interact.c magic_try),
+ * so no potion, scroll, charge or magicka is spent on a flight that may not set out. (3) A DOOR IS A WAY OUT: its use
+ * (a load door moves him into another scene, a hinged one opens the way on) asks the rule first, like the walk; the
+ * other uses where he stands go on (a bed, a shrine, a healer, an item: what a script of theirs does with him is the
+ * game's and is not known before the use; every way after it asks again).
+ * ROUND 5 (the review of d0b19ef832): A FIGHT ON IS FOUGHT BACK OR HELD FOR BEFORE ANY WAY IS SENT. A run starts with no
+ * fighter kept, and its first stage (the keys) is no walking stage, so up to d0b19ef832 a fresh run typed while an
+ * actor fought him (the recovery FIGHTING) set out at once, its teleport command included, hurt or not, the attacker
+ * never seen by the hold. Every way about to set out now reads who fights him as a walking frame does (aw_interact.c
+ * fb_set_out_view: an attacker not kept, and whether every fighter at him is a kept one): an attacker is fought back
+ * first (START_FIGHT: aw_interact.c fb_fight_first, the KEYS stage kept), and once the fight back is over the way is
+ * chosen afresh and asks again (the recovery after it held for: refused, the run ends failed; healed, the way goes out
+ * once); a fight on with none to fight back now (the keys not in the game, a fight dbg autorest counts with no fighter
+ * at him listed) is held for as the rest is (START_REST, AW_IX_REST_WAIT at most, then EXPIRED when he is hurt).
+ * Every fighter at him kept, the way goes, the one exception above. A run of dbg fightallhostiles already going (typed,
+ * another's) takes the foe: the walk holds for it and never ends it (aw_fight.h AW_FightBackStart, *OWNED 0). */
 #define AW_IX_FIGHT_RANGE 7168.0f
-#define AW_IX_FIGHT_KEPT 8        /* fighters kept (not fought again) on one walk at most; a route's points share them */
-#define AW_IX_REST_WAIT 60.0      /* seconds a walk holds for dbg autorest's rest to come and pass */
+#define AW_IX_FIGHT_KEPT 8        /* fighters kept (not fought again) on one walk at most; a route's points share them;
+                                   * one more ends the walk (WHY KEPT) */
+/* the kept fighters (a walk's: aw_interact.c fb.w.k): references, and one flag for all with no reference */
+typedef struct {unsigned long kept[AW_IX_FIGHT_KEPT];int n,unnamed;} aw_ix_kept_t;
+/* R is kept already (an unnamed one, 0: any unnamed kept) */
+int AW_InteractFightKept(const aw_ix_kept_t *k,unsigned long r);
+/* keep R: 1 kept now or already, 0 the list is full and R not in it (the walk ends, WHY KEPT) */
+int AW_InteractFightKeep(aw_ix_kept_t *k,unsigned long r);
+#define AW_IX_REST_WAIT 360.0     /* seconds a walk holds for dbg autorest's recovery to come and pass: past its own wait
+                                   * for enemies near to go (aw_fight.h AW_AUTOREST_WAIT, 300 s), the rest's hours and the
+                                   * level-up box after it; then, the player still hurt, the walk stops */
 int AW_InteractFightBackDue(int walking,int same_scene,int alive,int keys,float distance,int pure_water,int in_water,
                             int kept);
+/* THE HOLD'S DECISION, a frame at a time (pure; aw_interact.c fb_hold reads the game into the view and does what it
+ * says). The hold: OFF the walk walks, FIGHT the fight back runs, REST the walk holds for the recovery. The recovery as
+ * dbg autorest gives it (aw_fight.h AW_AUTOREST_RECOVERY_*, the same numbers): NONE (off, or no fight since it was on),
+ * FIGHTING (a fight runs now), PENDING (its rest owed, asked, under way, or asked again once enemies near go), HEALED
+ * (the last fight's recovery left his health at its maximum), BLOCKED (no rest will heal him: refused, given up). */
+enum {AW_IX_FB_OFF,AW_IX_FB_FIGHT,AW_IX_FB_REST};
+enum {AW_IX_RECOVERY_NONE,AW_IX_RECOVERY_FIGHTING,AW_IX_RECOVERY_PENDING,AW_IX_RECOVERY_HEALED,AW_IX_RECOVERY_BLOCKED};
+typedef struct {
+    int hold;            /* AW_IX_FB_*: the hold now */
+    int dead;            /* the player is dead */
+    int attacker;        /* a fighter to fight back now (AW_InteractFightBackDue; not asked while the fight back runs;
+                          * round 5: read for a way about to set out too, whatever its stage) */
+    int walking;         /* a walking stage of the run, its scene, the keys in the game: a rest hold may begin */
+    int travels;         /* the run takes him away now, its scene, the keys: the walk, the route, the way over the map
+                          * borders, the door in the way, the local route, the recovery, the flight and its plan, the
+                          * teleport; or a way about to set out (asked before its key or command). Round 3: the face, its
+                          * orbit and half round, the jump and his own magic are the use where he stands, no travel */
+    int sets_out;        /* round 4: a way about to set out (aw_interact.c fb_set_out_view: a run, a leg, the teleport,
+                          * a flight, his own Levitate): a recovery still pending is held for before it (START_REST),
+                          * never after its key or command. A flight already in the air is not held (the rest is asked
+                          * on the ground, as before) */
+    int fight_running;   /* the fight back still goes on (aw_fight.h AW_FightBackRunning; read in FIGHT only) */
+    int recovery;        /* AW_IX_RECOVERY_* now */
+    int new_request;     /* the recovery is for a fight this walk has not held for yet */
+    int injured;         /* live health below its current maximum */
+    int failed;          /* a walk gave up on this recovery (aw_fight.h AW_AutorestFailed: EXPIRED or HURT), he is not
+                          * healed since, no new fight */
+    int fighting_kept;   /* REST and a way about to set out (rounds 4, 5): someone fights him and every fighter at him
+                          * (within AW_IX_FIGHT_RANGE, a pure water one only while he is in the water: as dbg autorest
+                          * counts a fight) is one the walk keeps; 0 when none is listed (dbg fightallhostiles on's own
+                          * fight) */
+    int box;             /* the level-up box a full rest opens is up (REST only): held for as a message box */
+    double held;         /* seconds the REST hold has held so far (the walk's clocks stand still meanwhile) */
+    double box_held;     /* seconds that box has been up (AW_IX_BOX_WAIT at most, then the walk ends so a script answers
+                          * it: the walk is the step that runs) */
+} aw_ix_fb_view_t;
+/* What the frame does: WALK the walk's own frame goes on; START_FIGHT the fight back starts and the walk holds;
+ * FIGHTING the fight's own keys and view move him, the walk leaves the move alone; START_REST the hold for the recovery
+ * begins; HOLD it goes on; RELEASE the hold ends and the walk goes on from where he stands; STOP the walk ends failed
+ * (*WHY), never walked on and no point or leg after it. Only WALK and FIGHTING leave the move as it is
+ * (AW_InteractFightBackMoves); every other frame no key of the walk moves him. */
+enum {AW_IX_FB_WALK,AW_IX_FB_START_FIGHT,AW_IX_FB_FIGHTING,AW_IX_FB_START_REST,AW_IX_FB_HOLD,AW_IX_FB_RELEASE,
+      AW_IX_FB_STOP};
+/* why a STOP: DIED he died in the fight back or the hold; BLOCKED the recovery cannot heal him (refused, given up)
+ * and he is hurt; EXPIRED the recovery did not come and pass in AW_IX_REST_WAIT and he is hurt; HURT his health is below
+ * its maximum after a recovery that had healed him; BOX the level-up box after the rest stayed up AW_IX_BOX_WAIT;
+ * FAILED (round 3) a walk gave up on this recovery before (EXPIRED or HURT) and he is still hurt: the walk does not set
+ * out (a use where he stands goes on); KEPT (round 3, aw_interact.c, never the rule's) one more fighter still at him
+ * than the walk keeps */
+enum {AW_IX_FB_WHY_NONE,AW_IX_FB_WHY_DIED,AW_IX_FB_WHY_BLOCKED,AW_IX_FB_WHY_EXPIRED,AW_IX_FB_WHY_HURT,
+      AW_IX_FB_WHY_BOX,AW_IX_FB_WHY_FAILED,AW_IX_FB_WHY_KEPT};
+int AW_InteractFightBackStep(const aw_ix_fb_view_t *v,int *why);
+int AW_InteractFightBackMoves(int act);
+/* the point or the leg after this run's: walked to only when the run REACHED its point (OUTCOME its done word, "reached")
+ * and a point (POINT of the route's POINTS, 0 no route) or a leg of the waypoint file (MORE) follows; a failed run,
+ * a STOP above included, ends the walk there */
+int AW_InteractNextLeg(int points,int point,int more,const char *outcome);
 /* (aw_interact.c, engine only) 1 while the running walk holds for its fight back or a rest: dbg stucktest's auto watch
  * leaves those frames alone (the fight's keys press against a foe, no stuck walk); AW_InteractRestMay: 1 when no walk
- * runs or the running one holds for a rest, the only time dbg autorest asks for one during a walk */
+ * runs or the running one holds for a rest, the only time dbg autorest asks for one during a walk (a walk that ended
+ * failed after a blocked recovery is no walk: the rest may be asked) */
 int AW_InteractFightBack(void);
 int AW_InteractRestMay(void);
 

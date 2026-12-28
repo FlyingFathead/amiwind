@@ -63,7 +63,7 @@ class Script(unittest.TestCase):
         submit = function(script, 'static int part_submit(void)\n{')
         self.assertIn('macros->recording=1;', submit)
         self.assertIn('if(macros){macros->recording=0;spans_keep(b->count);}', submit)
-        self.assertNotIn('recording=1', function(script, 'static int check_file(const char *path,char *why,int size)\n{'))
+        self.assertNotIn('recording=1', function(script, 'static int check_file(const char *path,char *why,int size,int remember)\n{'))
         self.assertNotIn('recording=1', function(script, 'static int handler_for('))
         self.assertIn('if(macros)macros_leave(-1,state);', function(script, 'static void on_end('))
 

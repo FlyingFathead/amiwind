@@ -108,6 +108,7 @@ static void empty_slot(const char *command,uint32_t profile,int slot)
     snprintf(why,sizeof(why),"slot %d (%s) %s",slot,label,
              state==AW_SLOT_EMPTY?"holds no save of this character":
              state==AW_SLOT_OTHER_DATA?"holds a save of other game data this build cannot load":
+             state==AW_SLOT_UNKNOWN?"could not be read now (not enough free memory or a disk error)":
              "holds no save this build can read");
     refused(command,why);
 }

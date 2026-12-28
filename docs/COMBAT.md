@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -34,6 +34,32 @@ _Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 Melee combat is one shared layer for every NPC. The Vivec Arena minigame in
 the debugger is its test room: pick an opponent, fight, read the result,
 rematch. Development builds only; nothing here changes saved games.
+
+**Proposed player menu.** Keep the debug room as the framework and add
+**Extras → Vivec Arena** to the main menu. The following modes are planned.
+
+- **Solo** plays against an NPC. Choose **Preset fighter** or **Use stats from a save**.
+  Show the character name, level and save title before confirming. Read a compatible
+  AmiWind save into temporary storage and preview the fighter's level, attributes,
+  skills and maximum health, magicka and fatigue. Choose an arena loadout and opponent.
+  Start each fight at full resources. Keep the same fighter available for a rematch.
+  Keep debug access off, as in every Arena mode and in network, dedicated and demo sessions.
+- **1v1** opens **Host Duel** and **Join Duel** for a direct match. In the proposed
+  [dedicated mode](NETWORKING.md#dedicated-vivec-arena-matches), both players join
+  the same server. Use agreed arena loadouts and keep personal save imports in Solo.
+
+The Solo picker reads a character sheet without loading the campaign. Leave equipment,
+inventory, quests, location and world changes in the save. Disable campaign saves and
+autosaves throughout the arena session. If a slot changes after selection, cannot be
+read or fails validation, return to the picker with the reason. Never silently load a
+different generation. Discard the temporary fighter on exit.
+
+**Solo acceptance check.** Compare two saves with different skills and health limits.
+Check the preview against the selected slot and the fighter in the pit. Try cancelling,
+losing a round, winning, rematching and leaving. Verify that the active profile and
+all save files are unchanged. Repeat with a damaged save and with a changed slot.
+The current debug option `aw_arena_player 0` uses the active character. Choosing
+a different save directly from the Arena menu is new work.
 
 ## Playing the Vivec Arena (testing guide)
 
@@ -1417,16 +1443,29 @@ rest window's own Until Healed and its rules, never by setting health or magicka
 ([Resting after a fight](RESTING.md#resting-after-a-fight)). A fight is the combat layer's own state (an actor alive
 and fighting the player within the actors processing range, as the rest window counts it) or a fight of the controller
 running; it is over once neither has held for a second. A rest cut by the wilderness roll's creature is a fight again,
-then the rest is asked again. One line a step (`dbg autorest: a fight: ...`, `the fight is over: ...`, `resting N
-hours ...`, `healed: ...`), `dbg autorest status` and `off`; off by default and after New Game. The macro checker counts
+then the rest is asked again. Healed is the player's health at its maximum after the rest, never its hours alone (an
+Endurance of 0 restores no health an hour: `no progress`). One line a step (`dbg autorest: a fight: ...`, `the fight
+is over: ...`, `resting N hours ...`, `healed: ...`, `no progress: ...`), `dbg autorest status` and `off`; off by
+default and after New Game. The macro checker counts
 it as the game's own rules run without the window, as `dbg rest`, so a run that uses it is still played.
 
 **Fighting back on a walk (v0.0.77).** A `dbg goto` or `dbg interact` walk that is attacked holds and starts `dbg
 fightallhostiles once` itself (the same fight, the same lines and result), then with `dbg autorest on` the rest, then
-goes on from where the player stands ([Attacked on the way](WAYPOINT_PATHS.md#attacked-on-the-way-v0077)). A
-fightallhostiles or another fight already running takes the attacker; the walk waits for it to end. Checked by the
-engine's own tests (the rule that starts it, `tests/aga_goto_test.c`; the switch's steps, `tests/aga_fight_test.c`;
-the rest, `tests/aga_wait_test.c`); not yet seen in a running game.
+goes on from where the player stands, never hurt after a rest that could not heal him: then the walk ends `failed:
+interrupted` with the reason, before any key or teleport of its way is sent (his own Levitate and a door's use
+included), and a walk started again ends the same way while a recovery a walk gave up on stands; a way typed while the
+recovery is still to come waits for it, then is chosen again; a way typed while an actor fights the player waits for
+the fight back first, then is chosen again; a ninth fighter it cannot keep beside eight ends the walk too, named. It
+goes on hurt only while every fighter at him is one it keeps
+([Attacked on the way](WAYPOINT_PATHS.md#attacked-on-the-way-v0077)). A
+fightallhostiles or another fight already running takes the attacker; the walk waits for it to end. The fight the walk
+started is the walk's own and never outlives it: `dbg goto stop`, `dbg interact stop` or any other end of the walk ends
+that fight with its held keys let go, while a fightallhostiles run that was going already, or one typed since, goes
+on. Checked by the engine's own tests (the rule that starts it and the hold's frames beside the rest's rules,
+`tests/aga_goto_test.c`; the switch's steps, `tests/aga_fight_test.c`; the rest, `tests/aga_wait_test.c`; the step
+executor's clocks during the hold, `tests/aga_exec_test.c`; the walk's fight ending with the walk, on the fight's own
+engine code, `tests/aga_fightback_glue_test.c`; the walk and the rest together, typed as commands on their own engine
+code, `tests/aga_walkhurt_glue_test.c`); not yet seen in a running game.
 
 **Spells on the player.** While the combat readout is on, a fighter's cast says how it went (`Combat: NAME's SPELL
 is cast (roll R, chance C %)`, `... fails (...)` or `... is cast but leaves for no one`), a touch spell out of reach

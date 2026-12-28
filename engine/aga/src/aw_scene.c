@@ -3211,10 +3211,17 @@ static void hors_census(int at_centre) {
 }
 static void hors_command(void) {
     aw_scene_link_t r;int at_centre;
+    if(Cmd_Argc()==2 && (!Q_strcasecmp(Cmd_Argv(1),"super") || !Q_strcasecmp(Cmd_Argv(1),"supergear"))){
+        int gear=!Q_strcasecmp(Cmd_Argv(1),"supergear");
+        if(pending){Con_Printf("Hors: wait for the scene to load.\n");return;}
+        if(!AW_SaveHorsPreset(gear))Con_Printf("Hors preset unavailable. Check hors-super.aws and the active game.\n");
+        else if(gear)Con_Printf("Hors stats, inventory, equipped items and spells applied in place.\n");
+        return;
+    }
     /* 'dbg aw hors 0': the same state at Seyda Neen's centre (the bare command arrived there too until v0.0.67;
      * before that it printed this usage and left the player where they stood, HORS-AFTER-HALLOWEEN-STAYS-ARENA-58) */
     if(Cmd_Argc()>2 || (Cmd_Argc()==2 && strcmp(Cmd_Argv(1),"0"))){
-        Con_Printf("dbg aw hors [0]: a new game as Hors who has walked out of the census office (the game's own scripts "
+        Con_Printf("dbg aw hors [super | supergear | 0]: super loads Tyravel Manor, supergear changes gear in play. Default: a new game as Hors who has walked out of the census office (the game's own scripts "
                    "run to their end, Sellus Gravius's duties done), at its exit door (0: at Seyda Neen's centre); in "
                    "play or from the main menu\n");return;
     }

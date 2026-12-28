@@ -250,7 +250,8 @@ def fill_warning(workspace, share=None):
         return None
     return (f'[disk] WARNING: the build disk is {usage.used / usage.total:.0%} full ({usage.free / 2 ** 30:.0f} GiB free '
             f'of {usage.total / 2 ** 30:.0f} GiB at {existing}); old runs and cache entries: python tools/build_gc.py '
-            f'plan {Path(workspace)} (a dry run; add --delete to remove what it lists as expired; docs/BUILD_CACHE.md '
+            f'plan {Path(workspace)} (a dry-run report that authorises no deletion; deletion is closed in this '
+            f'release; docs/BUILD_CACHE.md '
             f'"Free disk space"; {FILL_WARN_ENV} sets the percent)')
 
 

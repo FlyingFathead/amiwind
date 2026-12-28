@@ -120,10 +120,20 @@ void AW_SaveChangesFree(aw_changes_t *changes);
 aw_change_t *AW_SaveChangeAdd(aw_changes_t *changes,uint32_t key);
 /* the entries given back: count and capacity 0 (the other fields as they are) */
 void AW_SaveChangesClear(aw_changes_t *changes);
-/* the bytes the last decode could not take for lack of memory (0: none; the load then says so) */
+/* the bytes the last decode could not take for lack of memory (0: none; the load then says so). Every allocation of a
+ * decode sets it when it fails (the actor rows, the change entries, the kept sections, the item table's rows, names and
+ * instances, the change list, journal and markers read into a load; SAVE-SLOT-TITLES-SHOWN-77), so a refusal without
+ * it is the file's own: the writer may then take that file as damaged (aw_save.c write_side), never one not read.
+ * The count is the failed allocation's own, but for an item row (AW_ItemAppend may fail on its block, its directory or
+ * its name pool): there it is the size of one block of rows, an estimate when the directory or the name pool was the
+ * allocation that failed. */
 int AW_SaveDecodeShort(void);
 /* the bytes the last encode could not take for lack of memory (0: none; the save then says so) */
 int AW_SaveEncodeShort(void);
+/* SAVE-SLOT-TITLES-SHOWN-77 round 5: the codec's checksum (the CRC of a file's bytes from byte 12 to its end, kept in
+ * bytes 8 to 11) over N bytes at P, from the running value CRC: 0xffffffff to start, the value of the last step after
+ * the last bytes, inverted (^0xffffffff) at the end */
+uint32_t AW_SaveCrcStep(uint32_t crc,const unsigned char *p,int n);
 /* SAVE-REFUSED-VALUE-RANGE-NIBANI-75: the first check that refused the last encode or decode, by name: the field, its
  * value and its range ("the character's level 0 is out of its range 1..2147483647"), or what is wrong with it
  * ("the character's current[fatigue] is not a number"); "" when that
@@ -231,6 +241,8 @@ void AW_SaveSchedule(void);
 unsigned char *AW_SaveEncodeNow(int *size,uint32_t *profile,uint32_t *sequence);
 int AW_SaveLoadBytes(const unsigned char *raw,int size,uint32_t profile,uint32_t sequence);
 int AW_SaveLoadPending(void);
+int AW_SaveHorsPreset(int gear);
+extern int (*aw_preset_spells)(const unsigned char *,int);
 /* LOAD-JOINS-READ-OLD-LIST-REROLL-75: the world change list of the load that waits for its map's spawn (the save's,
  * decoded when the load began), for the actors of that map to read before AW_SaveSpawn makes it the session's: the
  * window's joins run inside the player's scene set-up, before that spawn. NULL when no load waits, or when the save is
@@ -240,18 +252,34 @@ int AW_SaveWrite(int slot);
 int AW_SaveRead(uint32_t profile,int slot);
 int AW_SaveProfiles(uint32_t *ids,char names[][32],int capacity);
 int AW_SaveDescription(uint32_t profile,int slot,char *out,int capacity);
-/* Why a slot has no loadable save (AW25-06: the load menu said "(empty)" for all of them alike). */
-enum {AW_SLOT_EMPTY,AW_SLOT_UNREADABLE,AW_SLOT_OTHER_DATA,AW_SLOT_OK};
+/* Why a slot has no loadable save (AW25-06: the load menu said "(empty)" for all of them alike). In this order, the
+ * better of a slot's two generations wins: no file; a file that is not a save this build reads (damaged, another
+ * format or character); UNKNOWN (SAVE-SLOT-TITLES-SHOWN-77): a file that is there but could not be read now (not enough
+ * free memory, a disk error), so it may hold a save and is never taken as free; a save of other game data; a save. */
+enum {AW_SLOT_EMPTY,AW_SLOT_UNREADABLE,AW_SLOT_UNKNOWN,AW_SLOT_OTHER_DATA,AW_SLOT_OK};
 int AW_SaveSlotState(uint32_t profile,int slot);
 /* SAVE-SLOT-TITLES-SHOWN-77 (aw_savelist.h): the save list's view of a slot of PROFILE, its newest save's head into
- * *OUT read from the first bytes of each generation only (never the whole file), and its state as above: OK a save of
- * this build or one that loads migrated (OUT->other 1), OTHER_DATA one of other game data that does not, UNREADABLE a
- * file that is not a save's head (a damaged body is found when it is loaded: the load then takes the other
- * generation). And a manual slot's save (1 to 4) with TITLE as its label: AW_SaveWrite's rule, lines and returns, the
- * lines naming the slot; NULL, an empty title or another slot writes the slot's own name, as AW_SaveWrite does. */
+ * *OUT (OUT->generation its file) read from the first bytes of each generation only (never the whole file), and its
+ * state as above: OK a save of this build or one that loads migrated (OUT->other 1), OTHER_DATA one of other game data
+ * that does not, UNREADABLE a file that is not a save's head, UNKNOWN one not read (its file would not open though it
+ * is there, a read error, or no memory for the head). A damaged body is not seen in the head: the load then takes the
+ * other generation, so the load list checks the slot whole before it asks (AW_SaveSlotCheck). And a manual slot's save
+ * (1 to 4) with TITLE as its label: AW_SaveWrite's rule, lines and returns, the lines naming the slot; NULL, an empty
+ * title or another slot writes the slot's own name, as AW_SaveWrite does. */
 struct aw_save_head_s;
 int AW_SaveSlotSummary(uint32_t profile,int slot,struct aw_save_head_s *out);
 int AW_SaveWriteTitled(int slot,const char *title);
+/* SAVE-SLOT-TITLES-SHOWN-77: the save a load of SLOT of PROFILE would load now, found as AW_SaveRead finds it (both
+ * generations read and decoded whole, the newest that loads): its head into *OUT (OUT->generation its file) and
+ * AW_SLOT_OK; when none loads, the slot's state as AW_SaveSlotState names it (never OK). One slot, when the load list is
+ * about to ask about it: the question names the save that will load, not only the newest head. OUT->bytes and
+ * OUT->checksum are that file's own length and checksum, as its whole read found them (the save's fingerprint). */
+int AW_SaveSlotCheck(uint32_t profile,int slot,struct aw_save_head_s *out);
+/* AW_SaveRead, only when the save it loads is the one asked about: ASKED as AW_SaveSlotCheck gave it (its generation,
+ * sequence, length and checksum), compared on the read that loads, before anything is changed. -1: another save would
+ * load (a file changed since the question, or between the reads of the load itself): nothing is loaded, no map is
+ * queued and what the read took is given back; ask again. Else as AW_SaveRead. */
+int AW_SaveReadChecked(uint32_t profile,int slot,const struct aw_save_head_s *asked);
 int AW_SaveLatest(uint32_t profile,char *label,int capacity);
 /* AW-RECOVER (aw_scene.c's chain, SCENE-LOAD-FAIL-FALLBACK-67): the newest autosave's load queued, "Autosave N" in
  * LABEL (1), or none (0); a saved game whose map failed to load dropped, so no later spawn applies it */

@@ -3,6 +3,7 @@
 docs/LIVE_FEED.md), its writer and reader tools/live_feed.py, the /live/ endpoints of tools/toolkit_serve.py, and the page
 amiwind-toolkit/live.html. A fixture live folder holds two running sessions and one that ended; a picture caught half
 written is never served."""
+import errno
 import http.client
 import io
 import json
@@ -16,10 +17,11 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import urllib.error
 import urllib.request
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import nullcontext, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -39,6 +41,12 @@ def quiet(fn, *args, **kw):
     with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
         rc = fn(*args, **kw)
     return rc, out.getvalue(), err.getvalue()
+
+
+def naming(token, fmt=repr):
+    """The command-line options that name the run TOKEN (bound(), incarnation()): its run id, start time and start id."""
+    return (['--expect-run', token[0], '--expect-started', fmt(token[1])]
+            + (['--expect-start-id', token[2]] if len(token) > 2 else []))
 
 
 def make_fixture(live, now=None):
@@ -158,9 +166,13 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(err.getvalue().count('not written'), 1)                # said once
         self.assertIsNotNone(s.last_error)
         strict = live_feed.LiveSession(self.live, 's1', strict=True)
-        strict.doc = dict(s.doc)
         with self.assertRaises(OSError):
-            strict.step(3, 'c')
+            strict.start('m')                       # the write itself fails
+        with self.assertRaisesRegex(live_feed.Refused, 'was not written'):
+            strict.step(3, 'c')                     # its start was not written: it writes nothing, to no run
+        named = live_feed.LiveSession(self.live, 's1', strict=True, expect=s.bound())
+        with self.assertRaisesRegex(live_feed.Refused, 'cannot be read'):
+            named.step(3, 'c')                      # bound to a run whose status is gone: nothing is written
 
     def test_the_command_line(self):
         live = str(self.live)
@@ -202,14 +214,17 @@ class WriterTests(unittest.TestCase):
                          (seq + 1, {'n': 2, 'of': 2, 'text': 'turn'}, 'turned', 'gym2', [1.0, 2.0, 3.0], 180.0))
         self.assertEqual(quiet(live_feed.main, ['update', '--live', live, '--session', 'cli-1', '--text', 'no number'])[0], 2)
         self.assertEqual(quiet(live_feed.main, ['update', '--live', live, '--session', 'cli-1', '--facing', 'east'])[0], 2)
-        rc, out, _ = quiet(live_feed.main, ['finish', '--live', live, '--session', 'cli-1', '--state', 'failed', '--text', 'door stuck'])
+        doc = self.status('cli-1')
+        named = naming(live_feed.incarnation(doc))     # the end names its run
+        rc, out, _ = quiet(live_feed.main, ['finish', '--live', live, '--session', 'cli-1', '--state', 'failed', '--text',
+                                            'door stuck'] + named)
         self.assertEqual(rc, 0)
         self.assertEqual((self.status('cli-1')['state'], self.status('cli-1')['result']), ('failed', 'door stuck'))
         ended = self.status('cli-1')['ended']
         self.assertIsNotNone(ended)
         # finished again where the gallery is (the final verdict): the first end time stays, the line is not repeated
         time.sleep(0.01)
-        self.assertEqual(quiet(live_feed.main, ['finish', '--live', live, '--session', 'cli-1', '--state', 'failed'])[0], 0)
+        self.assertEqual(quiet(live_feed.main, ['finish', '--live', live, '--session', 'cli-1', '--state', 'failed'] + named)[0], 0)
         doc = self.status('cli-1')
         self.assertEqual((doc['ended'], doc['result'], [x['text'] for x in doc['recent']].count('failed: door stuck')),
                          (ended, 'door stuck', 1))
@@ -230,10 +245,14 @@ class WriterTests(unittest.TestCase):
         def run(*args):
             return subprocess.run([sys.executable, '-I', '-B', str(alone / 'live_feed.py')] + list(args) + ['--live', live, '--session', 'solo'],
                                   capture_output=True, text=True, cwd=str(alone), timeout=60)
-        for args in (('start', '--macro', 'gym/doors', '--steps', '2', '--version', '0.0.74-test', '--why-todo', 'MY-ITEM-1'),
-                     ('step', '--n', '1', '--text', 'go'), ('result', '--text', 'went'),
+        r = run('start', '--macro', 'gym/doors', '--steps', '2', '--version', '0.0.74-test', '--why-todo', 'MY-ITEM-1',
+                '--print-run')
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+        named = tuple(naming(r.stdout.split(), str))         # the run's id, start time and start id, for the calls that name it
+        for args in (('step', '--n', '1', '--text', 'go'), ('result', '--text', 'went'),
                      ('where', '--map', 'gym', '--space', 'interior', '--local', '1 2 3', '--facing', '90', '--tilt', '-5'),
-                     ('frame', '--file', str(shot)), ('stalled', '--text', 'waits'), ('finish', '--state', 'passed', '--text', 'done')):
+                     ('frame', '--file', str(shot)), ('stalled', '--text', 'waits') + named,
+                     ('finish', '--state', 'passed', '--text', 'done') + named):
             r = run(*args)
             self.assertEqual((r.returncode, r.stderr), (0, ''), args)
         doc = self.status('solo')
@@ -424,7 +443,7 @@ class FinishTests(unittest.TestCase):
         s.start('gym/doors')
         s.finish('passed', 'every door opened')
         ended = json.loads((self.live / 'run-a' / 'status.json').read_text(encoding='utf-8'))['ended']
-        later = live_feed.LiveSession(self.live, 'run-a', strict=True)
+        later = live_feed.LiveSession(self.live, 'run-a', strict=True, expect=s.bound())     # it names the run it files
         out = later.finish('passed', clip=self.clip, gallery=self.index, media_root=self.media)
         self.assertEqual(len(out['gallery']['ids']), 1)
         entry = gallery_index.read_index(self.index)['entries'][0]
@@ -443,15 +462,975 @@ class FinishTests(unittest.TestCase):
         self.assertEqual(doc['state'], 'passed')
         self.assertIn('error', doc['gallery'])
         # the command line says it and exits 3
-        live_feed.LiveSession(self.live, 'run-b').start('gym/doors')
+        b = live_feed.LiveSession(self.live, 'run-b')
+        b.start('gym/doors')
+        named = naming(b.bound())
         rc, out, _ = quiet(live_feed.main, ['finish', '--live', str(self.live), '--session', 'run-b', '--state', 'passed',
-                                            '--still', str(outside), '--gallery', str(self.index), '--media-root', str(self.media)])
+                                            '--still', str(outside), '--gallery', str(self.index), '--media-root',
+                                            str(self.media)] + named)
         self.assertEqual(rc, 3)
         self.assertIn('NOT in the gallery', out)
         rc, out, _ = quiet(live_feed.main, ['finish', '--live', str(self.live), '--session', 'run-b', '--state', 'passed',
-                                            '--still', str(self.still), '--gallery', str(self.index), '--media-root', str(self.media)])
+                                            '--still', str(self.still), '--gallery', str(self.index), '--media-root',
+                                            str(self.media)] + named)
         self.assertEqual(rc, 0, out)
         self.assertIn('in the gallery as run run-b', out)
+
+
+class StatusLifetime(unittest.TestCase):
+    """One run, one end (docs/LIVE_FEED.md "Late writers"; LIVE-FEED-STOPPED-SESSION-SHOWN-STALLED-77): a harness that is
+    still writing after the coordinator finished its run, a stall report that comes late and a finish from a run the
+    slot no longer holds leave the status as it is; a second finish of the same run (the gallery's) is still taken and
+    keeps the first end time; a sibling session is never touched. File only: no emulator, server or real live folder."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.status = self.root / 'slot' / 'status.json'
+        self.old = self.writer()
+        self.old.start('wait', run='first', steps=4)
+        self.old.step(3, 'wait 3600')
+
+    def writer(self, session='slot'):
+        return live_feed.LiveSession(self.root, session, strict=True)
+
+    def named(self, session='slot'):
+        """A writer outside the run (the coordinator's stop, the gallery's second finish), bound to the run the session
+        holds now by its run id, start time and start id, as an end from outside must name them."""
+        doc = self.read(self.root / session / live_feed.STATUS)
+        return live_feed.LiveSession(self.root, session, strict=True, expect=live_feed.incarnation(doc))
+
+    def read(self, path=None):
+        return json.loads((path or self.status).read_text(encoding='utf-8'))
+
+    def stop(self):
+        self.named().finish('failed', 'coordinator stopped this run')
+        return self.read()
+
+    def assert_unchanged_after(self, action):
+        before = self.read()
+        try:
+            action()
+        except live_feed.Refused:
+            pass
+        self.assertEqual(self.read(), before)
+
+    def test_stale_harness_result_cannot_revive_failed_run(self):
+        self.stop()
+        self.assert_unchanged_after(lambda: self.old.result('late result'))
+        self.assert_unchanged_after(lambda: self.old.step(4, 'late step'))
+        self.assert_unchanged_after(lambda: self.old.where(map='gym', local='1 2 3'))
+        self.assertEqual(live_feed.list_sessions(self.root, now=time.time() + 3600)['sessions'][0]['shown'], 'failed')
+
+    def test_new_stall_report_cannot_replace_a_finish(self):
+        self.stop()
+        self.assert_unchanged_after(lambda: self.writer().stalled('late stall'))
+        self.assert_unchanged_after(lambda: self.old.stalled('late stall'))
+
+    def test_delayed_finish_cannot_replace_a_different_run(self):
+        self.stop()
+        self.writer().start('next', run='second')
+        self.assert_unchanged_after(lambda: self.old.finish('failed', 'old runner'))
+        self.assert_unchanged_after(lambda: self.old.step(4, 'old runner'))
+        self.assertEqual((self.read()['run'], self.read()['state']), ('second', 'running'))
+
+    def test_second_finish_for_same_run_preserves_first_end_time(self):
+        end = self.stop()['ended']
+        self.named().finish('failed', 'filed in gallery')
+        self.assertEqual((self.read()['ended'], self.read()['result']), (end, 'filed in gallery'))
+
+    def test_a_restart_in_the_same_millisecond_is_still_another_run(self):
+        at = round(time.time() + 100, 3)                                        # the clock stands still
+        with mock.patch.object(live_feed.time, 'time', return_value=at):
+            first = self.writer()
+            first.start('wait', run='same')
+            self.writer().start('wait', run='same')
+            again = self.read()
+            self.assertGreater(again['started'], first.doc['started'])
+            self.assertGreaterEqual(again['updated'], again['started'])
+            self.assert_unchanged_after(lambda: first.finish('failed', 'the first run'))
+
+    def test_a_non_strict_writer_says_a_late_write_and_the_run_goes_on(self):
+        self.stop()
+        loose = live_feed.LiveSession(self.root, 'slot')
+        before = self.read()
+        with redirect_stderr(io.StringIO()) as err:
+            self.assertFalse(loose.step(4, 'late'))
+            self.assertFalse(loose.stalled('late'))
+        self.assertEqual(err.getvalue().count('not written'), 1)                # said once
+        self.assertIn('has ended (failed)', err.getvalue())
+        self.assertEqual(self.read(), before)
+
+    def test_the_command_line_refuses_a_late_step(self):
+        self.stop()
+        before = self.read()
+        live = str(self.root)
+        rc, _, err = quiet(live_feed.main, ['step', '--live', live, '--session', 'slot', '--n', '4', '--text', 'late'])
+        self.assertEqual((rc, 'has ended' in err), (0, True))                  # said; a harness's run goes on
+        rc, _, err = quiet(live_feed.main, ['update', '--live', live, '--session', 'slot', '--result', 'late', '--strict'])
+        self.assertEqual(rc, 2, err)
+        named = naming(live_feed.incarnation(before))
+        self.assertEqual(quiet(live_feed.main, ['stalled', '--live', live, '--session', 'slot', '--text', 'late'] + named)[0], 0)
+        self.assertEqual(self.read(), before)
+        # the gallery's second finish of the same run (naming it) is still taken
+        self.assertEqual(quiet(live_feed.main, ['finish', '--live', live, '--session', 'slot', '--state', 'failed',
+                                                '--text', 'filed'] + named)[0], 0)
+        self.assertEqual((self.read()['ended'], self.read()['result']), (before['ended'], 'filed'))
+
+    def test_a_sibling_session_is_never_touched(self):
+        sibling = self.writer('sibling')
+        sibling.start('walk', steps=2)
+        sibling.step(1, 'walk on')
+        path = self.root / 'sibling' / 'status.json'
+        before = self.read(path)
+        self.stop()
+        self.named().finish('failed', 'filed in gallery')
+        self.assertEqual(self.read(path), before)
+        shown = {r['id']: r['shown'] for r in live_feed.list_sessions(self.root)['sessions']}
+        self.assertEqual(shown, {'sibling': 'running', 'slot': 'failed'})
+        self.assertTrue(sibling.step(2, 'walk on'))
+
+    def unreadable_once(self):
+        """The status cannot be read once (a read cut short on a shared folder); the reads after it work. Returns the
+        patch and the list that holds the path whose read failed."""
+        real = Path.read_text
+        failed = []
+
+        def read_text(path, *args, **kwargs):
+            if path.name == live_feed.STATUS and not failed:
+                failed.append(str(path))
+                raise OSError(5, 'Input/output error (made to fail once)')
+            return real(path, *args, **kwargs)
+        return mock.patch.object(Path, 'read_text', read_text), failed
+
+    def test_a_bound_writer_that_cannot_read_the_status_again_writes_nothing(self):
+        late = {'step': lambda w: w.step(4, 'late step'), 'result': lambda w: w.result('late result'),
+                'stall report': lambda w: w.stalled('late stall'), 'finish': lambda w: w.finish('passed', 'late end')}
+        for elsewhere in ('finished', 'started again'):
+            for what, call in late.items():
+                for strict in (True, False):
+                    with self.subTest(elsewhere=elsewhere, late=what, strict=strict):
+                        session = 'slot-%s-%s-%d' % (elsewhere.split()[0], what.split()[0], strict)
+                        old = live_feed.LiveSession(self.root, session, strict=strict)
+                        old.start('wait', run='first', steps=4)
+                        old.step(3, 'wait 3600')                         # bound to the run 'first'
+                        if elsewhere == 'finished':
+                            self.named(session).finish('failed', 'coordinator stopped this run')
+                        else:
+                            self.writer(session).start('next', run='second', steps=2)
+                        path = self.root / session / live_feed.STATUS
+                        before = path.read_bytes()
+                        patch, failed = self.unreadable_once()
+                        with patch, redirect_stderr(io.StringIO()) as err:
+                            if strict:
+                                with self.assertRaisesRegex(live_feed.Refused, 'cannot be read again'):
+                                    call(old)
+                            else:
+                                outcome = call(old)
+                                self.assertIn(outcome, (False, {'written': False, 'gallery': None}))
+                                self.assertIn('cannot be read again', err.getvalue())
+                        self.assertEqual(failed, [str(path)])                     # the failed read was the check
+                        self.assertEqual(path.read_bytes(), before)
+                        if elsewhere == 'finished' and what == 'finish':
+                            continue                     # read again, a second finish of the same run is taken
+                        # the reads work again: the late call is still refused, and the status stays
+                        with redirect_stderr(io.StringIO()):
+                            try:
+                                call(old)
+                            except live_feed.Refused:
+                                pass
+                        self.assertEqual(path.read_bytes(), before)
+
+    @unittest.skipIf(os.name == 'nt', 'no flock on this system')
+    def test_the_check_and_the_write_hold_the_session_folders_lock(self):
+        import fcntl
+        folder = self.root / 'slot'
+        with live_feed.session_lock(folder) as held:
+            self.assertTrue(held)
+            fd = os.open(str(folder), os.O_RDONLY)
+            try:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            finally:
+                os.close(fd)
+        fd = os.open(str(folder), os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)                          # released after the write
+        finally:
+            os.close(fd)
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ['status.json'])   # no lock file beside it
+        seen = []
+        real = live_feed.LiveSession._read_latest
+
+        def read_latest(writer):
+            fd = os.open(str(folder), os.O_RDONLY)
+            try:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                seen.append(True)
+            finally:
+                os.close(fd)
+            return real(writer)
+        stopper = self.named()
+        with mock.patch.object(live_feed.LiveSession, '_read_latest', read_latest):
+            self.old.result('under the lock')
+            stopper.finish('passed', 'under the lock')
+        self.assertEqual(seen, [True, True])
+
+
+try:
+    import fcntl as _fcntl
+except ImportError:          # a system without flock: the lock tests are skipped there
+    _fcntl = None
+LOSSES = ('ENOLCK', 'EOPNOTSUPP', 'missing')    # a session lock lost: flock refused with either error, or no flock
+
+
+def lock_module(refuse=None):
+    """A stand-in for live_feed's fcntl module: the real flock, or with REFUSE (an errno) one that refuses every lock
+    as a filesystem without locks does."""
+    def flock(fd, operation):
+        if refuse is not None:
+            raise OSError(refuse, os.strerror(refuse))
+        return _fcntl.flock(fd, operation)
+    return types.SimpleNamespace(flock=flock, **{k: getattr(_fcntl, k) for k in ('LOCK_EX', 'LOCK_SH', 'LOCK_NB',
+                                                                                  'LOCK_UN')})
+
+
+class NamedRunTests(unittest.TestCase):
+    """A stall report and an end name the run they are for (docs/LIVE_FEED.md "Late writers"): by the session id alone
+    they are refused (exit 2) and change nothing, whichever run the session holds; named (its run id and start time) they
+    are taken for that run only: for a run the session no longer holds, or as an end other than the one the run
+    recorded, they are refused with a nonzero exit and the tile stays as it is. The run's own end, from its own writer or
+    named, still works, and so does the gallery's second finish when it names the run."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.live = self.tmp / 'live'
+        self.live.mkdir()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, True)
+
+    def status(self):
+        return (self.live / 'test' / live_feed.STATUS).read_bytes()
+
+    def start(self, run):
+        """Run RUN started in the session 'test' from the command line, as a harness starts it: the run id and start
+        time and start id it printed."""
+        rc, out, err = quiet(live_feed.main, ['start', '--live', str(self.live), '--session', 'test', '--macro', 'm',
+                                              '--run', run, '--print-run'])
+        self.assertEqual(rc, 0, err)
+        return tuple(out.split())
+
+    def cli(self, verb, *extra, named=None, strict=False):
+        argv = [verb, '--live', str(self.live), '--session', 'test'] + list(extra) + (['--strict'] if strict else [])
+        if named:
+            argv += naming(named, str)
+        return quiet(live_feed.main, argv)
+
+    def test_a_late_end_by_the_session_alone_never_marks_the_run_started_since(self):
+        # the cut's repro through the calls every version has: run A, then run B, started in one session; then A's late
+        # end and stall report by the session id alone, from the command line (with and without the gallery)
+        index, media = self.tmp / 'g' / 'index.json', self.tmp / 'media'
+        media.mkdir()
+        (media / 'end.png').write_bytes(PNG)
+        late = {'end': ['finish', '--state', 'failed', '--text', 'late-A'],
+                'end into the gallery': ['finish', '--state', 'failed', '--text', 'late-A', '--still',
+                                         str(media / 'end.png'), '--gallery', str(index), '--media-root', str(media)],
+                'stall report': ['stalled', '--text', 'late-A']}
+        for (what, call), strict in [(c, s) for c in late.items() for s in (False, True)]:
+            with self.subTest(late=what, strict=strict):
+                live_feed.LiveSession(self.live, 'test', strict=True).start('m', run='A')
+                live_feed.LiveSession(self.live, 'test', strict=True).start('m', run='B')
+                before = self.status()
+                rc, out, err = quiet(live_feed.main, call[:1] + ['--live', str(self.live), '--session', 'test']
+                                     + call[1:] + (['--strict'] if strict else []))
+                self.assertEqual(self.status(), before)                            # B's tile, byte for byte
+                self.assertFalse(index.exists())                                   # nothing went into the gallery
+                self.assertNotEqual(rc, 0, err)
+                doc = json.loads(before)
+                self.assertEqual((doc['run'], doc['state'], doc['result']), ('B', 'running', None))
+
+    def test_an_end_by_the_session_alone_is_refused_and_the_run_started_since_keeps_its_tile(self):
+        # the cut's repro: run A, then run B in the same session; a late end of A by the session id alone
+        index, media = self.tmp / 'g' / 'index.json', self.tmp / 'media'
+        media.mkdir()
+        (media / 'end.png').write_bytes(PNG)
+        calls = {'end': ('finish', '--state', 'failed', '--text', 'late-A'),
+                 "the gallery's second finish": ('finish', '--state', 'failed', '--text', 'late-A', '--still',
+                                                 str(media / 'end.png'), '--gallery', str(index), '--media-root',
+                                                 str(media)),
+                 'stall report': ('stalled', '--text', 'late-A')}
+        for (what, call), strict in [(c, s) for c in calls.items() for s in (False, True)]:
+            with self.subTest(call=what, strict=strict):
+                self.start('A')
+                self.start('B')
+                before = self.status()
+                rc, out, err = self.cli(*call, strict=strict)
+                self.assertEqual(rc, 2, err)
+                self.assertIn('names the run it is for', err)
+                self.assertEqual(self.status(), before)                            # B's tile, byte for byte
+                doc = json.loads(before)
+                self.assertEqual((doc['run'], doc['state'], doc['result']), ('B', 'running', None))
+                self.assertFalse(index.exists())                                   # nothing went into the gallery
+        for part in (('--expect-run', 'A'), ('--expect-started', '1798469350.123'),
+                     ('--expect-start-id', '0123456789abcdef'),
+                     ('--expect-run', 'A', '--expect-started', '1798469350.123')):   # the run id and start time alone
+            with self.subTest(named_part=' '.join(part[::2])):
+                before = self.status()
+                self.assertEqual(self.cli('finish', '--state', 'failed', *part)[0], 2)
+                self.assertEqual(self.status(), before)
+        with self.subTest(case='from Python, a writer that did not start the run and names none'):
+            before = self.status()
+            loose = live_feed.LiveSession(self.live, 'test')
+            got, _, err = quiet(loose.finish, 'failed', 'late-A')
+            self.assertEqual(got, {'written': False, 'gallery': None})
+            self.assertIn('names the run it is for', err)
+            self.assertFalse(quiet(loose.stalled, 'late-A')[0])
+            with self.assertRaises(live_feed.Refused):
+                live_feed.LiveSession(self.live, 'test', strict=True).finish('failed', 'late-A')
+            self.assertEqual(self.status(), before)
+
+    def test_the_run_s_own_end_and_a_named_end_still_work(self):
+        with self.subTest(case='its own writer'):
+            own = live_feed.LiveSession(self.live, 'test', strict=True)
+            own.start('m', run='A')
+            self.assertEqual(own.finish('passed', 'every door opened'), {'written': True, 'gallery': None})
+            self.assertEqual(json.loads(self.status())['state'], 'passed')
+        with self.subTest(case='the command line, naming the run its start printed'):
+            named = self.start('A')
+            rc, out, err = self.cli('stalled', '--text', 'waits', named=named)
+            self.assertEqual((rc, err), (0, ''))
+            self.assertEqual(json.loads(self.status())['state'], 'stalled')
+            rc, out, err = self.cli('finish', '--state', 'failed', '--text', 'door stuck', named=named, strict=True)
+            self.assertEqual((rc, err), (0, ''))
+            doc = json.loads(self.status())
+            self.assertEqual((doc['run'], repr(doc['started']), doc['state'], doc['result']),
+                             ('A', named[1], 'failed', 'door stuck'))
+            ended = doc['ended']
+            # the gallery's second finish of the same run, naming it: taken, the first end time stays
+            rc, out, err = self.cli('finish', '--state', 'failed', '--text', 'filed', named=named)
+            self.assertEqual((rc, err), (0, ''))
+            doc = json.loads(self.status())
+            self.assertEqual((doc['ended'], doc['result']), (ended, 'filed'))
+        with self.subTest(case='from Python, a writer told which run it is for'):
+            stopper = live_feed.LiveSession(self.live, 'test', strict=True, expect=self.start('A'))
+            self.assertEqual(stopper.finish('failed', 'stopped'), {'written': True, 'gallery': None})
+            self.assertEqual(json.loads(self.status())['state'], 'failed')
+
+    def test_a_named_end_of_a_run_the_session_no_longer_holds_is_refused_and_says_so(self):
+        for strict in (False, True):
+            with self.subTest(strict=strict):
+                a = self.start('A')
+                self.start('B')
+                before = self.status()
+                rc, out, err = self.cli('finish', '--state', 'failed', '--text', 'late-A', named=a, strict=strict)
+                self.assertEqual(rc, 1, err)
+                self.assertIn('NOT RECORDED', err)
+                self.assertIn('holds another run now', err)
+                self.assertEqual(self.status(), before)
+                rc, out, err = self.cli('stalled', '--text', 'late-A', named=a, strict=strict)
+                self.assertEqual(rc, 2 if strict else 0, err)                       # a stall report: said, as before
+                self.assertIn('holds another run now', err)
+                self.assertEqual(self.status(), before)
+                writer = live_feed.LiveSession(self.live, 'test', strict=strict, expect=a)
+                if strict:
+                    with self.assertRaises(live_feed.Refused):
+                        writer.finish('failed', 'late-A')
+                else:
+                    self.assertEqual(quiet(writer.finish, 'failed', 'late-A')[0], {'written': False, 'gallery': None})
+                self.assertEqual(self.status(), before)
+                self.assertEqual(json.loads(before)['run'], 'B')
+
+    def test_a_named_end_never_replaces_the_end_the_run_recorded_itself(self):
+        named = self.start('A')
+        own = live_feed.LiveSession(self.live, 'test', strict=True, expect=named)
+        own.finish('passed', 'the play passed')
+        before = self.status()
+        rc, out, err = self.cli('finish', '--state', 'failed', '--text', 'stopped from outside', named=named)
+        self.assertEqual(rc, 1, err)
+        self.assertIn('has ended already (passed)', err)
+        self.assertEqual(self.status(), before)
+        self.assertEqual(self.cli('finish', '--state', 'passed', named=named)[0], 0)   # the same end: taken
+        self.assertEqual(json.loads(self.status())['state'], 'passed')
+
+
+@unittest.skipIf(_fcntl is None, 'no flock on this system')
+class LockTests(unittest.TestCase):
+    """Every status writer takes the session lock, or writes nothing: a lock keeps apart only writers that all take it
+    (docs/LIVE_FEED.md "Late writers"). Where the folder cannot be locked (flock refused with ENOLCK or EOPNOTSUPP, or a
+    system without flock), for one writer or for all, that writer writes nothing and says so, and the run goes on. Both
+    ways round: a named end that cannot lock never writes over a run B started with the lock between its check and its
+    write; a start of B that cannot lock while a named end of run A holds the lock writes nothing, so the end of A is
+    written over A alone."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.live = self.tmp / 'live'
+        self.live.mkdir()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, True)
+
+    def status(self):
+        return (self.live / 'slot' / live_feed.STATUS).read_bytes()
+
+    def run_a(self, run='A'):
+        shutil.rmtree(self.live / 'slot', True)
+        a = live_feed.LiveSession(self.live, 'slot', strict=True)
+        a.start('m', run=run)
+        return a.bound()
+
+    def start_b(self, run='B'):
+        b = live_feed.LiveSession(self.live, 'slot')
+        return quiet(b.start, 'm', run=run)
+
+    @staticmethod
+    def without_lock(how):
+        return mock.patch.object(live_feed, 'fcntl', None if how == 'missing' else lock_module(getattr(errno, how)))
+
+    @staticmethod
+    def with_lock():
+        return mock.patch.object(live_feed, 'fcntl', lock_module())
+
+    @staticmethod
+    def after_the_stoppers_check(then):
+        """THEN() once, right after the named writer (the stopper) read the status for its check, before it writes."""
+        real = live_feed.LiveSession._read_latest
+        fired = []
+
+        def read_latest(writer):
+            doc = real(writer)
+            if writer.expect is not None and not fired:
+                fired.append(True)
+                then()
+            return doc
+        return mock.patch.object(live_feed.LiveSession, '_read_latest', read_latest), fired
+
+    def stop_argv(self, named):
+        return ['finish', '--live', str(self.live), '--session', 'slot', '--state', 'failed', '--text', 'stopped',
+                '--strict'] + naming(named)
+
+    def test_without_the_lock_no_writer_writes_the_status(self):
+        for how in LOSSES:
+            with self.subTest(lock=how):
+                named = self.run_a()
+                own = live_feed.LiveSession(self.live, 'slot')
+                own.doc, own.own = json.loads(self.status()), True          # the run's own harness, bound to A
+                before = self.status()
+                with self.without_lock(how):
+                    results = [quiet(call)[0] for call in (lambda: own.step(2, 'walk'), lambda: own.result('went'),
+                                                          lambda: own.where(map='gym'), lambda: own.stalled('waits'),
+                                                          lambda: own.finish('failed', 'stopped'))]
+                    rc, _, err = quiet(live_feed.main, self.stop_argv(named))
+                    new = live_feed.LiveSession(self.live, 'slot', strict=True)
+                    with self.assertRaisesRegex(OSError, 'cannot be locked'):
+                        new.start('m', run='B')
+                self.assertEqual(results, [False, False, False, False, {'written': False, 'gallery': None}])
+                self.assertIn('cannot be locked', own.last_error)
+                self.assertEqual(rc, 1, err)
+                self.assertIn('NOT RECORDED', err)
+                self.assertEqual(self.status(), before)                           # A, still as it was
+
+    def test_a_named_end_that_cannot_lock_writes_nothing_and_a_start_that_can_survives(self):
+        for how, (ida, idb) in [(h, i) for h in LOSSES for i in (('A', 'B'), ('R', 'R'))]:
+            with self.subTest(lock=how, runs=(ida, idb)):
+                named = self.run_a(ida)
+                after_b = {}
+
+                def reuse():
+                    with self.with_lock():
+                        after_b['b'] = self.start_b(idb)[0]
+                    after_b['status'] = self.status()
+                hook, fired = self.after_the_stoppers_check(reuse)
+                with self.without_lock(how), hook:
+                    rc, out, err = quiet(live_feed.main, self.stop_argv(named))
+                self.assertEqual((fired, after_b['b']), ([True], True))
+                self.assertEqual(rc, 1, err)
+                self.assertIn('NOT RECORDED', err)
+                self.assertEqual(self.status(), after_b['status'])                # B's status, byte for byte
+                doc = json.loads(self.status())
+                self.assertEqual((doc['run'], doc['state']), (idb, 'running'))
+                self.assertGreater(doc['started'], named[1])
+
+    def test_a_start_that_cannot_lock_writes_nothing_while_a_named_end_holds_the_lock(self):
+        for how, (ida, idb) in [(h, i) for h in LOSSES for i in (('A', 'B'), ('R', 'R'))]:
+            with self.subTest(lock=how, runs=(ida, idb)):
+                named = self.run_a(ida)
+                before = self.status()
+                said = {}
+
+                def reuse():
+                    with self.without_lock(how):
+                        said['b'] = self.start_b(idb)
+                    said['status'] = self.status()
+                hook, fired = self.after_the_stoppers_check(reuse)
+                with hook:
+                    rc, out, err = quiet(live_feed.main, self.stop_argv(named))
+                self.assertEqual(rc, 0, err)
+                started, _, b_err = said['b']
+                self.assertEqual((fired, started), ([True], False))               # B's start: not written
+                self.assertIn('cannot be locked', b_err)
+                self.assertEqual(said['status'], before)                          # nothing of B reached the folder
+                doc = json.loads(self.status())
+                self.assertEqual((doc['run'], doc['started'], doc['state']), (ida, named[1], 'failed'))   # A's end, on A
+
+    def test_with_the_lock_a_start_during_a_named_end_waits_for_it(self):
+        named = self.run_a('A')
+        waited, errors = [], []
+
+        def b_run():
+            try:
+                live_feed.LiveSession(self.live, 'slot', strict=True).start('m', run='B')
+            except Exception as exc:
+                errors.append(exc)
+        t = threading.Thread(target=b_run)
+
+        def reuse():
+            t.start()
+            t.join(0.3)
+            waited.append(t.is_alive())
+        hook, fired = self.after_the_stoppers_check(reuse)
+        with hook:
+            rc, out, err = quiet(live_feed.main, self.stop_argv(named))
+        t.join(10)
+        self.assertEqual((rc, fired, waited, errors), (0, [True], [True], []), err)
+        doc = json.loads(self.status())
+        self.assertEqual((doc['run'], doc['state']), ('B', 'running'))           # A ended first, then B started
+
+
+class WrongRunTests(unittest.TestCase):
+    """A writer never writes to a run that is not its own (docs/LIVE_FEED.md "Late writers"): the run it names stays its
+    run whatever it reads later; a start that was not written, or was refused, binds it to no run; a start that cannot
+    read the status there is refused; and each start draws a start id of its own, so the next run never takes the very
+    identity (run id, start time and start id) of one before it, even where the status went away. Each case checks the
+    run in the slot byte for byte and that nothing went into the gallery."""
+
+    T = 1777777777.123          # one fixed clock: the second start falls in the same millisecond as the first
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.live = self.tmp / 'live'
+        self.live.mkdir()
+        self.media = self.tmp / 'media'
+        self.media.mkdir()
+        self.still = self.media / 'end.png'
+        self.still.write_bytes(PNG)
+        self.index = self.tmp / 'gallery' / 'index.json'
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, True)
+
+    def status(self):
+        return (self.live / 'slot' / live_feed.STATUS).read_bytes()
+
+    def fresh(self):
+        shutil.rmtree(self.live / 'slot', True)
+        self.fresh_index()
+
+    def fresh_index(self):
+        """A gallery index of its own for what comes next, so one call's gallery entry never shows up in another's
+        check."""
+        self.n = getattr(self, 'n', 0) + 1
+        self.index = self.tmp / ('gallery-%d' % self.n) / 'index.json'
+
+    def gallery(self):
+        return {'stills': [self.still], 'gallery': self.index, 'media_root': self.media}
+
+    def late_calls(self, writer, strict):
+        """Every status call of WRITER after the slot holds another run: each refused (False; STRICT: an error)."""
+        calls = {'finish': lambda: writer.finish('failed', 'late-A'),
+                 'finish into the gallery': lambda: writer.finish('failed', 'late-A', **self.gallery()),
+                 'stall report': lambda: writer.stalled('late-A'),
+                 'step': lambda: writer.step(9, 'late-A'), 'result': lambda: writer.result('late-A'),
+                 'place': lambda: writer.where(map='late-A')}
+        for what, call in calls.items():
+            with self.subTest(late=what):
+                self.fresh_index()
+                before = self.status()
+                got, raised = None, None
+                try:
+                    got = quiet(call)[0]
+                except (live_feed.Refused, OSError) as exc:
+                    raised = exc
+                # first what reached the disk, so a failure names the late write itself
+                self.assertEqual(self.status(), before, what)                    # the run in the slot, byte for byte
+                self.assertFalse(self.index.exists(), what)                       # nothing went into the gallery
+                if strict:
+                    self.assertIsNotNone(raised, what)                            # refused, raised
+                else:
+                    self.assertIsNone(raised, what)                               # refused, returned
+                    if what.startswith('finish'):                                 # its two fields, each on its own
+                        self.assertIsInstance(got, dict, what)
+                        self.assertEqual(sorted(got), ['gallery', 'written'], what)
+                        self.assertIs(got['written'], False, what)
+                        self.assertIsNone(got['gallery'], what)
+                    else:
+                        self.assertIs(got, False, what)                           # False itself, not 0 or a dict
+
+    def test_a_named_writer_stays_on_its_run_after_reading_the_run_started_since(self):
+        for strict, lookup in [(s, k) for s in (False, True) for k in ('the video lookup', 'nothing read')]:
+            with self.subTest(strict=strict, before=lookup):
+                self.fresh()
+                a = live_feed.LiveSession(self.live, 'slot', strict=True)
+                a.start('m', run='A')
+                late = live_feed.LiveSession(self.live, 'slot', strict=strict, expect=a.bound())
+                live_feed.LiveSession(self.live, 'slot', strict=True).start('m', run='B')    # no video
+                b = self.status()
+                if lookup == 'the video lookup':
+                    with mock.patch.object(live_feed.subprocess, 'Popen') as popen:
+                        with self.assertRaises(live_feed.Refused):
+                            live_feed.run_video(late, test_pattern=True, seconds=1)
+                    popen.assert_not_called()                                     # refused before anything ran
+                self.late_calls(late, strict)
+                self.assertEqual(self.status(), b)
+                self.assertEqual(json.loads(b)['run'], 'B')
+                self.assertEqual(late.bound(), a.bound())                         # the run it names stays its run
+
+    def test_a_start_that_was_not_written_binds_its_writer_to_no_run(self):
+        real_write = live_feed.write_whole
+
+        def full_disk(path, data):
+            if Path(path).name == live_feed.STATUS:
+                raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+            return real_write(path, data)
+        ways = {'no lock (ENOLCK)': lambda: mock.patch.object(live_feed, 'fcntl', lock_module(errno.ENOLCK)),
+                'no flock': lambda: mock.patch.object(live_feed, 'fcntl', None),
+                'the write fails': lambda: mock.patch.object(live_feed, 'write_whole', full_disk)}
+        for (how, way), strict in [(w, s) for w in ways.items() for s in (False, True)]:
+            if how != 'the write fails' and _fcntl is None:
+                continue
+            with self.subTest(start=how, strict=strict), mock.patch.object(live_feed.time, 'time', return_value=self.T):
+                self.fresh()
+                a = live_feed.LiveSession(self.live, 'slot', strict=strict)
+                with way():
+                    if strict:
+                        with self.assertRaises((OSError, live_feed.Refused)):
+                            a.start('m')
+                    else:
+                        self.assertFalse(quiet(a.start, 'm')[0])
+                self.assertFalse((self.live / 'slot' / live_feed.STATUS).exists())
+                # B starts in the slot with the default run id in the same millisecond: the identity A's start had
+                b = live_feed.LiveSession(self.live, 'slot', strict=True)
+                b.start('m')
+                self.assertEqual(b.bound()[:2], ('slot', self.T))
+                self.late_calls(a, strict)
+                self.assertEqual(json.loads(self.status())['state'], 'running')
+                self.assertEqual((a.bound(), a.own), (None, False))               # A: bound to no run
+                # and a start of A that is written binds it again, to its own new run
+                self.assertTrue(a.start('m'))
+                self.assertEqual(a.bound()[:2], ('slot', round(self.T + 0.001, 3)))
+
+    def test_a_start_that_cannot_read_the_status_there_is_refused(self):
+        real_read = Path.read_text
+        state = {'fail': False}
+
+        def eio(path, *args, **kwargs):
+            if state['fail'] and path.name == live_feed.STATUS:
+                raise OSError(errno.EIO, os.strerror(errno.EIO))
+            return real_read(path, *args, **kwargs)
+        for strict in (False, True):
+            with self.subTest(strict=strict), mock.patch.object(live_feed.time, 'time', return_value=self.T), \
+                    mock.patch.object(Path, 'read_text', eio):
+                self.fresh()
+                a = live_feed.LiveSession(self.live, 'slot', strict=True)
+                a.start('m')                                                      # the default run id
+                named = a.bound()
+                a_bytes = self.status()
+                b = live_feed.LiveSession(self.live, 'slot', strict=strict)
+                state['fail'] = True                                              # EIO, during B's start only
+                raised = None
+                try:
+                    try:
+                        b_ok, _, b_err = quiet(b.start, 'm')
+                    except (live_feed.Refused, OSError) as exc:
+                        raised, b_ok, b_err = exc, False, str(exc)
+                finally:
+                    state['fail'] = False
+                after_b = self.status()
+                # A's late end, naming A, right after B's start
+                rc, out, err = quiet(live_feed.main, [
+                    'finish', '--live', str(self.live), '--session', 'slot', '--state', 'failed', '--text', 'late-A']
+                    + naming(named))
+                if b_ok:          # the slot holds B's run: A's end is never written over it
+                    self.assertEqual(self.status(), after_b)
+                    self.assertEqual(rc, 1, err)
+                else:             # B's start wrote nothing: the slot still holds A, and the end is A's own
+                    self.assertEqual(after_b, a_bytes)
+                    self.assertEqual(rc, 0, err)
+                    doc = json.loads(self.status())
+                    self.assertEqual((doc['run'], doc['started'], doc['state']), (named[0], named[1], 'failed'))
+                self.assertFalse(b_ok)                                            # the start was refused, and said why
+                self.assertIn('cannot be read', b_err)
+                if strict:
+                    self.assertIsInstance(raised, live_feed.Refused)              # strict: raised as Refused
+                else:
+                    self.assertIsNone(raised)                                     # best effort: returned, never raised
+                    self.assertIs(b_ok, False)
+                self.assertEqual(b.bound(), None)
+                # once the status reads again B starts, with a start time of its own
+                again = live_feed.LiveSession(self.live, 'slot', strict=True)
+                again.start('m')
+                self.assertEqual(again.bound()[:2], ('slot', round(self.T + 0.001, 3)))
+                b_bytes = self.status()
+                rc, out, err = quiet(live_feed.main, [
+                    'finish', '--live', str(self.live), '--session', 'slot', '--state', 'failed', '--text', 'late-A']
+                    + naming(named) + ['--still', str(self.still), '--gallery', str(self.index), '--media-root',
+                                       str(self.media)])
+                self.assertEqual(rc, 1, err)
+                self.assertIn('NOT RECORDED', err)
+                self.assertEqual(self.status(), b_bytes)                          # B, byte for byte
+                self.assertFalse(self.index.exists())
+                self.late_calls(b, strict)                                        # B's writer: never started
+
+    def late_named_end(self, token, strict=False):
+        """The late end of the run TOKEN (run id, start time, start id) from the command line, into a gallery of its
+        own: (exit status, stderr)."""
+        self.fresh_index()
+        rc, out, err = quiet(live_feed.main, [
+            'finish', '--live', str(self.live), '--session', 'slot', '--state', 'failed', '--text', 'late-A']
+            + naming(token) + ['--still', str(self.still), '--gallery', str(self.index), '--media-root',
+                               str(self.media)] + (['--strict'] if strict else []))
+        return rc, err
+
+    @unittest.skipIf(_fcntl is None, 'no flock on this system')
+    def test_the_hand_off_of_a_writer_whose_start_was_not_written_names_no_run(self):
+        # docs/LIVE_FEED.md: another writer is told which run it is for with what s.bound() gives. A writer whose
+        # start was not written gives none: not after a video lookup that read the run started since in the slot,
+        # and not the run of an earlier start of it (a retry, here over a slot whose status went away meanwhile, so
+        # the run started since has the very identity that earlier start had)
+        real_write = live_feed.write_whole
+
+        def full_disk(path, data):
+            if Path(path).name == live_feed.STATUS:
+                raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+            return real_write(path, data)
+        ways = {'no flock': lambda: mock.patch.object(live_feed, 'fcntl', None),
+                'no lock (ENOLCK)': lambda: mock.patch.object(live_feed, 'fcntl', lock_module(errno.ENOLCK)),
+                'the write fails': lambda: mock.patch.object(live_feed, 'write_whole', full_disk)}
+        for (how, way), retry, strict in [(w, r, s) for w in ways.items() for r in (False, True) for s in (False, True)]:
+            with self.subTest(start=how, retry=retry, strict=strict), \
+                    mock.patch.object(live_feed.time, 'time', return_value=self.T) if retry else nullcontext():
+                self.fresh()
+                a = live_feed.LiveSession(self.live, 'slot', strict=strict)
+                if retry:
+                    self.assertTrue(quiet(a.start, 'm')[0])                       # its run ('slot', T), written
+                    (self.live / 'slot' / live_feed.STATUS).unlink()              # the slot's status goes away
+                with way():
+                    try:
+                        quiet(a.start, 'm', run=None if retry else 'A')
+                    except (OSError, live_feed.Refused):
+                        pass                                                       # strict: raised, nothing written
+                live_feed.LiveSession(self.live, 'slot', strict=True).start('m', run=None if retry else 'B')  # no video
+                b = self.status()
+                with mock.patch.object(live_feed.subprocess, 'Popen') as popen:
+                    with self.assertRaises(live_feed.Refused):
+                        live_feed.run_video(a, test_pattern=True, seconds=1)
+                popen.assert_not_called()                                         # refused before anything ran
+                hand_off = live_feed.LiveSession(self.live, 'slot', strict=strict, expect=a.bound())
+                try:
+                    got = quiet(hand_off.finish, 'failed', 'late-A', **self.gallery())[0]
+                except (OSError, live_feed.Refused):
+                    got = None                                                     # strict: refused
+                self.assertEqual(self.status(), b)                                # the run started since, byte for byte
+                self.assertFalse(self.index.exists())                             # nothing went into the gallery
+                self.assertIn(got, (None, {'written': False, 'gallery': None}))
+                self.assertIsNone(a.bound())                                      # it names no run
+                self.late_calls(a, strict)
+                self.assertIsNone(a.bound())
+
+    def test_a_start_after_a_start_time_it_cannot_follow_is_refused(self):
+        # the run there started at null, NaN (both read as a start time before), 1e20 (where a millisecond more no
+        # longer changes the number) or 10**350 (a JSON integer no float holds): a start over it would share a run's
+        # identity or fail on the number, so it is refused, twice in a row
+        for bad, strict in [(b, s) for b in (None, 'NaN', 1e20, 10 ** 350) for s in (False, True)]:
+            with self.subTest(started=repr(bad)[:12], strict=strict), \
+                    mock.patch.object(live_feed.time, 'time', return_value=self.T):
+                self.fresh()
+                a = live_feed.LiveSession(self.live, 'slot', strict=True)
+                a.start('m')                                                      # the default run id
+                known = [a.bound()]                                               # A's identity, ('slot', T, its id)
+                path = self.live / 'slot' / live_feed.STATUS
+                doc = json.loads(path.read_text(encoding='utf-8'))
+                doc['started'] = float('nan') if bad == 'NaN' else bad
+                path.write_text(json.dumps(doc, indent=1) + '\n', encoding='utf-8')   # only its start time changed
+                there = self.status()
+                starts = []
+                for n in (1, 2):                                                  # two starts in a row
+                    w = live_feed.LiveSession(self.live, 'slot', strict=strict)
+                    try:
+                        ok = quiet(w.start, 'm')[0]
+                    except (OSError, live_feed.Refused):
+                        ok = False
+                    except Exception as exc:                                      # no clean refusal: kept, and fails
+                        ok = exc                                                  # below once the bytes are checked
+                    starts.append((ok, w.bound()))
+                    after = self.status()
+                    for token in known:                                           # every run named so far, late
+                        rc, err = self.late_named_end(token, strict)
+                        self.assertEqual(self.status(), after, (n, token))       # the run in the slot, byte for byte
+                        self.assertFalse(self.index.exists(), (n, token))        # nothing went into the gallery
+                        self.assertNotEqual(rc, 0, err)
+                    if ok is True:
+                        known.append(w.bound())
+                self.assertEqual(starts, [(False, None), (False, None)])          # both refused, bound to no run
+                self.assertEqual(self.status(), there)                            # nothing was written over it
+                if bad != 1e20:
+                    self.assertIn('started is not a number', live_feed.status_problems(json.loads(there), 'slot'))
+
+    def test_a_start_in_the_same_millisecond_takes_the_next_and_the_late_end_is_refused(self):
+        # the control: the run there started this very millisecond; the new start takes the next one (.123 -> .124),
+        # and the late end of the run before it is refused with the new run's status as it was
+        for strict in (False, True):
+            with self.subTest(strict=strict), mock.patch.object(live_feed.time, 'time', return_value=self.T):
+                self.fresh()
+                a = live_feed.LiveSession(self.live, 'slot', strict=True)
+                a.start('m')                                                      # the default run id
+                b = live_feed.LiveSession(self.live, 'slot', strict=True)
+                self.assertTrue(b.start('m'))
+                self.assertEqual((a.bound()[:2], b.bound()[:2]), (('slot', 1777777777.123), ('slot', 1777777777.124)))
+                b_bytes = self.status()
+                rc, err = self.late_named_end(a.bound(), strict)
+                self.assertEqual(self.status(), b_bytes)
+                self.assertFalse(self.index.exists())
+                self.assertEqual(rc, 1, err)
+                self.assertIn('NOT RECORDED', err)
+
+    def test_a_token_given_out_before_the_status_went_away_never_ends_the_run_started_since(self):
+        # A's identity is given out (bound()) while A runs; then the slot's status goes away and B starts with the
+        # default run id in the same millisecond, with no status there to follow: B has A's run id and start time, and
+        # a start id of its own, so A's late end by that token is refused and B's status stays as it was
+        for strict, how in [(s, h) for s in (False, True) for h in ('Python', 'command line')]:
+            with self.subTest(strict=strict, named_from=how), \
+                    mock.patch.object(live_feed.time, 'time', return_value=self.T):
+                self.fresh()
+                a = live_feed.LiveSession(self.live, 'slot', strict=True)
+                a.start('m')                                                      # the default run id
+                token = a.bound()                                                 # given out while A runs
+                (self.live / 'slot' / live_feed.STATUS).unlink()                  # the slot's status goes away
+                b = live_feed.LiveSession(self.live, 'slot', strict=True)
+                self.assertTrue(b.start('m'))
+                b_bytes = self.status()
+                if how == 'Python':
+                    late = live_feed.LiveSession(self.live, 'slot', strict=strict, expect=token)
+                    try:
+                        got = quiet(late.finish, 'failed', 'late-A', **self.gallery())[0]
+                    except (OSError, live_feed.Refused):
+                        got = None                                                 # strict: refused
+                    self.assertEqual(self.status(), b_bytes)                      # B, byte for byte
+                    self.assertFalse(self.index.exists())                         # nothing went into the gallery
+                    self.assertEqual(got, None if strict else {'written': False, 'gallery': None})
+                    self.late_calls(late, strict)
+                else:
+                    rc, err = self.late_named_end(token, strict)
+                    self.assertEqual(self.status(), b_bytes)
+                    self.assertFalse(self.index.exists())
+                    self.assertEqual(rc, 1, err)
+                    self.assertIn('NOT RECORDED', err)
+                self.assertEqual(b.bound()[:2], token[:2])                        # A's run id and start time
+                self.assertNotEqual(b.bound(), token)                             # and an identity of its own
+
+    def test_a_retry_refused_for_its_arguments_leaves_its_writer_bound_to_no_run(self):
+        # A started; a retry of the same writer is refused for its arguments (no macro, a stall time of 0 or NaN) or
+        # cannot read the status there (EIO): the writer is bound to no run from then on, so the hand-off it gives
+        # (bound()) names none, and the end of the writer given it changes nothing
+        real_read = Path.read_text
+        state = {'fail': False}
+
+        def eio(path, *args, **kwargs):
+            if state['fail'] and path.name == live_feed.STATUS:
+                raise OSError(errno.EIO, os.strerror(errno.EIO))
+            return real_read(path, *args, **kwargs)
+        retries = {'no macro': lambda w: w.start(''), 'a stall time of 0': lambda w: w.start('m', stall_after=0),
+                   'a stall time of NaN': lambda w: w.start('m', stall_after=float('nan')),
+                   'the status cannot be read (EIO)': lambda w: w.start('m')}
+        for (what, retry), strict in [(r, s) for r in retries.items() for s in (False, True)]:
+            with self.subTest(retry=what, strict=strict), mock.patch.object(Path, 'read_text', eio):
+                self.fresh()
+                a = live_feed.LiveSession(self.live, 'slot', strict=strict)
+                self.assertIs(quiet(a.start, 'm', run='A')[0], True)
+                a_bytes = self.status()
+                got, raised = None, None
+                state['fail'] = what.endswith('(EIO)')
+                try:
+                    got = quiet(retry, a)[0]
+                except (live_feed.Refused, OSError) as exc:
+                    raised = exc
+                finally:
+                    state['fail'] = False
+                hand_off = live_feed.LiveSession(self.live, 'slot', strict=strict, expect=a.bound())
+                try:
+                    ended = quiet(hand_off.finish, 'failed', 'late-A', **self.gallery())[0]
+                except (OSError, live_feed.Refused):
+                    ended = None                                                   # strict: refused
+                self.assertEqual(self.status(), a_bytes)                          # A, byte for byte
+                self.assertFalse(self.index.exists())                             # nothing went into the gallery
+                self.assertIsNone(a.bound())                                      # it names no run
+                self.assertEqual(ended, None if strict else {'written': False, 'gallery': None})
+                if strict or what != 'the status cannot be read (EIO)':
+                    self.assertIsInstance(raised, live_feed.Refused)              # refused, raised
+                else:
+                    self.assertEqual((got, raised), (False, None))                # best effort: returned
+                    self.assertIs(got, False)
+                self.late_calls(a, strict)
+
+    def test_a_stall_time_that_is_no_finite_number_above_0_is_refused_before_anything_is_written(self):
+        # NaN, an infinity and 1e309 (read as one) pass a float conversion: a start with them wrote a status that its
+        # own reader refuses, so the next start failed. Refused (exit 2, no run printed), nothing written
+        for bad, there in [(b, t) for b in ('nan', 'inf', '1e309', '0') for t in (False, True)]:
+            with self.subTest(stall_after=bad, status_there=there):
+                self.fresh()
+                path = self.live / 'slot' / live_feed.STATUS
+                if there:
+                    live_feed.LiveSession(self.live, 'slot', strict=True).start('m', run='A')
+                before = path.read_bytes() if there else None
+                rc, out, err = quiet(live_feed.main, ['start', '--live', str(self.live), '--session', 'slot', '--macro',
+                                                      'one', '--stall-after', bad, '--print-run'])
+                self.assertEqual(path.read_bytes() if path.exists() else None, before)    # absent, or as it was
+                self.assertEqual((rc, out), (2, ''), err)                         # refused; no run named
+                self.assertIs(live_feed.LiveSession(self.live, 'slot').start('m'), True)  # a normal start after it
+        for bad in (float('nan'), float('inf'), 10 ** 400):
+            with self.subTest(stall_after=repr(bad)[:12], case='from Python'):
+                self.fresh()
+                w = live_feed.LiveSession(self.live, 'slot')
+                with self.assertRaises(live_feed.Refused):
+                    w.start('m', stall_after=bad)
+                self.assertFalse((self.live / 'slot' / live_feed.STATUS).exists())
+                self.assertIsNone(w.bound())
+        with self.subTest(case='an expected start time no float holds'):
+            a = live_feed.LiveSession(self.live, 'slot', strict=True)
+            a.start('m')
+            with self.assertRaises(live_feed.Refused):
+                live_feed.LiveSession(self.live, 'slot', expect=('slot', 10 ** 350) + tuple(a.bound()[2:]))
+
+    def test_a_step_count_that_no_float_holds_is_refused_before_anything_is_written(self):
+        # 10**350 as a step's number or count passes an int conversion, but the reader takes no such number: written,
+        # the status was one its own reader refuses, and the next start failed. Refused (exit 2, no run printed), the
+        # status absent or as it was, and a start after it is written
+        huge = str(10 ** 350)
+        calls = {'start --steps': ['start', '--macro', 'one', '--steps', huge, '--print-run'],
+                 'step --n': ['step', '--n', huge, '--text', 'late'],
+                 'step --of': ['step', '--n', '1', '--of', huge, '--text', 'late'],
+                 'update --n': ['update', '--n', huge, '--text', 'late'],
+                 'update --of': ['update', '--n', '1', '--of', huge, '--text', 'late']}
+        for (what, call), there in [(c, t) for c in calls.items() for t in (False, True)]:
+            if not there and not what.startswith('start'):
+                continue                                                          # a step needs a started session
+            with self.subTest(call=what, status_there=there):
+                self.fresh()
+                path = self.live / 'slot' / live_feed.STATUS
+                if there:
+                    live_feed.LiveSession(self.live, 'slot', strict=True).start('m', run='A', steps=4)
+                before = path.read_bytes() if there else None
+                rc, out, err = quiet(live_feed.main, call[:1] + ['--live', str(self.live), '--session', 'slot',
+                                                                 '--strict'] + call[1:])
+                self.assertEqual(path.read_bytes() if path.exists() else None, before)    # absent, or as it was
+                self.assertEqual((rc, out), (2, ''), err)                         # refused; no run named
+                rc, out, err = quiet(live_feed.main, ['start', '--live', str(self.live), '--session', 'slot', '--strict',
+                                                      '--macro', 'm', '--steps', '3', '--print-run'])
+                self.assertEqual(rc, 0, err)                                      # a start after it is written
+                self.assertEqual(json.loads(path.read_bytes())['step'], {'n': 0, 'of': 3, 'text': ''})
 
 
 @unittest.skipIf(os.name == 'nt', 'the stand-in ffmpeg is a shell script')

@@ -111,14 +111,21 @@ int AW_ScriptRead(int tag)
     memset(&e,0,sizeof(e));e.kind=AW_MD_CHECK;e.tag=tag;
     return resting(&e,r);
 }
-void AW_ScriptHeld(double seconds){if(seconds>0)md.held+=seconds;}
+void AW_ScriptHeld(double seconds){AW_MdHeldAdd(&md,seconds);}
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 (aw_menudelay.h): a hold over frames; its seconds count as they pass (held_seconds,
+ * which the step executor reads before its deadline checks), never all at its end */
+/* round 4: with the host's frame count, so a long frame never ends a hold renewed every frame (aw_menudelay.h) */
+void AW_ScriptHold(int holder,int on){
+    if(holder>=0 && holder<32)AW_MdHoldAt(&md,1u<<holder,on,realtime,(unsigned long)host_framecount);
+}
 void AW_ScriptOnDone(int tag,void (*fn)(int tag)){if(tag>0 && tag<AW_SI_TAGS)done_fn[tag]=fn;}
 int AW_ScriptBusy(void){return md.count>0;}
 /* (dbg watchpace: a reading pause due counts as waiting, looked at without giving it) */
 int AW_ScriptNow(void){return AW_MdImmediate(&md) && !(aw_menudelay_rest && aw_menudelay_rest(0)>0);}
 int AW_MenuDelayMs(void){return md.ms;}
-double AW_MenuDelayHeld(void){return md.held;}
-static double held_seconds(void){return md.held;}
+double AW_MenuDelayHeld(void){return AW_MdHeldNowAt(&md,realtime,(unsigned long)host_framecount);}
+/* a hold over frames counted up to now */
+static double held_seconds(void){return AW_MdHeldNowAt(&md,realtime,(unsigned long)host_framecount);}
 
 /* everything waiting dropped and a button the queue pressed released; the delay off when OFF */
 static void menudelay_drop(int off)

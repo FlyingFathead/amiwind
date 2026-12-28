@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.77-dev5 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.77-dev6: sixth snapshot of v0.0.77, 28 December 2026](#v0077-dev6-sixth-snapshot-of-v0077-28-december-2026)
 - [v0.0.77-dev5: fifth snapshot of v0.0.77, 27 December 2026](#v0077-dev5-fifth-snapshot-of-v0077-27-december-2026)
 - [v0.0.77-dev4: fourth snapshot of v0.0.77, 27 December 2026](#v0077-dev4-fourth-snapshot-of-v0077-27-december-2026)
 - [v0.0.77-dev3: third snapshot of v0.0.77, 26 December 2026](#v0077-dev3-third-snapshot-of-v0077-26-december-2026)
@@ -303,6 +304,39 @@ _Last updated with AmiWind v0.0.77-dev5 (27 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.77-dev6: sixth snapshot of v0.0.77, 28 December 2026
+
+The sixth development snapshot of v0.0.77 ([release notes](releases/notes/RELEASE-v0.0.77-dev6.md)). Emulator presets:
+`AmiWind-v0.0.77-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev6-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **The script editor:** Amiga keys for its moves and a key list on Help or F1; Load, Save and Save As browse any mounted
+  drive, DF0: included; a name that is too long is refused and nothing loads or saves; a disk changed during a save or an
+  export touches nothing on either disk; a red experimental band while a floppy file is picked or open.
+- **Saves on a named drive and the Hors presets:** Load game reads a save from a typed path; `dbg aw hors super` and
+  `dbg aw hors supergear` load a test character (debug commands). Writing a save to another drive is held.
+- **Floppy exchange disks (experimental):** a copy to an exchange disk lands whole or not at all, an exchange disk carries
+  no boot code, and the disk tool checks a disk's contents and makes a clean copy.
+- **Starting from the hard disk image:** the image starts ahead of any floppy and the emulator presets start with every
+  floppy drive empty.
+- **The serial debug link (experimental, off by default):** the console log (a snapshot, or followed into a file),
+  scripts and a live position line over the serial port, with a client tool on the other machine; its whole-log
+  download is held back.
+- **The Toolkit's Map page:** seven toolbar buttons, retiring and putting back a path, place and crossing checks, sea
+  rocks, and a live walk drawn from the serial line.
+- **The title menu:** its labels are centred on the box, under the triangle.
+- **Saves:** a save is refused while a file of the character cannot be read; its number comes only from files that check
+  whole; a damaged header no longer stops later saves.
+- **Route walks (debug automation):** swims, death reasons and help entries; a fight back and a rest before a way sets
+  out. A run that uses them is a path check, never a played run.
+- **The Live Feed:** one end per run; a stall report or an end names its run (its id and start time), and by the session
+  alone it is refused and changes nothing; every writer of a session's status takes its lock or writes nothing. A tile
+  whose session stopped without ending its run stays as it is ([LIVE_FEED.md](LIVE_FEED.md#late-writers)).
+- **The roadmap:** the first two-player goal is an offline Vivec Arena duel over a null-modem cable.
+- **The builder's cache pruner and garbage collector:** dry run, verify and report only; their apply, move and deletion
+  are refused before anything is changed, as a review found them unsafe, and their reports authorise no deletion, by
+  hand included ([CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77](bugs/CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77.md)).
 
 ## v0.0.77-dev5: fifth snapshot of v0.0.77, 27 December 2026
 

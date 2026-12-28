@@ -19,7 +19,11 @@
  * recording, a playback and a macro's run, in every key destination; aw_recorder_mark_key (F3) marks a benchmark
  * segment while a recording runs. No modifier is part of either: the recorder never looks at Ctrl (sneak stays the
  * game's, as a plain tap or a hold) or Alt (a chord with Alt types a character on an Amiga keymap). Until
- * v0.0.77-dev4 they were Ctrl+R and Ctrl+B, and the Ctrl press reached the game as the sneak toggle.
+ * v0.0.77-dev4 they were Ctrl+R and Ctrl+B, and the Ctrl press reached the game as the sneak toggle. The recorder is
+ * asked for every key before the console and the bindings (keys.c Key_Event), so F10, the console's key on an Amiga
+ * keyboard, is never one of its two; one key is never both (AW_MacroKeysPick); and a key the player's bindings also
+ * use (F9 is quickload, config/keymaps.cfg) is named once with what it loses: the binding does not run from it while
+ * the recorder is armed (the record key) or while a recording runs (the mark key).
  *
  * SLICE 2, MACROS (docs/GAME_RECORDER.md "Macros: record, save, repeat"; the file formats, the macro's text and the
  * compare: aw_macro_rules.c, host-tested by tests/aga_macro_test.c). dbg recorder macro [TYPE/]NAME arms a recording
@@ -48,6 +52,11 @@
  * saved as a macro of its own and the recording goes on in NAME-002 (then -003 ...) from a fresh save of the game as it
  * is, loaded at once as at any start: keys and remote command files wait until its frame 0. Each part's script ends
  * with dbg recorder next NAME NEXT, so a run of the first part goes on with the next ones, in order, as one script.
+ * A part always moves the recording on: a save that leaves a part no room for its frames (aw_macro_rules.h
+ * AW_MacroPartRoom: a save of about 630 KiB or more) begins no part, so the part before it is the last, or the macro is
+ * not recorded, said once; a part full before its first frame is not saved; and a next part not in play within
+ * AW_MACRO_ROLL_WAIT seconds of frames (a window or the console open over the game, a load that never ends) is given
+ * up, the part before it made the last, and the keys and the waiting command file are the game's again.
  *
  * The version line at the top of the screen reads "AmiWind <version> (RECORDING)" or "(PLAYBACK)" (the maintainer's
  * decision, 6 November 2026), "(PLAYBACK, pass P/N)" while repeating; at the stop it names the file.
@@ -123,7 +132,7 @@ static int mode,armed,keys_taken,injecting,cur_open;   /* keys_taken: AW_MacroKe
 /* THE KEYS: the two settings (saved), a key name as bind takes it; a name that is no key the recorder can take keeps
  * the default, said once a value (aw_macro_rules.h AW_MacroKeyUsable) */
 static cvar_t record_key_setting={"aw_recorder_key","F7",true},mark_key_setting={"aw_recorder_mark_key","F3",true};
-static unsigned record_key_said,mark_key_said;
+static unsigned keys_said;
 static unsigned char *stream,*file;           /* the frames: written while recording; a playback's file */
 static unsigned long used,capacity,cursor,stream_bytes;
 static unsigned char *checks;                 /* the checkpoints as the file holds them (a playback's: in its file) */
@@ -159,8 +168,9 @@ static struct {
     aw_macro_place_t place;
     /* A LONG RECORDING IN PARTS: the part being recorded (1 the first, named BASE; NAME is the part's own name), its
      * script's bytes so far (AW_MacroStepCost), the part full and waiting for play said once, and ROLLING from a
-     * part's end until the next part's frame 0 (its save loading: keys and remote command files wait) */
-    int part,said_full,rolling;long cost;
+     * part's end until the next part's frame 0 (its save loading: keys and remote command files wait), WAITED the
+     * frames' seconds of that wait (AW_MACRO_ROLL_WAIT) */
+    int part,said_full,rolling;long cost;double waited;
     char base[AW_MACRO_NAME];
 } macro;
 /* A MACRO'S RUN (begin ... end) AND ITS REPEAT */
@@ -193,23 +203,46 @@ static void say(const char *text,double seconds)
 {
     copy_text(message,text,sizeof(message));message_until=realtime+seconds;
 }
-/* THE KEYS: the key a setting names (its default when it names none the recorder can take, said once a value) */
+/* THE KEYS: the two keys the settings name (aw_macro_rules.h AW_MacroKeysPick: one the recorder cannot take, F10
+ * among them, and the record key named for the mark key too give way to a default); what gave way, and a key the
+ * player's bindings also use, said once a pair of values */
 int Key_StringToKeynum(char *str);   /* keys.c, as bind reads a key's name (declared in no header) */
-static int setting_key(cvar_t *v,int fallback,unsigned *said)
+typedef char aw_recorder_key_numbers[(K_F7==AW_MACRO_RECORD_KEY_DEFAULT && K_F3==AW_MACRO_MARK_KEY_DEFAULT &&
+                                      K_F10==AW_MACRO_KEY_CONSOLE)?1:-1];
+static void not_a_key(const cvar_t *v,int instead)
 {
-    int k=Key_StringToKeynum(v->string);unsigned h=5381;const char *p;
-    if(k>=0 && AW_MacroKeyUsable(k))return k;
-    for(p=v->string;*p;p++)h=h*33+(unsigned char)*p;
-    if(h!=*said){
-        *said=h;
-        Con_Printf("Recorder: %s \"%s\" is not a key the recorder can take (a function key is: not a key that types, "
-                   "Enter, Tab, Escape, Backspace, Shift, Ctrl or Alt); %s is used.\n",v->name,v->string,
-                   Key_KeynumToString(fallback));
-    }
-    return fallback;
+    Con_Printf("Recorder: %s \"%s\" is not a key the recorder can take (a function key is, but F10, the console's key; "
+               "not a key that types, Enter, Tab, Escape, Backspace, Shift, Ctrl or Alt); %s is used.\n",v->name,v->string,
+               Key_KeynumToString(instead));
 }
-static int record_key(void){return setting_key(&record_key_setting,K_F7,&record_key_said);}
-static int mark_key(void){return setting_key(&mark_key_setting,K_F3,&mark_key_said);}
+/* KEY bound to a command of the player's too (F9: aw_quickload, config/keymaps.cfg): the recorder is asked first
+ * (keys.c Key_Event), so WHEN it is the recorder's the binding does not run from it */
+static void bound_key(int key,const char *setting,const char *when)
+{
+    const char *b=key>0 && key<256?keybindings[key]:NULL;
+    if(b && *b)Con_Printf("Recorder: %s (%s) is also bound to \"%s\"; %s it is the recorder's, and \"%s\" does not run "
+                          "from it.\n",Key_KeynumToString(key),setting,b,when,b);
+}
+static void keys_now(int *record,int *mark)
+{
+    int gave;unsigned h=5381;const char *p;
+    gave=AW_MacroKeysPick(Key_StringToKeynum(record_key_setting.string),Key_StringToKeynum(mark_key_setting.string),
+                          record,mark);
+    for(p=record_key_setting.string;*p;p++)h=h*33+(unsigned char)*p;
+    h=h*33+1;
+    for(p=mark_key_setting.string;*p;p++)h=h*33+(unsigned char)*p;
+    if(h==keys_said)return;
+    keys_said=h;
+    if(gave&AW_MACRO_KEYS_RECORD_REFUSED)not_a_key(&record_key_setting,*record);
+    if(gave&AW_MACRO_KEYS_MARK_REFUSED)not_a_key(&mark_key_setting,*mark);
+    if(gave&AW_MACRO_KEYS_SAME)
+        Con_Printf("Recorder: %s \"%s\" names the record key (%s); one key is never both: %s marks the segments.\n",
+                   mark_key_setting.name,mark_key_setting.string,record_key_setting.name,Key_KeynumToString(*mark));
+    bound_key(*record,record_key_setting.name,"while the recorder is armed");
+    bound_key(*mark,mark_key_setting.name,"while a recording runs");
+}
+static int record_key(void){int r,m;keys_now(&r,&m);return r;}
+static int mark_key(void){int r,m;keys_now(&r,&m);return m;}
 static const char *record_key_name(void){return Key_KeynumToString(record_key());}
 /* GAME-RECORDER-WORLD-CLOCK-73: frame 0 of a recording, a playback or a macro's run from its save. The world's clock
  * (aw_ui.c AW_WorldClock, which times the actors' animation picks and forced groups) is the recorder's from here on:
@@ -615,9 +648,14 @@ static void record_stop(const char *why){record_end(why,NULL);}
  * first frame in play after the load. 1 begun (S is the recording's from here; freed when it does not begin) */
 static int record_begin(unsigned char *s,int n,uint32_t profile,uint32_t sequence)
 {
-    int r;
+    int r;char why[300];
     if(mode!=IDLE){free(s);return 0;}
     if(!s && !(s=AW_SaveEncodeNow(&n,&profile,&sequence)))return 0;
+    /* A PART'S ROOM (aw_macro_rules.h AW_MacroPartRoom): a macro whose part this save leaves no room is not begun */
+    if(macro.armed && !AW_MacroPartRoom((unsigned long)n,AW_MACRO_CHECK2_BYTES,why,sizeof(why))){
+        free(s);
+        Con_Printf("Recorder: macro %s not recorded: %s; nothing loaded, nothing saved.\n",macro.name,why);
+        say("Macro NOT recorded: the save is too large",8);return 0;}
     save=s;save_profile=profile;save_sequence=sequence;
     save_bytes=n;used=0;check_count=0;dropped_keys=dropped_lines=dropped_mice=0;
     macro.on=macro.armed;check_size=macro.on?AW_MACRO_CHECK2_BYTES:CHECK_BYTES;
@@ -641,13 +679,21 @@ static void record_start(void)   /* the key or dbg recorder start: a macro's fir
  * is now (the state after the part's last kept frame, which its last checkpoint holds), loaded at once */
 static void next_part(const char *why)
 {
-    char next[AW_MACRO_NAME],prev[AW_MACRO_NAME];unsigned char *s;int n,part=macro.part;uint32_t profile,sequence;
+    char next[AW_MACRO_NAME],prev[AW_MACRO_NAME],no_room[300];unsigned char *s;int n,part=macro.part;
+    uint32_t profile,sequence;
     if(!AW_MacroPartName(macro.base,part+1,next,sizeof(next))){
         Con_Printf("Recorder: part %d of %s is full (%s), and the next would have no name (more than %d parts, or a name "
                    "too long for the part's number); the recording ends with it.\n",part,macro.base,why,AW_MACRO_PARTS_MAX);
         record_stop(why);return;}
     if(!(s=AW_SaveEncodeNow(&n,&profile,&sequence))){
         Con_Printf("Recorder: no memory for part %d's save; the recording ends with part %d.\n",part+1,part);
+        record_stop(why);return;}
+    /* A PART'S ROOM: a next part from this save would be full at its frame 0, saved empty, and the one after it would
+     * load the same save: this part is the last, and nothing is loaded */
+    if(!AW_MacroPartRoom((unsigned long)n,check_size,no_room,sizeof(no_room))){
+        free(s);
+        Con_Printf("Recorder: part %d cannot begin: %s; the recording ends with part %d, %s.\n",part+1,no_room,part,
+                   macro.name);
         record_stop(why);return;}
     snprintf(prev,sizeof(prev),"%s",macro.name);
     if(!record_end(why,next)){free(s);return;}   /* the part not written: the recording ends with what it said */
@@ -658,7 +704,27 @@ static void next_part(const char *why)
     if(!record_begin(s,n,profile,sequence)){
         unchain(prev);macro.armed=0;
         Con_Printf("Recorder: part %d could not begin; the recording ends with part %d, %s.\n",part+1,part,prev);return;}
-    macro.rolling=1;
+    macro.rolling=1;macro.waited=0;
+}
+/* A PART THAT NEVER KEPT A FRAME (its save's load never came into play, or it was full at its frame 0): nothing of it
+ * is saved, its save is let go, and the part before it, when there is one, is made the recording's last */
+static void part_abandon(const char *what)
+{
+    char prev[AW_MACRO_NAME];int part=macro.part;
+    release();macro.rolling=0;macro.armed=0;
+    if(part>1 && AW_MacroPartName(macro.base,part-1,prev,sizeof(prev))){
+        unchain(prev);
+        Con_Printf("Recorder: part %d of %s did not begin: %s; the recording ends with part %d, %s.\n",part,macro.base,
+                   what,part-1,prev);
+    }else Con_Printf("Recorder: macro %s not recorded: %s; nothing saved.\n",macro.name,what);
+    say("Recording stopped",5);
+}
+/* why the game is not in play (ready() false) */
+static const char *not_ready_why(void)
+{
+    if(sv.active && cls.state==ca_connected && cls.signon==SIGNONS && svs.clients && svs.clients[0].edict &&
+       !AW_SaveLoadPending() && !AW_LoadingScreen())return "a window or the console stayed open over the game";
+    return "its save's load did not reach play";
 }
 static void play_end(void)
 {
@@ -939,16 +1005,23 @@ static void run_end(const char *what)
 }
 /* dbg recorder next NAME NEXT: a part's last step (A LONG RECORDING IN PARTS), after its end matched: the script that
  * runs it goes on with NEXT's script once its own file ends (aw_script.h AW_ScriptGoOn). A repeat runs each part alone */
+/* (a run goes through a file once and through at most AW_SCRIPT_FILES_MAX files: as many as a recording has parts) */
+typedef char aw_recorder_parts_are_files[AW_SCRIPT_FILES_MAX==AW_MACRO_PARTS_MAX?1:-1];
 static void run_next(const char *what,const char *next)
 {
-    char script_file[AW_MACRO_NAME+8],text[400];
+    char script_file[AW_MACRO_NAME+8],text[400];int r=AW_SCRIPT_GOON_NONE;
     if(strcmp(run.name,what) || (mode!=IDLE && !(mode==RUN_WAIT && rep.on))){
         run_refuse(what,"next","its run has not ended here (its end step first)");return;}
     if(rep.on){Con_Printf("Recorder: %s: a repeat runs this part alone; its next part %s does not run.\n",what,next);return;}
     if(!AW_MacroName(next,script_file,sizeof(script_file)) || strcmp(script_file,next) ||
-       snprintf(script_file,sizeof(script_file),"%s.awdbg",next)>=(int)sizeof(script_file) || !AW_ScriptGoOn(script_file)){
+       snprintf(script_file,sizeof(script_file),"%s.awdbg",next)>=(int)sizeof(script_file) ||
+       (r=AW_ScriptGoOn(script_file))==AW_SCRIPT_GOON_NONE){
         snprintf(text,sizeof(text),"RECORDER RESULT macro %s: its next part %s is not in the script folders (awdbg/%s.awdbg) "
                  "or no script runs it",what,next,next);
+        Con_Printf("%s\n",text);stop_script();return;}
+    if(r!=AW_SCRIPT_GOON_TAKEN){   /* a part the run went through, one file too many, no memory: the run stops here */
+        snprintf(text,sizeof(text),"RECORDER RESULT macro %s: its next part %s %s; the run stops here",what,next,
+                 AW_ScriptGoOnWhy(r));
         Con_Printf("%s\n",text);stop_script();return;}
     Con_Printf("Recorder: %s goes on with its next part %s.\n",what,next);
 }
@@ -1261,7 +1334,7 @@ int AW_RecorderActive(void){return mode!=IDLE;}
 /* the world held: a macro recorded with the console open, a macro's run between its stretches (aw_ui.c) */
 int AW_RecorderHolds(void){return mode==RUN_HOLD || (mode==RECORDING && macro.on && key_dest==key_console);}
 /* aw_remote.c: 1 while a long recording's next part loads (A LONG RECORDING IN PARTS): a command file waits there,
- * unread, until the part's frame 0, so it is in the part as it ran */
+ * unread, until the part's frame 0, so it is in the part as it ran; at most AW_MACRO_ROLL_WAIT seconds of frames */
 int AW_RecorderWaits(void){return mode==REC_START && macro.rolling;}
 const char *AW_RecorderSuffix(void)
 {
@@ -1294,7 +1367,17 @@ void AW_RecorderFrame(void)
     if(mode==IDLE)return;
     if(mode>=RUN_WAIT){run_frame();return;}
     if(mode==REC_START || mode==PLAY_START){
-        if(!ready())return;
+        if(!ready()){
+            /* A PART THAT NEVER COMES INTO PLAY (aw_macro_rules.h AW_MACRO_ROLL_WAIT): given up, so the keys and a
+             * waiting command file are the game's again */
+            if(mode==REC_START && macro.rolling && (macro.waited+=host_frametime)>=AW_MACRO_ROLL_WAIT){
+                char what[160];
+                snprintf(what,sizeof(what),"it was not in play within %d s of frames of its save's load (%s)",
+                         (int)AW_MACRO_ROLL_WAIT,not_ready_why());
+                part_abandon(what);
+            }
+            return;
+        }
         /* frame 0: the same buttons, keys and random rolls for the recording and its replay */
         IN_AWClearButtons();Key_ClearStates();seed_streams();
         frames=0;game_time=0;next_check=0;cur_open=0;
@@ -1320,6 +1403,10 @@ void AW_RecorderFrame(void)
                 AW_MacroPartFull(macro.commands,macro.cost,game_time,(unsigned long)HEAD_BYTES+AW_MACRO_PLACE_BYTES+
                                  save_bytes+used+(unsigned long)check_count*check_size);
             if(*why){
+                if(!frames && !macro.commands){   /* full before it kept anything: a roll would make no progress */
+                    char what[160];
+                    snprintf(what,sizeof(what),"it was full at its frame 0 (%s)",why);
+                    part_abandon(what);return;}
                 if(ready()){next_part(why);return;}
                 if(!macro.said_full){
                     macro.said_full=1;

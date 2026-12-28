@@ -10,6 +10,7 @@ import re
 import shutil
 import sys
 from project_version import ROOT, public_version
+from boot_order import HDF_BOOT_PRIORITY
 VERSION = public_version()
 sys.path.insert(0, str(ROOT / 'src'))
 
@@ -105,11 +106,17 @@ def write_configs(image, rom=None, config_suffix='', fast_ram_mib=None):
     win_template = (ROOT / f'resources/emulators/AmiWind-v{version}-WinUAE.uae').read_text(encoding='utf-8')
     win_template = portable.fast_ram_winuae_text(win_template, fast_ram_mib)
     lines = [line for line in win_template.splitlines() if not re.match(r'(?:hardfile2|uaehf[0-9]+)=', line)]
+    # An HDF start begins with every floppy drive empty (the drives stay, so an exchange disk can be inserted):
+    # a template's floppy image is never carried in (HDF-BOOT-NO-FLOPPY-SCAN-77).
+    lines = [re.sub(r'^(floppy[0-3]=).*$', r'\1', line) for line in lines]
     lines = [f'kickstart_rom_file={rom}' if line.startswith('kickstart_rom_file=') else line for line in lines]
     for i, disk in enumerate(disks):
         if any(c in str(disk) for c in ',\r\n'):
             raise ValueError('WinUAE HDF path contains an unsupported delimiter.')
-        lines.append(f'hardfile2=rw,DH{i}:{disk},0,0,0,512,0,,uae{i}')
+        # the field after the 512-byte block size is the boot priority: the boot drive at HDF_BOOT_PRIORITY, ahead
+        # of DF0: (5); its RDB partition holds the same value (tools/boot_order.py), the world drives stay at 0
+        priority = HDF_BOOT_PRIORITY if i == 0 else 0
+        lines.append(f'hardfile2=rw,DH{i}:{disk},0,0,0,512,{priority},,uae{i}')
     lines = [WIN_JIT_NOTE + '\ncachesize=8192' if line.startswith('cachesize=') else line for line in lines]
     lines.insert(0, '; HDF paths below are absolute: edit them if you move this folder.')
     if not rom:

@@ -128,8 +128,11 @@ class GameRecorderSource(unittest.TestCase):
         init = body(rec, 'AW_RecorderInit')
         self.assertIn('Cvar_RegisterVariable(&record_key_setting);', init)
         self.assertIn('Cvar_RegisterVariable(&mark_key_setting);', init)
-        self.assertIn('Key_StringToKeynum(v->string)', body(rec, 'setting_key'))
-        self.assertIn('AW_MacroKeyUsable(k)', body(rec, 'setting_key'))
+        # both keys from their settings by one rule (F10 the console's, one key never both: tests/aga_macro_test.c;
+        # the warnings and the keys armed and disarmed: tests/aga_recorder_test.c)
+        self.assertIn('AW_MacroKeysPick(Key_StringToKeynum(record_key_setting.string),'
+                      'Key_StringToKeynum(mark_key_setting.string),', re.sub(r'\s+', '', body(rec, 'keys_now')))
+        self.assertNotIn('setting_key', rec)
         decided = key.find('act=AW_MacroKeyAction(key,down,record_key(),mark_key(),state,&keys_taken);')
         self.assertGreater(decided, 0)
         # no modifier is read or taken, and no letter is the recorder's
@@ -201,7 +204,10 @@ class GameRecorderSource(unittest.TestCase):
                       body(rec, 'command'))
         self.assertIn('AW_ScriptGoOn(script_file)', body(rec, 'run_next'))
         script = source('aw_script.c')
-        self.assertIn('if(b->count || !script.next[0])break;', body(script, 'part_submit'))
+        # every checked part ran and the run names its next file: the run goes on with that file, which is checked
+        # whole before its first part is made (the script editor's preflight, DBGSCRIPT-EDITOR-IN-GAME-77)
+        self.assertIn('if(script.part==script.parts && script.next[0] && !go_on())return 0;', body(script, 'part_submit'))
+        self.assertIn('steps=check_file(script.path,why,sizeof(why),1);', body(script, 'go_on'))
         self.assertIn('dbg recorder next %s %s\\n', source('aw_macro_rules.c'))
 
     def test_every_random_stream_follows_the_recording(self):
@@ -282,6 +288,18 @@ class MacroRulesNative(unittest.TestCase):
     def test_macro_rules_and_the_library_sample(self):
         native.NativeSourceTests().compile_run('aga_macro_test.c', [SRC / 'aw_macro_rules.c'], cflags=UBSAN,
                                                arguments=(str(SAMPLE) + '.awdbg', str(SAMPLE) + '.awr'))
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+class RecorderPartsNative(unittest.TestCase):
+    def test_parts_room_late_and_never_in_play_and_the_keys(self):
+        # RECORDER-150-COMMAND-PARTS-77, RECORDER-CTRL-R-TOGGLES-SNEAK-77: the real recorder and remote transport on
+        # host frames (tests/aga_recorder_test.c): a save that leaves a part no room begins none, a late next part
+        # keeps the command file that waited, one never in play is given up, and F10, F9 and one key for both
+        native.NativeSourceTests().compile_run('aga_recorder_test.c',
+                                               [SRC / 'aw_recorder.c', SRC / 'aw_macro_rules.c',
+                                                SRC / 'aw_segment_rules.c', SRC / 'aw_remote.c'], cflags=UBSAN)
 
 
 def write_sample():

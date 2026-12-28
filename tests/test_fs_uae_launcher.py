@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -224,6 +225,97 @@ class LauncherTests(unittest.TestCase):
         self.assertIn('uae_cpu_24bit_addressing = false', result)
         self.assertNotIn('uae_address_space_24', result)
         self.assertIn('hard_drive_0 = ' + str(self.image), result)
+
+    def test_hdf_boot_keeps_drives_empty_and_preserves_the_original(self):
+        cfg = self.root / 'AmiWind-v0.0.19-FS-UAE.fs-uae'
+        before = ('[config]\nfloppy_drive_count = 4\nfloppy_drive_0 = old0.adf\n'
+                  'DF1 = old1.adf\nuae_floppy2 = old2.adf\nfloppy-drive-3 = old3.adf\n'
+                  'floppy_image_0 = transfer.adf\nuae_floppy0type = 0\nfullscreen = 1\n').encode()
+        cfg.write_bytes(before)
+        status, output = self.run_main(['--configure-only'])
+        self.assertEqual(status, 0, output)
+        text = cfg.read_text()
+        for i in range(4):
+            self.assertNotIn('old%d.adf' % i, text)
+        values = launcher.parsed_config(cfg)
+        self.assertEqual(values['hard_drive_0'], str(self.image))
+        self.assertEqual(values['floppy_drive_count'], '4')
+        self.assertEqual(values['floppy_image_0'], 'transfer.adf')
+        self.assertEqual(values['uae_floppy0type'], '0')
+        self.assertEqual(values['fullscreen'], '1')
+        self.assertEqual(launcher.configured_text(text, self.image, self.rom), text)
+        backups = self.root / 'resources/emulators/backups'
+        self.assertEqual([p.read_bytes() for p in backups.glob('*.bak')], [before])
+
+    def test_zero_drive_setting_survives_hdf_configuration(self):
+        cfg = '[config]\nfloppy_drive_count = 0\nfloppy_drive_0 = stale.adf\n'
+        config = launcher.configured_text(cfg, self.image, self.rom)
+        self.assertNotIn('stale.adf', config)
+        self.assertIn('floppy_drive_count = 0', config)
+
+    def test_hdf_boot_turns_the_workbench_disk_off(self):
+        # FS-UAE puts the model's Workbench disk into DF0 when workbench_disk = 1, before it reads the drives
+        # (HDF-BOOT-NO-FLOPPY-SCAN-77): an HDF start turns it off and keeps the drive and the swap list
+        cfg = self.root / 'AmiWind-v0.0.19-FS-UAE.fs-uae'
+        before = ('[config]\nworkbench_disk = 1\nfloppy_drive_count = 1\nfloppy_drive_0 = stale.adf\n'
+                  'floppy_image_0 = transfer.adf\nfullscreen = 1\n').encode()
+        cfg.write_bytes(before)
+        status, output = self.run_main(['--configure-only'])
+        self.assertEqual(status, 0, output)
+        text = cfg.read_text()
+        values = launcher.parsed_config(cfg)
+        self.assertEqual(values['workbench_disk'], '0')
+        self.assertNotIn('stale.adf', text)
+        inserted = {k: v for k, v in values.items()
+                    if re.fullmatch(r'(?:floppy_drive_[0-3]|df[0-3]|(?:uae_)?floppy[0-3])', k.replace('-', '_'))
+                    and v.strip()}
+        self.assertEqual(inserted, {})
+        self.assertEqual(values['floppy_drive_count'], '1')
+        self.assertEqual(values['floppy_image_0'], 'transfer.adf')     # the swap list: an exchange disk on request
+        self.assertEqual(launcher.configured_text(text, self.image, self.rom), text)
+        status, output = self.run_main(['--configure-only'])           # a second start changes nothing
+        self.assertEqual((status, cfg.read_text()), (0, text), output)
+        backups = self.root / 'resources/emulators/backups'
+        self.assertEqual([p.read_bytes() for p in backups.glob('*.bak')], [before])
+        # another spelling of the key is replaced by the managed line, never left beside it
+        other = launcher.configured_text('[config]\nworkbench-disk = 1\nfloppy_drive_count = 1\n', self.image, self.rom)
+        self.assertNotIn('workbench-disk', other)
+        self.assertEqual(other.count('workbench_disk = 0\n'), 1)
+
+    def test_one_boot_priority_setting_whatever_its_spelling(self):
+        # FS-UAE reads a key in lower case with '-' as '_' and keeps the first value it reads: another spelling of the
+        # boot drive's priority (-128: not bootable, -129: not mounted) would decide over the managed line. After two
+        # passes there is exactly one setting, 6, with and without a build.json, the swap list and drive count kept.
+        layouts = {'without build.json': self.image}
+        folder = self.root / 'layout'
+        folder.mkdir()
+        image = folder / 'AmiWind-v0.0.19.hdf'
+        image.write_bytes(b'synthetic HDF fixture')
+        (folder / 'build.json').write_text(json.dumps(dict(version='0.0.19', hdf_file=image.name, hdf_files=[
+            dict(file=image.name, bytes=image.stat().st_size, bootable=True, readback='passed')])), encoding='utf-8')
+        layouts['with build.json'] = image
+        spellings = ('hard-drive-0-priority = -128\n', 'hard_drive_0_priority = -129\n', 'HARD-DRIVE-0-PRIORITY = -129\n',
+                     'hard-drive-0-priority = -128\nhard_drive_0_priority = -129\n',
+                     'hard_drive_0_priority = -129\nhard-drive-0-priority = -128\n',
+                     'hard-drive-0-priority = -129\nhard_drive-0_priority = -128\n')
+        setting = re.compile(r'(?m)^\s*([^#;\s\[][^=]*?)\s*=\s*(.*?)\s*$')
+        for where, disk in layouts.items():
+            for spelling in spellings:
+                before = '[config]\n' + spelling + 'floppy_drive_count = 2\nfloppy_image_0 = transfer.adf\n'
+                once = launcher.configured_text(before, disk, self.rom)
+                twice = launcher.configured_text(once, disk, self.rom)
+                with self.subTest(where, spelling=spelling):
+                    self.assertEqual(twice, once)
+                    rows = setting.findall(twice)
+                    self.assertEqual([(k, v) for k, v in rows if k.lower().replace('-', '_') == 'hard_drive_0_priority'],
+                                     [('hard_drive_0_priority', '6')])
+                    kept = dict((k.lower(), v) for k, v in rows)
+                    self.assertEqual((kept['floppy_drive_count'], kept['floppy_image_0']), ('2', 'transfer.adf'))
+        # with a build.json, a stale drive of the earlier layout goes in any spelling
+        out = launcher.configured_text('[config]\nhard-drive-3 = old.hdf\nhard_drive-3-type = hdf\n',
+                                       layouts['with build.json'], self.rom)
+        self.assertNotIn('old.hdf', out)
+        self.assertEqual([k for k, _ in setting.findall(out) if k.replace('-', '_').startswith('hard_drive_3')], [])
 
     def test_launcher_enforces_accelerated_profile_and_prints_checklist(self):
         cfg = self.root / 'AmiWind-v0.0.19-FS-UAE.fs-uae'

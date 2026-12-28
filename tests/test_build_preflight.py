@@ -44,7 +44,10 @@ class PreflightTests(unittest.TestCase):
         warning = build_preflight.fill_warning(self.workspace, share=0.0)  # any disk is at least 0 % full
         self.assertIn('[disk] WARNING: the build disk is', warning)
         self.assertIn('python tools/build_gc.py plan ' + str(self.workspace), warning)
-        self.assertIn('--delete', warning)
+        # CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77: the collector's deletion is closed in this release, and its plan is a
+        # report that authorises no deletion: the warning offers none
+        self.assertNotIn('--delete', warning)
+        self.assertIn('a dry-run report that authorises no deletion; deletion is closed in this release', warning)
         self.assertIsNone(build_preflight.fill_warning(self.workspace, share=1.01))  # never over 100 % full
         self.assertIsNotNone(build_preflight.fill_warning(self.workspace / 'not-yet' / 'deeper', share=0.0))
 

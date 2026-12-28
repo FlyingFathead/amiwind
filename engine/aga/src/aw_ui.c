@@ -172,8 +172,9 @@ static int window_open(void) {
     return modal_world_active() || key_dest==key_console || (aw_cstrip_open_now && aw_cstrip_open_now()) ||
         AW_RecorderHolds() || AW_IntroPromptActive();
 }
+int aw_editor_freeze;  /* a text edit holds the world even with aw_modal_freeze 0; no change to music or pause flags */
 int AW_ModalWorldFrozen(void) {
-    return (AW_RecorderHolds() || AW_InventoryActive() || modal_freeze.value!=0 ||
+    return (AW_RecorderHolds() || AW_InventoryActive() || modal_freeze.value!=0 || aw_editor_freeze ||
             death_prompt() || message_box()) && window_open() && world_ready();
 }
 /* LOOT-WINDOW-GAME-NOT-PAUSED-72: the world's own clock for what is timed by realtime outside the server's frame (the

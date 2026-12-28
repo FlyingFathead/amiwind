@@ -491,6 +491,7 @@ typedef struct {char base[40],name[32];float charge,charge_max;unsigned char cas
                 aw_spell_effect_t effect[AW_MADE_EFFECTS];} aw_made_item_t;
 void AW_MadeReset(void);
 int AW_MadeSpellCount(void);
+int AW_ActorPresetSpells(const unsigned char *data,int bytes,int (*lookup)(const char *));
 int AW_MadeItemCount(void);
 const aw_made_spell_t *AW_MadeSpellAt(int i);
 const aw_made_item_t *AW_MadeItemAt(int i);

@@ -1,6 +1,6 @@
 # Build AmiWind on Linux
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -816,10 +816,10 @@ the machine (the `edge probe` line). What to do:
   preloaded, compiled with `cc` at the build's start, that writes the shape of every large float64 call to LOG before
   the call runs, so a crash leaves its shape as the last line. It changes no result and no stage key.
 
-**Out of disk.** Free space on the disk of the build folder: `python3 tools/build_gc.py plan out` lists what can go
-and deletes nothing (`--delete` removes exactly what it lists as expired; see
-[free disk space](BUILD_CACHE.md#free-disk-space)). When the temp folder is the full one, point `TMPDIR` at a folder
-with room. A `--workspace` on another disk starts that folder empty.
+**Out of disk.** `python3 tools/build_gc.py plan out` lists what has expired on the disk of the build folder and
+deletes nothing. The plan is a report and authorises no deletion, by hand included; the collector's deletion is closed
+in this release (see [free disk space](BUILD_CACHE.md#free-disk-space)). When the temp folder is the full one, point
+`TMPDIR` at a folder with room. A `--workspace` on another disk starts that folder empty.
 
 **The whole build was ended** (the terminal shows `Killed`, the machine restarted, the container was stopped): no
 failure page is written then, and the same command, from the same folder, still continues the build. The first lines

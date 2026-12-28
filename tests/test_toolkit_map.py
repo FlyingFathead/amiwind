@@ -5,6 +5,7 @@ writes and refuses), and the page has what it promises: the Layers box with its 
 draw tool that just draws (a click a point, a drag a line), Follow ground on by default, the FIND end, the saves into
 the local folder, guarded storage, and no outside scripts."""
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -16,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / 'amiwind-toolkit'
 sys.path.insert(0, str(ROOT / 'tools'))
+import awpoint  # noqa: E402
 import map_paths as mp  # noqa: E402
 import route_checks as rc  # noqa: E402
 import waypoint_index as wi  # noqa: E402
@@ -45,6 +47,20 @@ PATHS = [
                 {'g': [20792, 42003, 1684], 'uses': [{'ref': 296005}, {'ref': 437731}]},
                 {'g': [20800, 42100, 1700], 'uses': [{'record': 'a switch'}, {'record': 'ref'}, {'record': 'ex_x'}]}],
      'find': {'kind': 'door', 'ref': 210892}},
+    # MAP-SAVE-PICKED-PLACES-77: the places picked for its fields, one '# FIELD place:' row each after the head and the
+    # note (a room's row cut before it passes a line; an accent dropped; a title place the title no longer holds is
+    # written as given and not read back)
+    {'name': 'picked', 'title': 'Another Dagoth Ur north path', 'note': 'past Vemynal,\nthen up',
+     'head': ['# drawn by: the maintainer'],
+     'places': [{'field': 'to', 'name': 'V\u00e9mynal', 'kind': 'place', 'region': 'Red Mountain Region', 'cell': [2, 8],
+                 'at': [20480.4, 69632.5, 13000], 'interior': False, 'through': None},
+                {'field': 'title', 'name': 'Dagoth Ur', 'kind': 'place', 'region': 'Red Mountain Region', 'cell': [2, 8],
+                 'at': [19000, 71000, None], 'interior': False, 'through': None},
+                {'field': 'note', 'name': 'Vemynal', 'kind': 'place', 'region': '', 'cell': None, 'at': None},
+                {'field': 'from', 'name': 'Ghostgate, Tower of Dusk', 'kind': 'tower', 'region': 'Molag Amur Region',
+                 'cell': [2, 4], 'at': [20000, 32000, 1500], 'interior': True, 'through': 'Ghostgate'},
+                {'field': 'title', 'name': 'Nowhere', 'kind': 'place'}],
+     'points': [{'g': [13961, 77198, 14388]}, {'g': [9025, 86598, 10345]}]},
 ]
 REFUSED = ['AWPOINT 1\nEXTERIOR\nFIND npc fargoth\n1 2 3\n', 'AWPOINT 1\nEXTERIOR\n1 2 3\nFIND npc a\nFIND npc b\n',
            'AWPOINT 1\nEXTERIOR\n1 2 3\nFIND creature x\n', 'AWPOINT 1\nEXTERIOR\n1 2 3\nFIND npc\n',
@@ -124,7 +140,21 @@ def object_fixture():
                                       'outline': None, 'zmin': None, 'zmax': None, 'points': None}),
               'x\\ex_t_tent.nif': (square_of(200), 0.0, 300.0, None, None,
                                    {'source': 'rcn', 'reason': 'root RootCollisionNode', 'outline': square_of(50),
-                                    'zmin': 0.0, 'zmax': 300.0, 'points': None})}
+                                    'zmin': 0.0, 'zmax': 300.0, 'points': None}),
+              # rocks standing in the water (game_map.py sea_band), with their collision triangles: a stack, a
+              # pyramid 400 wide at its foot tapering to a tip 400 over it, and a reef, a box 200 high
+              'f\\terrain_rock_t_sea.nif': sea_rock(gm, [[-200, -200, -200], [200, -200, -200], [200, 200, -200],
+                                                         [-200, 200, -200], [0, 0, 200]],
+                                                    [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 2, 1), (0, 3, 2)]),
+              'f\\terrain_rock_t_reef.nif': sea_rock(gm, [[x, y, z] for z in (-100, 100) for x, y in
+                                                          ((-200, -200), (200, -200), (200, 200), (-200, 200))],
+                                                     [(4, 5, 6), (4, 6, 7), (0, 2, 1), (0, 3, 2), (0, 1, 5), (0, 5, 4),
+                                                      (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)]),
+              # a box 128 by 256, from 200 under the land to 170 over it, across the line between two cells
+              'f\\terrain_rock_t_xcell.nif': sea_rock(gm, [[x, y, z] for z in (-200, 170) for x, y in
+                                                           ((-64, -128), (64, -128), (64, 128), (-64, 128))],
+                                                      [(4, 5, 6), (4, 6, 7), (0, 2, 1), (0, 3, 2), (0, 1, 5), (0, 5, 4),
+                                                       (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)])}
     pools = {'x\\in_t_lava.nif': [[-256.0, -256.0, 0.0], [256.0, -256.0, 0.0], [256.0, 256.0, 0.0], [-256.0, 256.0, 0.0]]}
     records = {'ex_t_house_01': ('STAT', 'x\\ex_t_house.nif'), 'ex_t_steps_01': ('STAT', 'x\\ex_t_steps.nif'),
                't_door_01': ('DOOR', 'd\\t_door.nif'), 'ex_t_bridge_01': ('STAT', 'x\\ex_t_bridge.nif'),
@@ -140,7 +170,10 @@ def object_fixture():
                'ex_t_portcullis_01': ('ACTI', 'x\\ex_t_portcullis.nif'), 't_lever_01': ('ACTI', 'x\\t_lever.nif'),
                'terrain_rock_t_01': ('STAT', 'f\\terrain_rock_t_01.nif'),
                'terrain_bm_icelayer_t_01': ('STAT', 'f\\terrain_bm_icelayer_t.nif'),
-               'furn_bone_t_01': ('STAT', 'f\\furn_bone_t.nif'), 'ex_t_tent_01': ('STAT', 'x\\ex_t_tent.nif')}
+               'furn_bone_t_01': ('STAT', 'f\\furn_bone_t.nif'), 'ex_t_tent_01': ('STAT', 'x\\ex_t_tent.nif'),
+               'terrain_rock_t_sea': ('STAT', 'f\\terrain_rock_t_sea.nif'),
+               'terrain_rock_t_reef': ('STAT', 'f\\terrain_rock_t_reef.nif'),
+               'terrain_rock_t_xcell': ('STAT', 'f\\terrain_rock_t_xcell.nif')}
     names = {'ex_de_shack_door': 'Door', 'ex_t_gateswitch_01': 'Switch', 't_lever_01': 'Lever'}
     doors = {116: {'door_to': SHACK, 'door_dest': [1.0, 2.0, 3.0, 0.0, 0.0, 0.0]},          # on its south wall
              117: {'door_to': 'Gnaar Mok, Shack Cellar', 'door_dest': [4.0, 5.0, 6.0, 0.0, 0.0, 0.0]}}  # 32 off its north
@@ -160,15 +193,26 @@ def object_fixture():
               (123, 'terrain_rock_t_01', 25000, 400, 0, 0.0), (124, 'terrain_rock_t_01', 27000, 400, -300, 0.0),
               (125, 'terrain_bm_icelayer_t_01', 29000, 400, 0, 0.0), (126, 'furn_bone_t_01', 31000, 400, 0, 0.0),
               (127, 'ex_t_tent_01', 33000, 400, 0, 0.0)]
-    world = {'cells': {(0, 0): {'refs': [dict({'number': n, 'id': i, 'position': [float(x), float(y), float(z)],
-                                               'rotation_radians': [0.0, 0.0, r], 'scale': 1.0}, **doors.get(n, {}))
-                                         for n, i, x, y, z, r in places]}},
+    # a lake (the cell 5,0, its own water at 300 over the land at 0): the stack at 42000 400, its foot at 100 and its
+    # tip at 500 (cut at the water line: 116.25 each way, its squares 41872 to 42128 by 272 to 528), and the reef at
+    # 44000 400, its top at 250 (under a swimmer's
+    # reach, 300 less 66.5 plus a step: left out)
+    lake = [(128, 'terrain_rock_t_sea', 42000, 400, 300, 0.0), (129, 'terrain_rock_t_reef', 44000, 400, 150, 0.0)]
+    # the box across the line between the cells 6,0 (the sea's level, 0, the land at 0: dry) and 7,0 (its own water at
+    # 150 over the land: a lake): at 57332 400, x 57268 to 57396, the line at 57344; its reference in the dry cell
+    across = [(130, 'terrain_rock_t_xcell', 57332, 400, 0, 0.0)]
+    place = lambda n, i, x, y, z, r: dict({'number': n, 'id': i, 'position': [float(x), float(y), float(z)],   # noqa: E731
+                                           'rotation_radians': [0.0, 0.0, r], 'scale': 1.0}, **doors.get(n, {}))
+    world = {'cells': {(0, 0): {'refs': [place(*p) for p in places]},
+                       (5, 0): {'refs': [place(*p) for p in lake], 'water': 300.0},
+                       (6, 0): {'refs': [place(*p) for p in across]}, (7, 0): {'refs': [], 'water': 150.0}},
              'objects': {k: {'type': t, 'model': m, 'organic': False, 'name': names.get(k, '')}
                          for k, (t, m) in records.items()},
              'molten': {'in_t_lava_01': {'script': 't_lava', 'dps': 20.0, 'sound': ''}},
              'switches': {'ex_t_gateswitch_01': {'id': 'ex_t_gateswitch_01', 'name': 'Switch', 'script': 't_opengate',
                                                  'acts': [('moves', 'ex_t_portcullis_01')]}}}
-    objects, flora, counts = gm.object_layers(world, models, land, pools)
+    seabed = []
+    objects, flora, counts = gm.object_layers(world, models, land, pools, seabed)
     value = {'format': mp.OBJECTS_FORMAT, 'kinds': list(gm.KINDS), 'row': gm.OBJECT_ROW, 'objects': objects}
     paths = {'through the house': [[500, 1000, 0], [1500, 1000, 0]],
              'along the steps': [[2600, 1000, 0], [3400, 1000, 0]],
@@ -228,18 +272,39 @@ def object_fixture():
              'over the ice sheet': [[28600, 400, 0], [29400, 400, 0]],
              'through the bones, no collision': [[30600, 400, 0], [31400, 400, 0]],
              'through the tent\'s side, outside its collision': [[32600, 280, 0], [33400, 280, 0]],
-             'into the tent\'s post': [[32600, 400, 0], [33400, 400, 0]]}
+             'into the tent\'s post': [[32600, 400, 0], [33400, 400, 0]],
+             # the lake's rocks, swum at its surface (300): the stack's squares 41872 to 42128 by 272 to 528 inside its
+             # foot 41800 to 42200 by 200 to 600 on the land under the water
+             'swum past the sea stack, over its foot': [[41600, 550, 300], [42400, 550, 300]],
+             'swum into the sea stack': [[41600, 400, 300], [42400, 400, 300]],
+             'swum over the reef': [[43600, 400, 300], [44400, 400, 300]],
+             # the box across two cells, swum at the lake's surface (150) on its side of the line, both ways: its top
+             # (170) is a step over the swimmer's feet there (150 less 66.5), not over the dry cell's water (0)
+             'swum into the box across two cells': [[57380, 0, 150], [57380, 800, 150]],
+             'swum into the box across two cells, back': [[57380, 800, 150], [57380, 0, 150]],
+             'walked into the box on the dry side': [[57290, 0, 0], [57290, 800, 0]]}
     probes = [(113, 13000, 1000, 152), (113, 12752, 1000, 128), (113, 13000, 700, 0), (114, 15000, 1000, 22),
               (114, 15000, 1000, 200), (114, 15300, 1000, -150), (114, 15000, 2000, 0), (118, 19000, 1230, 480),
               (118, 19000, 1000, 100), (118, 18770, 1000, -200)]
     return {'value': value, 'flora': {'format': mp.OBJECTS_FORMAT, 'objects': flora}, 'paths': paths,
             'old_row': ['building', 'ex_old', 0, 0, 300, [0, 0, 100, 0, 100, 100, 0, 100]], 'counts': counts,
-            'probes': probes, 'rock': rock_fixture()}
+            'probes': probes, 'rock': rock_fixture(),
+            'seabed': {'format': mp.OBJECTS_FORMAT, 'kinds': ['seabed'], 'objects': seabed}}
 
 
 def square_of(half):
     """A square outline HALF units out from the middle each way."""
     return [[-half, -half], [half, -half], [half, half], [-half, half]]
+
+
+def sea_rock(gm, points, faces):
+    """A rock model's OUTLINES entry (game_map.py object_layers) whose collision is its drawn triangles, POINTS and
+    FACES (a closed solid, each face counter-clockwise seen from outside), with its points and its triangles."""
+    v = gm.np.array(points, dtype=gm.np.float64)
+    zmin, zmax = float(v[:, 2].min()), float(v[:, 2].max())
+    return (gm.hull(gm.np.round(v[:, :2]).astype(gm.np.int64).tolist()), zmin, zmax, None, None,
+            {'source': 'visual', 'reason': 'drawn triangles', 'outline': None, 'zmin': zmin, 'zmax': zmax,
+             'points': gm.collision_points(v), 'triangles': gm.collision_triangles(v, faces)})
 
 
 def rock_fixture():
@@ -305,7 +370,7 @@ def written(path):
                            nodes=[p.get('node') for p in pts], find=path.get('find'),
                            followground=path.get('followground', True),
                            point_comments=[p.get('comment') for p in pts], decks=[p.get('deck') for p in pts],
-                           uses=[p.get('uses') for p in pts])
+                           uses=[p.get('uses') for p in pts], places=path.get('places'))
 
 
 SETTLE = [[15000, 1000, -150], [15300, 1000, -150], [15000, 1000, 290], [15000, 1000, -150], [5000, 5000, 0],
@@ -411,11 +476,110 @@ PLACE_MARKERS = {'format': 'aw-game-map-places-1', 'regions': [{'name': 'Molag A
                             'reference': 2, 'interior': True}]}
 
 
+# a second made-up index with regions as a made map names them (an island's regions "Solstheim, ..."), and its place
+# markers' switches: two named landmarks, and names several activators carry
+PLACE_INDEX_2 = {'format': mp.PLACE_INDEX_FORMAT, 'places': [
+    ['Ashlands Region', 'region', 'Ashlands Region', 1, 10, 10670, 84145, 1100, False, None],
+    ['Bitter Coast Region', 'region', 'Bitter Coast Region', -7, -5, -51817, -39233, -275.3, False, None],
+    ['Rotheran', 'place', 'Sheogorad', 6, 18, 53248, 151552, 300, False, None],
+    ['Rotheran, Arena', 'interior', 'Sheogorad', 6, 18, 53300, 151600, 310, True, None],
+    ['Solstheim', 'place', '', -24, 24, -188731, 202594, 4056.6, False, None],
+    ['Solstheim, Brodir Grove Region', 'region', 'Solstheim, Brodir Grove Region', -22, 18, -176000, 150000, 300, False,
+     None],
+    ['Solstheim, Hirstaang Forest', 'region', 'Solstheim, Hirstaang Forest', -21, 22, -170000, 182000, 500, False, None],
+    ['Thirsk', 'place', 'Solstheim, Hirstaang Forest', -20, 21, -160000, 175000, 600, False, None],
+    ['Tin-Ahhe', 'cave', 'Ashlands Region', 6, 12, 51000, 105000, 5500, True, None],
+    ['West Gash Region', 'region', 'West Gash Region', -5, 4, -37000, 36000, 900, False, None]]}
+PLACE_LANDMARKS = {'format': 'aw-game-map-places-1', 'regions': [], 'places': [], 'doors': [], 'switches': [
+    {'name': 'Switch', 'x': 1.0, 'y': 2.0, 'z': 3.0, 'cell': [0, 0], 'id': 'a', 'reference': 1, 'script': 's', 'acts': []},
+    {'name': 'Wind Stone', 'x': -176000.5, 'y': 208000.25, 'z': 1500.0, 'cell': [-22, 25], 'id': 'act_bm_stone_wind_01',
+     'reference': 8399119, 'script': 'stoneWindScript', 'acts': []},
+    {'name': 'Dwarven Crank', 'x': 5.0, 'y': 6.0, 'z': None, 'cell': [0, 0], 'id': 'b', 'reference': 2, 'script': 's',
+     'acts': []},
+    {'name': 'switch', 'x': 7.0, 'y': 8.0, 'z': 9.0, 'cell': [0, 0], 'id': 'c', 'reference': 3, 'script': 's', 'acts': []},
+    {'name': 'Beast Stone', 'x': -200000.0, 'y': 170000.0, 'z': None, 'cell': [-25, 20], 'id': 'act_bm_stone_beast_01',
+     'reference': 4, 'script': 's', 'acts': []},
+    {'name': 'Dwarven Crank', 'x': 9.0, 'y': 9.0, 'z': 9.0, 'cell': [0, 0], 'id': 'b', 'reference': 5, 'script': 's',
+     'acts': []},
+    {'name': '', 'x': 0.0, 'y': 0.0, 'z': 0.0, 'cell': [0, 0], 'id': 'd', 'reference': 6, 'script': 's', 'acts': []}]}
+PLACE_TYPED_2 = ['Wind Stone (Solstheim)', 'Wind Stone, Solstheim', 'Windstone', 'Windstone, Solstheim',
+                 'Wind Stoen (Solstheim)', 'Wind Stone, Solsteim', 'Wind Stone, Xyzzy', 'Vvardenfall', 'West Gash',
+                 'Brodir Grove', 'Road (nearby)', 'Solstheim ()', ', Solstheim']
+PLACE_TITLES_2 = ['Another route to Tin-Ahhe, from North', 'North Vvardenfall Coast Pathway', 'Windstone to Thirsk',
+                  'Vvardenfall to Thirsk', 'West Gash to Ashlands via Bitter Coast', 'Rothran to Thirsk', 'Another']
+# an example's two ends (map_paths.example_name and map-core.js exampleName name it alike): a loop out from a place
+# and back to it is around-PLACE, cut with the same four hex digits when long (MAP-SAME-START-END-REFUSED-77)
+EXAMPLE_ENDS = [('Seyda Neen', 'Pelagiad'), ('Ghostgate', 'Ghostgate'), ('Ghostgate', 'ghostgate (back)'),
+                ("Ald'ruhn", 'Ald-ruhn'), ('Ghostgate', 'Ghostgate, Tower of Dawn'),
+                ('Solstheim, Bloodskal Barrow, the long way', 'Solstheim, Bloodskal Barrow, the long way'),
+                ('Yakaridan Camp, Kitbaels Yurt', 'yakaridan camp kitbaels yurt'),
+                ('A very long place name for a start', 'and another long one'), ('Road (local)', 'Road (local)')]
+# a saved route round the east side of Balmora whose first point lies on Red Mountain, cell 2,8, 90,579 units off its
+# second (MAP-DRAW-STRAY-FIRST-POINT-77): the map drew one straight leg from Balmora up the mountain; its checked
+# version leaves that point out
+BALMORA_STRAY = [
+    (20404, 67723, 12064), (-17404, -14588, 168), (-17233, -15493, 168), (-17288, -15664, 168), (-17606, -15743, 168),
+    (-17838, -15780, 168), (-17942, -15835, 168), (-18247, -15945, 168), (-18400, -15878, 168), (-18473, -15902, 182),
+    (-18528, -15389, 182), (-18522, -14961, 168), (-18547, -14662, 168), (-18596, -14201, 182), (-18565, -12871, 182),
+    (-18241, -12456, 177), (-17606, -12224, 168), (-17276, -12350, 160), (-17111, -12716, 168), (-17031, -12906, 168),
+    (-16811, -13028, 168), (-16164, -13016, 333), (-15803, -13022, 406), (-15522, -13498, 400), (-15528, -14066, 400),
+    (-15626, -15294, 409), (-15699, -15569, 413), (-15767, -15856, 400), (-15809, -15972, 399), (-15822, -16095, 460)]
+# stray ends (map_paths.stray_ends): the route above, its checked version, it walked backwards (the last point
+# stray), both ends stray, two points (no leg to compare); the lines: an end leg of exactly ten times the longest
+# other (not more: none) and one unit longer (a stray), an end leg one unit under four cells (none) and of exactly
+# four cells (a stray)
+STRAY_CASES = [[list(p) for p in BALMORA_STRAY], [list(p) for p in BALMORA_STRAY[1:]],
+               [list(p) for p in reversed(BALMORA_STRAY)],
+               [[0, 0, 0], [40000, 0, 0], [40100, 0, 0], [40200, 0, 0], [80000, 30000, 0]],
+               [[20404, 67723, 0], [-17404, -14588, 0]],
+               [[0, 0, 0], [32770, 0, 0], [36047, 0, 0], [39324, 0, 0]],
+               [[0, 0, 0], [32771, 0, 0], [36048, 0, 0], [39325, 0, 0]],
+               [[0, 0, 0], [32767, 0, 0], [32867, 0, 0], [32967, 0, 0]],
+               [[0, 0, 0], [32768, 0, 0], [32868, 0, 0], [32968, 0, 0]]]
+STRAY_WANT = [[1], [], [30], [1, 5], [], [], [1], [], [1]]     # the stray points of each case
+# a third made-up index for his r231 "Another Dagoth Ur north path" (MAP-PLACE-CHECK-FLAGS-LANDMARKS-77): Rotheran
+# and its rooms as the save named them, two places of one name (Vemynal), the region they lie in
+PLACE_INDEX_3 = {'format': mp.PLACE_INDEX_FORMAT, 'places': [
+    ['Dagoth Ur', 'place', 'Red Mountain Region', 2, 8, 19000, 71000, 13000, False, None],
+    ['Red Mountain Region', 'region', 'Red Mountain Region', 2, 7, 18000, 60000, None, False, None],
+    ['Rotheran', 'place', 'Sheogorad', 6, 18, 53248, 151552, 300, False, None],
+    ['Rotheran, Arena', 'interior', 'Sheogorad', 6, 18, 53300, 151600, 310, True, None],
+    ['Rotheran, Communal Hut', 'interior', 'Sheogorad', 6, 18, 53400, 151700, 310, True, None],
+    ['Vemynal', 'place', 'Red Mountain Region', 2, 8, 20480, 69632, 13000, False, None],
+    ['Vemynal', 'place', 'Red Mountain Region', 2, 9, 20600, 74000, 12000, False, None]]}
+# (title, from, to, the places picked) the twins read alike: his r231, notes of his own, misspellings, picks
+PLACE_LINES_3 = [('Another Dagoth Ur north path', '', 'Vemynal (towards)', None),
+                 ('', 'Dagoth Ur (the long way)', 'Vemynal (towrds, then up)', None),
+                 ('', 'Vemynl (towards)', 'vemynal (towards)', None), ('Another Dagoth Urr north path', '', '', None),
+                 ('', 'Xyzzy (towards)', 'Vemynal (Red Mountain)', None),
+                 ('To Vemynel', 'Dagoth Urr', 'Vemynel', None),
+                 ('To Vemynel', 'Dagoth Urr', 'Vemynel', [{'field': 'to', 'name': 'Vemynel', 'kind': 'place'},
+                                                          {'field': 'title', 'name': 'Vemynel'}]),
+                 ('To Vemynel', '', 'Vemynelo', [{'field': 'to', 'name': 'Vemynel'}]),
+                 ('', 'Dagoth Ur', 'Vemynal (towards)', [{'field': 'from', 'name': 'Dagoth Ur', 'cell': [2, 8]},
+                                                         {'field': 'to', 'name': 'Vemynal', 'cell': [2, 9],
+                                                          'at': [20600, 74000, 12000]}])]
+
+
 def place_fixture():
     """The place index, the lookups map_paths gives on it (the page's twin must give the same)."""
     rows = mp.place_index_rows(PLACE_INDEX)
     index = mp.PlaceIndex(rows)
+    rows2 = mp.place_index_rows(PLACE_INDEX_2)
+    index2 = mp.PlaceIndex(mp.with_place_extras(rows2, PLACE_LANDMARKS))
+    extras = {'value': PLACE_INDEX_2, 'places': PLACE_LANDMARKS, 'extras': mp.place_extras(rows2, PLACE_LANDMARKS),
+              'bare': mp.place_extras(rows2, None), 'markers': mp.place_extras(mp.places_from_markers(PLACE_MARKERS),
+                                                                                PLACE_MARKERS),
+              'checks': [[t, index2.check(t)] for t in PLACE_TYPED_2],
+              'titles': [[t, index2.title(t)] for t in PLACE_TITLES_2],
+              'lines': [[[t, '', ''], index2.lines(t)] for t in PLACE_TITLES_2] +
+                       [[['', t, t], index2.lines('', t, t)] for t in PLACE_TYPED_2]}
+    index3 = mp.PlaceIndex(mp.place_index_rows(PLACE_INDEX_3))
+    extras['r231'] = {'value': PLACE_INDEX_3,
+                      'checks': [[t, index3.check(t)] for row in PLACE_LINES_3 for t in row[1:3] if t],
+                      'lines': [[list(row), index3.lines(*row)] for row in PLACE_LINES_3]}
     return {'value': PLACE_INDEX, 'rows': rows, 'markers': PLACE_MARKERS, 'from_markers': mp.places_from_markers(PLACE_MARKERS),
+            'extras': extras,
             'keys': [[t, mp.place_key(t)] for t in PLACE_TYPED + PLACE_TITLES],
             'distances': [[a, b, m, mp.edit_distance(a, b, m)] for a, b, m in (
                 ('molagmaar', 'molagmar', 2), ('abcd', 'abdc', 1), ('abc', 'xyz', 2), ('', 'ab', 2), ('kitten', 'sitting', 3),
@@ -458,6 +622,43 @@ def walk_fixture():
     return {k: rc.walk_mark(w, (w['bytes'], w['fnv1a']),
                             {'failed': 138, 'passed': 80, 'intervened': 61, 'assisted': 120}[k])
             for k, w in WALK_RECORDS.items()}
+
+
+def live_fixture():
+    """Position files as the serial writer writes them, for the page's Live walk (SERIAL-LOG-STREAM-77): each row made
+    by tools/aw_serial_run.py's own state() and sample() from a guest's state reply, health as the guest sends it
+    ("CURRENT MAXIMUM", each to one decimal or ?, engine/aga/src/aw_serial_amiga.h link_state; NONE: no health line),
+    at the time_ms given. None where the writer cannot be imported (its tty modules are Linux only)."""
+    try:
+        import aw_serial_run as run
+    except ImportError:
+        return None
+    import io
+    from unittest import mock
+
+    class Guest:
+        def __init__(self, text):
+            self.text = text
+
+        def request(self, op):
+            assert op == b'S', op
+            return self.text.encode('latin1')
+
+    def row(ticks, time_ms, x, health):
+        lines = ['ticks %d' % ticks, 'screen game', 'scene ext', 'eye 1.0 2.0 3.0'] + \
+            (['health ' + health] if health is not None else []) + \
+            ['batch ', 'free_bytes 900000 200000', 'global %d 0 0' % x, 'heading 90', 'end']
+        out = io.BytesIO()
+        with mock.patch.object(run.time, 'time_ns', return_value=time_ms * 1000000):
+            run.sample(out, {'session': 'a', 'build': 'X'}, run.state(Guest('\n'.join(lines) + '\n')))
+        return out.getvalue().decode('ascii')
+    return {name: ''.join(row(*r) for r in rows) for name, rows in {
+        'mixed': [(100, 9999, 10, '90.0 100.0'), (101, 15001, 11, '3.0 100.0')],
+        'zero': [(102, 10000, 12, '0.0 100.0')],
+        'unknown_maximum': [(103, 10000, 13, '90.0 ?')],
+        'unknown': [(104, 10000, 14, '? ?')],
+        'none': [(105, 10000, 15, None)],
+        'ahead': [(101, 15001, 11, '3.0 100.0')]}.items()}
 
 
 class Walks(unittest.TestCase):
@@ -578,8 +779,9 @@ class Places(unittest.TestCase):
 
     def test_the_form(self):
         html = page()
-        for needle in ('id="pfrom"', 'id="pto"', 'id="pnames"', 'C.placeIndex(named ? C.placeIndexRows(named) : '
-                       'C.placesFromMarkers(places))', 'placeIdx.tail(v, caret)', "placeIdx.matches(v, 8)",
+        for needle in ('id="pfrom"', 'id="pto"', 'id="pnames"', 'C.placeIndex(C.withPlaceExtras(named ? '
+                       'C.placeIndexRows(named) : C.placesFromMarkers(places), places))', 'placeIdx.tail(v, caret)',
+                       "placeIdx.matches(v, 8)",
                        "['ptitle', false], ['pfrom', true], ['pto', true], ['notes', false], ['pnote', false]",
                        'title="Put the game\\\'s spelling in">use it</button>', 'p.from || worked.from',
                        'place names to look at (in its head'):
@@ -588,6 +790,216 @@ class Places(unittest.TestCase):
         self.assertIn("d.onmousedown = e => { e.preventDefault(); sugPick(Number(d.dataset.k)); };", html)
         self.assertIn("else if (e.key === 'Enter') { e.preventDefault(); sugPick(sug.at); }", html)
         self.assertEqual(html.count('sugPick('), 3)
+
+
+class PlaceExtras(unittest.TestCase):
+    """The names a save's place check knows beside the place index (map_paths.place_extras,
+    MAP-PLACE-CHECK-FLAGS-LANDMARKS-77): each region's own name, the islands, and the named landmarks of the place
+    markers; and the two readings that flagged real names: a field's name qualified after a comma or in brackets, and
+    the title's first word read as the beginning of a name."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = mp.place_index_rows(PLACE_INDEX_2)
+        cls.index = mp.PlaceIndex(mp.with_place_extras(cls.rows, PLACE_LANDMARKS))
+        cls.before = mp.PlaceIndex(cls.rows)                 # the index the check read before
+
+    def test_the_names_known(self):
+        got = mp.place_extras(self.rows, PLACE_LANDMARKS)
+        self.assertEqual([(r['name'], r['kind']) for r in got], [
+            ('Ashlands', 'region'), ('Bitter Coast', 'region'), ('Brodir Grove', 'region'),
+            ('Hirstaang Forest', 'region'), ('West Gash', 'region'), ('Vvardenfell', 'island'),
+            ('Wind Stone', 'landmark'), ('Beast Stone', 'landmark')])
+        stone = got[-2]
+        self.assertEqual((stone['cell'], stone['at'], stone['region']), ([-22, 25], [-176000.5, 208000.25, 1500.0], ''))
+        self.assertEqual(got[2]['region'], 'Solstheim, Brodir Grove Region')
+        # Solstheim is a place of the index already; Switch and Dwarven Crank name several activators: no landmark
+        names = {r['name'] for r in got}
+        self.assertFalse(names & {'Solstheim', 'Switch', 'Dwarven Crank', ''})
+        self.assertEqual(mp.place_extras([], None), [{'name': n, 'kind': 'island', 'region': '', 'cell': None, 'at': None,
+                                                     'interior': False, 'through': None} for n in mp.ISLANDS])
+
+    def test_his_routes(self):
+        lines = self.index.lines
+        # r184 and r188: a landmark qualified by its island after a comma or in brackets
+        self.assertEqual(lines('', 'Wind Stone (Solstheim)', 'Wind Stone, Solstheim'), [])
+        self.assertEqual(self.before.lines('', 'Wind Stone (Solstheim)', 'Wind Stone, Solstheim'), [
+            'from: "Wind Stone (Solstheim)" names no place', 'to: "Wind Stone, Solstheim" names no place'])
+        # r179: an ordinary word starting the title is no place (it is near only the beginning of Rotheran; the old
+        # reading said 'title: "Another" names no place; the nearest: Rotheran, ...')
+        self.assertEqual(lines('Another route to Tin-Ahhe, from North', 'Road (nearby)', 'Tin-Ahhe'), [])
+        self.assertEqual([g['how'] for g in self.index.matches('Another', 3)], ['near start', 'near start'])
+        # r197: the island's name misspelt is warned, the game's spelling offered; before, no name was near it
+        self.assertEqual(lines('North Vvardenfall Coast Pathway'), [
+            'title: "Vvardenfall" names no place; the nearest: Vvardenfell'])
+        self.assertEqual(self.before.lines('North Vvardenfall Coast Pathway'), [])
+        self.assertEqual(self.index.title('North Vvardenfall Coast Pathway')['suggested'], 'North Vvardenfell Coast Pathway')
+
+    def test_misspelt_still_warned(self):
+        lines = self.index.lines
+        self.assertEqual(lines('', 'Windstone', 'Windstone, Solstheim'), [
+            'from: "Windstone" is "Wind Stone" in the game', 'to: "Windstone, Solstheim" is "Wind Stone, Solstheim" in the game'])
+        self.assertEqual(lines('', 'Wind Stoen (Solstheim)', 'Wind Stone, Solsteim'), [
+            'from: "Wind Stoen (Solstheim)" names no place; the nearest: Wind Stone (Solstheim)',
+            'to: "Wind Stone, Solsteim" names no place; the nearest: Wind Stone, Solstheim'])
+        self.assertEqual(lines('Windstone to Thirsk'), ['title: "Windstone" is "Wind Stone" in the game'])
+        self.assertEqual(lines('Vvardenfall to Thirsk', 'Vvardenfall'), [
+            'title: "Vvardenfall" names no place; the nearest: Vvardenfell',
+            'from: "Vvardenfall" names no place; the nearest: Vvardenfell'])
+        # a region by its own name, and an unknown qualifier: the whole is no place, as before
+        self.assertEqual(lines('West Gash to Ashlands via Bitter Coast', 'West Gash', 'Brodir Grove'), [])
+        self.assertEqual(lines('', 'Wind Stone, Xyzzy'), ['from: "Wind Stone, Xyzzy" names no place'])
+        # a first word near a whole name is still warned (as Molag Maar and BBalmora are), never by a name's beginning
+        self.assertEqual(lines('Rothran to Thirsk'), ['title: "Rothran" names no place; the nearest: Rotheran, '
+                                                      'Rotheran, Arena'])
+        self.assertEqual(lines('To Rothran'), ['title: "Rothran" names no place; the nearest: Rotheran, Rotheran, Arena'])
+
+
+class PlaceCheckR231(unittest.TestCase):
+    """His r231 "Another Dagoth Ur north path", To "Vemynal (towards)" (MAP-PLACE-CHECK-FLAGS-LANDMARKS-77): the save
+    wrote 'title: "Another" names no place; the nearest: Rotheran, ...' and 'to: "Vemynal (towards)" names no place'.
+    An ordinary word of a title is no place, a place followed by a note of his own in brackets is that place, a place
+    picked from the suggestions is never said, and a real misspelling still is."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.index = mp.PlaceIndex(mp.place_index_rows(PLACE_INDEX_3))
+
+    def test_his_route(self):
+        self.assertEqual(self.index.lines('Another Dagoth Ur north path', '', 'Vemynal (towards)'), [])
+        self.assertEqual(self.index.check('Vemynal (towards)'), {'typed': 'Vemynal (towards)', 'how': 'same',
+                                                                 'place': 'Vemynal (towards)', 'nearest': [],
+                                                                 'note': 'towards'})
+        # the note is his own words: never read as a place, whatever it says
+        self.assertEqual(self.index.lines('', 'Dagoth Ur (the long way)', 'Vemynal (towrds, then up)'), [])
+        # a qualifier that is a place is read as before ("Wind Stone (Solstheim)"): the region by its own name
+        self.assertEqual(self.index.check('Vemynal (Red Mountain)')['place'], 'Vemynal (Red Mountain Region)')
+        self.assertNotIn('note', self.index.check('Vemynal (Red Mountain)'))
+
+    def test_misspelt_still_said(self):
+        lines = self.index.lines
+        self.assertEqual(lines('', 'Vemynl (towards)'), [
+            'from: "Vemynl (towards)" names no place; the nearest: Vemynal (towards), Vemynal'])
+        self.assertEqual(lines('', 'vemynal (towards)'), ['from: "vemynal (towards)" is "Vemynal (towards)" in the game'])
+        self.assertEqual(lines('Another Dagoth Urr north path'), [
+            'title: "Dagoth Urr" names no place; the nearest: Dagoth Ur'])
+        self.assertEqual(lines('', 'Xyzzy (towards)'), ['from: "Xyzzy (towards)" names no place'])
+
+    def test_a_picked_place_is_never_said(self):
+        lines = self.index.lines
+        picked = [{'field': 'to', 'name': 'Vemynel', 'kind': 'place'}, {'field': 'title', 'name': 'Vemynel'}]
+        self.assertEqual(lines('To Vemynel', 'Dagoth Urr', 'Vemynel'), [
+            'title: "Vemynel" names no place; the nearest: Vemynal, Vemynal',
+            'from: "Dagoth Urr" names no place; the nearest: Dagoth Ur',
+            'to: "Vemynel" names no place; the nearest: Vemynal, Vemynal'])
+        self.assertEqual(lines('To Vemynel', 'Dagoth Urr', 'Vemynel', picked), [
+            'from: "Dagoth Urr" names no place; the nearest: Dagoth Ur'])
+        # a pick whose text was edited away is said again
+        self.assertEqual(lines('To Vemynel', '', 'Vemynelo', picked), [
+            'to: "Vemynelo" names no place; the nearest: Vemynal, Vemynal'])
+
+
+class PickedPlaces(unittest.TestCase):
+    """A place picked from the page's place suggestions for a field of the path is that very place
+    (MAP-SAVE-PICKED-PLACES-77): saved in the page's save (aw-map-path-1, its optional "places") and in the .awpoint
+    (one '# FIELD place:' row each), read back from both while its field holds the name, of two places of one name the
+    one picked; an older file without them reads exactly as before, and every reader of the game's rules passes the
+    rows by."""
+
+    STONE = {'field': 'from', 'name': 'Beast Stone', 'kind': 'landmark', 'region': '', 'cell': [-25, 20],
+             'at': [-200000.0, 170000.0, None], 'interior': False, 'through': None}
+    THIRSK = {'field': 'to', 'name': 'Thirsk', 'kind': 'place', 'region': 'Solstheim, Hirstaang Forest',
+              'cell': [-21, 22], 'at': [-167936, 184320, 600], 'interior': False, 'through': None}
+    WANT = [dict(STONE, region=None, at=[-200000, 170000]), dict(THIRSK, at=[-167936, 184320])]
+
+    @staticmethod
+    def doc(**extra):
+        d = {'format': mp.PATH_FORMAT, 'name': 'beast', 'created': '2026-12-28 02:56:00 UTC', 'map': None,
+             'colour': '#4da3ff', 'kind': 'manual', 'title': 'Beast Stone to Thirsk', 'from': 'Beast Stone',
+             'to': 'Thirsk', 'points': [{'g': [-200000, 170000, 900], 'zsrc': 'land'},
+                                        {'g': [-167936, 184320, 600], 'zsrc': 'land'}]}
+        d.update(extra)
+        return d
+
+    def test_saved_and_read_back_in_both_files(self):
+        path = mp.check_path(self.doc(places=[self.STONE, self.THIRSK]))
+        self.assertEqual(path['places'], self.WANT)
+        self.assertEqual(mp.check_path(json.loads(json.dumps(path)))['places'], self.WANT)      # NAME.json and back
+        text = mp.path_awpoint(path)
+        self.assertIn('\n# from place: Beast Stone; cell -25 20; at -200000 170000; kind landmark\n# to place: Thirsk; '
+                      'cell -21 22; at -167936 184320; kind place; region Solstheim, Hirstaang Forest\n', text)
+        self.assertEqual(mp.parse_awpoint(text)['places'], self.WANT)
+        self.assertEqual(mp.awpoint_path(text)['places'], self.WANT)
+        # every reader of the game's rules passes the rows by: the same points and everything else as without them
+        bare = mp.path_awpoint(mp.check_path(self.doc()))
+        self.assertNotIn('place:', bare)
+        a, b = awpoint.read(text.encode('ascii')), awpoint.read(bare.encode('ascii'))
+        self.assertEqual((a.points, a.interior), (b.points, b.interior))
+        for k in ('points', 'notes', 'nodes', 'decks', 'uses', 'title', 'find', 'followground', 'note', 'name'):
+            self.assertEqual(mp.parse_awpoint(text)[k], mp.parse_awpoint(bare)[k], k)
+        # a row cut where it would pass a line: its last parts go, never its name
+        long = dict(self.THIRSK, field='from', name='Ghostgate, Tower of Dusk', kind='tower', interior=True,
+                    region='Molag Amur Region', through='Ghostgate')
+        line = mp.place_line(long)
+        self.assertEqual(line, '# from place: Ghostgate, Tower of Dusk; cell -21 22; at -167936 184320; kind tower; '
+                               'interior; region Molag Amur Region')
+        self.assertLessEqual(len(line), mp.MAX_LINE)
+        self.assertEqual(mp.parse_place_line('from', line[len('# from place: '):]),
+                         dict(long, at=[-167936, 184320], through=None))
+
+    def test_an_older_file_reads_as_before(self):
+        path = mp.check_path(self.doc())
+        self.assertNotIn('places', path)
+        self.assertEqual(mp.parse_awpoint(mp.path_awpoint(path))['places'], [])
+        # his r231 as it was saved, before the rows: read as before (its head, its points), no place picked
+        old = ('AWPOINT 1\nTITLE Another Dagoth Ur north path\n# saved: 2026-12-28 01:00:45 UTC\n'
+               '# drawn by: the maintainer\n# place: to: "Vemynal (towards)" names no place\n'
+               '# name=DagothUrNorthPath colour=#4da3ff\nEXTERIOR\nFOLLOWGROUND on\n13961 77198 14388\n'
+               '9025 86598 10345\n')
+        got = mp.parse_awpoint(old)
+        self.assertEqual((got['places'], got['points'], got['title'], got['name'], got['head']),
+                         ([], [[13961, 77198, 14388], [9025, 86598, 10345]], 'Another Dagoth Ur north path',
+                          'DagothUrNorthPath', {'saved': '2026-12-28 01:00:45 UTC', 'drawn by': 'the maintainer'}))
+        self.assertNotIn('places', mp.awpoint_path(old))
+        # rows it cannot read are passed by, never refused
+        self.assertEqual(mp.parse_awpoint(old.replace('# place:', '# to place: ;;\n# from place: \n# place:'))['places'],
+                         [])
+
+    def test_editing_the_name_away_drops_it(self):
+        places = [self.STONE, self.THIRSK]
+        kept = mp.clean_places(places, {'from': 'Beast Stone (north side)', 'to': 'Thirsk, Solstheim'})
+        self.assertEqual([p['field'] for p in kept], ['from', 'to'])
+        self.assertEqual([p['field'] for p in mp.clean_places(places, {'from': 'Raven Rock', 'to': 'Thirsk'})], ['to'])
+        self.assertEqual(mp.clean_places(places, {'from': 'Beasts Stone', 'to': ''}), [])
+        self.assertNotIn('places', mp.check_path(self.doc(places=places, **{'from': 'Raven Rock', 'to': 'Fort'})))
+        # the title's and the note's: while their words hold the name
+        title = dict(self.THIRSK, field='title')
+        self.assertEqual(len(mp.clean_places([title], {'title': 'Beast Stone to Thirsk'})), 1)
+        self.assertEqual(mp.clean_places([title], {'title': 'Beast Stone to Thirsko'}), [])
+        text = mp.path_awpoint(mp.check_path(self.doc(places=[title])))
+        self.assertEqual(len(mp.parse_awpoint(text)['places']), 1)
+        self.assertEqual(mp.parse_awpoint(text.replace('TITLE Beast Stone to Thirsk', 'TITLE Beast Stone to Raven Rock'))
+                         ['places'], [])
+
+    def test_of_two_places_of_one_name_the_picked_one(self):
+        other = dict(self.THIRSK, cell=[-20, 21], at=[-160000, 175000, 600])
+        self.assertEqual(mp.clean_places([other, self.THIRSK], {'to': 'Thirsk'}), [self.WANT[1]])
+        self.assertEqual(mp.clean_places([self.THIRSK, other], {'to': 'Thirsk'})[0]['cell'], [-20, 21])
+        text = mp.path_awpoint(mp.check_path(self.doc(places=[other, self.THIRSK])))
+        self.assertEqual([p['cell'] for p in mp.parse_awpoint(text)['places']], [[-21, 22]])
+
+    def test_examples_and_commits_keep_the_rows_once(self):
+        text = mp.path_awpoint(mp.check_path(self.doc(places=[self.STONE, self.THIRSK])))
+        _, ex = mp.example_awpoint(text, 'Beast Stone', 'Thirsk', '2026-12-28 02:56 UTC')
+        self.assertEqual((ex.count('# from place:'), ex.count('# to place:')), (1, 1))
+        self.assertEqual(mp.parse_awpoint(ex)['places'], self.WANT)
+        _, ex = mp.example_awpoint(text, 'Raven Rock', 'Thirsk', '2026-12-28 02:56 UTC')    # another start: its row goes
+        self.assertEqual([p['field'] for p in mp.parse_awpoint(ex)['places']], ['to'])
+        _, ex = mp.example_awpoint(text, 'Beast Stone (north)', 'Thirsk', '2026-12-28 02:56 UTC')  # "Beast Stone north"
+        self.assertEqual(len(mp.parse_awpoint(ex)['places']), 2)
+        _, commit = mp.inbox_awpoint(text, None, '2026-12-28 02:56 UTC', 'path-1')
+        self.assertEqual((commit.count('# from place:'), commit.count('# to place:')), (1, 1))
+        self.assertEqual(mp.parse_awpoint(commit)['places'], self.WANT)
 
 
 class Page(unittest.TestCase):
@@ -602,6 +1014,21 @@ class Page(unittest.TestCase):
         self.assertNotRegex(html, r'<script src="(https?:)?//', 'no outside scripts')
         self.assertNotRegex(html, r'<link [^>]*href="(https?:)?//', 'no outside styles')
 
+    def test_the_live_walk_and_its_doc_agree(self):
+        """SERIAL-LOG-STREAM-77: the Live walk's five seconds, its pinned session and build and its stop on a sample
+        that goes back, the same in the page and in docs/EXPERIMENTAL-SERIAL.md (tests/test_toolkit_map.js runs the
+        reader and its poll)."""
+        html = page()
+        self.assertIn('const LIVE_KEEP_MS = 5000', html)
+        self.assertIn('q => Math.abs(now - q.time_ms) <= LIVE_KEEP_MS', html)    # every sample, not the newest alone
+        self.assertIn('<button id="liveWalk"', html)
+        doc = (ROOT / 'docs' / 'EXPERIMENTAL-SERIAL.md').read_text(encoding='utf-8')
+        live = doc[doc.index('## Live walk on the Toolkit map'):doc.index('## Verification')]
+        for words in ('more than five seconds', 'the session and build of the first sample', 'choose Live walk again',
+                      'goes back in ticks or time'):
+            self.assertIn(words, ' '.join(live.split()))
+        self.assertIn('EXPERIMENTAL-SERIAL.md', (ROOT / 'docs' / 'TOOLKIT_MAP.md').read_text(encoding='utf-8'))
+
     def test_layers_box_readout_and_corner(self):
         html = page()
         box = html[html.index('<details id="layersbox"'):html.index('</details>', html.index('<details id="layersbox"'))]
@@ -615,7 +1042,23 @@ class Page(unittest.TestCase):
     def test_the_draw_tool_just_draws(self):
         html = page()
         self.assertNotIn('value="free"', html)            # one draw tool: a click a point, a drag moves the map
-        self.assertIn('<option value="draw">Draw (click adds a point, drag moves)</option>', html)
+        # the toolbar's seven buttons replaced the two lists (tests/test_toolkit_map.js runs their code)
+        self.assertNotRegex(html, r'<select id="(?:mode|namesmode)"')
+        self.assertNotIn("$('mode')", html)
+        self.assertNotIn("$('namesmode')", html)
+        self.assertIn('data-tool="draw" aria-label="Draw" data-help="Click to add a point. Drag to pan."', html)
+        self.assertIn("if (mode === 'draw' && freehand() !== e.ctrlKey)", html)
+        self.assertIn("toolButtons.includes(e.target)", html)
+        self.assertIn("if (freehand()) chooseTool('draw')", html)
+        self.assertEqual(html.count('mode = mapMode;'), 2)            # the pointer's down and up read the chosen tool
+        self.assertIn('const md = mapMode;', html)
+        self.assertEqual(html.count("beside = namesMode === 'beside'"), 3)   # the names, the doors and the switches
+        # a far last point asks first; a press without its release ends (tests/test_toolkit_map.js runs the clicks)
+        self.assertIn('<dialog id="fardlg">', html)
+        self.assertIn('if (far) return askFar(far, x, y, mode);', html)
+        self.assertIn("cv.addEventListener('pointercancel', dropPress);", html)
+        self.assertIn('if ((drag || stroke) && e.buttons === 0) dropPress();', html)
+        self.assertIn('C.strayEnds(p.points.map(pt => pt.g))', html)
         self.assertIn("drag = {kind: 'line'", html)                 # the freehand pen (or Ctrl+drag) draws a line
         self.assertIn('id="freehand" aria-pressed=', html)
         self.assertIn('<input type="checkbox" id="pground" checked> Follow ground', html)
@@ -664,9 +1107,20 @@ class Page(unittest.TestCase):
         self.assertIn('keepOpenSoon(); }', html[html.index('function changed()'):])
         self.assertIn('renderSide(); restoreOpen();', html)
         self.assertIn("window.addEventListener('pagehide'", html)
-        # saved = the text last saved, committed, sent as an example or opened from the saved folder: the function and
-        # those four; kept by the path's name, never on the path (it would be written into a save)
-        self.assertEqual(html.count('markSaved('), 5)
+        # saved = the text last saved, committed, sent as an example or opened from the saved folder, and the From and
+        # To the server holds (a save's answer), kept by the path's name, never on the path (it would be written into a
+        # save): markSaved for a path opened from the saved folder (the function and that one), settlePath after a
+        # save (with the ends its answer holds), a commit or an example (none of the path's), the text each sent
+        self.assertEqual(html.count('markSaved('), 2)
+        self.assertEqual(html.count('settlePath(job, held)'), 2)    # the function and the save
+        self.assertEqual(html.count('settlePath(job)'), 2)          # the commit and the example
+        self.assertIn('const h = typeof d[f] === \'string\' ? C.cleanEnd(d[f]) : null;', html)
+        # a change of the form's fields is kept for a reload as a point's is (MAP-SEA-ROCKS-DRAWN-AT-SEABED-77)
+        for field in ("$('pname').onchange", "$('ptitle').onchange", "$('pnote').onchange", "$('savecomment').onclick",
+                      "$('savenotes').onclick", 'function setEnd(field)'):
+            handler = html[html.index(field):]
+            self.assertIn('keepOpenSoon();', handler[:handler.index('\n}' if field.startswith('function') else '};\n')],
+                          field)
         self.assertNotIn('savedSig', html)
         self.assertIn('C.draftStore(STORE).keep(paths, stamp(), unsaved)', html)
         restore = html[html.index('function restoreOpen()'):html.index("window.addEventListener('pagehide'")]
@@ -697,19 +1151,53 @@ class Page(unittest.TestCase):
         for needle in ('<button id="submitall" class="submitall"', '<dialog id="alldlg">',
                        '<input type="checkbox" id="allsave" checked>', '<input type="checkbox" id="allcommit" checked>',
                        '<input type="checkbox" id="allexample" checked>',
-                       'async function saveNow()', 'async function commitNow(note)', 'async function exampleNow(from, to, title)',
-                       "try { await saveNow(); } catch (e) { say('not saved: '",
-                       "try { const d = await commitNow($('commitnote').value);",
-                       "const r = await exampleNow($('exfrom').value, $('exto').value, $('extitle').value);",
+                       'async function saveNow(job)', 'async function commitNow(job, note)',
+                       'async function exampleNow(job, from, to, title, picks)', 'function takePath(p)',
+                       'function settlePath(job, held)', "try { await saveNow(job); } catch (e) { say('not saved: '",
+                       "try { const d = await commitNow(job, note);",
+                       "const r = await exampleNow(job, $('exfrom').value, $('exto').value, $('extitle').value, picks);",
                        "['allfrom', true], ['allto', true]", "id === 'allfrom'",
                        "NOT done: "):
             self.assertIn(needle, html)
-        run = html[html.index("$('alldlg').addEventListener('close', async"):]
+        run = html[html.index("onOk('alldlg', async"):]
         run = run[:run.index('\n});\n')]
-        # the three in order, each in its own try
-        self.assertLess(run.index('await saveNow()'), run.index('await commitNow(note)'))
-        self.assertLess(run.index('await commitNow(note)'), run.index('await exampleNow('))
+        # the three in order, each in its own try, each on the copy taken when its OK was pressed (takePath), never
+        # paths[sel] again, and the three choices read before the first step waits (MAP-SUBMIT-ALL-READS-SELECTED-PATH-
+        # LATE-77; tests/test_toolkit_map.js runs them with the selection moved, a point added and the boxes ticked
+        # while a step waits)
+        self.assertLess(run.index('await saveNow(job)'), run.index('await commitNow(job, note)'))
+        self.assertLess(run.index('await commitNow(job, note)'), run.index('await exampleNow(job, '))
         self.assertEqual(run.count('try {'), 3)
+        first = run.index('await ')
+        for box in ('allsave', 'allcommit', 'allexample'):
+            self.assertEqual(run.count("$('%s').checked" % box), 1, box)
+            self.assertLess(run.index("$('%s').checked" % box), first, box)
+        for name in ('saveNow', 'commitNow', 'exampleNow'):
+            body = html[html.index('async function %s(' % name):]
+            body = body[:body.index('\n}\n')]
+            self.assertNotIn('paths[sel]', body, name)
+            self.assertNotIn('markSaved(', body, name)
+            self.assertIn('settlePath(job', body, name)
+
+    def test_a_dialog_that_sends_acts_on_its_own_ok(self):
+        # MAP-SEA-ROCKS-DRAWN-AT-SEABED-77 (the second review): a dialog's returnValue keeps the last OK through an
+        # opening again and Escape, so a dialog cancelled after an earlier OK sent again. The five that send act on
+        # the submit of their OK button alone (onOk), never on returnValue at the close; tests/test_toolkit_map.js
+        # runs each one confirmed, opened again and cancelled with Escape
+        html = page()
+        script = html[html.index('<script>\n'):]
+        self.assertIn("$(id).addEventListener('submit', e => e.submitter && e.submitter.value === 'ok' ? act() : "
+                      "undefined);", script)
+        for dlg in ('markdlg', 'commentdlg', 'commitdlg', 'exdlg', 'alldlg'):
+            self.assertEqual(script.count("onOk('%s', async () => {" % dlg), 1, dlg)
+            self.assertNotIn("$('%s').returnValue" % dlg, script, dlg)
+            self.assertNotIn("$('%s').addEventListener('close', async" % dlg, script, dlg)
+        for dlg in ('commitdlg', 'exdlg', 'alldlg', 'markdlg', 'commentdlg', 'retiredlg'):
+            self.assertIn('<dialog id="%s"><form method="dialog">' % dlg, html)
+        # Retire (MAP-PATH-PICK-AND-RETIRE-77) sends on its OK alone too: its step is retireNow, run in the JS test
+        self.assertEqual(script.count("onOk('retiredlg', retireNow);"), 1)
+        self.assertNotIn("$('retiredlg').returnValue", script)
+        self.assertEqual(html.count('<button value="ok"'), 6)            # each one's OK, the submitter onOk acts on
 
     def test_the_example_dialog_suggests_places(self):
         # MAP-EXAMPLE-NO-SUGGESTIONS-77: the example's From/To take the place suggestions too, nearest the path's own
@@ -719,6 +1207,30 @@ class Page(unittest.TestCase):
         self.assertIn("field.closest('dialog') || document.body", html)
         self.assertIn('function nearPlaces(at, n)', html)
         self.assertIn("$('exdlg').addEventListener('close', sugClose);", html)
+
+    def test_the_legend_says_what_a_failed_walk_covered(self):
+        # MAP-WALKED-PART-SHOWN-GREEN-77: an open route's failed walk draws what it covered in a green shade
+        # (C.drawWalk with its line, tests/test_toolkit_map.js runs it); the legend and the layer's words say so
+        html = page()
+        self.assertIn("'<div><i style=\"background:' + C.WALKED + '\"></i>the part of it the failed walk covered", html)
+        self.assertIn('(the part it covered in a lighter green on an open route)', html)
+        self.assertIn("C.drawWalk(ctx, walked.mark, pts.map(q => q.g), (x, y) => [sx(x), sy(y)], k === sel ? 3.5 : 2.5, "
+                      "{line: true});", html)
+
+    def test_a_loop_is_to_look_at_never_refused(self):
+        # MAP-SAME-START-END-REFUSED-77: From and To at one place is said under the fields in the look-at colour, the
+        # example made of it is around-PLACE and confirmed in the look-at tone; nothing refuses it
+        html, core = page(), (KIT / 'map-core.js').read_text(encoding='utf-8')
+        names = html[html.index('function showPlaceNames('):]
+        names = names[:names.index('\n}\n')]
+        self.assertIn('C.samePlace(p.from, p.to)', names)
+        self.assertIn("'from and to: ' + C.SAME_PLACE", names)
+        self.assertIn("'<div style=\"color:' + LOOK_TEXT + '\">'", names)
+        ex = html[html.index('async function exampleNow('):]
+        ex = ex[:ex.index('\n}\n')]
+        self.assertIn('kept && !loop ? false : \'look\'', ex)
+        self.assertNotIn('same place', core[core.index('function exampleName('):core.index('// ---- a saved path')])
+        self.assertNotIn("throw new Error('the start and the end are the same place')", core)
 
     def test_new_path_asks_first(self):
         html = page()
@@ -865,6 +1377,47 @@ class Page(unittest.TestCase):
             self.assertIn('try {', line, 'unguarded storage access')
 
 
+# a rock standing in the water (a band field), 160 by 16, its squares one run over water at 0, its top at 10 and its
+# bottom at -200, and the legs tried on it: a leg climbing out of the water is at the water's surface (within a step,
+# 34) for its first 68 units, wherever it is split into shorter legs and whichever way it is walked
+CLIMB_ROW = ['rock', 'terrain_rock_t_climb', 0, 0, 10.0, [0, 0, 160, 0, 160, 16, 0, 16], 140, -200.0, None, None, None,
+             None, None, None, [0, 0, 16, 10, 1, 0, 0, 10, 0.0]]
+CLIMB_LEGS = {'up out of the water across it': [[0, 8, 0], [160, 8, 80]],
+              'down into the water across it': [[160, 8, 80], [0, 8, 0]],
+              'up out of the water, split halfway': [[0, 8, 0], [80, 8, 40], [160, 8, 80]],
+              'down into the water, split halfway': [[160, 8, 80], [80, 8, 40], [0, 8, 0]],
+              'level, within a step of the water': [[0, 8, 30], [160, 8, 30]],
+              'level, more than a step over the water': [[0, 8, 40], [160, 8, 40]]}
+CLIMB_HITS = {'up out of the water across it': [(0, [0, 8], 68)],
+              'down into the water across it': [(0, [68, 8], 68)],
+              'up out of the water, split halfway': [(0, [0, 8], 68)],
+              'down into the water, split halfway': [(1, [68, 8], 68)],
+              'level, within a step of the water': [(0, [0, 8], 160)],
+              'level, more than a step over the water': []}
+
+
+class ClimbingLegs(unittest.TestCase):
+    """A leg whose height changes across a rock standing in the water is judged place by place (map_paths.band_kept):
+    the part of it within a step of the water, or under the rock's top, counts, never one height for the whole run."""
+    def test_each_place_by_its_own_height(self):
+        rows = mp.object_rows({'format': mp.OBJECTS_FORMAT, 'objects': [CLIMB_ROW]})
+        self.assertIsNotNone(rows[0]['band'])
+        for name, points in CLIMB_LEGS.items():
+            got = [(h['leg'], h['at'], h['inside']) for h in mp.crossings(points, rows)]
+            self.assertEqual(got, CLIMB_HITS[name], name)
+        # by its top: a leg from 200 to 400 over a rock topped at 300 is under it by more than a step (266) for its
+        # first third
+        tall = [dict(rows[0], top=300.0)]
+        self.assertEqual([(h['at'], h['inside']) for h in mp.crossings([[0, 8, 200], [160, 8, 400]], tall)],
+                         [([0, 8], 53)])
+        self.assertEqual([(h['at'], h['inside']) for h in mp.crossings([[160, 8, 400], [0, 8, 200]], tall)],
+                         [([53, 8], 53)])
+        self.assertEqual(mp.z_window(0.0, 80.0, 0.0, 1.0, -34.0, 34.0), (0.0, 0.425))
+        self.assertIsNone(mp.z_window(40.0, 0.0, 0.0, 1.0, -34.0, 34.0))
+        self.assertIsNone(mp.z_window(-24.0, 0.0, 0.0, 1.0, -math.inf, -24.0, open_hi=True), 'its top a step over')
+        self.assertEqual(mp.band_kept([0, 8, 0], [160, 8, 80], rows[0]['band'], 0.0, 1.0, 10.0, -200.0), [[0.0, 0.425]])
+
+
 class Crossings(unittest.TestCase):
     """The crossing check (map_paths.crossings; the page's twin is map-core.js crossings, compared in Core) on the rows
     tools/game_map.py writes."""
@@ -884,8 +1437,9 @@ class Crossings(unittest.TestCase):
                                         'ex_t_gateswitch_01', 'ex_t_house_01', 'ex_t_kerb_01', 'ex_t_pier_01',
                                         'ex_t_portcullis_01', 'ex_t_steps_01', 'ex_t_tent_01', 'ex_t_wall_gate_01',
                                         'ex_vivec_b_wb_01', 'ex_vivec_c_t_01', 'furn_bone_t_01', 'in_t_lava_01',
-                                        't_door_01', 'terrain_bm_icelayer_t_01', 'terrain_rock_t_01'])
-        # the plain lever: too small; the rock's second reference: under the land
+                                        't_door_01', 'terrain_bm_icelayer_t_01', 'terrain_rock_t_01',
+                                        'terrain_rock_t_sea', 'terrain_rock_t_xcell'])
+        # the plain lever: too small; the rock's second reference: under the land; the reef: under the water
         self.assertEqual({k for k, o in rows.items() if o['deck']}, {'ex_t_bridge_01', 'ex_t_bridge_02', 'ex_t_canal_01',
                                                                     'ex_vivec_b_wb_01', 'ex_common_plat_end',
                                                                     'ex_t_pier_01'})
@@ -1111,6 +1665,59 @@ class Crossings(unittest.TestCase):
         self.assertIn('no collision in the game: walked through (not in the way)', html)
         self.assertIn('ground: walked over (not in the way)', html)
 
+    def test_a_rock_standing_in_the_water(self):
+        """A rock standing in a lake is drawn and checked by its squares at the water line (game_map.py sea_band, the
+        cell's own water height), its foot on the land under the water only in the seabed layer: a swim leg over its
+        foot passes, one into it does not; a reef under a swimmer's reach is left out (counted) and in the seabed layer
+        only. The page has the seabed as a layer of its own, under the solid objects, never checked."""
+        rows = {o['id']: o for o in self.objects}
+        stack = rows['terrain_rock_t_sea']
+        self.assertEqual((stack['ref'], stack['box'], {r[3] for r in stack['band']['runs']}, stack['band']['step']),
+                         (128, [41872.0, 272.0, 42128.0, 528.0], {300.0}, 16.0))
+        self.assertNotIn('terrain_rock_t_reef', rows)
+        self.assertIsNone(rows['terrain_rock_t_01']['band'], 'a rock on the land: no squares')
+        counts = self.fx['counts']
+        self.assertEqual((counts['rock_sea'], counts['rock_under_water'], counts['seabed'], counts['rock_buried']),
+                         (2, 1, 3, 1))
+        bed = mp.object_rows(self.fx['seabed'])
+        self.assertEqual([(o['kind'], o['ref'], o['box']) for o in bed],
+                         [('seabed', 128, [41800.0, 200.0, 42200.0, 600.0]), ('seabed', 129, [43800.0, 200.0, 44200.0, 600.0]),
+                          ('seabed', 130, [57268.0, 272.0, 57396.0, 528.0])])
+        self.assertEqual(self.hits('swum past the sea stack, over its foot'), [])
+        self.assertEqual(self.hits('swum into the sea stack'), [(0, 'terrain_rock_t_sea', 'runs into')])
+        self.assertEqual(self.hits('swum over the reef'), [])
+        # a rock across two cells of different water: each run is read and checked by its own cell's water (the
+        # reference's cell is the dry one, at 0); a swim at the lake's surface (150) runs into its part there, both
+        # ways, where by the reference's water alone its top (170) was within a step of the leg and passed
+        box = rows['terrain_rock_t_xcell']
+        self.assertEqual(sorted({(box['band']['x0'] + r[1] * 16 >= 57344, r[3]) for r in box['band']['runs']}),
+                         [(False, 0.0), (True, 150.0)], 'its runs end at the line between the cells, each its water')
+        self.assertTrue(all(box['band']['x0'] + (r[1] + r[2]) * 16 <= 57344 or box['band']['x0'] + r[1] * 16 >= 57344
+                            for r in box['band']['runs']))
+        into = [h for h in mp.crossings(self.fx['paths']['swum into the box across two cells'], self.objects)]
+        back = [h for h in mp.crossings(self.fx['paths']['swum into the box across two cells, back'], self.objects)]
+        self.assertEqual([(h['ref'], h['why'], h['at'], h['inside']) for h in into + back],
+                         [(130, 'runs into', [57380, 256], 288), (130, 'runs into', [57380, 544], 288)])
+        # (its squares 256 to 544: its south and north sides lie on the lines at 272 and 528, and a face on a line of
+        # the grid holds the squares on both sides of it, at the grid's edges too)
+        self.assertEqual(self.hits('walked into the box on the dry side'), [(0, 'terrain_rock_t_xcell', 'runs into')])
+        one = [dict(box, band=dict(box['band'], runs=[r[:3] + [0.0] for r in box['band']['runs']]))]
+        self.assertEqual(mp.crossings(self.fx['paths']['swum into the box across two cells'], one), [],
+                         'read by the reference\'s water alone, as the band field before: missed')
+        # by its foot (its outline before), the swim over it would have been in the way
+        foot = [dict(stack, poly=bed[0]['poly'], hit=bed[0]['poly'], box=bed[0]['box'], hitbox=bed[0]['box'], band=None,
+                     top=500.0, bottom=100.0)]
+        self.assertEqual(len(mp.crossings(self.fx['paths']['swum past the sea stack, over its foot'], foot)), 1)
+        self.assertEqual(mp.crossings(self.fx['paths']['swum past the sea stack, over its foot'], bed), [],
+                         'a seabed row is never in the way, should one be given to the check')
+        self.assertEqual(mp.floors_at(42000, 400, self.objects, None)[0]['what'], 'object')
+        self.assertEqual(mp.floors_at(42000, 560, self.objects, None), [], 'over its foot: no rock to stand on')
+        html, core = page(), (KIT / 'map-core.js').read_text(encoding='utf-8')
+        self.assertIn("own('seabed', 'Rocks under the water', true, 36,", html)
+        self.assertIn('C.drawSeabed(ctx, objectList(seabed)', html)
+        self.assertIn('idx.layers.seabed', html)
+        self.assertIn('const SWIM_DEPTH = WALKER_HEIGHT / 2;', core)
+
     def test_a_switch(self):
         """A switch (an activator the player works whose script acts on another object: world 'switches') is a row of
         the kind switch however small, with its game name and what it acts on, the nearest placed reference of that
@@ -1293,6 +1900,20 @@ class Uses(unittest.TestCase):
 
 
 class Core(unittest.TestCase):
+    def test_a_stray_end_is_found_on_both_ends_and_only_past_its_lines(self):
+        self.assertEqual([[s['point'] for s in mp.stray_ends(pts)] for pts in STRAY_CASES], STRAY_WANT)
+        first = mp.stray_ends(STRAY_CASES[0])[0]
+        self.assertEqual(first, {'point': 1, 'at': [20404, 67723], 'to': 2, 'length': 90579, 'longest': 1330})
+        self.assertEqual(mp.stray_text(first), 'stray end? point 1 (20404 67723) is 90579 units from point 2; the legs '
+                                               'between: 1330 at most')
+        big = {'point': mp.MAX_POINTS, 'at': [-mp.MAX_COORD + 1, -mp.MAX_COORD + 1], 'to': mp.MAX_POINTS - 1,
+               'length': 2 * mp.MAX_COORD, 'longest': 2 * mp.MAX_COORD}
+        line = mp.comment_line('warning: ' + mp.stray_text(big))
+        self.assertEqual(line, '# warning: ' + mp.stray_text(big), 'the longest numbers still fit a head line')
+        self.assertEqual(mp.stray_ends(STRAY_CASES[2])[0]['to'], 29)
+        self.assertEqual(mp.stray_ends([[0, 0, 0], [0, 0, 0], [40000, 0, 0]]), [{'point': 3, 'at': [40000, 0], 'to': 2,
+                                                                                'length': 40000, 'longest': 0}])
+
     @unittest.skipUnless(shutil.which('node'), 'Node.js unavailable')
     def test_the_page_and_map_paths_agree(self):
         fixture = {'written': [{'path': p, 'text': written(p), 'parsed': mp.parse_awpoint(written(p)),
@@ -1303,7 +1924,15 @@ class Core(unittest.TestCase):
                    'rounding': [[v, mp._int(v)] for v in (2.5, -2.5, -2.6, 0.49, -0.5, 1234567.5, -9999998.4)],
                    'slugs': [[t, wi.slug(t), wi.ascii_text(t)] for t in TITLES],
                    'example_places': [[raw, mp.example_place(raw)] for raw, _ in PLACE_CLEAN],
-                   'places': place_fixture(), 'walks': walk_fixture(), 'overlay': overlay_fixture()}
+                   'example_names': [[a, b, mp.example_name(a, b), mp.same_place(a, b)] for a, b in EXAMPLE_ENDS],
+                   'strays': [[pts, mp.stray_ends(pts), [mp.stray_text(s) for s in mp.stray_ends(pts)]]
+                              for pts in STRAY_CASES],
+                   'places': place_fixture(), 'walks': walk_fixture(), 'overlay': overlay_fixture(),
+                   'live': live_fixture(),
+                   'climb': {'row': CLIMB_ROW, 'legs': CLIMB_LEGS, 'expect': CLIMB_HITS, 'format': mp.OBJECTS_FORMAT,
+                             'hits': {k: mp.crossings(p, mp.object_rows({'format': mp.OBJECTS_FORMAT,
+                                                                         'objects': [CLIMB_ROW]}))
+                                      for k, p in CLIMB_LEGS.items()}}}
         fx = object_fixture()
         if fx is not None:
             import game_map as gm               # there with numpy, as the fixture is
@@ -1337,6 +1966,9 @@ class Core(unittest.TestCase):
                                  capture_output=True, text=True, timeout=120)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn('map ok', out.stdout)
+        self.assertIn('submit all ok', out.stdout)
+        self.assertIn('retire ok', out.stdout)
+        self.assertIn('live walk ok', out.stdout)
 
 
 if __name__ == '__main__':

@@ -218,6 +218,9 @@ RECORDER_STEP = re.compile(r'^dbg recorder (begin|frames|end) (\S+)(?: ([0-9]+) 
 # a long recording's part (docs/GAME_RECORDER.md "A long recording in parts"): its last step, after its end, names the
 # part the run goes on with (engine/aga/src/aw_macro_rules.c AW_MacroWrite)
 RECORDER_NEXT = re.compile(r'^dbg recorder next (\S+) (\S+)$')
+# the most parts of one recording (aw_macro_rules.h AW_MACRO_PARTS_MAX) and the most files one script run goes through
+# (aw_script.h AW_SCRIPT_FILES_MAX, the same number): a run that would go through more is refused where it would
+PARTS_MAX = 999
 
 # the step executor's limits (engine/aga/src/aw_exec_rules.h, aw_script.c)
 STEP_TEXT = 255
@@ -1370,10 +1373,13 @@ class Library:
     only (ROOT when ROOT is None): a class of its own in the stage keys (tools/build_cache.py split_classes), so a
     module that imports this one without naming Library does not reach its rules (CatalogueLibrary)."""
 
-    def __init__(self, root=None, library=None, titles=None):
+    def __init__(self, root=None, library=None, titles=None, partial=False):
         self.root = Path(ROOT if root is None else root)
         self.base = Path(library) if library else self.root / LIBRARY
         self.coverage = library is None
+        # PARTIAL: a library that may lack a long recording's next part (an import's own folder holds the one part it
+        # imports); any other library holds every part its parts name (Library.next_parts)
+        self.partial = bool(partial)
         # the script browser's titles (DBG-SCRIPT-MENU-PLAYTHROUGH-76): the tree's own library lists every runnable
         # entry, so each has one; a test's own library is held to it only when it asks (TITLES True)
         self.titles = self.coverage if titles is None else bool(titles)
@@ -1693,13 +1699,28 @@ class Library:
 
     def parts(self, e, steps, errors, cut=None):
         """The parts the executor cuts the steps into (aw_script.c fill_part): their count; ERRORS gets a block or a
-        call longer than one part; CUT, when given, gets each part's step texts."""
+        call longer than one part; CUT, when given, gets each part's step texts. As fill_part cuts them: a part full
+        inside a block ends before its outermost if; a part full at a waitfor line of the entry's own, right after a
+        command line of its own, ends before that command, so the next part starts with the two (A WAIT STAYS WITH THE
+        COMMAND BEFORE IT, DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77: the wait reads the lines its step before printed);
+        a macro call's steps are never such a line, as in the game."""
         units = []
         for rec, u in steps:
             if units and units[-1][0] == u:
                 units[-1][1].append(rec)
             else:
                 units.append((u, [rec]))
+        own = {id(s) for s in e['steps']}   # the entry's own lines (expand passes them on; a call's steps are new)
+
+        def plain(k):
+            """unit K is one line of the entry's own (fill_part's last_plain), not a macro call's steps"""
+            return len(units[k][1]) == 1 and id(units[k][1][0]) in own
+
+        def waits(k):
+            """unit K's line is a waitfor as the file has it (fill_part is_wait: a retry of one is not)"""
+            r = units[k][1][0]
+            return (r.get('raw') or r['text']).lstrip(' \t').startswith('waitfor ')
+
         i, n = 0, 0
         while i < len(units):
             start, count, used, depth, outer = i, 0, 1, 0, None
@@ -1725,6 +1746,9 @@ class Library:
                         errors.append('%s: a block (if ... end) longer than one part of 64 steps' % e['path'])
                         return n
                     i = outer
+                elif (count > 1 and plain(i) and waits(i) and plain(i - 1) and
+                      units[i - 1][1][0]['kind'] == 'command'):
+                    i -= 1   # the wait stays with its command: both open the next part
                 break
             n += 1
             if cut is not None:
@@ -2105,6 +2129,8 @@ class Library:
             if stem not in claimed:
                 errors.append('%s: a recording without its macro (a recorded macro %s.awdbg beside it whose recording '
                               'row names it)' % (shown(path, self.root), stem.split('/')[-1]))
+        # a long recording's parts: each next part there, and the parts ending at a last part
+        errors += self.next_parts()
         # the seen-in-play sweep list (the real library's is required, a test library's checked when it has one)
         sweep = self.sweep()
         if sweep is not None or self.coverage:
@@ -2250,6 +2276,51 @@ class Library:
                        'recorder end %s)' % (p, name, name))
         if done != head['frames']:
             out.append('%s: its stretches play frames 0-%d of the %d its recording holds' % (p, done, head['frames']))
+        return out
+
+    def next_parts(self):
+        """The refusals of the library's long recordings as one run follows their parts (RECORDER-150-COMMAND-PARTS-77;
+        aw_script.c AW_ScriptGoOn, which goes on with the next part a part names once its file ends): every next part
+        a part names is a recorded macro of the library (a partial library, Library(partial=True), may lack it); and
+        from any part the links end at a last part, within PARTS_MAX parts, never at a part met before. Parts that name
+        each other would run for ever: the game refuses the revisit at its run too, and stops there."""
+        links, out = {}, []
+        for e in self.entries.values():
+            then = recorded_next(e)
+            if then is not None:
+                links[e['name'].lower()] = (then, e)
+        for key, (then, e) in sorted(links.items()):
+            t = self.get(then)
+            if not t:
+                if not self.partial:
+                    out.append('%s: its next part %s is not in the library (%s/%s.awdbg): a long recording\'s parts '
+                               'are imported together, its run stops where a part is missing' % (e['path'], then,
+                                                                                                LIBRARY, then))
+            elif t['format'] != 'awdbg' or (t['header'] or {}).get('kind') != 'recorded':
+                out.append('%s: its next part %s is not a recorded macro (%s): a part goes on with the next part of its '
+                           'recording' % (e['path'], then, t['path']))
+        rounds = set()
+        named = {then.lower() for then, _ in links.values()}
+        for key in sorted(links):
+            seen, path, at = set(), [], key
+            while at in links and at not in seen:
+                seen.add(at)
+                path.append(at)
+                at = links[at][0].lower()
+            if at in seen:
+                ring = path[path.index(at):]
+                first = min(ring)
+                ring = ring[ring.index(first):] + ring[:ring.index(first)]
+                if tuple(ring) not in rounds:
+                    rounds.add(tuple(ring))
+                    names = [links[k][1]['name'] for k in ring]
+                    out.append('%s: its parts go round: %s -> %s (a part names a part the run went through before; '
+                               'the run refuses it and stops there, a recording\'s last part names none)'
+                               % (links[first][1]['path'], ' -> '.join(names), names[0]))
+            elif key not in named and len(path) + (1 if self.get(at) else 0) > PARTS_MAX:
+                out.append('%s: its parts run through %d files, over the %d one run goes through (aw_script.h '
+                           'AW_SCRIPT_FILES_MAX)' % (links[key][1]['path'], len(path) + (1 if self.get(at) else 0),
+                                                     PARTS_MAX))
         return out
 
     def stack_cycle(self, e, seen=()):
@@ -2973,6 +3044,19 @@ def done_line_leg_problems(path, steps):
     return out
 
 
+def recorded_next(e):
+    """The next part a recorded macro E names (its step dbg recorder next E's-NAME NEXT; the last one when it has
+    several, as the run takes the last), or None: not a recorded .awdbg entry, or no next step of its own name."""
+    if not e or e.get('format') != 'awdbg' or (e.get('header') or {}).get('kind') != 'recorded':
+        return None
+    then = None
+    for s in e.get('steps') or ():
+        n = RECORDER_NEXT.match(s.get('text') or s.get('raw') or '')
+        if n and n.group(1) == e['name']:
+            then = n.group(2)
+    return then
+
+
 def part_start_line_waits(path, cut):
     """The refusals of an .awdbg entry PATH a line wait of which is the first step of a part after the first, right
     after a console command or a line wait in the part before (CUT: each part's step texts, Library.parts). The
@@ -2981,7 +3065,10 @@ def part_start_line_waits(path, cut):
     so a line the step before it printed in the part before is never seen. The ladder's pair (a waitfor line on a
     command's done line, then one with timeout 1 on the outcome) fails so when the cut falls between them
     (quests/main/opening_seyda_to_caius in the v0.0.74-dev8 wave: its "Autodialogue: done: OK" wait opened part 3
-    after the line had printed in part 2). A part's own first wait after a sleep or a state wait is not judged."""
+    after the line had printed in part 2). A part's own first wait after a sleep or a state wait is not judged. CUT is
+    the game's own cut (fill_part keeps a waitfor line of the file with a command line of the file right before it,
+    Library.parts as well), so what is refused here is a split the game makes too: a wait after a wait, or after a
+    macro call's last command."""
     out = []
     for prev, part in zip(cut, cut[1:]):
         if not prev or not part:
@@ -5853,7 +5940,22 @@ def import_recorded(lib, source, kind_type=None, name=None, feature=None, replac
         t.parent.mkdir(parents=True)
         t.write_text(text, encoding='utf-8', newline='\n')
         t.with_name(stem + RECORDING).write_bytes(awr.read_bytes())
-        errors = Library(lib.root, library=tmp).check()
+        # alone, its next part is not beside it: the parts come in one at a time (the library's check, run on the
+        # whole library, refuses a part whose next part never came)
+        alone = Library(lib.root, library=tmp, partial=True)
+        errors = alone.check()
+        entry = alone.get(new)
+    if not errors:
+        # its parts as the library will hold them: never back to itself (Library.next_parts, the run's refusal)
+        seen, at, path = {new.lower()}, recorded_next(entry), [new]
+        while at is not None:
+            path.append(at)
+            if at.lower() in seen:
+                errors = ['%s: its parts would go round: %s (a part names a part the run went through before)'
+                          % (new, ' -> '.join(path))]
+                break
+            seen.add(at.lower())
+            at = recorded_next(lib.get(at))
     if errors:
         raise MacroError('%s refused (nothing written):\n  %s' % (new, '\n  '.join(x.replace(tmp, LIBRARY)
                                                                                    for x in errors)))

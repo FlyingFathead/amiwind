@@ -73,12 +73,14 @@ static void refuse_float(const char *field,int index,const char *const *names,fl
     refuse(field,index,names,what);
 }
 static int row_order(const void *a,const void *b);
-static uint32_t crc32(const unsigned char *p,int n)
+/* SAVE-SLOT-TITLES-SHOWN-77 round 5: the checksum in steps (aw_save.h), so a file's bytes are checked in pieces too */
+uint32_t AW_SaveCrcStep(uint32_t crc,const unsigned char *p,int n)
 {
-    uint32_t crc=0xffffffffU;int i;
-    while(n--){crc^=*p++;for(i=0;i<8;i++)crc=(crc>>1)^((crc&1)?0xedb88320U:0);}
-    return crc^0xffffffffU;
+    int i;
+    while(n-->0){crc^=*p++;for(i=0;i<8;i++)crc=(crc>>1)^((crc&1)?0xedb88320U:0);}
+    return crc;
 }
+static uint32_t crc32(const unsigned char *p,int n){return AW_SaveCrcStep(0xffffffffU,p,n)^0xffffffffU;}
 static void bytes(void *value,int size)
 {
     if(size<0 || at>end-size){
@@ -217,7 +219,15 @@ static void fields(aw_save_t *s)
         if(value<0){snprintf(what,sizeof(what),"\"%s\" count %ld is below 0",item,(long)value);refuse("the item",j,NULL,what);return;}
         if(writing)continue;
         if(AW_ItemIndex(&s->state,item)>=0){snprintf(what,sizeof(what),"\"%s\" is there twice",item);refuse("the item",j,NULL,what);return;}
-        if(!AW_ItemAppend(&s->state,item,value)){refuse("the item",j,NULL,"could not be added to the table (memory)");return;}
+        /* SAVE-SLOT-TITLES-SHOWN-77: the table's refusal here is memory (the ID, its length, the kinds' count and a
+         * second row of it are checked above), so it is said as one: a file not read, never one that holds no save
+         * (the writer would take it as free). The append does not say which of its allocations failed (a block of
+         * rows, the blocks' directory, the name pool), so the count is a block's size: an estimate when it was the
+         * directory or the name pool */
+        if(!AW_ItemAppend(&s->state,item,value)){
+            short_bytes=(int)(sizeof(aw_item_row_t)*AW_ITEM_BLOCK);
+            refuse("the item",j,NULL,"could not be added to the table (memory)");return;
+        }
     }
     if(AW_StateGet(&s->state,AW_GLOBAL,"CharGenState")!=-1)
         refuse_int("the global CharGenState",-1,NULL,AW_StateGet(&s->state,AW_GLOBAL,"CharGenState"),-1,-1);
@@ -706,7 +716,11 @@ static void instance_fields(aw_state_t *s){
         if(!writing){
             if(AW_ItemInstFind(s,x.serial)>=0){refuse("the item instance's serial",i,NULL,"is there twice");return;}
             if(x.count>AW_ItemPlain(s,x.row)){refuse_int("the item instance's count",i,NULL,x.count,1,AW_ItemPlain(s,x.row));return;}
-            if(!AW_ItemInstAppend(s,&x)){refuse("the item instance",i,NULL,"could not be added (memory)");return;}
+            /* memory too (the count is checked against AW_ITEM_INSTANCES_MAX above): said as such */
+            if(!AW_ItemInstAppend(s,&x)){
+                short_bytes=(int)sizeof(aw_item_inst_t)*(s->items.inst_capacity?s->items.inst_capacity*2:8);
+                refuse("the item instance",i,NULL,"could not be added (memory)");return;
+            }
         }
     }
     for(k=0;k<AW_INVENTORY_SLOTS && !error;k++){
@@ -1100,8 +1114,13 @@ static int decode(const unsigned char *data,int size,aw_save_t *out,aw_changes_t
         if(!error){
             list=reading+at;at+=(int)n;
             if(at!=size)refuse_int("the world change list's end",-1,NULL,at,size,size);
-            else if(!aw_save_ledger_decode || !aw_save_ledger_decode(list,(int)n,changes?changes->ledger:NULL))
-                refuse("the world change list",-1,NULL,"does not read (its own checks)");
+            else if(!aw_save_ledger_decode || !aw_save_ledger_decode(list,(int)n,changes?changes->ledger:NULL)){
+                /* SAVE-SLOT-TITLES-SHOWN-77: read into a list, its refusal may be memory: a list whose own checks
+                 * pass (read again without keeping it, which holds nothing) was refused for that */
+                if(changes && changes->ledger && aw_save_ledger_decode && aw_save_ledger_decode(list,(int)n,NULL)){
+                    short_bytes=(int)n;refuse("the world change list",-1,NULL,"could not be held (memory)");
+                }else refuse("the world change list",-1,NULL,"does not read (its own checks)");
+            }
         }
     }
 #undef SECTION_LENGTH
@@ -1121,13 +1140,15 @@ static int decode(const unsigned char *data,int size,aw_save_t *out,aw_changes_t
         if(actor_scratch_bytes)memcpy(changes->actors,actor_src,(size_t)actor_scratch_bytes);
         actor_kept=1;
     }
-    /* the dated journal history (feature 128; none: emptied, an older save's is taken over on load) */
+    /* the dated journal history (feature 128; none: emptied, an older save's is taken over on load). Both sections
+     * passed their own checks above, so a refusal now is memory (SAVE-SLOT-TITLES-SHOWN-77: said as such) */
     if(changes && changes->journal){
-        if(dated){if(!aw_save_journal_decode(dated,(int)dated_n,changes->journal)){AW_SaveChangesFree(changes);return 0;}}
+        if(dated){if(!aw_save_journal_decode(dated,(int)dated_n,changes->journal)){
+            short_bytes=(int)dated_n;AW_SaveChangesFree(changes);return 0;}}
         else if(aw_save_journal_decode)aw_save_journal_decode(NULL,0,changes->journal);
     }
     if(changes && changes->markers && aw_save_markers_decode && !aw_save_markers_decode(marks,(int)marks_n,1)){
-        AW_SaveChangesFree(changes);return 0;}
+        short_bytes=(int)marks_n;AW_SaveChangesFree(changes);return 0;}
     *out=candidate;
     if(changes){   /* the entries read become the list's (its earlier ones given back) */
         AW_SaveChangesClear(changes);

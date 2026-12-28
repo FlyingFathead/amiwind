@@ -15,7 +15,9 @@ writes in place is never served half written either.
 
   live_feed.py start    --live DIR --session ID --macro NAME [--run RUN] [--who NAME] [--title TEXT] [--steps N]
                         [--stall-after S] [--version V] [--commit C] [--build B] [--repo CHECKOUT]
-                        [--why-todo ID] [--why-register ID]
+                        [--why-todo ID] [--why-register ID] [--print-run]
+                        (--print-run: the run's id, start time and start id on stdout, "RUN STARTED START_ID", for
+                        the calls below that name their run)
   live_feed.py step     --live DIR --session ID --n N [--of M] --text TEXT
   live_feed.py result   --live DIR --session ID --text LINE
   live_feed.py where    --live DIR --session ID [--map M] [--space interior|exterior] [--cell C] [--region R]
@@ -25,8 +27,10 @@ writes in place is never served half written either.
   live_feed.py frame    --live DIR --session ID --file PICTURE     (copied in whole; PICTURE itself is left as it is)
   live_feed.py grab     --live DIR --session ID --input :99 [--input-format x11grab] [--width 512] [--every S]
                         one still of a screen through ffmpeg (or one every S seconds until the session ends)
-  live_feed.py stalled  --live DIR --session ID [--text WHY]
-  live_feed.py finish   --live DIR --session ID --state passed|failed [--text LINE] [--clip FILE] [--still FILE ...]
+  live_feed.py stalled  --live DIR --session ID --expect-run RUN --expect-started T --expect-start-id ID [--text WHY]
+  live_feed.py finish   --live DIR --session ID --expect-run RUN --expect-started T --expect-start-id ID
+                        --state passed|failed
+                        [--text LINE] [--clip FILE] [--still FILE ...]
                         [--gallery INDEX --media-root DIR [--what TEXT] [--going-on TEXT] [--repo CHECKOUT]]
   live_feed.py list     --live DIR [--json]           the sessions as the Toolkit lists them
   live_feed.py settings --live DIR [--settings FILE]  the folder a Toolkit server started without --live shows
@@ -46,12 +50,40 @@ leaving ends the feed, which ends the encoder. No video file is written anywhere
 Writes are best effort: a status or a picture that cannot be written is said on stderr and the run goes on (exit 0;
 --strict makes it exit 1). A wrong argument (a session id, a state, a session that has not started) is refused with
 exit 2. finish exits 3 when the run's end is written but its files could not be added to the gallery.
+
+A STALL REPORT AND AN END NAME THEIR RUN (docs/LIVE_FEED.md "Late writers"): stalled and finish come from a writer that
+started the run itself, or that names it: its run id, its start time AND its start id (--expect-run RUN --expect-started
+T --expect-start-id ID, as start --print-run prints them; LiveSession expect=(RUN, T, ID)). Every start draws a start
+id of its own (random), so no two runs share an identity, even where the slot's status went away and a new start came
+in the same millisecond. A call by the session id alone is refused (exit 2) and
+changes nothing, whichever run the session holds: one command-line call is a writer of its own, and by the session id
+alone it cannot tell the run it was meant for from a run started in the slot since. A named run that the session no
+longer holds is refused (finish: NOT RECORDED, exit 1, with or without --strict), and so is an end other than the one
+the run recorded itself (passed stays passed). The gallery's second finish of the same run names it too.
+
+ONE RUN, ONE END: every change of the status reads the latest status first, under a lock on the session folder, and
+writes from it. A writer that named, started or read a run writes only to that run, whatever it reads later: once the
+session was started again, its late steps, results, stall reports and finish are refused. A start binds its writer
+only once it is written; a writer whose start was not written, or was refused, is bound to no run (bound() is None) and
+reads and writes no status until one is, and a start that finds a status file it cannot read (a start time that is no
+finite number among it) or a start time it cannot follow is refused (the run there could not be told apart from the
+new one). A run that has ended (passed or failed) takes no
+later step, result, place or stall report from any writer; only a second finish of the same run with the same end (the
+gallery's) is taken, and it keeps the first end time. A writer bound to a run whose status cannot be read again writes
+nothing (what it read before is never written back). A refused late write is said on stderr like a failed one
+(--strict: exit 2). EVERY STATUS WRITER TAKES THE LOCK, OR WRITES NOTHING (start, step, result, place, stall report,
+end): a lock that only some writers take keeps none of them apart, so where the session folder cannot be locked (a
+system without flock, such as Windows, or a flock the system refuses on that folder) the call writes nothing, says
+why like a failed write (--strict: exit 1; finish: NOT RECORDED, exit 1), and the run goes on.
 """
 import argparse
 import collections
+import contextlib
 import json
+import math
 import os
 import re
+import secrets
 import shutil
 import signal
 import socket
@@ -63,6 +95,11 @@ import threading
 import time
 import zlib
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:           # a system without flock (Windows): the latest status is still read and checked, unlocked
+    fcntl = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -83,8 +120,9 @@ SHOWN_RECENT = 5              # the update lines a listing row carries
 TEXT_MAX = {'macro': 200, 'run': 200, 'who': 120, 'title': 300, 'text': 400, 'version': 80, 'commit': 80, 'build': 200}
 TOP_KEYS = ('format', 'schema', 'session', 'run', 'macro', 'who', 'title', 'state', 'step', 'result', 'where', 'why',
             'recent', 'version', 'commit', 'build', 'started', 'updated', 'ended', 'stall_after_s', 'seq', 'gallery',
-            'video')
+            'video', 'start_id')
 REQUIRED = ('format', 'schema', 'session', 'run', 'macro', 'state', 'started', 'updated', 'seq')
+START_ID_RE = re.compile(r'^[0-9a-f]{16}$')   # a start's own id: 64 random bits, drawn by each start (secrets)
 PNG_SIG, PNG_END = b'\x89PNG\r\n\x1a\n', b'IEND\xaeB`\x82'
 JPEG_SOI, JPEG_EOI = b'\xff\xd8\xff', b'\xff\xd9'
 REPLACE_TRIES = 20            # a rename refused because a reader holds the file (some systems) is tried again
@@ -168,7 +206,26 @@ def check_folder(folder, full=False):
 
 
 def _number(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    """A JSON number with a real value that a float holds: never a bool, NaN, an infinity, or an integer too large for a
+    float (JSON as Python reads it has all of these)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return False
+    try:
+        return math.isfinite(float(v))
+    except OverflowError:
+        return False
+
+
+def _count(v, what):
+    """A step's number or count WHAT as it is written: a whole number the reader takes (_number), else Refused, so a
+    count no float holds (10**350) is never written into a status that its own reader would then refuse."""
+    try:
+        v = int(v)
+    except (TypeError, ValueError, OverflowError):
+        raise Refused('%s is a whole number: %r' % (what, v))
+    if not _number(v):
+        raise Refused('%s is a whole number that a float holds' % what)
+    return v
 
 
 def status_problems(doc, session=None):
@@ -192,7 +249,11 @@ def status_problems(doc, session=None):
             out.append('%s is empty' % k)
     if 'state' in doc and doc['state'] not in STATES:
         out.append('state %r is none of %s' % (doc['state'], ', '.join(STATES)))
-    for k in ('started', 'updated', 'seq', 'stall_after_s'):
+    if 'started' in doc and not _number(doc['started']):
+        out.append('started is not a number')     # part of the run's identity: never null, NaN or an infinity
+    if doc.get('start_id') is not None and not (isinstance(doc['start_id'], str) and START_ID_RE.match(doc['start_id'])):
+        out.append('start_id is not 16 hexadecimal digits')
+    for k in ('updated', 'seq', 'stall_after_s'):
         if k in doc and doc[k] is not None and not _number(doc[k]):
             out.append('%s is not a number' % k)
     if doc.get('ended') is not None and not _number(doc['ended']):
@@ -361,32 +422,202 @@ def write_settings(folder, settings=None):
 
 # ---- writing a session (a test harness) ---------------------------------------------------------------------------
 
+@contextlib.contextmanager
+def session_lock(folder, make=False):
+    """The lock every writer of the session folder FOLDER holds while it reads the latest status and writes the next
+    one: an exclusive flock on the folder itself, so no file is added beside the status. A harness, a second process of
+    it and a coordinator that ends the run never write over each other's change. A folder that is not there (MAKE: made
+    first) or cannot be opened, a system without flock, or a flock the system refuses gives no lock between processes,
+    and then no status is written (LiveSession._unlocked): a lock keeps apart only writers that all take it. Yields
+    whether the lock is held."""
+    fd = None
+    if fcntl is not None:
+        try:
+            if make:
+                Path(folder).mkdir(parents=True, exist_ok=True)
+            fd = os.open(str(folder), os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        except OSError:
+            if fd is not None:
+                os.close(fd)
+            fd = None
+    try:
+        yield fd is not None
+    finally:
+        if fd is not None:
+            os.close(fd)        # closing the folder releases its lock
+
+
+def incarnation(doc):
+    """Which run of a session a status belongs to: its run id, its start time and its start id (a new start of the same
+    session is a new run, even under the same run id and in the same millisecond: each start draws its own start id)."""
+    return (doc.get('run'), doc.get('started'), doc.get('start_id'))
+
+
 class LiveSession:
     """One session's live status and picture. Every call writes the status whole (or the picture whole) and returns
     True; a write that fails is said once on stderr and returns False (STRICT: raises), so a full disk never stops the
-    run itself. One writer per session's status: the harness; the picture may come from another process."""
+    run itself. Each change of the status reads the latest status first, under session_lock(), and writes from it, so
+    more than one writer (the harness, the coordinator that ends a stopped run) never undo each other. A writer is bound
+    with EXPECT=(run id, start time, start id) to that run from its first call, else to the run its own start wrote (once it is
+    written), else to the run it first read, and never to a run it reads later (ident): once the session holds another
+    run, its late calls are refused (said like a failed write; STRICT: Refused),
+    and so are its calls while the status cannot be read again. A stall report and an end come only from a writer that
+    started its run or was told to EXPECT it: one that only read a run is refused, since by the session alone it cannot
+    tell its run from one started in the slot since. An ended run takes only a second finish of the same run with the
+    same end. No status is written without the session lock (_unlocked). The picture may come from another process and
+    is not part of the status."""
 
-    def __init__(self, live, session, strict=False):
+    def __init__(self, live, session, strict=False, expect=None):
         self.root = Path(live)
         self.session = check_session(session)
         self.folder = self.root / session
         self.strict = strict
         self.doc = None
+        self.expect = None
+        if expect is not None:
+            run, started, start_id = (expect if isinstance(expect, (tuple, list)) and len(expect) == 3
+                                      else (None, None, None))
+            if (not (isinstance(run, str) and run.strip()) or isinstance(started, bool) or started is None
+                    or not (isinstance(start_id, str) and START_ID_RE.match(start_id))):
+                raise Refused('an expected run is its run id, its start time and its start id (--expect-run RUN '
+                              '--expect-started T --expect-start-id ID, as start --print-run printed them)')
+            try:
+                started = float(started)
+            except (TypeError, ValueError, OverflowError):
+                raise Refused('the expected start time is a number of seconds since 1970: %r' % (started,))
+            if not math.isfinite(started):
+                raise Refused('the expected start time is a number of seconds since 1970, not %r' % (started,))
+            self.expect = (run, started, start_id)
+        # THE RUN THIS WRITER WRITES TO, (run id, start time, start id): the one it was told to EXPECT, else the one its own start
+        # wrote, else the one it first read. Set once and only from those (a start counts only once it is written), never
+        # from a status read later: a status of another run is refused, never taken in its place.
+        self.ident = self.expect
+        self.own = self.expect is not None   # started its run itself (written), or told which run it is for
+        self._unstarted = False              # its last start was not written: it writes no status until one is
         self.lock = threading.Lock()
         self.last_error = None
         self._said = False
 
+    def bound(self):
+        """The (run id, start time, start id) this writer writes to (see ident), or None while it is bound to no run."""
+        return self.ident
+
     # -- the status
     def _load(self):
-        if self.doc is None:
+        """The status of the run this writer is bound to, read when it has none of that run yet (a writer bound to no
+        run is bound to the run it reads). Refused when the session has not started, or holds another run than the
+        one this writer is bound to: nothing of that run is kept, so it never becomes this writer's run. Refused too,
+        reading nothing, when this writer's last start was not written: it is bound to no run, and never to the run the
+        session holds (a video lookup, a grab, and the run it names for another writer, bound(), stay empty)."""
+        if self._unstarted:
+            raise Refused('the last start of this writer of the session %s was not written; it is bound to no run, so '
+                          'the run the session holds is never taken for its own' % self.session)
+        if self.doc is None or (self.ident is not None and incarnation(self.doc) != self.ident):
             try:
                 doc = json.loads((self.folder / STATUS).read_text(encoding='utf-8'))
             except (OSError, ValueError):
                 doc = None
             if doc is None or status_problems(doc, self.session):
                 raise Refused('the session %s has not started (live_feed.py start)' % self.session)
+            if self.ident is not None and incarnation(doc) != self.ident:
+                raise Refused('the session %s holds another run now (%s, started %s), not the run %s (started %s) this '
+                              'writer is for' % (self.session, doc.get('run'), doc.get('started'), self.ident[0],
+                                                 self.ident[1]))
             self.doc = doc
+            if self.ident is None:
+                self.ident = incarnation(doc)
         return self.doc
+
+    def _read_status(self):
+        """The session's status file as a start finds it: ('absent', None) when there is none; ('there', doc) when it
+        is a status of this session; ('unreadable', why) when a file is there and cannot be read as one (a read that
+        fails is never taken for no status)."""
+        try:
+            text = (self.folder / STATUS).read_text(encoding='utf-8')
+        except FileNotFoundError:
+            return 'absent', None
+        except (OSError, ValueError) as exc:
+            return 'unreadable', '%s: %s' % (type(exc).__name__, exc)
+        try:
+            doc = json.loads(text)
+        except ValueError as exc:
+            return 'unreadable', 'it is not JSON (%s)' % exc
+        problems = status_problems(doc, self.session)
+        if problems:
+            return 'unreadable', 'it is no status of this session (%s)' % one_line('; '.join(problems), 200)
+        return 'there', doc
+
+    def _read_latest(self):
+        """The status as it is on disk now, or None when it is not there or cannot be read as a status."""
+        try:
+            doc = json.loads((self.folder / STATUS).read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            return None
+        return None if status_problems(doc, self.session) else doc
+
+    def _latest(self, what, ending=False):
+        """The status a change WHAT is made on, read again under the lock: the latest one on disk when it is the run this
+        writer is bound to (a writer that has not yet read one is bound to it now). None when the change is refused: the
+        session holds another run now, the run has ended and the change is no finish (ENDING), or this writer is bound
+        to a run and the status cannot be read again (what it read before may be stale: it is never written back). A
+        writer told to EXPECT a run is bound to it before it reads anything. A writer whose last start was not written
+        writes nothing until a start of it is (it never writes to the run the session holds)."""
+        if self._unstarted:
+            self._fail(Refused('the last start of this writer of the session %s was not written; its %s is refused, so '
+                               'it never goes to the run the session holds' % (self.session, what)))
+            return None
+        disk = self._read_latest()
+        bound = self.bound()
+        if disk is None:
+            if bound is not None:
+                self._fail(Refused('the status of the session %s cannot be read%s; the %s of the run %s (started %s) is '
+                                   'refused and the status is left as it is'
+                                   % (self.session, ' again' if self.doc is not None else '', what, bound[0], bound[1])))
+                return None
+            doc = self._load()
+        else:
+            if bound is not None and incarnation(disk) != bound:
+                self._fail(Refused('the session %s holds another run now (%s, started %s); the late %s of the run %s '
+                                   '(started %s) is refused' % (self.session, disk.get('run'), disk.get('started'), what,
+                                                                bound[0], bound[1])))
+                return None
+            doc = self.doc = disk
+            if self.ident is None:
+                self.ident = incarnation(disk)
+        if not ending and doc.get('state') in ENDED:
+            self._fail(Refused('the run %s of the session %s has ended (%s); its late %s is refused'
+                               % (doc.get('run'), self.session, doc['state'], what)))
+            return None
+        return doc
+
+    def _unlocked(self, held, what):
+        """True when the session lock is not held (HELD, session_lock()): then this writer writes no status, whichever
+        it is. A change written without the lock could be written over by a writer that holds it, or write over one (a
+        start that came in while a stop held the lock, then that stop's end). Said like a failed write (STRICT:
+        OSError). The run itself goes on."""
+        if held:
+            return False
+        bound = self.bound()
+        self._fail(OSError('the session folder %s cannot be locked; the %s%s is not written: a change made without the '
+                           'lock could write over, or be written over by, another writer of the session'
+                           % (self.folder, what, '' if bound is None else ' of the run %s (started %s)' % bound[:2])))
+        return True
+
+    def _unnamed(self, what):
+        """True when this writer neither started its run nor was told which run it is for (EXPECT): its stall report or
+        end is refused (said like a failed write; STRICT: Refused) and nothing is written."""
+        if self.own:
+            return False
+        if self._unstarted:
+            self._fail(Refused('the start of this writer of the session %s was not written; its %s is refused and '
+                               'nothing is written' % (self.session, what)))
+            return True
+        self._fail(Refused('a %s names the run it is for (its run id, start time and start id: --expect-run RUN '
+                           '--expect-started T --expect-start-id ID; LiveSession expect=); by the session %s alone it is '
+                           'refused and nothing is written'
+                           % (what, self.session)))
+        return True
 
     def _fail(self, exc, what=STATUS):
         self.last_error = '%s: %s' % (type(exc).__name__, exc)
@@ -397,13 +628,13 @@ class LiveSession:
             self._said = True
         return False
 
-    def _note(self, at, text):
-        recent = self.doc.setdefault('recent', [])
+    def _note(self, at, text, doc=None):
+        recent = (self.doc if doc is None else doc).setdefault('recent', [])
         recent.append({'at': round(at, 3), 'text': one_line(text, TEXT_MAX['text'])})
         del recent[:-RECENT]
 
-    def _write(self, at=None):
-        doc = self.doc
+    def _write(self, at=None, doc=None):
+        doc = self.doc if doc is None else doc
         doc['updated'] = round(time.time() if at is None else at, 3)
         doc['seq'] = int(doc.get('seq') or 0) + 1
         body = (json.dumps(doc, indent=1, ensure_ascii=False) + '\n').encode('utf-8')
@@ -418,34 +649,76 @@ class LiveSession:
               commit=None, build=None, why=None, video=None):
         """The session starts (running): its macro or script, the run id the gallery files it under (default: the
         session id), who runs it, how many steps it has, and with VIDEO (video_capture()) how its screen and sound can be
-        watched live. An earlier status of the same session is written over."""
-        video = clean_video(video) if video else None
-        macro = one_line(macro or '', TEXT_MAX['macro'])
-        if not macro:
-            raise Refused('a session names its macro or script')
-        try:
-            stall_after = float(stall_after if stall_after is not None else STALL_AFTER_S)
-        except (TypeError, ValueError):
-            raise Refused('--stall-after is a number of seconds')
-        if stall_after <= 0:
-            raise Refused('--stall-after is a number of seconds above 0')
-        now = time.time()
-        doc = {'format': FORMAT, 'schema': SCHEMA, 'session': self.session,
-               'run': one_line(run or self.session, TEXT_MAX['run']) or self.session, 'macro': macro, 'state': 'running',
-               'step': {'n': 0, 'of': int(steps), 'text': ''} if steps else None, 'result': None, 'where': {},
-               'recent': [], 'started': round(now, 3), 'updated': round(now, 3), 'ended': None,
-               'stall_after_s': stall_after, 'seq': 0}
-        for k, v in (('who', who), ('title', title), ('version', version), ('commit', commit), ('build', build)):
-            if v:
-                doc[k] = one_line(v, TEXT_MAX[k])
-        if why:
-            doc['why'] = _clean_why(why)
-        if video:
-            doc['video'] = video
+        watched live. An earlier status of the same session is written over. The writer is bound to the new run only once
+        its status is written. A start that is not written (no session lock, a status there that cannot be read: the run
+        it holds could not be told apart from the new one, a start time that cannot be written after the last run's, or
+        the write fails) writes nothing (False; STRICT: OSError or Refused), and this writer is then bound to no run
+        (bound() is None, also when an earlier start of it was written) and reads and writes no status until a start of
+        it is written: it never writes to the run the session holds, whose identity its own unwritten run could share.
+        A start refused for its arguments (no macro, a stall time that is no finite number above 0) leaves the writer
+        bound to no run the same way. Each written start draws a start id of its own (random), part of the run's
+        identity, so a new run never takes an earlier run's identity, even where the earlier status went away."""
         with self.lock:
-            self.doc = doc
-            self._note(now, 'started: %s' % macro)
-            return self._write(now)
+            # until a start is written the writer is bound to no run: not to the run of an earlier start of it (a retry,
+            # also one refused for its arguments), and never to the run the session holds
+            self.doc, self.ident, self.own, self._unstarted = None, None, False, True
+            video = clean_video(video) if video else None
+            macro = one_line(macro or '', TEXT_MAX['macro'])
+            if not macro:
+                raise Refused('a session names its macro or script')
+            try:
+                stall_after = float(stall_after if stall_after is not None else STALL_AFTER_S)
+            except (TypeError, ValueError, OverflowError):
+                raise Refused('--stall-after is a number of seconds')
+            if not (math.isfinite(stall_after) and stall_after > 0):
+                raise Refused('--stall-after is a number of seconds above 0, not %r' % (stall_after,))
+            if steps:
+                steps = _count(steps, 'the number of steps (--steps)')
+            extra = {k: one_line(v, TEXT_MAX[k]) for k, v in (('who', who), ('title', title), ('version', version),
+                                                              ('commit', commit), ('build', build)) if v}
+            if why:
+                extra['why'] = _clean_why(why)
+            if video:
+                extra['video'] = video
+            return self._start(macro, run, steps, stall_after, extra)
+
+    def _start(self, macro, run, steps, stall_after, extra):
+        """start() under the writer's lock, the writer already bound to no run: the start written under the session
+        lock, or nothing."""
+        with session_lock(self.folder, make=True) as held:
+            if self._unlocked(held, 'start'):
+                return False
+            now = round(time.time(), 3)
+            kind, earlier = self._read_status()
+            if kind == 'unreadable':
+                # the run it holds cannot be told apart from the new one, which could get its very identity
+                self._fail(Refused('the status of the session %s is there and cannot be read (%s): a start is refused, '
+                                   'since the run it holds could not be told apart from the new one' % (self.session,
+                                                                                                        earlier)))
+                return False
+            if kind == 'there':
+                last = earlier['started']           # a real number: status_problems refuses null, NaN and infinities
+                if last >= now:
+                    now = round(last + 0.001, 3)    # a new run never shares its start time with the last one
+                # the start time as it is written (JSON keeps a float exactly) must come after the last run's: where it
+                # cannot (a start time so large that a millisecond no longer changes it), the start is refused
+                if not json.loads(json.dumps(now)) > last:
+                    self._fail(Refused('the run the session %s holds started at %r, and no later start time can be '
+                                       'written after it: a start is refused, since the new run would share its '
+                                       'identity' % (self.session, last)))
+                    return False
+            doc = {'format': FORMAT, 'schema': SCHEMA, 'session': self.session,
+                   'run': one_line(run or self.session, TEXT_MAX['run']) or self.session, 'macro': macro,
+                   'state': 'running', 'step': {'n': 0, 'of': int(steps), 'text': ''} if steps else None, 'result': None,
+                   'where': {}, 'recent': [], 'started': now, 'updated': now, 'ended': None,
+                   'stall_after_s': stall_after, 'seq': 0, 'start_id': secrets.token_hex(8)}
+            doc.update(extra)
+            self._note(now, 'started: %s' % macro, doc)
+            if not self._write(now, doc):
+                return False
+            # written: only now is this writer the new run's own
+            self.doc, self.ident, self.own, self._unstarted = doc, incarnation(doc), True, False
+            return True
 
     def update(self, n=None, text=None, of=None, result=None, place=None):
         """Any of the step (its number N, of how many, its TEXT), the last RESULT line and the PLACE, in one write (a
@@ -453,8 +726,14 @@ class LiveSession:
         cleaned = _clean_where(place) if place else {}
         if n is None and text is not None:
             raise Refused('a step has its number (--n)')
-        with self.lock:
-            doc = self._load()
+        # the counts as they are written, checked before anything is read or written
+        n = None if n is None else _count(n, 'the step\'s number (--n)')
+        of = None if of is None else _count(of, 'the number of steps (--of)')
+        what = 'step' if n is not None else 'result' if result is not None else 'place'
+        with self.lock, session_lock(self.folder) as held:
+            doc = self._latest(what)
+            if doc is None or self._unlocked(held, what):
+                return False
             now = time.time()
             if n is not None:
                 of = of if of is not None else (doc.get('step') or {}).get('of')
@@ -487,9 +766,14 @@ class LiveSession:
         return self.update(place=place)
 
     def stalled(self, why=None):
-        """The harness says the session stalled (it waits on something that does not come)."""
-        with self.lock:
-            doc = self._load()
+        """The harness says the session stalled (it waits on something that does not come). Only from a writer that
+        started the run or names it (EXPECT); refused otherwise (_unnamed)."""
+        if self._unnamed('stall report'):
+            return False
+        with self.lock, session_lock(self.folder) as held:
+            doc = self._latest('stall report')
+            if doc is None or self._unlocked(held, 'stall report'):
+                return False
             doc['state'] = 'stalled'
             if why:
                 doc['result'] = one_line(why, TEXT_MAX['text'])
@@ -526,13 +810,26 @@ class LiveSession:
         this run (tools/gallery_index.py: run, macro, result, session, place, why; each file with its own time), and the
         status names their ids, so the tile links to them. Returns {'written': bool, 'gallery': {...} or None}.
         A run may be finished twice: where it ran (at once, no gallery there) and then where its gallery is (the final
-        verdict and the files); the first end time is kept."""
+        verdict and the files); the first end time is kept. A finish comes only from a writer that started the run or
+        names it (EXPECT=(run id, start time)), the gallery's second finish included; by the session alone it is refused
+        (_unnamed). A finish for a run the session no longer holds (it was started again), an end other than the one the
+        run recorded already, and a finish without the session lock are refused too: {'written': False, 'gallery':
+        None} (STRICT: Refused, or OSError for the lock), and the status stays as it is."""
         if state not in ENDED:
             raise Refused('a run ends passed or failed, not %r' % (state,))
-        with self.lock:
-            doc = self._load()
+        if self._unnamed('finish'):
+            return {'written': False, 'gallery': None}
+        with self.lock, session_lock(self.folder) as held:
+            doc = self._latest('finish', ending=True)
+            if doc is None or self._unlocked(held, 'end (%s)' % state):
+                return {'written': False, 'gallery': None}
             now = time.time()
             again = doc.get('state') in ENDED and doc.get('ended') is not None
+            if again and doc['state'] != state:
+                self._fail(Refused('the run %s (started %s) of the session %s has ended already (%s); an end as %s is not '
+                                   'written over it' % (doc.get('run'), doc.get('started'), self.session, doc['state'],
+                                                        state)))
+                return {'written': False, 'gallery': None}
             line = '%s%s' % (state, ': %s' % one_line(text, TEXT_MAX['text']) if text else '')
             if not again or doc['state'] != state or (text and one_line(text, TEXT_MAX['text']) != doc.get('result')):
                 self._note(now, line)
@@ -1512,6 +1809,10 @@ def main(argv=None):
                                           '"none": no sound)')
     st.add_argument('--video-off', metavar='WHY', help='the session cannot be watched live, and why (a timing or '
                                                        'warp run); the player says so')
+    st.add_argument('--print-run', action='store_true',
+                    help='once the start is written: the run\'s id, start time and start id on standard output ("RUN '
+                         'STARTED START_ID"), for the stall report and the end, which name their run (--expect-run, '
+                         '--expect-started, --expect-start-id)')
     sp = session_cmd('step', 'the step the run is at')
     sp.add_argument('--n', required=True, type=int)
     sp.add_argument('--of', type=int)
@@ -1544,6 +1845,13 @@ def main(argv=None):
     sl = session_cmd('stalled', 'the harness says the session stalled')
     sl.add_argument('--text')
     fi = session_cmd('finish', 'the run ended; its recording and result go into the gallery')
+    for q in (sl, fi):
+        q.add_argument('--expect-run', metavar='RUN', help='the run it is for: its run id (with --expect-started; '
+                                                            'required: by the session alone it is refused)')
+        q.add_argument('--expect-started', metavar='T', help='the run\'s start time, as start --print-run printed it '
+                                                              '(or the status\'s "started")')
+        q.add_argument('--expect-start-id', metavar='ID', help='the run\'s start id, as start --print-run printed it '
+                                                               '(or the status\'s "start_id")')
     fi.add_argument('--state', required=True, choices=ENDED)
     fi.add_argument('--text')
     fi.add_argument('--clip', type=Path, help='the run\'s recording (inside --media-root)')
@@ -1612,7 +1920,14 @@ def main(argv=None):
             path, folder = write_settings(a.live, a.settings)
             print('live settings: the live folder %s is kept in %s (a running Toolkit shows it within seconds)' % (folder, path))
             return 0
-        s = LiveSession(a.live, a.session, strict=a.strict)
+        expect = None
+        if a.cmd in ('stalled', 'finish'):
+            if a.expect_run is None or a.expect_started is None or a.expect_start_id is None:
+                raise Refused('a %s names the run it is for: --expect-run RUN --expect-started T --expect-start-id ID '
+                              '(as start --print-run printed them); by the session %s alone it is refused and nothing '
+                              'is written' % ('stall report' if a.cmd == 'stalled' else 'finish', a.session))
+            expect = (a.expect_run, a.expect_started, a.expect_start_id)
+        s = LiveSession(a.live, a.session, strict=a.strict, expect=expect)
         if a.cmd == 'start':
             why = {'todo': a.why_todo or [], 'register': a.why_register or []}
             version, commit = a.version, a.commit
@@ -1627,6 +1942,8 @@ def main(argv=None):
                 video = video_capture(a.live, size=a.video_size, audio=a.video_audio)
             ok = s.start(a.macro, a.run, a.who, a.title, a.steps, a.stall_after, version, commit, a.build,
                          why if why['todo'] or why['register'] else None, video)
+            if ok and a.print_run:
+                print('%s %r %s' % (s.doc['run'], float(s.doc['started']), s.doc['start_id']))
         elif a.cmd == 'step':
             ok = s.step(a.n, a.text, a.of)
         elif a.cmd == 'result':
@@ -1659,7 +1976,16 @@ def main(argv=None):
         elif a.cmd == 'stalled':
             ok = s.stalled(a.text)
         else:
-            out = s.finish(a.state, a.text, a.clip, a.still, a.gallery, a.media_root, a.what, a.going_on, a.repo)
+            try:
+                out = s.finish(a.state, a.text, a.clip, a.still, a.gallery, a.media_root, a.what, a.going_on, a.repo)
+            except (Refused, OSError) as e:          # a STRICT writer's refusal or failed write: said below
+                s.last_error, out = '%s: %s' % (type(e).__name__, e), {'written': False, 'gallery': None}
+                print('live_feed: %s: %s not written: %s' % (a.session, STATUS, s.last_error), file=sys.stderr)
+            if not out['written']:
+                # an end is never best effort: one that is not written (refused, no lock, a failed write) exits 1
+                print('live_feed: %s: the end (%s) is NOT RECORDED: %s' % (a.session, a.state, s.last_error),
+                      file=sys.stderr)
+                return 1
             g = out['gallery']
             if g and g.get('error'):
                 print('live finish: %s %s; NOT in the gallery: %s' % (a.session, a.state, g['error']))
@@ -1673,6 +1999,9 @@ def main(argv=None):
     except Refused as e:
         print('live_feed: REFUSED: %s' % e, file=sys.stderr)
         return 2
+    except OSError as e:          # a STRICT writer's failed write or missing lock (said here, never as a traceback)
+        print('live_feed: %s: %s' % (getattr(a, 'session', '-'), e), file=sys.stderr)
+        return 1
 
 
 if __name__ == '__main__':

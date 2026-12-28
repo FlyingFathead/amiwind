@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'src')]
 import layout_selftest  # noqa: E402
 import world_volumes as wv  # noqa: E402
+from boot_order import HDF_BOOT_PRIORITY  # noqa: E402
 
 MIB = 1024 * 1024
 TOOLS = Path(sys.executable).parent
@@ -200,7 +201,8 @@ class DryRunImageLayout(unittest.TestCase):
             from amiga_fs import check_image
             check_image(part, normalize=True)  # as the dry run does before rdbtool
             subprocess.run([RDBTOOL, str(image), 'create', 'chs=257,1,64', '+', 'init', '+', 'addimg', str(part),
-                            'name=DH0', 'bootable=1', 'pri=0'], check=True, stdout=subprocess.DEVNULL)
+                            'name=DH0', 'bootable=1', 'pri=%d' % HDF_BOOT_PRIORITY], check=True,
+                           stdout=subprocess.DEVNULL)   # the dry run's own boot priority (tools/boot_order.py)
             wv.pad_to_ide_cylinders(image)   # as the dry run does (IMAGE-IDE-CYLINDER-TAIL-59)
             padded = wv.ide_cylinder_bytes(8 * MIB + wv.RDB_BYTES)
             record = build_dry_run.gate_dry_run_image(image, boot, sorted(payload))

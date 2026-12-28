@@ -100,7 +100,8 @@ ERRNO_MARK = {12: 2, 28: 4, 122: 5}   # an OSError's errno: its mark in KIND_MAR
 KIND_ADVICE = {
     MEMORY: 'build again from this run with fewer workers (--jobs, about half of this run\'s) or with more memory for '
             'the build (a container\'s or virtual machine\'s memory limit); the stages and units it stored are taken again',
-    DISK: 'free space in the workspace (python3 tools/build_gc.py plan WORKSPACE lists what can go) or build in another '
+    DISK: 'free space in the workspace (python3 tools/build_gc.py plan WORKSPACE lists what has expired: a dry-run '
+          'report that authorises no deletion; deletion is closed in this release) or build in another '
           'workspace with more room (--workspace); when the temp folder is the full one, point TMPDIR at a roomier folder; '
           'then build again from this run'}
 CGROUP_EVENTS = ('/sys/fs/cgroup/memory.events', '/sys/fs/cgroup/memory/memory.oom_control')
@@ -820,9 +821,9 @@ def _tip_lines(rec, run, workspace, argv, live, system, environ, reference, repo
         L += _bullet('./build.sh --resource-plan with the same options lists what each stage needs against what the '
                      'build gets.')
     elif kind and kind['kind'] == DISK:
-        L += _bullet('Free space on the disk of the build folder: python3 tools/build_gc.py plan %s lists what can go '
-                     'and deletes nothing (--delete removes exactly what it lists as expired).'
-                     % (workspace if workspace is not None else 'WORKSPACE'))
+        L += _bullet('Free space on the disk of the build folder: python3 tools/build_gc.py plan %s lists what has '
+                     'expired and deletes nothing; it is a dry-run report that authorises no deletion, and deletion is '
+                     'closed in this release.' % (workspace if workspace is not None else 'WORKSPACE'))
         L += _bullet('When the temp folder is the full one, point TMPDIR at a folder with room.')
         L += _bullet('A --workspace on a roomier disk starts that folder empty: free space here first if you can.')
     elif stages:

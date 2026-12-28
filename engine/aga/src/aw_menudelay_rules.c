@@ -52,7 +52,9 @@ static int round_part(int whole,double f)
 int AW_MdFrame(aw_md_t *m,double now,aw_md_act_t *out,int capacity)
 {
     int n=0;double wait=m->ms/1000.0;
-    if(m->count && now>m->last)m->held+=now-m->last;   /* the frame's time with scripted input waiting */
+    /* the frame's time with scripted input waiting; while a hold over frames is on, its clock counts that time already
+     * (AW_MdHold: once) */
+    if(m->count && now>m->last && !m->holders)m->held+=now-m->last;
     m->last=now;
     while(m->count && n<capacity){
         const aw_md_event_t *e=&m->q[m->head];aw_md_act_t *a=&out[n];
@@ -86,6 +88,51 @@ int AW_MdFrame(aw_md_t *m,double now,aw_md_act_t *out,int capacity)
         }
     }
     return n;
+}
+
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 (aw_menudelay.h): the held clock of a hold over frames, counted as the time passes */
+double AW_MdHeldNow(aw_md_t *m,double now)
+{
+    if(m->holders){
+        double to=now,end=m->hold_seen+AW_MD_HOLD_STALE;
+        if(to>end)to=end;                      /* not renewed: counted to its last renewal and the stale span at most */
+        if(to>m->hold_last){m->held+=to-m->hold_last;m->hold_last=to;}
+        if(now>end){m->holders=0;m->last=now;}   /* it ended there; the queue's own waiting counts again from now */
+    }
+    return m->held;
+}
+void AW_MdHold(aw_md_t *m,unsigned holder,int on,double now)
+{
+    if(!holder)return;
+    AW_MdHeldNow(m,now);                       /* the time so far counted under the holds as they were */
+    if(on){
+        if(!m->holders)m->hold_last=now;       /* the first hold: its clock counts from now */
+        m->holders|=holder;m->hold_seen=now;
+    }else{
+        m->holders&=~holder;
+        if(!m->holders)m->last=now;            /* the queue's own waiting counts again from now, never over the hold */
+    }
+}
+/* round 4 (aw_menudelay.h): a hold renewed in this frame or the one before is on whatever the clock jumped */
+static void hold_framed(aw_md_t *m,double now,unsigned long frame)
+{
+    if(m->holders && m->framed && frame<=m->hold_frame+1 && now>m->hold_seen)m->hold_seen=now;
+}
+double AW_MdHeldNowAt(aw_md_t *m,double now,unsigned long frame)
+{
+    hold_framed(m,now,frame);
+    return AW_MdHeldNow(m,now);
+}
+void AW_MdHoldAt(aw_md_t *m,unsigned holder,int on,double now,unsigned long frame)
+{
+    if(!holder)return;
+    hold_framed(m,now,frame);
+    AW_MdHold(m,holder,on,now);
+    if(on){m->hold_frame=frame;m->framed=1;}
+}
+void AW_MdHeldAdd(aw_md_t *m,double seconds)
+{
+    if(seconds>0 && !m->holders)m->held+=seconds;   /* while a hold is on, these are its seconds: counted once */
 }
 
 void AW_MdClear(aw_md_t *m)

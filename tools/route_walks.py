@@ -16,7 +16,10 @@ saves folder a run of ENTRY kept), else the map of the town that holds the first
 the town's owned_cells), or the debug start's map seyda when no town holds it, and the setup step dbg tp X Y Z at the
 first point (its X Y, Z its height plus PLACE_RISE: the first floor at or below it, the floor under the point; the
 height the Z of the deck in the point's '# deck:' line when it has one, else its own as drawn), said in the
-session's head and never part of the walk. A route whose file does not read as the game reads it, or that
+session's head and never part of the walk. The head names the route's two ends as its index line has them, each
+with the very place picked for it on the Map page when the file keeps one (its '# from place:' and '# to place:'
+rows, map_paths.parse_awpoint places: its name and cell; MAP-SAVE-PICKED-PLACES-77), never a name looked up again.
+A route whose file does not read as the game reads it, or that
 is in a room, gets no session: the list names it and why, and the command exits 1. With --map MAP (a game map,
 tools/game_map.py make) each start is checked on the map first, the start check below: a start under or over the
 surface its first point is walked on by more than a step gets no session, refused with the numbers. With --assist
@@ -57,12 +60,15 @@ it walked, appended to SAVED/walks.txt as one walk record each (route_checks.app
 its FIND reached, nothing in the walk stood in for the player), failed at point N, or intervened (a teleport or
 another debug step inside the walk: the setup before its start line never counts), with the bytes and FNV-1a the walk
 printed and the place it ended at; a walk that stopped at a point of a bridge stretch (its file's '# bridge:' lines)
-failed at that bridge, said first; a walk of a walked copy lists the points whose Z came from the measured walking
-surface (its '# drawn z' lines and its bridges' straight legs). A walk whose session (the run's script.txt) declares
-debug help in its head, or sets any up before the walk (session_help: a setup step the macro checker counts as a
-shortcut, the start's teleport apart, or a fight played for the player), is walked with debug help: its why names the
-help in the words route_checks.HELP_ITEM gives (passed: the path verified, never the play), read from the session,
-never from a flag typed at read-back, and never cut. Then checks.txt and the finishing records are written again.
+failed at that bridge, said first; a walk that failed with the player dead names what killed him, read from the same
+console log (death_words: the killing blow, who, which attack or spell, the damage and over what time, his health
+before it, and the hostiles attacking him then), never the bare death alone; a walk of a walked copy lists the points
+whose Z came from the measured walking surface (its '# drawn z' lines and its bridges' straight legs). A walk whose
+session (the run's script.txt) declares debug help in its head, or sets any up before the walk (session_help: a
+setup step the macro checker counts as a shortcut, the start's teleport apart, or a fight played for the player), is
+walked with debug help: its why names the help in the words route_checks.HELP_ITEM gives (passed: the path verified,
+never the play), read from the session, never from a flag typed at read-back, and never cut. Then checks.txt and the
+finishing records are written again.
 
     python3 tools/route_walks.py checked SAVED ID [--item KIND/FILE ...] [--note TEXT] [--by ROLE]
     python3 tools/route_walks.py checked SAVED --copy FILE --title TITLE [--from A] [--to B] [--replaces ID]
@@ -90,6 +96,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import awpoint  # noqa: E402
+import map_files  # noqa: E402
 import map_paths  # noqa: E402
 import route_checks  # noqa: E402
 import waypoint_index  # noqa: E402
@@ -234,6 +241,28 @@ def first_deck(raw):
     return got['decks'][0] if got['followground'] and got['decks'] else None
 
 
+def picked_ends(raw):
+    """The places picked on the Map page for a route file's From and To (RAW its bytes; map_paths.parse_awpoint
+    places, MAP-SAVE-PICKED-PLACES-77): {'from': place, 'to': place}, each only when the file keeps one; {} for a file
+    without them (or one that does not read)."""
+    try:
+        got = map_paths.parse_awpoint(raw.decode('utf-8'))
+    except (UnicodeDecodeError, ValueError):
+        return {}
+    return {p['field']: p for p in got['places'] if p['field'] in ('from', 'to')}
+
+
+def end_text(name, place=None):
+    """One end of a route as a session's head names it: NAME (its index line's from or to; else the picked place's
+    name; else '?'), with the place picked for it, PLACE (picked_ends), when there is one: its name and its cell (or
+    its global X Y)."""
+    if place is None:
+        return name or '?'
+    where = 'cell %d,%d' % tuple(place['cell']) if place.get('cell') else \
+        'at %d %d' % tuple(place['at']) if place.get('at') else ''
+    return '%s (picked: %s%s)' % (name or place['name'], place['name'], ', ' + where if where else '')
+
+
 def walked_first(first, deck):
     """The first point FIRST (x, y, z as drawn) as it is walked: its Z the deck's from its mark DECK (map_paths.walked_z),
     else its own. The point in the file is never changed."""
@@ -258,7 +287,8 @@ def start_check(first, st, ground, deck=None):
 
 def batch(saved, out, root=ROOT, how='run', given=None, skip_verified=False, saves=None, stamp=None, ground=None,
           map_name=None, assist=False):
-    """Write a session for every current route of SAVED into OUT and OUT/walks-batch.txt; (rows, refused): the rows
+    """Write a session for every current route of SAVED into OUT and OUT/walks-batch.txt, a route retired on the Map
+    (waypoint_index.retired) left out on a line of its own; (rows, refused): the rows
     written [{id, file, session, start, place, points, units, expected, timeout, harness, why}] and the refused ones
     [(id, file, why)]. SAVES: the kept saves (kept_saves; None reads the library's). GROUND (objects, a
     route_checks.MapGround of the map MAP_NAME): each start checked on the map first (start_check): a start under or
@@ -266,7 +296,9 @@ def batch(saved, out, root=ROOT, how='run', given=None, skip_verified=False, sav
     ASSIST: every session with the declared debug help (waypoint_presets.ASSIST), said in its head and the list's."""
     saved, out = Path(saved), Path(out)
     index = waypoint_index.read(saved)          # ValueError: no index that reads
-    current = waypoint_index.current(index)
+    gone = waypoint_index.retired(saved)        # retired on the Map (its file in retired/): no session, said apart
+    current = [r for r in waypoint_index.current(index) if r['id'] not in gone]
+    retired = [r['id'] for r in waypoint_index.current(index) if r['id'] in gone]
     verified = set()
     if skip_verified:
         checked, _ = route_checks.route_rows(saved, None)
@@ -316,8 +348,10 @@ def batch(saved, out, root=ROOT, how='run', given=None, skip_verified=False, sav
             refused.append((r['id'], r['file'], str(error)))
             continue
         session = out / ('%s_%s.session' % (r['id'], r['file'][:-len(awpoint.EXT)]))
+        ends = picked_ends(raw)
         head = '# route %s: "%s", from %s to %s; %d points, %d units; start %s (%s)\n' % (
-            r['id'], r['title'], r['from'] or '?', r['to'] or '?', len(w.points), round(units), st['start'], st['why'])
+            r['id'], r['title'], end_text(r['from'], ends.get('from')), end_text(r['to'], ends.get('to')),
+            len(w.points), round(units), st['start'], st['why'])
         if checked is not None:
             head += '# start check: %s\n' % checked['why']
         session.write_text(head + text, encoding='ascii', newline='\n')
@@ -348,6 +382,7 @@ def batch(saved, out, root=ROOT, how='run', given=None, skip_verified=False, sav
                  'none (--assist: god mode, raised stats, fights and smite set up before each walk)')]
     lines += ['# refused: %s %s: %s' % x for x in refused]
     lines += ['# skipped, verified already: %s' % ' '.join(skipped)] if skipped else []
+    lines += ['# left out, retired on the Map: %s' % ' '.join(retired)] if retired else []
     lines.append('# ' + '\t'.join(BATCH_COLUMNS))
     for x in rows:
         lines.append('\t'.join(str(x[k]) for k in ('id', 'file', 'session', 'start', 'place', 'points', 'units',
@@ -410,10 +445,37 @@ def session_help(script, stem):
     for none: the words its head declares (waypoint_presets.declared_help), then the setup steps before the walk's
     `cmd dbg goto waypoint STEM` step that are debug help the head does not declare: a step tools/macro_library.py
     counts as a shortcut other than a teleport (the setup dbg tp to the first point is the start, never help), or a
-    fight played for the player (FIGHT_STEP). Read from the session itself, never from a flag typed at read-back."""
+    fight played for the player (FIGHT_STEP). Read from the session itself, never from a flag typed at read-back.
+    Within HELP_MAX by whole entries (help_choices)."""
+    return help_choices(*help_entries(script, stem))[0]
+
+
+def help_choices(declared, other):
+    """The help words of the entries DECLARED and OTHER (help_entries), richest first, each within HELP_MAX: every
+    entry, then fewer whole entries and the count of those left out (" and N more"), an entry naming god mode kept to
+    the last; [''] for none. An entry is never cut (only one longer than HELP_MAX alone, cut after a whole word)."""
+    entries = [(0, k, d) for k, d in enumerate(declared)] + [(1, k, o) for k, o in enumerate(other)]
+    if not entries:
+        return ['']
+    first = sorted(entries, key=lambda e: ('god' not in e[2].lower(), e[0], e[1]))   # god mode first, then in order
+    out = []
+    for n in range(len(entries), 0, -1):
+        kept = sorted(first[:n])                # in their own order
+        dec, oth = [e[2] for e in kept if e[0] == 0], [e[2] for e in kept if e[0] == 1]
+        words = ', '.join(([', '.join(dec)] if dec else []) + (
+            ['setup steps the head does not declare: ' + ', '.join(oth)] if oth else []))
+        words = (words + (' and %d more' % (len(entries) - n) if n < len(entries) else '')).replace(';', ',')
+        if len(words) <= HELP_MAX and words not in out:
+            out.append(words)
+    return out or [cut_words(words, HELP_MAX)]
+
+
+def help_entries(script, stem):
+    """([the words the head of SCRIPT declares, each], [each setup step before the walk of STEM that is debug help the
+    head does not declare, as '"STEP" (WHAT)']) (session_help)."""
     import macro_library as ml
     declared = waypoint_presets.declared_help(script)
-    words = [declared] if declared else []
+    words = [w.strip() for w in declared.split(', ') if w.strip()] if declared else []
     known = {' '.join(step.split()[:2]).lower() for _, step in waypoint_presets.ASSIST} if declared else set()
     goto = re.compile(r'^cmd\s+dbg\s+goto\s+waypoint\s+%s(?:\.awpoint)?(?:\s|$)' % re.escape(stem), re.I)
     steps, skip = [], 0
@@ -441,9 +503,7 @@ def session_help(script, stem):
             hit = ['a fight played for the player']
         if hit:
             other.append('"%s" (%s)' % (text[:60].replace('"', "'"), ', '.join(hit)))
-    if other:
-        words.append('setup steps the head does not declare: ' + ', '.join(other))
-    return ', '.join(words).replace(';', ',')[:HELP_MAX]
+    return words, other
 
 
 def run_build(run):
@@ -467,39 +527,464 @@ def walked_file(saved, row, size, fnv):
         return None
 
 
-def measured_note(text):
+def measured_note(text, short=False):
     """What the walk record says of the walked copy TEXT's heights: the points whose Z came from a measured walking
-    surface (map_paths.measured_points), or None."""
+    surface (map_paths.measured_points), or None; SHORT: the same points in fewer words."""
     got = map_paths.measured_points(text) if text else []
-    return 'its Z from the measured walking surface at points %s' % map_paths.point_ranges(got) if got else None
+    words = 'measured Z at points %s' if short else 'its Z from the measured walking surface at points %s'
+    return words % map_paths.point_ranges(got) if got else None
+
+
+# ---- a walk that ended with the player dead: what killed him (ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77) ----
+# the engine's lines (engine/aga/src): the done line's words (aw_interact.c died_words: what hurt him last, typed: WHO's
+# blow, WHO's shot or the world's cause), the death (aw_view.c begin_death), a blow or a shot on him (aw_combat.c
+# print_swing_at: the same line for both, a shot's after its "shoots" line), a spell cast and landing on him
+# (aw_combat.c, its "is cast" line; aw_mwhost.c AW_MwscriptLandFrom), its damage effects' second (aw_combat.c hurt_say,
+# printed once a second, so after the death), the killing line (aw_combat.c: right after the blow or the shot that
+# killed him, the attacker's name; AW_CombatHurtPlayer: the world damage's cause, the same words) and the fights that
+# start on him and end (aw_combat.c); all but the first two print with the combat readout on
+DIED_SAID = 'the player died'
+DIED = re.compile(r'^You have died\.')
+KILLED_BY = re.compile(r'^Combat: you have been killed by (?P<cause>.+?)\s*$')
+BLOW_ON_YOU = re.compile(r'^Combat: (?P<who>.+?) -> you: (?:chance -?\d+ roll -?\d+|no dice) '
+                         r'HIT(?P<critical> CRITICAL)?.*? (?P<damage>\d+\.\d) health(?: KNOCKDOWN)? '
+                         r'\((?P<attack>[^,()]+), swing')
+SWING_ON_YOU = re.compile(r'^Combat: (?P<who>.+?) -> you: ')            # any blow or shot at him, whatever it did
+SHOOTS = re.compile(r'^Combat: (?P<who>.+?) shoots \(\d+ left\)\s*$')    # a round leaves (aw_combat.c npc_shoot)
+# what hurt him last, by the engine (aw_interact.c died_words; aw_combat.c hurt_last: "WHO's blow|shot, D health", or
+# a spell's effect or the world's cause, "WHAT, D health"), kept whether or not the combat readout prints
+LAST_HURT = re.compile(r"\(last hurt (?P<ago>[\d.]+) s before: (?P<what>[^()]*?)\)")
+TYPED = re.compile(r"^(?P<who>.+?)'s (?P<kind>blow|shot), (?P<damage>[\d.]+) health$")
+CAST = re.compile(r"^Combat: (?P<who>.+?)'s (?P<spell>.+?) is cast \(")
+LANDS = re.compile(r"^Combat: (?P<caster>.+?)'s (?P<spell>.+?) on you: (?P<effect>.+?) lands, magnitude ")
+LANDED = re.compile(r"^Combat: (?P<caster>.+?)'s (?P<spell>.+?) on you: \d+ of \d+ effects landed, "
+                    r"health (?P<before>-?[\d.]+) -> (?P<after>-?[\d.]+)")    # aw_mwhost.c: its own before, after
+EFFECT_TOOK = re.compile(r'^Combat: (?P<effect>.+?) took (?P<health>[\d.]+) health from you in (?P<secs>[\d.]+) s '
+                         r'\(health (?P<left>-?[\d.]+) left\)')
+FIGHT_START = re.compile(r'^Combat: (?P<who>.+?) \(level -?\d+\) attacks(?: with its claws \(a werewolf\))?; seed \d+; '
+                         r'edict (?P<edict>\d+), started by .*; target the player\s*$')
+FIGHT_END = re.compile(r'^Combat: (?P<who>.+?) (?:is dead\s*$|flees \(health |cannot fight you \(|cannot reach you and '
+                       r'flees|cannot fight .*: its fight ends)')
+# the damage effects the readout sums by name (aw_combat.c hurt_effect and hurt_words), by effect number
+HURT_EFFECTS = {23: 'Damage Health', 27: 'Poison', 14: 'Fire Damage', 15: 'Shock Damage', 16: 'Frost Damage',
+                86: 'Absorb Health', 135: 'Sun Damage'}
+DEATH_AFTER = 60        # lines after the death that may still hold the second of damage effects that ended him
+DEATH_BEFORE = 200      # lines before the done line a death line may stand at (the done line came first, or after it)
+DEAD_IN_GOD = 'dead with god mode declared: a fault of its own'
+ZERO = 0.05             # health at or below this is none (the lines print one decimal, a blow's damage cut to it)
+READ_SLACK = 0.15       # two readings of his health further apart than this: a change came between (one decimal each)
+
+
+def effect_name(words):
+    """The damage effect a landing's WORDS name ("effect 15" or its name), as the readout's second names it."""
+    m = re.match(r'^effect (\d+)$', words.strip())
+    return HURT_EFFECTS.get(int(m.group(1)), 'A damage effect') if m else words.strip()
+
+
+def death_parts(lines, done, at=None):
+    """What killed the player and who was attacking him, of the walk whose done line is DONE (its text, as
+    waypoint_presets.walks keeps it) in the console LINES, at index AT there (its done_at: two walks may print the
+    same done line; None: the last line that is DONE), None when DONE is not there: {'kill': the kill's words in
+    full, 'short' and 'tiny': the same in fewer characters, 'evidence' and 'evidence_short': his last hurt ('' when
+    the kill is shown: none needed), said after the kill's words with 'join', 'who': the hostiles whose fight on him
+    had started and not ended, by their newest start (newest last)}. The death is the "You have died." line of that
+    walk: between its start line and the next walk's, the first after DONE, else the last before it, else DONE itself
+    (a console that ends at the done line); one of an earlier walk is never its death.
+
+    The kill is named only on a line's evidence: the engine's killing line (the blow or the shot just before it whose
+    attacker it names, else the world's damage it names); else the last change of his health before the death when its
+    own values took him from some health to none (a blow or a shot from the health the lines last read, a spell's
+    landing by its own "health A -> B", one damage effect's second); else one damage effect's second printed just after
+    the death that left him none; with the spell that landed it and its caster, and his health before it. Each change
+    is judged by its own values: a later reading never makes an earlier hit the kill, and a reading on the other side
+    of none from the health the lines kept, or further from it than READ_SLACK (a change not printed), drops the hit
+    before it. Damage effects printed together in one second (aw_combat.c hurt_say: one line each, in a fixed order,
+    each with the same health left) are one event: when two or more of them left him none, they are named together
+    and which of them ended him, and his health just before it, are said unconfirmed. With no evidence the killing
+    event is said unconfirmed. Unconfirmed, the done line's last hurt (the engine's own, kept with the combat readout
+    off too) is EVIDENCE, else the last hurt printed, never as the kill. A blow is a shot when the done line's last hurt
+    types it so, else when its attacker's "shoots" line came after his last swing at him. Everything is of his last
+    life: an earlier death clears the fights, his health, the casts and their landings, and the damage seconds printed
+    after it (its own, the dead body's: health none left) stay with it. Up to e626a3429d a landing's or an effect's
+    reading of no health made the last blow the kill whatever that blow left him, and of effects printed together the
+    first after the death, or the last before it, was named the kill; up to 73b6c1b280 a reading of 0.1 after a hit
+    that left him none was within the slack and the hit stayed the kill, and an earlier death's second printed after it
+    was the next life's kill; up to b12886ef9a a console that ended at the done line made the death of the walk before
+    it this walk's, and its second this walk's kill; up to 8004ccc59c two walks of one route that printed the same
+    done line both read the death of the last."""
+    if at is None or not 0 <= at < len(lines) or lines[at].strip() != done:
+        at = max((k for k, line in enumerate(lines) if line.strip() == done), default=None)
+    if at is None:
+        return None
+    begun = max((k for k in range(at) if waypoint_presets.START.match(lines[k])), default=-1)   # this walk's start
+    ends = min((k for k in range(at + 1, len(lines)) if waypoint_presets.START.match(lines[k])), default=len(lines))
+    deaths = [k for k in range(max(begun + 1, at - DEATH_BEFORE), min(ends, at + DEATH_AFTER)) if DIED.match(lines[k])]
+    after = [k for k in deaths if k > at]
+    dead = after[0] if after else deaths[-1] if deaths else at
+    # an event: (kind, what, his health before it or None, after it or None); kinds blow, shot, world, landing,
+    # effects (WHAT the list of its seconds' matches, printed together)
+    fights, health, casts, lands, last, killing, shooting = {}, None, {}, {}, None, None, {}
+
+    def read(before):
+        """A landing's reading of his health BEFORE it: one on the other side of none from the health kept, or
+        further from it than the lines' rounding, means a change not printed came between, so the last change printed
+        is no longer the last"""
+        nonlocal last
+        if before is not None and health is not None and (
+                (before > ZERO) != (health > ZERO) or abs(before - health) > READ_SLACK):
+            last = None
+
+    joined = False                              # the line before was an effect's second
+    mourning = None                             # an earlier death's line: its own seconds after it stay with it
+    for k, line in enumerate(lines[:dead]):
+        line = line.rstrip('\r')
+        m = EFFECT_TOOK.match(line)
+        if mourning is not None:
+            if k - mourning > DEATH_AFTER or waypoint_presets.START.match(line) or BLOW_ON_YOU.match(line) or \
+                    LANDED.match(line) or (m and float(m.group('left')) > ZERO):
+                mourning = None                 # he lives again: a new walk, a hurt, his health read above none
+            elif m:
+                continue                        # the dead body's second: the earlier death's, never this life's
+        if m:
+            took, left = float(m.group('health')), float(m.group('left'))
+            seconds = last[1] if joined and last and last[0] == 'effects' else None
+            if seconds and m.group('left') == seconds[0].group('left') and m.group('secs') == seconds[0].group('secs') \
+                    and m.group('effect') not in [s.group('effect') for s in seconds]:
+                seconds.append(m)               # the same report: the same health left, another effect
+                last = ('effects', seconds, last[2] + took, left)
+            else:
+                last = ('effects', [m], left + took, left)
+            health, joined = left, True
+            continue
+        joined = False
+        if DIED.match(line):                    # an earlier death: that life's fights, health, casts and kill end
+            fights, health, casts, lands, last, killing, shooting = {}, None, {}, {}, None, None, {}
+            mourning = k
+            continue
+        m = FIGHT_START.match(line)
+        if m:
+            fights.pop(m.group('edict'), None)
+            fights[m.group('edict')] = m.group('who')
+            continue
+        m = FIGHT_END.match(line)
+        if m:
+            ended = [e for e, who in fights.items() if who == m.group('who')]
+            if ended:
+                fights.pop(ended[-1])
+            continue
+        m = KILLED_BY.match(line)
+        if m:
+            # the blow or shot that killed him, named by its attacker; else the world's damage (its health before: he
+            # is hurt by nothing else in between). Up to 30e2c3b714 every killing line was read as the world's, and the
+            # health after the blow said as the health before it
+            cause = m.group('cause')
+            if last and last[0] in ('blow', 'shot') and last[1].group('who') == cause:
+                killing = last
+            else:
+                killing = ('world', cause, health, 0.0)
+            last, health = killing, 0.0
+            continue
+        m = BLOW_ON_YOU.match(line)
+        if m:
+            damage = float(m.group('damage'))
+            now = None if health is None else max(0.0, health - damage)
+            last = ('shot' if shooting.pop(m.group('who'), False) else 'blow', m, health, now)
+            health = now
+            continue
+        m = SHOOTS.match(line)
+        if m:
+            shooting[m.group('who')] = True
+            continue
+        m = SWING_ON_YOU.match(line)
+        if m:                                   # a swing or shot that took no health: his next one is his own
+            shooting.pop(m.group('who'), None)
+            continue
+        m = CAST.match(line)
+        if m:
+            casts[m.group('spell')] = m.group('who')
+            continue
+        m = LANDS.match(line)
+        if m:                                   # by its effect, the newest last
+            name = effect_name(m.group('effect')).lower()
+            lands.pop(name, None)
+            lands[name] = (casts.get(m.group('spell'), m.group('caster')), m.group('spell'))
+            continue
+        m = LANDED.match(line)
+        if m:                                   # its own before and after (aw_mwhost.c: the landing's health)
+            was, now = float(m.group('before')), float(m.group('after'))
+            read(was)
+            if now <= ZERO < was or now < was - READ_SLACK:     # from some health to none first, then the slack
+                last = ('landing', m, was, now)
+            health = now
+    gone = None                                 # the second printed just after the death that left him none
+    for line in lines[dead + 1:dead + 1 + DEATH_AFTER]:
+        line = line.rstrip('\r')
+        m = EFFECT_TOOK.match(line)
+        if gone:
+            if m and m.group('left') == gone[1][0].group('left') and m.group('secs') == gone[1][0].group('secs') \
+                    and m.group('effect') not in [s.group('effect') for s in gone[1]]:
+                gone[1].append(m)
+                gone = ('effects', gone[1], gone[2] + float(m.group('health')), gone[3])
+                continue
+            break
+        if DIED.match(line) or waypoint_presets.START.match(line):
+            break
+        if m and float(m.group('left')) <= ZERO:
+            gone = ('effects', [m], float(m.group('left')) + float(m.group('health')), float(m.group('left')))
+
+    def ended(e):                               # by its own values: from some health to none
+        return e is not None and e[2] is not None and e[3] is not None and e[2] > ZERO and e[3] <= ZERO
+    if killing:                                 # the engine's own killing line
+        kill = killing
+    elif ended(last):
+        kill = last
+    else:
+        kill = gone
+    hook = LAST_HURT.search(done)               # the engine's own last hurt, in the done line
+    typed = TYPED.match(hook.group('what').strip()) if hook else None
+    if kill and kill[0] in ('blow', 'shot') and typed and typed.group('who') == kill[1].group('who'):
+        kill = (typed.group('kind'),) + kill[1:]
+
+    def before(h):
+        return ', health %.1f before' % h if h is not None else ', his health before it not printed'
+
+    def landed_by(name):
+        known = {v.lower() for v in HURT_EFFECTS.values()}
+        other = [v for n, v in lands.items() if n not in known]    # "A damage effect": one the readout does not name
+        return lands.get(name.lower()) or (other[-1] if name == 'A damage effect' and other else None)
+
+    def hurt_words(k):
+        if k[0] == 'world':
+            return '%s (the world\'s damage)%s' % (k[1], before(k[2]))
+        if k[0] == 'landing':
+            m = k[1]
+            return '%s\'s %s, on its landing: health %s -> %s' % (m.group('caster'), m.group('spell'),
+                                                                  m.group('before'), m.group('after'))
+        if k[0] == 'effects' and len(k[1]) > 1:   # printed together: their health left alone is shared
+            parts = []
+            for m in k[1]:
+                by = landed_by(m.group('effect'))
+                parts.append('%s %s%s' % (m.group('effect').lower(), m.group('health'),
+                                          ' (%s\'s %s)' % by if by else ''))
+            return '%s in %s s, health %s left' % (', '.join(parts), k[1][0].group('secs'), k[1][0].group('left'))
+        m = k[1][0] if k[0] == 'effects' else k[1]
+        if k[0] == 'shot':                      # a shot prints as a first attack: its attack words are not its own
+            return '%s\'s shot: %s health%s%s' % (
+                m.group('who'), m.group('damage'), ', critical' if m.group('critical') else '', before(k[2]))
+        if k[0] == 'blow':
+            return '%s\'s blow (%s): %s health%s%s' % (
+                m.group('who'), m.group('attack'), m.group('damage'), ', critical' if m.group('critical') else '',
+                before(k[2]))
+        name = m.group('effect')
+        hurt = '%s %s in %s s' % (name.lower(), m.group('health'), m.group('secs'))
+        by = landed_by(name)
+        return ('%s\'s %s: %s' % (by[0], by[1], hurt) if by else
+                '%s (no printed landing identifies this effect)' % hurt) + before(k[2])
+
+    def short_effect(name):                     # "fire", "shock", "poison": the readout's name, shorter
+        name = name.lower()
+        return name[:-len(' damage')] if name.endswith(' damage') else name
+    together = kill is not None and kill[0] == 'effects' and len(kill[1]) > 1
+    got = {'evidence': '', 'evidence_short': '', 'join': '; '}
+    if kill and not together:
+        got['kill'] = got['short'] = got['tiny'] = 'killed by ' + hurt_words(kill)
+    else:
+        if together:
+            effects = ', '.join('%s %s' % (short_effect(m.group('effect')), m.group('health')) for m in kill[1])
+            got['kill'] = 'the killing event unconfirmed: damage effects printed together left him no health, ' \
+                          'which of them ended him and his health just before it not printed: ' + hurt_words(kill)
+            got['short'] = 'the kill unconfirmed: %s printed together in %s s left him none' % (
+                effects, kill[1][0].group('secs'))
+            got['tiny'] = 'the kill unconfirmed: %s together in %s s' % (effects, kill[1][0].group('secs'))
+        else:
+            got['kill'] = 'the killing event unconfirmed: no killing line and no hurt that left him no health ' \
+                          'printed (the combat readout prints them)'
+            got['short'] = 'the kill unconfirmed: no line shows what ended him'
+            got['tiny'] = 'the kill unconfirmed'
+        if hook:                                # the engine's evidence, kept whole; an older printed hurt is not it
+            what = '%s, %s s before' % (hook.group('what').strip(), hook.group('ago'))
+            got['evidence'], got['evidence_short'] = 'his last hurt by the engine: ' + what, \
+                "the engine's last hurt: " + what
+        elif not together and last:
+            got['evidence'] = 'the last hurt it printed, not shown to end him: ' + hurt_words(last)
+            got['evidence_short'] = 'last printed hurt: ' + hurt_words(last)
+        elif not together:
+            got['evidence'], got['evidence_short'], got['join'] = 'the done line names no last hurt', \
+                'no last hurt named', ', and '
+    got['who'] = list(dict.fromkeys(reversed(list(fights.values()))))[::-1]
+    return got
+
+
+def death_items(parts):
+    """(the kill's, the attackers') alternatives of a death's PARTS (death_parts), richest first, as the record says
+    them: the kill's words in full, shorter, shortest, then with his last hurt said shorter (that last hurt whole in
+    each); the attackers all, then the newest only ("and N more"), then none ('')."""
+    def said(kill, evidence):
+        return kill + (parts['join'] + evidence if evidence else '')
+    kills = [said(parts['kill'], parts['evidence']), said(parts['short'], parts['evidence']),
+             said(parts['tiny'], parts['evidence']), said(parts['tiny'], parts['evidence_short'])]
+    who = parts['who']
+    attackers = ['attacking: ' + ', '.join(who[-n:]) + (' and %d more' % (len(who) - n) if n < len(who) else '')
+                 for n in range(len(who), 0, -1)] or ['attacking: no fight on him seen to start and not end']
+    return list(dict.fromkeys(kills)), attackers + ['']
+
+
+def death_words(lines, done):
+    """[what killed him, who was attacking him] of the walk whose done line is DONE in the console LINES, in full
+    (death_parts); [] when DONE is not there."""
+    parts = death_parts(lines, done)
+    return [items[0] for items in death_items(parts)] if parts else []
+
+
+def cut_words(text, room):
+    """TEXT within ROOM characters: whole when it fits, else cut after a whole word, a bracket left open and a
+    separator at the end dropped with it; '' when not even its first word fits. Never a word or a bracket cut."""
+    text = text.strip()
+    if len(text) <= room:
+        return text
+    cut = text[:room + 1]
+    cut = cut[:cut.rfind(' ')] if ' ' in cut else ''
+    while cut.count('(') > cut.count(')'):
+        cut = cut[:cut.rfind('(')]
+    return cut.rstrip(' ,;:(')
+
+
+def fit_items(slots, order, room):
+    """The record's items within ROOM characters, each counted with its "; ": SLOTS {name: [its alternatives, richest
+    first, '' for left out]}, in the record's order; the richest that fits, the slots giving way one step at a time in
+    ORDER (a slot's name once for each step). {name: the chosen alternative} (the last tried when nothing fits)."""
+    at = dict.fromkeys(slots, 0)
+
+    def cost():
+        return sum(len(slots[k][at[k]]) + 2 for k in slots if slots[k][at[k]])
+    for k in [None] + list(order):
+        if k is not None:
+            at[k] = min(at[k] + 1, len(slots[k]) - 1)
+        if cost() <= room:
+            break
+    return {k: slots[k][at[k]] for k in slots}
+
+
+# ---- a session that ended before its walk began (ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: a failed walk names why) ----
+# the session's steps (batch's sessions: the file carried, the setup dbg tp, the walk's goto step) and its report
+# (the emulator session's SESSION-REPORT.json: its result line, the maps it loaded)
+REPORT = 'SESSION-REPORT.json'
+CARRIED = re.compile(r'^awpoint\s+waypoints/(?P<stem>[A-Za-z0-9_-]+?)(?:\.awpoint)?\s+(?P<lines>\d+)\s*$')
+SETUP_TP = re.compile(r'^cmd\s+dbg\s+tp\s+(?P<at>-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?)\s*$', re.I)
+GOTO_STEP = re.compile(r'^cmd\s+dbg\s+goto\s+waypoint\s+(?P<stem>[A-Za-z0-9_-]+?)(?:\.awpoint)?(?:\s|$)', re.I)
+RESULT_HEAD = re.compile(r'^(?:\d\d:\d\d:\d\d\s+)?(?:\S+\s+)?RESULT\s+\S+\s+')    # "23:15:36 smoke RESULT FAIL "
+MAP_LOADED = re.compile(r'\bmap maps/(?P<map>[^\s,;()]+?)(?:%s)\b'      # the map file's extensions: map_files
+                        % '|'.join(re.escape(ext) for ext in map_files.MAP_EXTS))
+CLAUSE_END = re.compile(r':\s|;\s|\s\(')
+WALKED_COPY = 'awctl/awdbg/waypoints/%s' + awpoint.EXT     # the file as the session put it for the game
+
+
+def session_walks(script):
+    """[(stem, the file's text as the session carries it or None, the setup dbg tp's X Y Z before it or None)] of the
+    walks SCRIPT (a session's lines, its script.txt) runs, in order, each stem once."""
+    out, carried, tp, k, seen = [], {}, None, 0, set()
+    lines = [raw.rstrip('\r') for raw in script]
+    while k < len(lines):
+        line = lines[k].strip()
+        m = CARRIED.match(line)
+        if m:
+            n = int(m.group('lines'))
+            carried[m.group('stem')] = '\n'.join(lines[k + 1:k + 1 + n]) + '\n'
+            k += 1 + n
+            continue
+        m = SETUP_TP.match(line)
+        if m:
+            tp = ' '.join(m.group('at').split())
+        m = GOTO_STEP.match(line)
+        if m and m.group('stem') not in seen:
+            seen.add(m.group('stem'))
+            out.append((m.group('stem'), carried.get(m.group('stem')), tp))
+        k += 1
+    return out
+
+
+def session_end(run):
+    """(why, the map it last loaded or None, the map it started on or None) of the session RUN from its
+    SESSION-REPORT.json: WHY its result line's first clause ("the map did not load and settle in 120 s"), or what
+    stands in for it when the report has none."""
+    import macro_library as ml
+    report = ml.run_report(Path(run))
+    result = str(report.get('result') or '').strip()
+    why = CLAUSE_END.split(RESULT_HEAD.sub('', result), 1)[0].strip()
+    if not report:
+        why = 'the session left no %s' % REPORT
+    elif not why:
+        why = 'its %s gives no result' % REPORT
+    m = MAP_LOADED.search(result)
+    maps = (report.get('clock') or {}).get('maps') if isinstance(report.get('clock'), dict) else None
+    loaded = m.group('map') if m else (map_files.map_stem(maps[-1])
+                                       if isinstance(maps, list) and maps and maps[-1] != 'none' else None)
+    return why[:200], loaded, report.get('map') or None
+
+
+def not_walked(run, row, stem, carried, tp, b, utc):
+    """The walk record of the session RUN that ended before its walk of ROW (STEM) began (result
+    route_checks.NOT_WALKED): its file the one the session put for the game (WALKED_COPY), else the text it carries
+    (CARRIED), else None when neither reads (nothing to name the bytes by); WHY the session's own result
+    (session_end), PLACE the map it last loaded and the setup position TP."""
+    try:
+        raw = (Path(run) / (WALKED_COPY % stem)).read_bytes()
+    except OSError:
+        raw = carried.encode('latin-1') if carried is not None else None
+    if raw is None:
+        return None
+    why, loaded, started = session_end(run)
+    kind = next((k for k, word in (('Exterior', 'EXTERIOR'), ('Interior', 'INTERIOR'))
+                 if any(x.strip().startswith(word) for x in raw.decode('latin-1').split('\n'))), None)
+    place = ', '.join(x for x in ('map %s' % (loaded or started or 'not named'), kind) if x)
+    place += (', the setup position global %s (its dbg tp%s)' % (tp, ' from map %s' % started if started else '')
+              if tp else ', before any setup position')
+    return {'id': row['id'], 'result': route_checks.NOT_WALKED, 'build': b, 'run': Path(run).name, 'utc': utc,
+            'file': row['file'], 'bytes': len(raw), 'fnv1a': '%08x' % awpoint.fnv1a(raw), 'point': None,
+            'place': place[:route_checks.WALK_TEXT_MAX], 'why': why}
 
 
 def walk_records(saved, runs, build=None):
     """(records, notes): one walk record (route_checks.append_walks) per walk of a route of SAVED's index that the runs
     RUNS hold (tools/waypoint_presets.py walks: a route walked to its end over its resumes, or failed), matched to the
-    route by the file it walked; NOTES say what was not recorded and why (no console log, the build not named, a file
-    that is no route of SAVED, a walk that did not end or only walked a part)."""
+    route by the file it walked, and one "not walked" record per walk a run's session ran (its script.txt) that never
+    began (no start line of it in its console log, or no console log beside its SESSION-REPORT.json: not_walked);
+    NOTES say what was not recorded and why (no console log or session, the build not named, a file that is no route of
+    SAVED, a walk that did not end or only walked a part)."""
     rows = waypoint_index.read(saved)
     by_stem = {r['file'][:-len(awpoint.EXT)]: r for r in rows}
     records, notes = [], []
     for run in runs:
         run = Path(run)
         log, lines = waypoint_presets.console_lines(run)
-        if log is None:
+        try:
+            script = (run / 'script.txt').read_text(encoding='latin-1').split('\n')
+        except OSError:
+            script = []
+        planned = session_walks(script)
+        if log is None and not (planned and (run / REPORT).is_file()):
             notes.append('%s: no console log (%s): nothing read' % (run, ' or '.join(waypoint_presets.CONSOLE_LOGS)))
             continue
         b = build or run_build(run)
         if not b:
             notes.append('%s: its SESSION-REPORT.json names no image built by a named build: give --build' % run)
             continue
-        utc = datetime.datetime.fromtimestamp(log.stat().st_mtime, datetime.timezone.utc).strftime(
+        utc = datetime.datetime.fromtimestamp((log or run / REPORT).stat().st_mtime, datetime.timezone.utc).strftime(
             '%Y-%m-%d %H:%M UTC')
-        try:
-            script = (run / 'script.txt').read_text(encoding='latin-1').split('\n')
-        except OSError:
-            script = []
         got = waypoint_presets.walks(lines)
-        if not got:
+        begun = {m.group('stem') for m in map(waypoint_presets.START.match, lines) if m}   # ended or not
+        for stem, carried, tp in planned:
+            if stem in begun:
+                continue
+            row = by_stem.get(stem)
+            record = not_walked(run, row, stem, carried, tp, b, utc) if row else None
+            if record:
+                records.append(record)
+            else:
+                notes.append('%s: its session ended before its walk of waypoints/%s%s began, %s: not recorded' % (
+                    run, stem, awpoint.EXT, 'which is no route of %s' % saved if not row else
+                    'and neither the file it put for the game nor the text it carries reads'))
+        if not got and not planned:
             notes.append('%s: no waypoint walk in its console log' % run)
         for (stem, size, fnv), w in sorted(got.items()):
             row = by_stem.get(stem)
@@ -515,23 +1000,53 @@ def walk_records(saved, runs, build=None):
             parts = waypoint_presets.DONE_PARTS.match(w['done'])
             said = parts.group('said').strip() if parts else w['done']
             walked = walked_file(saved, row, size, fnv)
+            helps = help_choices(*help_entries(script, stem))   # the help words, richest first (session_help)
+            helped = helps[0]
+            item = route_checks.help_item(helped)        # the help item as with_help writes it: the rest's room
+            room = route_checks.WALK_TEXT_MAX - (len(item) + 2 if item else 0)
+            note = measured_note(walked)                 # the points walked at a measured height, said
             if w['outcome'] == 'reached':
                 result, point, text = ('intervened' if why else 'passed'), None, '; '.join(why)
+                if note:
+                    text = '; '.join([t for t in (text, note) if t])
+                    if len(text) > room:                 # the help item follows: the note is never cut
+                        text = text[:room - len(note) - 2] + '; ' + note
             else:
                 result, point = 'failed', w['point'] or w['upto'] + 1
-                text = '; '.join([said[:200]] + why)
-                at = map_paths.bridge_stop(walked, point) if walked else None   # a stop on a bridge: a failure there
-                if at:
-                    text = at + '; ' + text
-            note = measured_note(walked)                 # the points walked at a measured height, said
-            if note:
-                text = '; '.join([t for t in (text, note) if t])
-                if len(text) > route_checks.WALK_TEXT_MAX:
-                    text = text[:route_checks.WALK_TEXT_MAX - len(note) - 2] + '; ' + note
+                # ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: a stop on a bridge first (a failure there), the done line's
+                # words, dead: what killed him with his last hurt, who attacked him, the god-mode fault; the measured
+                # note last; the help item after them all. Whole items only, never one cut in two. Reserved first:
+                # the kill's shortest words with his last hurt and the fault, the help item said in fewer whole
+                # entries (help_choices: god mode named, the count of the rest) until it fits beside them. Then in
+                # the room left (fit_items) the wording of the kill, the attackers (to none), the done line's words,
+                # the note's and the bridge's wording give way
+                dying = death_parts(lines, w['done'], w.get('done_at')) if DIED_SAID in said else None
+                kills, attackers = death_items(dying) if dying else ([''], [''])
+                fault = DEAD_IN_GOD if dying and 'god' in helped.lower() else ''
+                need = sum(len(t) + 2 for t in (kills[-1], fault) if t)
+                helped = next((h for h in helps if len(route_checks.help_item(h)) + need <= route_checks.WALK_TEXT_MAX),
+                              helps[-1])
+                item = route_checks.help_item(helped)
+                room = route_checks.WALK_TEXT_MAX - (len(item) + 2 if item else 0)
+                if need > room + 2:                      # beyond any engine line today: the kill cut after a word
+                    kills = kills[:-1] + [cut_words(kills[-1], room - (len(fault) + 2 if fault else 0))]
+                stop = map_paths.bridge_stop(walked, point) if walked else None
+                slots = {'at': [stop, map_paths.bridge_stop(walked, point, short=True), ''] if stop else [''],
+                         'said': [cut_words(said, 40), cut_words(': '.join(said.split(': ')[:2]), 40), ''],
+                         'kill': kills, 'attackers': attackers,
+                         'fault': [fault],
+                         'why': ['; '.join(why), ''],
+                         'note': [note, measured_note(walked, short=True), ''] if note else ['']}
+                got = fit_items(slots, ['kill'] + ['attackers'] * len(attackers) + [
+                    'said', 'note', 'at', 'kill', 'kill', 'said', 'why', 'note', 'at'], room + 2)
+                if got['said'] and got['said'] == slots['said'][0]:     # the done line's words: what is left, to 200
+                    spare = room + 2 - sum(len(v) + 2 for v in got.values() if v)
+                    got['said'] = cut_words(said, min(200, len(got['said']) + spare))
+                text = '; '.join(v for v in got.values() if v)
             # the debug help the session declared or set up before the walk: a walk with it is walked with debug
             # help (passed: the path verified, never the play), the words in its why, never cut (last, so the rest is
             # cut first)
-            text = route_checks.with_help(text, session_help(script, stem))
+            text = route_checks.with_help(text, helped)
             records.append({'id': row['id'], 'result': result, 'build': b, 'run': run.name, 'utc': utc,
                             'file': row['file'], 'bytes': size, 'fnv1a': fnv, 'point': point,
                             'place': w['place'][:route_checks.WALK_TEXT_MAX] or '-',

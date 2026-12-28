@@ -486,7 +486,7 @@ def parse_use(text):
 
 
 def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=None, title=None, head=(),
-                 nodes=None, find=None, followground=True, point_comments=None, decks=None, uses=None):
+                 nodes=None, find=None, followground=True, point_comments=None, decks=None, uses=None, places=None):
     """The .awpoint text of POINTS ([x, y, z] global units). PLACE None is EXTERIOR; ('INTERIOR', 'MAP') a room.
     NOTES: one list of note texts per point (or None), written as NOTE lines after their point. NODES: one node per
     point (clean_node, or None), written as a '# node: KIND:ID' comment right after its point (the engine passes
@@ -499,7 +499,9 @@ def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=
     FIND (clean_find): the line after the last point (and its notes) naming who or what to find there.
     FOLLOWGROUND on (FOLLOWGROUND True: the points' Z the ground's height, a note) or off (their Z their own), always
     written, the line after the place. USES (ROUTE-SWITCH-PRESS-77): one list of switches per point (clean_uses, or
-    None), written as USE lines right before their point (after the point before it and its notes)."""
+    None), written as USE lines right before their point (after the point before it and its notes). PLACES: the
+    places picked for its fields (clean_places; MAP-SAVE-PICKED-PLACES-77), one '# FIELD place:' row each
+    (place_line), after HEAD."""
     if not points:
         raise ValueError('a path has at least one point')
     if len(points) > MAX_POINTS:
@@ -520,6 +522,7 @@ def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=
         if not h.startswith('#') or len(h.encode('utf-8')) > MAX_LINE or any(ord(c) < 32 and c != '\t' for c in h):
             raise ValueError('a head line is a comment of at most %d bytes' % MAX_LINE)
         lines.append(h)
+    lines.extend(place_line(p) for p in clean_places(places))
     meta = []
     if name is not None:
         meta.append('name=' + clean_name(name))
@@ -580,7 +583,157 @@ def _word_text(p, word):
 
 
 POINT_LINE = re.compile(r'^([+-]?\d{1,7})[ \t]+([+-]?\d{1,7})[ \t]+([+-]?\d{1,7})[ \t]*$')
-HEAD_ROWS = ('from', 'to', 'drawn by', 'saved', 'committed', 'state')
+HEAD_ROWS = ('from', 'to', 'drawn by', 'saved', 'committed', 'state', 'from place', 'to place', 'title place',
+             'note place')
+
+# ---- a place picked from the page's place suggestions for a field of the path (MAP-SAVE-PICKED-PLACES-77): that very
+# place, kept beside the typed text, so of two places of one name the one picked stays. In a page save (aw-map-path-1)
+# the optional list "places"; in an .awpoint its '# FIELD place:' comment rows, one a place (every reader of the
+# game's rules passes a comment by; an older file without them reads as before) ----
+PLACE_FIELDS = ('from', 'to', 'title', 'note')
+PLACE_ROW = re.compile(r'^(from|to|title|note) place: (.*)$')
+PLACE_TEXT_MAX = 64                  # characters of a picked place's name, region, interior or through at most
+PLACES_MAX = 8                       # picked places of the title, and of the note, at most
+PLACE_KIND = re.compile(r'[a-z][a-z _-]{0,23}')                # the whole kind (fullmatch)
+BRACKET_NOTE = re.compile(r'^(.*?\S)\s*\(([^()]*)\)\s*$')   # "Vemynal (towards)": a place, then a note of one's own
+
+
+def place_text(value):
+    """A text of a picked place (its name, region, interior or through): accents dropped, printable ASCII, blanks run
+    together, a ';' made a ',' (the row's separator), at most PLACE_TEXT_MAX characters; None for none; a ValueError
+    for what is not a text."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError('a place\'s name, region, interior and through are texts')
+    t = ''.join(c for c in unicodedata.normalize('NFKD', value) if not unicodedata.combining(c))
+    t = re.sub(r'[^\x20-\x7e]', ' ', t).replace(';', ',')
+    t = re.sub(r' +', ' ', t).strip()[:PLACE_TEXT_MAX].strip()
+    return t or None
+
+
+def _place_pair(v):
+    """[X, Y] of a cell or a place's global position ([x, y] or [x, y, z], its first two whole, half up), else None."""
+    if not isinstance(v, (list, tuple)) or len(v) not in (2, 3):
+        return None
+    try:
+        return [_int(v[0]), _int(v[1])]
+    except ValueError:
+        return None
+
+
+def clean_place(value):
+    """A picked place checked: {field (PLACE_FIELDS), name, kind, region, cell [x, y], at [x, y] (global units),
+    interior (true for a room, as the place index has it), through (the place a room is reached through)}: kind,
+    region, cell, at and through None when it has none; a ValueError for one without its field or name. Its own
+    words only: the place index's row as the page offered it (map-core.js cleanPlace, the same rules)."""
+    if not isinstance(value, dict):
+        raise ValueError('a picked place is {field, name, ...}')
+    field = value.get('field')
+    if field not in PLACE_FIELDS:
+        raise ValueError('a picked place is for one of ' + ', '.join(PLACE_FIELDS))
+    name = place_text(value.get('name')) if isinstance(value.get('name'), str) else None
+    if not name or not re.search(r'[A-Za-z0-9]', name):
+        raise ValueError('a picked place has its name')
+    kind, region, through = value.get('kind'), value.get('region'), value.get('through')
+    return {'field': field, 'name': name,
+            'kind': kind if isinstance(kind, str) and PLACE_KIND.fullmatch(kind) else None,
+            'region': place_text(region) if isinstance(region, str) else None,
+            'cell': _place_pair(value.get('cell')), 'at': _place_pair(value.get('at')),
+            'interior': value.get('interior') is True,
+            'through': place_text(through) if isinstance(through, str) else None}
+
+
+def place_held(field, name, text):
+    """The field's TEXT still holds the picked place NAME (in any capitals, blanks, underscores or hyphens: place_key):
+    From or To starts with that name as a whole word, alone or followed by a note of its own ("Vemynal (towards)",
+    and "Vemynal towards" as an example's file writes it, example_place) or another name after a comma ("Wind Stone,
+    Solstheim"); the title or the note has it among its words. A text edited away from the name holds it no more."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    k, t = place_key(name), place_key(text)
+    if field in ('from', 'to'):
+        return re.match(re.escape(k) + r'(?![a-z0-9])', t) is not None
+    return re.search(r'(?<![a-z0-9])' + re.escape(k) + r'(?![a-z0-9])', t) is not None
+
+
+def clean_places(value, texts=None):
+    """The picked places of a path: VALUE a list (anything else: none), each clean_place, one that does not read left
+    out (never a refusal); of those, the ones the path's fields still hold (TEXTS {field: its text}: place_held; a
+    field not in TEXTS is not checked), one for From and one for To (the last given), at most PLACES_MAX each for the
+    title and the note, each name once a field; in PLACE_FIELDS' order."""
+    if not isinstance(value, list):
+        return []
+    texts = texts or {}
+    out = []
+    for v in value[:4 * PLACES_MAX]:
+        try:
+            p = clean_place(v)
+        except ValueError:
+            continue
+        f = p['field']
+        if f in texts and not place_held(f, p['name'], texts[f]):
+            continue
+        out = [q for q in out if q['field'] != f or (f in ('title', 'note') and
+                                                       place_key(q['name']) != place_key(p['name']))]
+        if f in ('title', 'note') and sum(1 for q in out if q['field'] == f) >= PLACES_MAX:
+            continue
+        out.append(p)
+    return sorted(out, key=lambda p: PLACE_FIELDS.index(p['field']))
+
+
+def place_line(place):
+    """A picked place as its .awpoint comment row: '# FIELD place: NAME; cell X Y; at X Y; kind K; interior; region R;
+    through T', the parts it has, the last ones left out where the row would pass MAX_LINE bytes (the name never)."""
+    p = clean_place(place)
+    parts = [p['name']]
+    if p['cell']:
+        parts.append('cell %d %d' % tuple(p['cell']))
+    if p['at']:
+        parts.append('at %d %d' % tuple(p['at']))
+    if p['kind']:
+        parts.append('kind ' + p['kind'])
+    if p['interior']:
+        parts.append('interior')
+    parts += ['%s %s' % (k, p[k]) for k in ('region', 'through') if p[k]]
+    head = '# %s place: ' % p['field']
+    while len(parts) > 1 and len(head + '; '.join(parts)) > MAX_LINE:
+        parts.pop()
+    return head + '; '.join(parts)
+
+
+def parse_place_line(field, rest):
+    """A '# FIELD place: ...' row's text after its label (place_line) as clean_place gives it, or None when it does
+    not read as one; a part it does not know is passed by."""
+    bits = [b.strip() for b in str(rest).split(';')]
+    value = {'field': field, 'name': bits[0]}
+    for b in bits[1:]:
+        key, _, v = b.partition(' ')
+        v = v.strip()
+        if key in ('cell', 'at') and key not in value:
+            nums = v.split()
+            if len(nums) == 2 and all(re.match(r'^[+-]?\d{1,7}$', n) for n in nums):
+                value[key] = [int(n) for n in nums]
+        elif key == 'interior' and not v:
+            value['interior'] = True
+        elif key in ('kind', 'region', 'through') and v and key not in value:
+            value[key] = v
+    try:
+        return clean_place(value)
+    except ValueError:
+        return None
+
+
+def read_places(comments, texts=None):
+    """The picked places of an .awpoint's comment rows COMMENTS (their text after '#', parse_awpoint), clean_places
+    with TEXTS."""
+    got = []
+    for c in comments:
+        m = PLACE_ROW.match(c)
+        p = parse_place_line(m.group(1), m.group(2)) if m else None
+        if p is not None:
+            got.append(p)
+    return clean_places(got, texts)
 
 
 def parse_awpoint(text):
@@ -591,7 +744,10 @@ def parse_awpoint(text):
     None; never in comments); nodes and decks one per point (its '# node:' and '# deck:' lines, clean_node and
     clean_deck, or None); find the FIND line's end (parse_find), at most one, after a point, with only comments
     after it; uses one list per point of the switches used on the way to it (its USE lines before it, parse_use;
-    ROUTE-SWITCH-PRESS-77). A ValueError naming the line otherwise."""
+    ROUTE-SWITCH-PRESS-77); places the places picked for its fields (its '# FIELD place:' rows, read_places; those of
+    the title and the note only while the title and the note hold them, those of From and To while its "from:" and
+    "to:" rows do, when it has them; MAP-SAVE-PICKED-PLACES-77; none in a file without the rows). A ValueError naming
+    the line otherwise."""
     if len(text) > MAX_TEXT:
         raise ValueError('an .awpoint is at most %d bytes' % MAX_TEXT)
     lines = text.split('\n')
@@ -599,7 +755,7 @@ def parse_awpoint(text):
         lines.pop()
     out = {'place': None, 'title': None, 'name': None, 'colour': None, 'comments': [], 'head': {}, 'note': None,
            'points': [], 'notes': [], 'nodes': [], 'decks': [], 'point_comments': [], 'find': None,
-           'followground': True, 'uses': []}
+           'followground': True, 'uses': [], 'places': []}
     ground_line = False
     pending, use_at = [], 0          # the USE lines before the next point, and the last one's line
     bodies, remarks = [], []         # the comments as written (comment_body), and each point's comment lines
@@ -743,6 +899,9 @@ def parse_awpoint(text):
         raise ValueError('line %d: a USE after the last point (it is used on the way to the point after it)' % use_at)
     out['note'] = read_note(bodies, 'note')
     out['point_comments'] = [read_note(r, COMMENT) for r in remarks]
+    texts = {'title': out['title'] or '', 'note': out['note'] or ''}
+    texts.update({k: out['head'][k] for k in ('from', 'to') if k in out['head']})
+    out['places'] = read_places(out['comments'], texts)
     return out
 
 
@@ -845,9 +1004,20 @@ def parse_trail(value):
 # --- the crossing check: a leg of a path that runs into a placed object (amiwind-toolkit/map-core.js crossings) ---
 OBJECTS_FORMAT = 'aw-game-map-objects-1'
 WALKER_HEIGHT = (MAXS[2] - MINS[2]) / MAP_SCALE     # 133 global units: the engine's standing hull (player_hull)
+SWIM_DEPTH = WALKER_HEIGHT / 2                      # 66.5 global units: how far a swimmer at the water's surface
+#   is taken to reach under it, AN ESTIMATE OF THE SURFACE, not his measured depth in the game. The engine swims the
+#   player while the middle of his box is in the water (engine/aga/src/sv_phys.c SV_CheckWater: point[2] = origin[2] +
+#   (mins[2] + maxs[2]) * 0.5, waterlevel 2, "return ent->v.waterlevel > 1"), and a swimmer has no gravity
+#   (engine/aga/src/aw_walk.c AW_WalkPlayer: swimming=SV_CheckWater(p), SV_AddGravity only when not swimming): those
+#   lines say when he swims, not how deep he floats; the map takes the middle of his box at the water line, its bottom
+#   half his height under it.
+#   A swimmer steps up as a walker does (sv_phys.c SV_WalkMove: SV_StepRulesStep with "oldonground ||
+#   ent->v.waterlevel"), so what stops him is more than a step over that bottom (tools/game_map.py sea_band)
 OPEN_KINDS = ('door',)                              # walked through: never in the way
 WORKED_KINDS = ('switch',)                          # worked, not walked into (a pylon, a lever): never in the way
 GROUND_KINDS = ('ground',)                          # flat on the land or the water, walked over: never in the way
+SEABED_KINDS = ('seabed',)                          # a rock's part under the water (tools/game_map.py seabed.json):
+#   drawn only, never in the way, never stood on (its rock's row at the water line is)
 DECK_KINDS = ('bridge', 'dock')                     # walked on: in the way only for a point on the ground under the deck
 WALKWAY_NAME = re.compile(r'canal|walkway|ramp|striderport|^ex_vivec_bt?_', re.I)   # walked on too, whatever their
 #   kind: a canal's sides, a silt strider's port, and the Vivec-style bridge pieces (ex_vivec_b_01, _b_t_01, _b_tb_01,
@@ -865,7 +1035,10 @@ DECK_SLACK = 64.0                                   # with its walking surface (
 #   level there is on it; one lower than the highest level by more, and near none, lies under the deck
 STAIR_ALONG = math.cos(math.radians(35))            # a leg within 35 degrees of a stair's axis walks along it,
 STAIR_END = 0.25                                    # entering and leaving by its ends (the outer quarter of its length)
-INSIDE_MIN = 16.0                                   # units of a leg inside an outline before it counts
+INSIDE_MIN = 16.0                                   # units of a leg inside an outline before it counts (past it; a
+#   rock standing in the water from it on: one of its 16-unit squares crossed squarely counts, a corner of one clipped
+#   shorter does not)
+BAND_SLACK = 1e-6                                   # the rounding a leg's units inside a rock's squares may carry
 DOOR_NEAR = 96.0                                    # an end of a leg this near a door's outline goes in by that door:
 DOOR_REACH = 256.0                                  # the units of the leg at that end may cross the wall it is in
 STAIR_NAME = re.compile(r'step|stair', re.I)
@@ -899,7 +1072,11 @@ def object_rows(value):
     else None: lava_crossing), switch (a switch's {script, acts [{verb, id, ref}]}, the kind switch: what its script
     does to which object, tools/game_map.py switch_acts; else None), solid (False when its model has no collision in
     the game: the row's collision field 0, tools/game_map.py collision_field), hit and hitbox (the outline and box the
-    crossing check tests: its collision outline when the row carries one, else its outline).
+    crossing check tests: its collision outline when the row carries one, else its outline), band (a rock standing in
+    the water: the squares where it is in the way of a swimmer at the surface or a walker, {x0, y0, step, nx, ny,
+    runs [[row j, first square i, squares n, its cell's water], ...]}, tools/game_map.py sea_band; its outline is
+    then the convex outline of those squares, and the crossing check and the floors test the squares themselves:
+    band_parts; else None).
     An older row without the reference, bottom and axis reads as reference 0, bottom None (below everything), no axis;
     one without a title or a walking surface, as None; one without its collision field, as solid by its outline."""
     if not isinstance(value, dict) or value.get('format') != OBJECTS_FORMAT:
@@ -941,8 +1118,115 @@ def object_rows(value):
                     'deck': is_deck(kind, ident), 'gate': gate, 'title': title, 'walk': walk, 'ground': ground,
                     'walked': bool(WALKED_BUILDING.search(ident)) and not gate, 'lava': lava, 'switch': switch,
                     'solid': not (type(c) is int and c == 0), 'hit': hit,
-                    'hitbox': [min(hx), min(hy), max(hx), max(hy)]})
+                    'hitbox': [min(hx), min(hy), max(hx), max(hy)], 'band': band_field(row[14] if len(row) > 14 else None)})
     return out
+
+
+def band_field(b):
+    """A row's band field (tools/game_map.py OBJECT_ROW: [x0, y0, step, nx, ny, j, i, n, water, ...]) as object_rows
+    gives it, {x0, y0, step, nx, ny, runs [[j, i, n, water], ...]}, or None when it is not one: a run is a row J of
+    the grid, its first square I and N squares east of it, inside the grid, and the water level WATER of the cell it
+    lies in."""
+    if not isinstance(b, list) or len(b) < 9 or (len(b) - 5) % 4 or \
+            not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in b):
+        return None
+    nx, ny, step = b[3], b[4], b[2]
+    if type(nx) is not int or type(ny) is not int or nx < 1 or ny < 1 or step <= 0:
+        return None
+    runs = []
+    for k in range(5, len(b), 4):
+        j, i, n, w = b[k:k + 4]
+        if not (type(j) is int and type(i) is int and type(n) is int and 0 <= j < ny and 0 <= i and n > 0 and
+                i + n <= nx):
+            return None
+        runs.append([j, i, n, float(w)])
+    return {'x0': float(b[0]), 'y0': float(b[1]), 'step': float(step), 'nx': nx, 'ny': ny, 'runs': runs}
+
+
+def band_rect(band, run):
+    """The square outline [[x, y], ...] (counter-clockwise) of one run [j, i, n, water] of BAND (band_field)."""
+    j, i, n = run[:3]
+    x0, x1 = band['x0'] + i * band['step'], band['x0'] + (i + n) * band['step']
+    y0, y1 = band['y0'] + j * band['step'], band['y0'] + (j + 1) * band['step']
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+
+def band_parts(a, b, band):
+    """[[t0, t1, waters], ...]: the parts of the segment A-B (level, x y) inside the squares of BAND (band_field), as
+    fractions of the segment, in their order along it, never overlapping: each run is a rectangle, a convex piece
+    clip_convex clips; where two runs' parts meet or overlap (a leg along the line between two rows) the segment is
+    cut at their ends and each piece lists the water levels of the runs over it (WATERS, sorted), so a length is
+    counted once and each piece is judged by its own cell's water; a gap between the squares (an inlet, two lobes)
+    stays a gap."""
+    lo_x, hi_x, lo_y, hi_y = min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])
+    parts = []
+    for run in band['runs']:
+        r = band_rect(band, run)
+        if r[0][0] > hi_x or r[1][0] < lo_x or r[0][1] > hi_y or r[2][1] < lo_y:
+            continue
+        got = clip_convex(a, b, r)
+        if got is not None and got[1] > got[0]:
+            parts.append((got[0], got[1], run[3]))
+    cuts = sorted({t for p in parts for t in p[:2]})
+    out = []
+    for t0, t1 in zip(cuts, cuts[1:]):
+        waters = sorted({w for p0, p1, w in parts if p0 <= t0 and t1 <= p1})
+        if not waters:
+            continue
+        if out and out[-1][1] == t0 and out[-1][2] == waters:
+            out[-1][1] = t1
+        else:
+            out.append([t0, t1, waters])
+    return out
+
+
+def z_window(za, dz, p0, p1, lo, hi, open_hi=False):
+    """The part (t0, t1) of P0 to P1 (fractions of a leg whose height is ZA + t * DZ) where that height lies from LO
+    to HI (HI itself left out when OPEN_HI; either may be infinite), or None. The height runs linearly along the leg,
+    so the part is one interval; a level leg (DZ 0) is in it whole or not at all."""
+    if dz == 0:
+        return (p0, p1) if lo <= za and (za < hi if open_hi else za <= hi) else None
+    t_lo, t_hi = (lo - za) / dz, (hi - za) / dz
+    if dz < 0:
+        t_lo, t_hi = t_hi, t_lo
+    t0, t1 = max(p0, t_lo), min(p1, t_hi)
+    return (t0, t1) if t1 > t0 else None
+
+
+def band_kept(a, b, band, lo, hi, top, bottom):
+    """[[t0, t1], ...]: the parts of the leg A-B (fractions, in order, never overlapping) from LO to HI where a rock
+    standing in the water (BAND: band_field; TOP and BOTTOM its own, BOTTOM None below everything) is in the way: inside
+    its squares (band_parts), and there either at the water's surface of the square's own cell (the leg's height
+    within a step, STEP_UNITS, of that water) or, by the rock's top and bottom as for a rock on the land, lower than a
+    step under its top and not under its bottom by more than the walker (WALKER_HEIGHT). The leg's height runs
+    linearly along it, so each of these holds on one interval of a part (z_window): each part is cut to the union of
+    those intervals, never judged by one height for the whole part, and the result is the same however the leg is
+    split into shorter legs."""
+    za, dz = a[2], b[2] - a[2]
+    solid_lo = -math.inf if bottom is None else bottom - WALKER_HEIGHT
+    kept = []
+    for p0, p1, waters in band_parts(a, b, band):
+        p0, p1 = max(p0, lo), min(p1, hi)
+        if p1 <= p0:
+            continue
+        spans = [z_window(za, dz, p0, p1, w - STEP_UNITS, w + STEP_UNITS) for w in waters]
+        spans.append(z_window(za, dz, p0, p1, solid_lo, top - STEP_UNITS, open_hi=True))
+        for t0, t1 in sorted(s for s in spans if s):
+            if kept and t0 <= kept[-1][1]:
+                kept[-1][1] = max(kept[-1][1], t1)
+            else:
+                kept.append([t0, t1])
+    return kept
+
+
+def band_holds(band, x, y):
+    """BAND (band_field) holds the point X Y: it lies in one of its squares, on its edge too (any of its four sides:
+    a point on the line between two rows is in both)."""
+    s = band['step']
+    for j, i, n in (r[:3] for r in band['runs']):
+        if band['y0'] + j * s <= y <= band['y0'] + (j + 1) * s and band['x0'] + i * s <= x <= band['x0'] + (i + n) * s:
+            return True
+    return False
 
 
 def readable_id(ident):
@@ -1146,7 +1430,12 @@ def crossings(points, objects):
     holds the opening, which is not read: "gate: opening not checked"); any other "runs into". The outlines are the
     objects' convex outlines on the ground (tools/game_map.py; its collision outline where its row carries one,
     object_rows 'hit'; a rock's, its part above the land): an arch's opening or a building's inner court is inside its
-    outline, so a leg through one is listed too.
+    outline, so a leg through one is listed too. A rock standing in the water (object_rows 'band') is checked by its
+    squares, not its outline (band_parts: a gap between them stays a gap, the parts inside summed, counted from
+    INSIDE_MIN on), and where the leg is at the water's surface (within a step of the water level its squares were
+    read for, each cell's own) by those alone, whatever its top and bottom: they are already the part a swimmer at the
+    surface, or a walker in the shallows, meets (game_map.py sea_band); each place of the leg is judged by its own
+    height, the leg's height running linearly between its points (band_kept).
     A lava pool (the kind lava) is not in the way but in the leg's path: a leg with a place in its visible part at the
     lava's surface or under it (lava_crossing) "crosses lava"; one over it on a bridge, or on the land that buries
     a part of it, does not."""
@@ -1166,7 +1455,8 @@ def crossings(points, objects):
         door_b = any(point_poly_distance(b, o['poly']) <= DOOR_NEAR for o in near)
         hits = []
         for o in around:
-            if o['kind'] in OPEN_KINDS or o['kind'] in WORKED_KINDS or o['kind'] in GROUND_KINDS:
+            if o['kind'] in OPEN_KINDS or o['kind'] in WORKED_KINDS or o['kind'] in GROUND_KINDS or \
+                    o['kind'] in SEABED_KINDS:
                 continue
             if o['kind'] == 'lava':
                 if o['box'][0] > box[2] or o['box'][2] < box[0] or o['box'][1] > box[3] or o['box'][3] < box[1]:
@@ -1179,34 +1469,53 @@ def crossings(points, objects):
             hb = o.get('hitbox') or o['box']
             if not o.get('solid', True) or hb[0] > box[2] or hb[2] < box[0] or hb[1] > box[3] or hb[3] < box[1]:
                 continue
-            got = clip_convex(a, b, o.get('hit') or o['poly'])
-            if got is None:
-                continue
-            t0, t1 = got
-            if door_a:
-                t0 = max(t0, min(1.0, DOOR_REACH / run))
-            if door_b:
-                t1 = min(t1, max(0.0, 1.0 - DOOR_REACH / run))
-            if (t1 - t0) * run <= INSIDE_MIN:
-                continue
-            z = a[2] + (t0 + t1) / 2 * (b[2] - a[2])
-            if o['deck']:
-                # a leg that goes on and off by the deck's ends is on it; a point of the leg on the deck counts only
-                # when it lies on the ground or the water under it (a path drawn along a bridge before follow ground
-                # took the deck)
-                low = [p[2] for p, inside in ((a, got[0] <= 1e-9), (b, got[1] >= 1 - 1e-9))
-                       if inside and under_deck(o, p[0], p[1], p[2])]
-                if not low:
+            band = o.get('band')
+            if band is not None:
+                # a rock standing in the water: the leg inside its squares (band_parts), a door's reach taken off each
+                # part; where the leg is at the water's surface of its own cell (within a step of that run's water: a
+                # swim point's height is the water's) it counts whatever the rock's top and bottom, its squares being
+                # already what a swimmer there meets (game_map.py sea_band); elsewhere by the top and bottom, as for a
+                # rock on the land; each place of the leg by its own height (band_kept), their sum counts from
+                # INSIDE_MIN on (one square crossed squarely)
+                lo = min(1.0, DOOR_REACH / run) if door_a else 0.0
+                hi = max(0.0, 1.0 - DOOR_REACH / run) if door_b else 1.0
+                kept = band_kept(a, b, band, lo, hi, o['top'], o['bottom'])
+                inside = sum((p1 - p0) * run for p0, p1 in kept)
+                if not kept or inside < INSIDE_MIN - BAND_SLACK:
                     continue
-                why = 'goes under the deck of'
-            elif o['bottom'] is not None and o['bottom'] > z + WALKER_HEIGHT:
-                continue
-            elif o['top'] <= z + STEP_UNITS:
-                continue
-            elif o['gate']:
-                why = 'passes the gate'
+                got = (kept[0][0], kept[-1][1])
+                t0, t1 = got
+                why = 'passes the gate' if o['gate'] else 'runs into'
             else:
-                why = 'runs into'
+                got = clip_convex(a, b, o.get('hit') or o['poly'])
+                if got is None:
+                    continue
+                t0, t1 = got
+                if door_a:
+                    t0 = max(t0, min(1.0, DOOR_REACH / run))
+                if door_b:
+                    t1 = min(t1, max(0.0, 1.0 - DOOR_REACH / run))
+                inside = (t1 - t0) * run
+                if inside <= INSIDE_MIN:
+                    continue
+                z = a[2] + (t0 + t1) / 2 * (b[2] - a[2])
+                if o['deck']:
+                    # a leg that goes on and off by the deck's ends is on it; a point of the leg on the deck counts
+                    # only when it lies on the ground or the water under it (a path drawn along a bridge before follow
+                    # ground took the deck)
+                    low = [p[2] for p, inside in ((a, got[0] <= 1e-9), (b, got[1] >= 1 - 1e-9))
+                           if inside and under_deck(o, p[0], p[1], p[2])]
+                    if not low:
+                        continue
+                    why = 'goes under the deck of'
+                elif o['bottom'] is not None and o['bottom'] > z + WALKER_HEIGHT:
+                    continue
+                elif o['top'] <= z + STEP_UNITS:
+                    continue
+                elif o['gate']:
+                    why = 'passes the gate'
+                else:
+                    why = 'runs into'
             if o.get('walked') and o.get('walk') and walked_building(a, b, run, got, o):
                 continue
             if o['stair'] and not o['deck']:
@@ -1218,7 +1527,7 @@ def crossings(points, objects):
                     'runs into the stairs (their axis unknown)'
             at = [_int(a[0] + t0 * (b[0] - a[0])), _int(a[1] + t0 * (b[1] - a[1]))]
             hits.append({'leg': i, 'id': o['id'], 'ref': o['ref'], 'kind': o['kind'], 'why': why, 'at': at,
-                         'inside': _int((t1 - t0) * run)})
+                         'inside': _int(inside)})
         out.extend(sorted(hits, key=lambda h: (-h['inside'], h['id'], h['ref'])))
     return out
 
@@ -1631,6 +1940,13 @@ def check_path(value, map_id=None):
         if len(note) > MAX_FREE_NOTE:
             raise ValueError('a note is at most %d characters' % MAX_FREE_NOTE)
         out['note'] = note
+    # the places picked for its fields (optional, MAP-SAVE-PICKED-PLACES-77): those its title, note, from and to still
+    # hold (From and To as the page typed them, when it sent them); a save without them reads as before
+    texts = {'title': out.get('title') or '', 'note': out.get('note') or ''}
+    texts.update({k: value[k] for k in ('from', 'to') if isinstance(value.get(k), str)})
+    places = clean_places(value.get('places'), texts)
+    if places:
+        out['places'] = places
     return out
 
 
@@ -1639,7 +1955,8 @@ def path_awpoint(path, head=()):
     surface's, filled in by the page; off: each point's own), its FOLLOWGROUND and FIND lines; the path's own note
     about it kept word for word in '# note:' lines (note_lines), each point's comment in '# comment:' lines after
     it, each point walked on a deck its '# deck:' line (its deck mark, with the Z of the deck's walking surface; the
-    point's own line as it is); HEAD further comment rows first."""
+    point's own line as it is); HEAD further comment rows first; the places picked for its fields after them, one
+    '# FIELD place:' row each (MAP-SAVE-PICKED-PLACES-77)."""
     comments = ['kind=%s map=%s created=%s' % (path['kind'], path['map'] or '-', path['created'].replace(' ', '_'))]
     head = list(head) + (note_lines('note', path['note']) if path.get('note') else [])
     return awpoint_text([p['g'] for p in path['points']], path['name'], path['colour'], comments,
@@ -1649,20 +1966,20 @@ def path_awpoint(path, head=()):
                         point_comments=[p.get('comment') for p in path['points']],
                         decks=[p.get('deck') if p.get('zsrc', 'land') in DECK_ZSRC else None
                                for p in path['points']],
-                        uses=[p.get('uses') for p in path['points']])
+                        uses=[p.get('uses') for p in path['points']], places=path.get('places'))
 
 
 def awpoint_path(text, name=None, created='', map_id=None, kind='manual'):
     """An .awpoint read back as a page save (aw-map-path-1): its points with their own Z, as drawn, their notes,
-    nodes, deck marks (a follow-ground point's '# deck:' line, kept on its "land" point) and comments, its title and
-    its note."""
+    nodes, deck marks (a follow-ground point's '# deck:' line, kept on its "land" point) and comments, its title, its
+    note and the places picked for its fields."""
     got = parse_awpoint(text)
     if got['place'] != 'EXTERIOR':
         raise ValueError('an interior path is not drawn on the world map')
     ground = got['followground']
     return check_path({'format': PATH_FORMAT, 'name': name or got['name'] or 'imported', 'created': created or '-',
                        'map': map_id, 'colour': got['colour'] or '#4da3ff', 'kind': kind, 'title': got['title'],
-                       'note': got['note'], 'find': got['find'], 'followground': ground,
+                       'note': got['note'], 'find': got['find'], 'followground': ground, 'places': got['places'],
                        'points': [{'g': p, 'zsrc': 'land' if ground else 'own', 'notes': n, 'node': d,
                                    'deck': k if ground else None, 'comment': c, 'uses': u}
                                   for p, n, d, k, c, u in zip(got['points'], got['notes'], got['nodes'], got['decks'],
@@ -2121,14 +2438,19 @@ def bridge_legs(text):
     return out
 
 
-def bridge_stop(text, point):
+def bridge_stop(text, point, short=False):
     """What a walk that stopped at POINT (from 1) of the walked route TEXT stopped at when it is a bridge's
-    (bridge_legs): 'at the bridge KIND ref N RECORD: ...', else None. A stop on a bridge is a failure there, never a
-    way round below it."""
+    (bridge_legs): 'at the bridge KIND ref N RECORD: ...' (SHORT: 'at KIND ref N RECORD: on its deck, points A-B' or
+    'before its deck, point N', the same bridge and points in fewer words), else None. A stop on a bridge is a failure
+    there, never a way round below it."""
     for b in bridge_legs(text):
         if b['first'] <= point <= b['last']:
             if b['straight'] and point == b['first']:
+                if short:
+                    return 'at %s: before its deck, point %d' % (b['bridge'], point)
                 return 'at the bridge %s: stopped before its deck (the leg onto it, point %d)' % (b['bridge'], point)
+            if short:
+                return 'at %s: on its deck, points %d-%d' % (b['bridge'], b['first'], b['last'])
             return 'at the bridge %s: stopped on its deck (%s, points %d-%d)' % (
                 b['bridge'], 'its straight leg' if b['straight'] else 'its points as drawn', b['first'], b['last'])
     return None
@@ -2173,7 +2495,7 @@ def floors_at(x, y, objects, land, water=None):
     elif w is not None:
         out.append({'z': float(w), 'what': 'water', 'deck': None})
     for o in objects or ():
-        if not o.get('solid', True) or o['kind'] in GROUND_KINDS or o['kind'] == 'door':
+        if not o.get('solid', True) or o['kind'] in GROUND_KINDS or o['kind'] in SEABED_KINDS or o['kind'] == 'door':
             continue
         levels = walk_levels(o, x, y) if o.get('walk') else None
         if levels:
@@ -2181,7 +2503,8 @@ def floors_at(x, y, objects, land, water=None):
                     point_poly_distance((x, y), o['poly']) == 0.0:
                 out += [{'z': float(h), 'what': 'deck', 'deck': deck_mark(o)} for h in levels]
         elif levels is None and not walked_row(o) and o['hitbox'][0] <= x <= o['hitbox'][2] and \
-                o['hitbox'][1] <= y <= o['hitbox'][3] and point_poly_distance((x, y), o['hit']) == 0.0:
+                o['hitbox'][1] <= y <= o['hitbox'][3] and \
+                (band_holds(o['band'], x, y) if o.get('band') else point_poly_distance((x, y), o['hit']) == 0.0):
             out.append({'z': float(o['top']), 'what': 'object', 'deck': deck_mark(o)})
     return sorted(out, key=lambda f: -f['z'])
 
@@ -2259,8 +2582,10 @@ EXAMPLE_PLACE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 \',_-]{0,39}$')
 # the place check says nothing about it (map-core.js ROAD_STRETCH, the same words)
 ROAD_STRETCH = re.compile(r'\b(?:road|roads|path|paths|trail|track|roadside|crossroads?)\b', re.I)
 DRAWN_BY = 'the maintainer'          # who draws on the Map page: a role, never a person's name
+# the head rows an example or a commit writes itself (its own, from the file's fields): never copied from the file's
+# comments as well; the picked places' rows (MAP-SAVE-PICKED-PLACES-77) are written again from its places
 OWN_ROWS = ('name=', 'from:', 'to:', 'drawn by:', 'saved:', 'committed:', 'state:', 'note:', 'note+', 'warning:',
-            'place:')
+            'place:', 'from place:', 'to place:', 'title place:', 'note place:')
 
 
 def example_place(place):
@@ -2313,15 +2638,62 @@ def _fit_words(slug, most):
     return out or slug[:most].strip('-')
 
 
+SAME_PLACE = 'the start and the end are the same place'     # a loop: a warning, never a refusal
+
+
+def same_place(start, end):
+    """START and END name one place (their example_slug words are the same): a loop, drawn out from a place and back
+    to it, which is road like any other route (MAP-SAME-START-END-REFUSED-77); the page asks the same
+    (map-core.js samePlace)."""
+    return example_slug(start) == example_slug(end)
+
+
+STRAY_MIN = 4 * CELL        # an end leg this long or longer (four cells) ...
+STRAY_TIMES = 10            # ... and more than ten times every other leg: a stray end
+
+
+def stray_ends(points):
+    """The ends of POINTS ([[x, y, ...], ...]) that look put there by mistake (MAP-DRAW-STRAY-FIRST-POINT-77): the
+    first or the last point of a path of three points or more whose leg is STRAY_MIN units or longer and more than
+    STRAY_TIMES times every leg between the two ends (the other leg, on three points), as a first point left far off
+    (a route through Balmora that starts on Red Mountain); both ends can be stray. [{point (from 1), at [x, y], to
+    (the point next to it), length, longest (of the legs it is compared with)}], the first end first; a warning,
+    never a refusal. The page finds the same (map-core.js strayEnds)."""
+    if len(points) < 3:
+        return []
+    legs = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(points, points[1:])]
+    last = len(points) - 1
+    mid = legs[1:-1] if len(legs) > 2 else None
+    out = []
+    for leg, point, to, rest in ((legs[0], 1, 2, mid or legs[1:]), (legs[-1], last + 1, last, mid or legs[:-1])):
+        longest = max(rest)
+        if leg >= STRAY_MIN and leg > STRAY_TIMES * longest:
+            p = points[point - 1]
+            out.append({'point': point, 'at': [_int(p[0]), _int(p[1])], 'to': to, 'length': _int(leg),
+                        'longest': _int(longest)})
+    return out
+
+
+def stray_text(stray):
+    """One line for a stray end (stray_ends), as the page says it (map-core.js strayText); with its '# warning: ' a
+    file's head line of at most MAX_LINE bytes, whatever the numbers."""
+    return 'stray end? point %d (%d %d) is %d units from point %d; the legs between: %d at most' % (
+        stray['point'], stray['at'][0], stray['at'][1], stray['length'], stray['to'], stray['longest'])
+
+
 def example_name(start, end):
     """The library file's name of an example from START to END (no extension): FROM-to-TO, the engine's waypoint
-    name of 1 to 39 characters (AW_WAYPOINT_NAME 40). A longer one is shortened by whole words, never refused: each
-    end keeps its last words in its share of 30 characters, and '-' plus four hex digits of the full name's FNV-1a
-    keep two examples apart (MAP-EXAMPLE-NAME-TOO-LONG-77); the place names stay word for word in its # from: and
-    # to: lines and its title. The page makes the same name (map-core.js exampleName)."""
+    name of 1 to 39 characters (AW_WAYPOINT_NAME 40); a loop, whose START and END are one place (same_place), is
+    around-PLACE. A longer one is shortened by whole words, never refused: each end keeps its last words in its share
+    of 30 characters (a loop's place in 27), and '-' plus four hex digits of the full name's FNV-1a keep two examples
+    apart (MAP-EXAMPLE-NAME-TOO-LONG-77); the place names stay word for word in its # from: and # to: lines and its
+    title. The page makes the same name (map-core.js exampleName)."""
     a, b = example_slug(start), example_slug(end)
     if a == b:
-        raise ValueError('the start and the end are the same place')
+        name = 'around-' + a
+        if NAME.match(name):
+            return name
+        return 'around-%s-%04x' % (_fit_words(a, 39 - len('around-') - len('-0000')), _fnv1a32(name) & 0xffff)
     name = a + '-to-' + b
     if NAME.match(name):
         return name
@@ -2340,22 +2712,30 @@ def example_awpoint(text, start, end, stamp):
     """An example route (A to B) as a file for the waypoint library: (FROM-to-TO.awpoint, its text). TEXT is the
     route's .awpoint as the page exports it, read by the engine's rules (parse_awpoint); the head comments name the
     start (# from:), the end (# to:), who drew it (# drawn by:, a role) and when it was saved, as the library's README
-    asks; the title is the route's own, else "START to END"."""
+    asks; the title is the route's own, else "START to END". A loop, its start and end one place (same_place), is
+    named around-PLACE, titled "Around PLACE" when it has no title of its own, and its head says so in one warning
+    line: a warning, never a refusal (a drawn route is road whatever its ends)."""
     got = parse_awpoint(text)
     if got['place'] != 'EXTERIOR':
         raise ValueError('an example route is an exterior route')
     name = example_name(start, end)
+    loop = same_place(start, end)
     start, end = example_place(start), example_place(end)
     head = [comment_line('from: ' + start), comment_line('to: ' + end),
             comment_line('drawn by: ' + DRAWN_BY), comment_line('saved: ' + _stamp_ok(stamp))]
+    if loop:
+        head.append(comment_line('warning: ' + SAME_PLACE))
     if got['note']:
         head += note_lines('note', got['note'])
     comments = [c for c in got['comments'] if not c.startswith(OWN_ROWS)][:8]
-    title = got['title'] or clean_title(('%s to %s' % (start.strip(), end.strip()))[:MAX_TITLE])
+    title = got['title'] or clean_title((('Around %s' % start.strip()) if loop else
+                                         ('%s to %s' % (start.strip(), end.strip())))[:MAX_TITLE])
+    # the places picked for its fields, those its start and end (and its title) still hold
+    places = clean_places(got['places'], {'from': start, 'to': end, 'title': title})
     return name + '.awpoint', awpoint_text(got['points'], name, got['colour'], comments, notes=got['notes'],
                                            title=title, head=head, nodes=got['nodes'], find=got['find'],
                                            followground=got['followground'],
-                                           point_comments=got['point_comments'], uses=got['uses'])
+                                           point_comments=got['point_comments'], uses=got['uses'], places=places)
 
 
 def inbox_awpoint(text, note, stamp, stem):
@@ -2378,10 +2758,11 @@ def inbox_awpoint(text, note, stamp, stem):
     if note:
         head += note_lines('note', note)
     comments = [c for c in got['comments'] if not c.startswith(OWN_ROWS)][:8]
+    places = clean_places(got['places'], {'note': note or ''})   # a note given here: its own picks only where held
     return stem + '.awpoint', awpoint_text(got['points'], stem, got['colour'], comments, notes=got['notes'],
                                            title=got['title'], head=head, nodes=got['nodes'], find=got['find'],
                                            followground=got['followground'],
-                                           point_comments=got['point_comments'], uses=got['uses'])
+                                           point_comments=got['point_comments'], uses=got['uses'], places=places)
 
 
 def profile(points, land, own=None, step=PROFILE_STEP):
@@ -2460,6 +2841,7 @@ CONNECTIVES = frozenset(('to', 'from', 'via', 'around', 'through', 'past', 'then
 TITLE_SPAN = 8                                   # the most words a place name of a title is read over
 NEAR_SPAN = 4                                    # the most words a misspelt one is
 NEAR_START_LETTERS = 6                           # the fewest letters a title's run has to be read as a name's beginning
+PLACE_QUALIFIER = re.compile(r'(\s*[,()]\s*)')   # a field's place and what qualifies it: "Wind Stone, Solstheim"
 
 
 def place_index_rows(value):
@@ -2505,6 +2887,55 @@ def places_from_markers(places):
         add(d.get('name'), 'interior' if d.get('interior') else 'place', '', list(d['cell']) if d.get('cell') else None,
             [float(d['x']), float(d['y']), float(d['z']) if d.get('z') is not None else None], bool(d.get('interior')))
     return out
+
+
+ISLANDS = ('Vvardenfell', 'Solstheim')            # the islands the game's regions lie on: no record names Vvardenfell
+#   as a place (its regions carry their own names; Solstheim's are named "Solstheim, Brodir Grove Region" and so on)
+REGION_WORD = re.compile(r'\s+Region$', re.I)
+
+
+def place_extras(rows, places):
+    """The names a save's place check knows beside ROWS (place_index_rows or places_from_markers), as rows of the same
+    form, each name ROWS do not hold already, in this order: each region's own name without its island and the word
+    Region ("Solstheim, Brodir Grove Region" is also "Brodir Grove", "West Gash Region" also "West Gash"), kind region;
+    the islands, a region's island before its comma and ISLANDS, kind island; and the named landmarks of PLACES (the
+    made map's places.json): an activator the player works whose name no other one carries, such as the Wind Stone and
+    the Beast Stone, kind landmark ("Switch" or "Dwarven Crank" name several: a kind of thing, not a place). A map
+    keeps no other named landmark (a shrine, a ruin with no door), so none is known here."""
+    known = {place_compact(place_key(r['name'])) for r in rows or []}
+    out = []
+
+    def add(name, kind, region, cell, at):
+        c = place_compact(place_key(name))
+        if len(c) >= 2 and c not in known:
+            known.add(c)
+            out.append({'name': name, 'kind': kind, 'region': region or '', 'cell': cell, 'at': at, 'interior': False,
+                        'through': None})
+    for r in rows or []:
+        if r['kind'] != 'region':
+            continue
+        island, _, own = r['name'].rpartition(',')
+        add(REGION_WORD.sub('', own.strip()), 'region', r['name'], r['cell'], r['at'])
+        if island.strip():
+            add(island.strip(), 'island', '', None, None)
+    for name in ISLANDS:
+        add(name, 'island', '', None, None)
+    switches = places.get('switches') if isinstance(places, dict) else None
+    switches = [s for s in switches or [] if isinstance(s, dict) and isinstance(s.get('name'), str) and s['name'].strip()]
+    count = {}
+    for s in switches:
+        count[place_key(s['name'])] = count.get(place_key(s['name']), 0) + 1
+    for s in switches:
+        if count[place_key(s['name'])] == 1:
+            add(s['name'].strip(), 'landmark', '', [int(s['cell'][0]), int(s['cell'][1])] if s.get('cell') else None,
+                [float(s['x']), float(s['y']), float(s['z']) if s.get('z') is not None else None])
+    return out
+
+
+def with_place_extras(rows, places):
+    """ROWS and their place_extras from PLACES (places.json): the rows a save's place check reads."""
+    rows = list(rows or [])
+    return rows + place_extras(rows, places)
 
 
 def place_key(text):
@@ -2614,13 +3045,34 @@ class PlaceIndex:
     def check(self, typed):
         """A place field (from, to) as typed: {typed, how, place, nearest}: how 'empty', 'same' (the game's name as
         the game spells it), 'spelling' (the game's name in another spelling: place is the game's), 'near' (no place
-        of that name: place is the nearest, nearest the next ones) or 'none' (nothing near)."""
+        of that name: place is the nearest, nearest the next ones) or 'none' (nothing near). A name qualified by
+        another after a comma or in brackets ("Wind Stone, Solstheim", "Wind Stone (Solstheim)") that is no name of
+        its own is read part by part: when every part is a place, the field is (place: the parts in the game's
+        spelling, the commas and brackets kept). Else a name followed by a note of one's own in brackets ("Vemynal
+        (towards)", MAP-PLACE-CHECK-FLAGS-LANDMARKS-77) is that name, the note kept as it is (note: its text; place:
+        the name in the game's spelling and the note in its brackets; nearest: the next names)."""
         text = str(typed or '').strip()
         if not text:
             return {'typed': text, 'how': 'empty', 'place': None, 'nearest': []}
         got = self.matches(text, 4)
         if got and got[0]['how'] in ('same', 'spelling'):
             return {'typed': text, 'how': got[0]['how'], 'place': got[0]['name'], 'nearest': []}
+        bits = PLACE_QUALIFIER.split(text)
+        if len(bits) > 1:
+            parts = [self.check(b) if k % 2 == 0 and b else None for k, b in enumerate(bits)]
+            said = [p for p in parts if p is not None]
+            if len(said) > 1 and all(p['how'] in ('same', 'spelling', 'near') for p in said):
+                how = 'same' if all(p['how'] == 'same' for p in said) else 'spelling' if all(
+                    p['how'] != 'near' for p in said) else 'near'
+                return {'typed': text, 'how': how, 'place': ''.join(b if p is None else p['place'] for b, p in zip(
+                    bits, parts)), 'nearest': []}
+        m = BRACKET_NOTE.match(text)
+        if m and m.group(2).strip():
+            base = self.check(m.group(1))
+            if base['how'] in ('same', 'spelling', 'near') and '(' not in base['place']:
+                note = m.group(2).strip()
+                return {'typed': text, 'how': base['how'], 'place': '%s (%s)' % (base['place'], note),
+                        'nearest': base['nearest'], 'note': note}
         if got:
             return {'typed': text, 'how': 'near', 'place': got[0]['name'], 'nearest': [g['name'] for g in got[1:]]}
         return {'typed': text, 'how': 'none', 'place': None, 'nearest': []}
@@ -2631,7 +3083,8 @@ class PlaceIndex:
         ('same', 'spelling' or 'near'), place, nearest}: the longest run (up to TITLE_SPAN words) that is a place's
         name in any capitals, else the longest (up to NEAR_SPAN words, starting with a capital and not with a word
         such as to, from or via) that is a near spelling of one (or, of NEAR_START_LETTERS letters or more, of the
-        beginning of one: "Erabenimsum" for Erabenimsun Camp); SUGGESTED the text with every part the game's
+        beginning of one: "Erabenimsum" for Erabenimsun Camp; a run from the title's first word only when its
+        nearest is a whole name); SUGGESTED the text with every part the game's
         spelling (offered, never put in by itself)."""
         text = re.sub(r'\s+', ' ', re.sub(r'_+', ' ', str(title or ''))).strip()
         words = [(m.start(), m.end()) for m in re.finditer(r"[^\s,;:()/]+", text)]
@@ -2657,6 +3110,11 @@ class PlaceIndex:
                     long_enough = len(place_compact(place_key(span))) >= NEAR_START_LETTERS
                     got = [g for g in self.matches(span, 3) if g['how'] == 'near' or (
                         g['how'] == 'near start' and long_enough)]
+                    # the title's first word has its capital from the start of the sentence, not from a name: a run
+                    # from it is read as a misspelt name only when it is near a whole name ("Another" is near only
+                    # the beginning of "Rotheran", and names no place)
+                    if got and i == 0 and got[0]['how'] != 'near':
+                        got = []
                     if got:
                         found = (j, {'start': words[i][0], 'end': words[j][1], 'typed': span, 'how': 'near',
                                      'place': got[0]['name'], 'nearest': [g['name'] for g in got[1:]]})
@@ -2673,21 +3131,30 @@ class PlaceIndex:
         suggested.append(text[at:])
         return {'text': text, 'parts': parts, 'suggested': ''.join(suggested)}
 
-    def lines(self, title='', frm='', to=''):
+    def lines(self, title='', frm='', to='', places=None):
         """What a save says about the place names its title, from and to hold, one line each that is not the game's
         own (empty when all are): 'title: "Uvirith's grave" is "Uvirith's Grave" in the game', 'to: "Molag Maar"
-        names no place; the nearest: Molag Mar', 'from: "Xyz" names no place'."""
+        names no place; the nearest: Molag Mar', 'from: "Xyz" names no place'. A place picked from the page's
+        suggestions (PLACES, clean_places: MAP-SAVE-PICKED-PLACES-77) is never said: a From or To that still holds its
+        pick (place_held), a part of the title that is a picked name."""
         out = []
+        picked = clean_places(places, {'title': title or '', 'from': frm or '', 'to': to or ''})
+        held = {p['field'] for p in picked}
+        title_picks = {place_key(p['name']) for p in picked if p['field'] == 'title'}
         t = self.title(title) if title else None
         if t and t['text'] != str(title).strip():
             out.append('title: "%s" is "%s" with blanks' % (str(title).strip(), t['text']))
         for p in (t['parts'] if t else []):
+            if place_key(p['typed']) in title_picks:
+                continue
             if p['how'] == 'spelling':
                 out.append('title: "%s" is "%s" in the game' % (p['typed'], p['place']))
             elif p['how'] == 'near':
                 out.append('title: "%s" names no place; the nearest: %s' % (p['typed'], ', '.join(
                     [p['place']] + p['nearest'])))
         for field, value in (('from', frm), ('to', to)):
+            if field in held:
+                continue        # the place he picked for it
             c = self.check(value)
             if c['how'] in ('near', 'none') and ROAD_STRETCH.search(str(value or '')):
                 continue        # "Road (local)", "a nearby road", "path": a stretch of road, not a place to look up
@@ -2703,15 +3170,19 @@ class PlaceIndex:
 
 def place_index_of(index, root):
     """The PlaceIndex of a made map (its index.json INDEX, its folder ROOT): its place index layer, else its place
-    markers (places_from_markers), else None."""
+    markers (places_from_markers), else None; with the names place_extras finds in its place markers (the regions' own
+    names, the islands, the named landmarks)."""
     layers = (index or {}).get('layers') or {}
     try:
+        places = json.loads((Path(root) / layers['places']).read_text(encoding='utf-8')) if layers.get('places') else None
+    except (OSError, ValueError, TypeError):
+        places = None                                   # no landmarks then; the place index still answers
+    try:
         if layers.get('place_index'):
-            return PlaceIndex(place_index_rows(json.loads((Path(root) / layers['place_index']).read_text(
-                encoding='utf-8'))))
-        if layers.get('places'):
-            return PlaceIndex(places_from_markers(json.loads((Path(root) / layers['places']).read_text(
-                encoding='utf-8'))))
+            return PlaceIndex(with_place_extras(place_index_rows(json.loads((Path(root) / layers['place_index']).read_text(
+                encoding='utf-8'))), places))
+        if places is not None:
+            return PlaceIndex(with_place_extras(places_from_markers(places), places))
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return None

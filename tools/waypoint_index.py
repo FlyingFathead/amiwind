@@ -27,6 +27,13 @@ becomes ?). A changed route saved again is a new file (NAME_2, NAME_3 ...) with 
 old one; nothing is overwritten or taken out. Lookup by id is exact, by file name (with or without .awpoint) exact,
 by title the newest line with that title that no other line replaces.
 
+A route taken off the map (retired, the Toolkit Map's Retire) keeps its line, so no id is reused and what replaces it
+still names it; its file is moved into the folder's retired/ and a comment line says so, a later one when it is put
+back (the newest of an id decides, retired()):
+
+    # retired<TAB>r253<TAB>loop_east.awpoint<TAB>retired/loop_east.awpoint<TAB>UTC<TAB>who<TAB>why
+    # put back<TAB>r253<TAB>loop_east.awpoint<TAB>UTC<TAB>who
+
     python3 tools/waypoint_index.py check FOLDER     (the problems, exit 1 when there are any)
     python3 tools/waypoint_index.py list FOLDER
 """
@@ -54,6 +61,9 @@ RESERVED_FROM = 900000
 QUEUE_MARK = 'queue.txt'
 FILE = re.compile(r'^[a-z0-9_]{1,%d}\%s$' % (STEM_MAX, EXT))
 DEFAULT_STEM = 'route'
+RETIRED = 'retired'                     # the subfolder a retired route's file is moved into (never removed)
+RETIRED_MARK = '# retired'              # a comment line: the route of that id is retired (its file in RETIRED/)
+BACK_MARK = '# put back'                # a comment line: the route of that id is back in the folder
 
 
 PLAIN = str.maketrans({'\u2018': "'", '\u2019': "'", '\u02bc': "'", '\u201c': '"', '\u201d': '"', '\u2013': '-',
@@ -245,13 +255,48 @@ def add(folder, path_file, title, frm=None, to=None, replaces=None, desc=None):
     return row
 
 
+def retired(folder):
+    """{id: {file, moved (its place in FOLDER, retired/NAME), at, who, why}} of the routes of FOLDER's index that are
+    retired now: its '# retired' lines, each undone by a later '# put back' line of that id; {} for none."""
+    try:
+        text = (Path(folder) / INDEX).read_text(encoding='ascii')
+    except (OSError, UnicodeDecodeError):
+        return {}
+    out = {}
+    for line in text.split('\n'):
+        parts = line.rstrip('\r').split('\t')
+        if parts[0] == RETIRED_MARK and len(parts) == 7:
+            out[parts[1]] = dict(zip(('file', 'moved', 'at', 'who', 'why'), parts[2:]))
+        elif parts[0] == BACK_MARK and len(parts) >= 2:
+            out.pop(parts[1], None)
+    return out
+
+
+def note(folder, mark, row_id, *fields):
+    """A '# retired' or '# put back' line (MARK) for the route ROW_ID added at the end of FOLDER's index: its fields
+    made plain (ascii_text), the line at most LINE_MAX bytes; the index's lines stay as they are."""
+    if mark not in (RETIRED_MARK, BACK_MARK):
+        raise ValueError('a mark is %r or %r' % (RETIRED_MARK, BACK_MARK))
+    line = '\t'.join([mark, row_id] + [ascii_text(f) for f in fields])
+    if len(line.encode('ascii')) > LINE_MAX:
+        raise ValueError('the line for %s is over %d bytes' % (row_id, LINE_MAX))
+    path = Path(folder) / INDEX
+    old = path.read_text(encoding='ascii')
+    text = old + ('' if old.endswith('\n') else '\n') + line + '\n'
+    part = path.with_name(INDEX + '.%d.part' % os.getpid())
+    part.write_bytes(text.encode('ascii'))
+    os.replace(part, path)
+
+
 def check(folder):
-    """The problems of FOLDER's index against its files: [text]; [] when it is in order."""
+    """The problems of FOLDER's index against its files: [text]; [] when it is in order. A retired route's file is
+    looked for where its '# retired' line says (retired())."""
     folder = Path(folder)
     try:
         rows = read(folder)
     except ValueError as error:
         return [str(error)]
+    gone = retired(folder)
     problems, ids, files, last = [], {}, {}, 0
     gen = generated(folder)
     for r in rows:
@@ -279,7 +324,10 @@ def check(folder):
         if r['file'] in files:
             problems.append('%s: %s again (line %d)' % (where, r['file'], files[r['file']]))
         files.setdefault(r['file'], r['line'])
-        if not (folder / r['file']).is_file():
+        if r['id'] in gone:
+            if not (folder / gone[r['id']]['moved']).is_file():
+                problems.append('%s: %s is retired, and %s is not there' % (where, r['file'], gone[r['id']]['moved']))
+        elif not (folder / r['file']).is_file():
             problems.append('%s: %s is not in the folder' % (where, r['file']))
         for k, most in FIELD_MAX.items():
             if len(r[k]) > most:

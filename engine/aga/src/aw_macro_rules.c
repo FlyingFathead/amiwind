@@ -644,6 +644,17 @@ const char *AW_MacroPartFull(int commands,long cost,double seconds,unsigned long
     if(seconds>=AW_MACRO_SECONDS_MAX)return "its 40 minutes are up";
     return "";
 }
+int AW_MacroPartRoom(unsigned long save_bytes,int check_bytes,char *why,int size)
+{
+    unsigned long fixed=AW_MACRO_HEAD_BYTES+AW_MACRO_PLACE_BYTES+save_bytes+2UL*(unsigned long)check_bytes,
+                  text=AW_MacroTextSize(fixed+AW_MACRO_PART_ROOM);
+    if(!*AW_MacroPartFull(0,0,0,fixed+AW_MACRO_PART_ROOM))return 1;   /* (the bytes' own line: TEXT within the full) */
+    if(why && size>0)
+        snprintf(why,size,"the game's save is %lu bytes: a part from it holds %lu bytes of text before its frames (%lu "
+                 "with the least frames a part keeps), and a part is full at %lu (the macro library takes 1 MB of text "
+                 "for a recording)",save_bytes,AW_MacroTextSize(fixed),text,AW_MACRO_AWR_TEXT_FULL);
+    return 0;
+}
 
 /* ---- the recorder's keys (RECORDER-CTRL-R-TOGGLES-SNEAK-77) ---- */
 int AW_MacroKeyAction(int key,int down,int record_key,int mark_key,int state,int *taken)
@@ -666,5 +677,17 @@ int AW_MacroKeyAction(int key,int down,int record_key,int mark_key,int state,int
 int AW_MacroKeyUsable(int key)
 {
     if(key<=0 || key>255 || (key>=32 && key<=126))return 0;
-    return key!=13 && key!=9 && key!=27 && key!=127 && key!=132 && key!=133 && key!=134;
+    return key!=13 && key!=9 && key!=27 && key!=127 && key!=132 && key!=133 && key!=134 && key!=AW_MACRO_KEY_CONSOLE;
+}
+int AW_MacroKeysPick(int record_wanted,int mark_wanted,int *record,int *mark)
+{
+    int gave=0;
+    *record=record_wanted;*mark=mark_wanted;
+    if(!AW_MacroKeyUsable(record_wanted)){*record=AW_MACRO_RECORD_KEY_DEFAULT;gave|=AW_MACRO_KEYS_RECORD_REFUSED;}
+    if(!AW_MacroKeyUsable(mark_wanted)){*mark=AW_MACRO_MARK_KEY_DEFAULT;gave|=AW_MACRO_KEYS_MARK_REFUSED;}
+    if(*mark==*record){   /* one key is never both: the record key keeps it */
+        if(!(gave&AW_MACRO_KEYS_MARK_REFUSED))gave|=AW_MACRO_KEYS_SAME;
+        *mark=*record==AW_MACRO_MARK_KEY_DEFAULT?AW_MACRO_RECORD_KEY_DEFAULT:AW_MACRO_MARK_KEY_DEFAULT;
+    }
+    return gave;
 }

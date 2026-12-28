@@ -11,8 +11,8 @@ bytes) plus a copy of its default string on the zone (Z_Malloc: length + 1, the 
 4-byte trash marker, rounded up to 8; zone.c Z_TagMalloc). Static tables of names (top-level initialised arrays
 of string literals) of 1 KiB or more are listed too: they are in the binary for the whole session.
 
-The engine sources are read as text: the files of engine/aga/Makefile's SRCS, comments and `#if 0` blocks left
-out. tests/test_resident_registry.py compares the totals with tests/resident_registry_budget.json (a ratchet:
+The engine sources are read as text: the files of engine/aga/Makefile's SRCS, comments, `#if 0` blocks and the
+blocks of the compile switches no default build sets (OFF_SWITCHES) left out. tests/test_resident_registry.py compares the totals with tests/resident_registry_budget.json (a ratchet:
 the numbers may go down freely; going up needs the budget raised in the same change with the maintainer's reason).
 New debug commands go into the on-disk dbg command catalogue (aw_console.c, AWDC1) instead of new registrations.
 
@@ -56,8 +56,16 @@ def sources(engine=ENGINE):
     return sorted(set(names))
 
 
+# Engine compile switches that no default build sets (tools/build_aga.py ENGINE_EXPERIMENTS, docs/EXPERIMENTAL_FLAGS.md):
+# what their blocks register is not in the default engine, so a block opened by one counts like `#if 0` (its #else
+# branch counts). SERIAL-DEBUG-BRIDGE-77: the serial debug link's level, registered under its switch.
+OFF_SWITCHES = ('AW_SERIAL_DEBUG',)
+OFF_BY_DEFAULT = re.compile(r'#\s*(?:if\s+defined\s*\(\s*(%s)\s*\)\s*&&\s*\1|ifdef\s+(?:%s))\s*$'
+                            % ('|'.join(OFF_SWITCHES), '|'.join(OFF_SWITCHES)))
+
+
 def strip(text):
-    """C text without comments and `#if 0` blocks (string literals kept)."""
+    """C text without comments, `#if 0` blocks and the blocks of the off-by-default switches (string literals kept)."""
     out, i, n = [], 0, len(text)
     while i < n:
         c = text[i]
@@ -89,7 +97,7 @@ def strip(text):
                 depth = 0
             kept.append('')
             continue
-        if re.match(r'#\s*if\s+0\b', directive):
+        if re.match(r'#\s*if\s+0\b', directive) or OFF_BY_DEFAULT.match(directive):
             depth = 1
             kept.append('')
             continue

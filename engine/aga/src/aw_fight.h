@@ -486,7 +486,12 @@ extern void (*aw_smite_frame)(void);
  * window's refusals kept with their lines (enemies near: said, and asked again once none is near; the water, the air, a
  * cell where only Wait is offered: no rest), its wilderness interruption kept (a cut rest is asked again, up to
  * AW_AUTOREST_TRIES after one fight; a creature it brings is a new fight). Nothing sets a health, a magicka or a
- * fatigue: the hours restore them by the rules. A fight is the combat layer's own (aw_combat.c AW_PlayerInCombat: an
+ * fatigue: the hours restore them by the rules. HEALED IS THE LIVE HEALTH AGAINST ITS CURRENT MAXIMUM, read after the
+ * rest's report and once the game has the keys again (after a level-up box and its new maximum), never the hours
+ * passed: a rest whose every hour passed and restored no health (a modified Endurance of 0 restores none an hour) ends
+ * "no progress", never "healed" (round 2, the review of ec750c5199). How a fight's recovery ended is kept apart from
+ * its number (AW_AutorestRecovery), so a walk tells a recovery still under way from one that cannot heal him
+ * (aw_interact.h: it never travels on hurt after that). A fight is the combat layer's own (aw_combat.c AW_PlayerInCombat: an
  * actor alive fights the player within the actors processing range) or the fight controller fighting (npcattack,
  * npcloot, fightallhostiles with an enemy); it is over after AW_AUTOREST_SETTLE seconds without one. While a dbg goto
  * or interact walk runs, the rest is asked only while the walk holds for it (aw_interact.h AW_InteractRestMay). A
@@ -499,36 +504,78 @@ int AW_AutorestArgs(int argc,char **argv,char *why,int size);
  * near: asked again once none is near, AW_AUTOREST_WAIT seconds at most) */
 enum {AW_AUTOREST_IDLE,AW_AUTOREST_FIGHT,AW_AUTOREST_DUE,AW_AUTOREST_RESTING,AW_AUTOREST_WAITING};
 /* What a frame does: NONE; FOUGHT a fight began (its line); OVER the fight is over (its line; the rest due); ASK ask
- * the rest now (AW_RestHealedBegin); AGAIN its rest ended short (cut, woken): asked again; HEALED its rest passed every
- * hour of its Until Healed; GIVE_UP the tries or the wait spent; DIED the player died */
+ * the rest now (AW_RestHealedBegin); AGAIN its rest ended with him still hurt (cut, woken, or a new maximum): asked
+ * again; HEALED his live health is at its maximum after the rest; GIVE_UP the tries or the wait spent; DIED the player
+ * died; NO_PROGRESS every hour of the rest passed and his health did not rise: no rest again for this fight;
+ * RECOVERED a recovery that could not heal him (refused, given up) and he is healed now by his own means */
 enum {AW_AUTOREST_NONE,AW_AUTOREST_FOUGHT,AW_AUTOREST_OVER,AW_AUTOREST_ASK,AW_AUTOREST_AGAIN,AW_AUTOREST_HEALED,
-      AW_AUTOREST_GIVE_UP,AW_AUTOREST_DIED};
+      AW_AUTOREST_GIVE_UP,AW_AUTOREST_DIED,AW_AUTOREST_NO_PROGRESS,AW_AUTOREST_RECOVERED};
+/* How the last fight's recovery ended, kept apart from its number: NONE no fight since it was turned on; OPEN its rest
+ * owed, asked, under way or waited for; HEALED his health at its maximum (by the rest, or nothing to heal); BLOCKED no
+ * rest will heal him (refused, given up, no progress, the player died) */
+enum {AW_AUTOREST_END_NONE,AW_AUTOREST_END_OPEN,AW_AUTOREST_END_HEALED,AW_AUTOREST_END_BLOCKED};
 #define AW_AUTOREST_SETTLE 1.0f    /* seconds without a fight before it is over (a gap between two foes is no end) */
 #define AW_AUTOREST_TRIES 3        /* rests asked after one fight at most */
-#define AW_AUTOREST_WAIT 300.0f    /* seconds the rest waits for enemies near to go */
+#define AW_AUTOREST_WAIT 300.0f    /* seconds in all a fight's rest waits for enemies near to go */
 typedef struct {
     int fighting;     /* a fight now (above) */
-    int ready;        /* the game has the keys: no window, not paused, no autoheal cast, no walk that does not hold */
+    int keys;         /* the game has the keys: no window (the level-up box after a rest included), not paused */
+    int ready;        /* KEYS, and no autoheal cast, no walk that does not hold: the rest may be asked */
     int resting;      /* its rest's hours run, or their report is not out yet (aw_rest.h AW_RestHealedBusy) */
-    int full;         /* the rest that ended passed every hour of its Until Healed (aw_rest.h AW_RestHealedFull) */
+    int full;         /* the rest that ended passed every hour of its Until Healed (aw_rest.h AW_RestHealedAllHours) */
     int near;         /* the rest window's enemies-near test now (read in WAITING only) */
     int dead;         /* the player is dead */
     int tries;        /* rests asked since the fight */
+    int injured;      /* his live health below its current maximum now */
+    int end;          /* AW_AUTOREST_END_*: how the last recovery ended */
+    float health_now;     /* his live health now */
+    float health_at_ask;   /* ... when the last rest was asked */
     float quiet;      /* seconds since the last frame with a fight */
-    float waited;     /* seconds in WAITING */
+    float waited;     /* seconds in WAITING since the fight's first refusal for enemies near */
 } aw_autorest_view_t;
 /* The next state from STATE and the frame's view V; *ACT what to do now (AW_AUTOREST_NONE ...). Pure. */
 int AW_AutorestStep(int state,const aw_autorest_view_t *v,int *act);
+/* how the recovery ended after the frame's ACT (FOUGHT opens a new one; HEALED and RECOVERED healed; GIVE_UP,
+ * NO_PROGRESS and DIED blocked), END otherwise. Pure. */
+int AW_AutorestEnd(int end,int act);
+/* what the rest asked gave (aw_rest.h AW_REST_HEALED_*): the next state, and *END: STARTED and ENEMIES (asked again
+ * once none is near) open; FULL (nothing to heal) healed; WAIT_ONLY and every other refusal blocked. Pure. */
+int AW_AutorestAsked(int result,int *end);
+/* the recovery as a walk reads it (aw_interact.h AW_IX_RECOVERY_*, the same numbers): NONE off or no fight since it was
+ * on; FIGHTING a fight runs now; PENDING the rest owed, asked, under way or waited for; HEALED; BLOCKED. Pure. */
+enum {AW_AUTOREST_RECOVERY_NONE,AW_AUTOREST_RECOVERY_FIGHTING,AW_AUTOREST_RECOVERY_PENDING,AW_AUTOREST_RECOVERY_HEALED,
+      AW_AUTOREST_RECOVERY_BLOCKED};
+int AW_AutorestOutcome(int on,int state,int fighting,int end);
 const char *AW_AutorestStateWord(int state);   /* "idle", "fighting", "rest due", "resting", "waiting for enemies to go" */
+const char *AW_AutorestRecoveryWord(int recovery);   /* "none", "a fight on", "under way", "healed", "blocked" */
+/* ROUND 3 (the review of 3a3bbe3544): a recovery a walk gave up on (FAILED: aw_interact.h WHY EXPIRED or HURT) stays
+ * given up while he is hurt; it is let go once his live health is at its maximum (a potion, a spell, a bed, a rest of
+ * his own), at a new fight (a new recovery), when the player dies, and with dbg autorest off (its state zeroed). The
+ * frame's rule: FAILED after the frame's ACT and INJURED. Pure. */
+int AW_AutorestFailedKept(int failed,int act,int injured);
 /* the engine side (aw_fight.c), for the walks (aw_interact.c):
- * AW_AutorestOwed: while dbg autorest owes a rest now (on; its fight over or settling, its rest asked or its hours
- *   running) that fight's number (1 on, one a fight), else 0: a walk holds for it once.
+ * AW_AutorestWalkFailed: a walk gave up on the recovery now (round 3, above); AW_AutorestFailed: 1 while it stays given
+ *   up (dbg autorest on; every walk then stops before it sets out, aw_interact.h WHY FAILED). */
+void AW_AutorestWalkFailed(void);
+int AW_AutorestFailed(void);
+/* the engine side (aw_fight.c), for the walks (aw_interact.c):
+ * AW_AutorestRecovery: the recovery now (AW_AutorestOutcome); *REQUEST the number of the fight it is for (one a fight
+ *   since it was turned on; 0 off); *INJURED his live health below its current maximum; WHY how it ended or stands,
+ *   with his numbers. A walk holds once for each number while the recovery is PENDING, and never travels on hurt
+ *   while it is BLOCKED.
  * AW_FightBackStart: dbg fightallhostiles once from code, as typed (an "on" run going keeps going); 1 when it fights
- *   now, 0 not started (WHY).
+ *   now, 0 not started (WHY). *OWNED the walk's own fighter: the number of the run it started, 0 when a run already
+ *   going takes the foe (that one is never the walk's to end).
+ * AW_FightBackEnd: the walk that started run OWNED ended (dbg goto stop, dbg interact stop, a failed or finished
+ *   walk): that run ends with its keys let go; another run (one already going, or one typed since, which replaced it)
+ *   is left alone. A run the walk started also ends by itself at its next frame once no walk holds for it
+ *   (aw_interact.h AW_InteractFightBack), so no fighter the walk started outlives the walk.
  * AW_FightBackRunning: 1 while that fight goes on (on: while it has an enemy or one to take within its radius).
  * AW_FightBackCounts: the run's enemies met, killed and failed so far (a new run starts from 0). */
-unsigned long AW_AutorestOwed(void);
-int AW_FightBackStart(char *why,int size);
+int AW_AutorestRecovery(unsigned long *request,int *injured,char *why,int size);
+#define AW_FIGHT_BACK_OWNED 1   /* the walk's own fighter is told apart (tests/aga_fightback_glue_test.c) */
+int AW_FightBackStart(char *why,int size,unsigned *owned);
+void AW_FightBackEnd(unsigned owned);
 int AW_FightBackRunning(void);
 void AW_FightBackCounts(int *enemies,int *kills,int *fails);
 

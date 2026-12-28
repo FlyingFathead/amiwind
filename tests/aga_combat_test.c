@@ -3546,6 +3546,31 @@ int main(void){
      AW_EffectsReset();
      printf("spell damage ok: Poison, Fire Damage and Damage Health on the player taken (19), a heal, a drain and "
             "another's loss not\n");}
+    /* ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: what hurt the player last is the map's own. A new server (sv_main.c
+     * SV_SpawnServer: AW_CombatServerReset) and a new scene (aw_combat_scene) forget it, so a walk that dies on the
+     * next map, its clock past the old hurt's time, never names the old map's hurt. Fails on 30e2c3b714: kept across
+     * both, "a test, 2.0 health" 1.0 s before */
+    {extern const char *(*aw_combat_last_hurt)(float *ago);double keep_time=sv.time;float keep_flags=p->v.flags,ago;
+     int k;const char *w;
+     assert(aw_combat_last_hurt);
+     for(k=0;k<2;k++){
+         AW_CombatClear();p->v.flags=0;p->v.health=60;sv.time=5;ago=-1;
+         AW_CombatHurtPlayer(2,"a test");
+         w=aw_combat_last_hurt(&ago);
+         if(strcmp(w,"a test, 2.0 health") || ago!=0){
+             fprintf(stderr,"last hurt: \"%s\" %.1f s before (expected \"a test, 2.0 health\" 0.0)\n",w,(double)ago);
+             assert(0);
+         }
+         if(k)aw_combat_scene();else AW_CombatServerReset();
+         sv.time=6;ago=-1;w=aw_combat_last_hurt(&ago);   /* the next map's clock, past the hurt's own time */
+         if(w[0]){
+             fprintf(stderr,"last hurt after %s: \"%s\" %.1f s before (expected none)\n",k?"a new scene":"a new server",
+                     w,(double)ago);
+             assert(0);
+         }
+     }
+     sv.time=keep_time;p->v.flags=keep_flags;p->v.health=60;AW_CombatClear();
+     printf("last hurt ok: forgotten at a new server and at a new scene\n");}
     printf("combat ok: %ld steps, %ld sounds\n",(long)steps,(long)sounds);
     AW_CombatClear();assert(items_hidden>=items_shown);   /* every release hides them */
     return 0;

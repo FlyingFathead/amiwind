@@ -1,6 +1,6 @@
 # Build cache: resuming and reusing work safely
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1422,8 +1422,9 @@ ageing off.
 With `--json FILE`, every expired path, one per line, is written to
 `FILE.expired-paths.txt` beside the plan, and the plan names that file. A
 unit cache row gives its entry count and a sample rather than every path.
-`--delete --item PATH` accepts a row's path, which removes all its expired
-entries, or a single expired entry file.
+The plan, its JSON and that list are reports of one moment: they authorise no
+deletion, by the collector or by hand, and `--delete` is closed in this release
+(see below).
 
 Owners come from a registry file (`--registry FILE`):
 `{"items": [{"path": ..., "owner": ..., "purpose": ..., "state": "active"|"done"}]}`.
@@ -1433,14 +1434,22 @@ when every one of its links is in the deletion set, so deleting an old run
 whose files the pool and a newer run still link frees almost nothing, and the
 plan says so.
 
-The collector is a dry run by default. `--delete` removes the expired items,
-and `--item PATH` limits that to an approved list; pinned, active and
-unregistered items are never deleted, and a run that started building again
-since the plan was made is left alone.
+The collector is a dry run, and in this release only a dry run: `--delete`,
+with or without `--item PATH` or `--items-file FILE`, is refused before
+anything is planned or changed (exit 2, nothing deleted), and so is a call of
+its deletion from another tool. A review found the deletion unsafe: it removed
+each path by its path after the plan, so a run folder replaced at that path in
+the meantime (a new run, building) was deleted in place of the one planned. The
+deletion comes back once it removes only what the plan checked. Until then
+nothing is deleted, and a plan or its list is no ground for a deletion by hand
+either: a path they name can hold something else by the time it is read.
+The review planned a superseded passed run of a finished job, moved that run
+aside and started a new run at the same path; the old list still named the
+path, a fresh plan kept it (still building), and a deletion by hand from the
+old list would have removed the new run.
 
 ```
 python tools/build_gc.py plan VOLUME_OR_WORKSPACE... [--registry FILE] [--grace-days 14] [--jobs N] [--json plan.json]
-python tools/build_gc.py plan ... --delete --item PATH [--item PATH ...]
 python tools/build_gc.py pin WORKSPACE build/RUN --kind rc --reason "release candidate reference"
 ```
 
@@ -1451,8 +1460,10 @@ away, so removing old run folders frees only part of the space they held.
 `tools/cache_prune.py` keeps exactly the cache entries the run folders still on
 disk use and lists everything else. It uses the collector's use-log ageing
 (above) with every run folder kept and a short grace period, writes the list to
-a file, removes only a fresh list on request, and proves that nothing a kept run
-uses is on it. Run folders are never touched, so every stage a kept run can hand
+a file, and proves that nothing a kept run uses is on it. Removing what it lists
+is closed in this release (see `--apply` below), and the list is a report that
+authorises no removal by hand either: what is at a listed path can change after
+the list is made. Run folders are never touched, so every stage a kept run can hand
 to a later build stays as it is.
 
 - **Kept runs** are every run folder under `WORKSPACE/build` (`--keep-runs`
@@ -1477,17 +1488,13 @@ to a later build stays as it is.
 | Run | What it does |
 | --- | --- |
 | dry run (the default) | Prints, per cache, the entries kept and listed and the bytes the list frees (a hard-linked file counts only when every one of its links goes). Writes the list (`--list FILE.list.gz`: one header line, then one path per line, relative to the cache folder) and `FILE.summary.json`, then verifies the list. Removes nothing. |
-| `--apply LIST` | Removes exactly the listed paths, or moves them under `--move-to DIR`. Refuses a list older than `--max-age-minutes` (default 240), run folders that differ from the dry run's, and a use log that was rewritten. Skips and counts an entry used or written since the dry run, a shared file such an entry names, and a pool object that a reuse key names or another link holds by then. Writes a journal beside the list, then verifies again. |
+| `--apply LIST` | Closed in this release: refused before anything is read or changed (exit 2, nothing removed or moved), with or without `--move-to DIR`, and so is a call of the apply from another tool. A review found the removal and the move unsafe: a path was removed by its path after its last look, and a move replaced a file already at its target and then removed the path. The apply comes back once both remove or move only what was checked. The dry run and `--verify` are unchanged. |
 | `--verify LIST` | Reads the use logs again and checks that no entry a named run used is on the list, nor a shared file or pool object such an entry names, nor (in a sample) an entry a named run wrote; that every one of them resolves on disk; and that none that resolved at the dry run is missing now. It reports the same for the newest kept run and the runs its stages came from: the units its stages would read again if they ran. Exit 1 on any conflict. |
 
 ```
 python tools/cache_prune.py out --list prune.list.gz       # dry run and verify; nothing removed
-python tools/cache_prune.py out --apply prune.list.gz      # remove exactly that list, then verify
 python tools/cache_prune.py --verify prune.list.gz
 ```
-
-Run the apply as the user the builds write the cache as, with the workspace at
-the same path as in the dry run.
 
 ## Free disk space
 
@@ -1505,19 +1512,19 @@ who builds every release fills the disk over a few weeks (BUILD-CACHE-NO-RETENTI
   release series older than the newest three expire (the line you build and the
   last two releases with their dev builds), so their pool objects are freed with
   them; pin a run you want to keep (`build_gc.py pin`).
-* **Deleting.** Only `--delete` removes anything, and only items the plan lists
-  as expired; `--item PATH` limits it to a list you approved (`--items-file FILE`
-  for a long one, one path per line). Pinned, running and unregistered items are
-  never deleted. A run's files are mostly links into the shared pool: deleting old
-  runs frees little until the next plan expires the pool objects only they used.
+* **Deleting.** Closed in this release: `--delete` is refused (exit 2, nothing
+  deleted; see [the collector](#garbage-collector-one-retention-policy) above),
+  and the plan is a report that authorises no deletion by hand either. Pinned, running and
+  unregistered items are never listed as expired. A run's files are mostly links
+  into the shared pool: deleting old runs frees little until the next plan
+  expires the pool objects only they used.
 * **The cache alone.** `python tools/cache_prune.py WORKSPACE` keeps exactly the
   entries the run folders still on disk use and lists the rest (see
   [Pruning the cache to the kept runs](#pruning-the-cache-to-the-kept-runs)).
 
 ```
-python tools/build_gc.py plan out                         # what would go, nothing deleted
+python tools/build_gc.py plan out                         # what has expired: a report, nothing deleted
 python tools/build_gc.py plan out --json gc-plan.json     # the same list as JSON
-python tools/build_gc.py plan out --delete                # delete what the plan lists as expired
 python tools/build_gc.py pin out build/RUN --kind owner --reason "keep this one"
 ```
 
@@ -1539,10 +1546,12 @@ from ONE shared work pool (`tools/work_pool.py`):
   (for example a command that pauses the job's container, with `{container}`,
   `{owner}`, `{id}`, `{path}`, `{used}`, `{quota}` filled in); a lease back
   under quota is active again.
-* **Returned and expired leases are collected.** The job returns its lease
-  when it ends (`work_pool.py return`); `build_gc.py plan --work-pool ROOT`
+* **Returned and expired leases are listed as expired.** The job returns its
+  lease when it ends (`work_pool.py return`); `build_gc.py plan --work-pool ROOT`
   treats live leases as active owners and returned or expired ones as done,
-  so their workspaces expire under the same dry-run-first rules.
+  so their workspaces are listed as expired under the same rules. The plan is a
+  report: it authorises no deletion, and the collector's deletion is closed in
+  this release.
 
 ```
 python tools/work_pool.py init ROOT --capacity 400 --reserve 40      # GB
@@ -1550,12 +1559,12 @@ python tools/work_pool.py lease ROOT --owner JOB --purpose TEXT --quota 60 --hou
 python tools/work_pool.py usage ROOT
 python tools/work_pool.py enforce ROOT --on-over-quota "CMD {container}"
 python tools/work_pool.py return ROOT LEASE
-python tools/build_gc.py plan --work-pool ROOT [--delete]
+python tools/build_gc.py plan --work-pool ROOT
 ```
 
 Tests: `tests/test_storage_pool.py` (store once, read-only links, verified
 placement, played copies, dry run, duplicate scan),
 `tests/test_build_gc.py` (retention keys, pins, owners, dry run, hard-link
-aware sizes, deletion of approved items only), `tests/test_work_pool.py`
+aware sizes, the deletion refused), `tests/test_work_pool.py`
 (leases, admission, quota from unique bytes, per-job pause, collection) and the pool reuse mode in
 `tests/test_build_cache.py`.

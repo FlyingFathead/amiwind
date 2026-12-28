@@ -1,6 +1,6 @@
 # Live Feed: scripted test sessions as they run
 
-_Last updated with AmiWind v0.0.75 (21 December 2026)._
+_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,7 @@ _Last updated with AmiWind v0.0.75 (21 December 2026)._
 - [Writing from a script](#writing-from-a-script)
 - [Stalled](#stalled)
 - [The end of a run](#the-end-of-a-run)
+- [Late writers](#late-writers)
 - [Looking at it without the page](#looking-at-it-without-the-page)
 
 <!-- contents end -->
@@ -87,8 +88,10 @@ python3 tools/engine_smoke.py --engine AmiWind --volume VOLUME --image-dir DIR -
 - A still of the screen every 2 seconds (`--live-every S`), scaled to 512 wide. A session that has not moved on for 300
   seconds (`--live-stall S`) is shown as stalled: give a script's longest wait plus a margin.
 - Without `--live` the session runs exactly as before. Every write is best effort: one that fails is said in the run's
-  `logs/live-errors.txt` and never fails the run. The gallery hand-off at the end (`finish --gallery`) is not part of
-  the session; it is called where the gallery is.
+  `logs/live-errors.txt` and never fails the run. The session's stall report and its end name its run, by the run id
+  and start time its start printed ([Late writers](#late-writers)); a session whose start was not written (its folder
+  could not be made or locked) sends nothing more to the live folder and says so once there. The gallery hand-off at
+  the end (`finish --gallery`) is not part of the session; it is called where the gallery is, and names the run too.
 
 `--watch` is the profile for a session a person follows: `dbg watchpace on` (the automated walk, aim and fight turn the
 view at a player's rate, and scripted presses wait a reading pause for the text they answer; see [A watchable
@@ -140,7 +143,8 @@ One JSON object (`config/schemas/amiwind-live-1.json`). Times are seconds since 
 | `recent` | The last 12 updates, each `{"at": time, "text": line}`: the start, every step, result and stall, and the end. |
 | `version`, `commit`, `build` | What it plays. Optional. |
 | `started`, `updated`, `ended` | When it started, when this file was last written, when it ended (null while it runs). |
-| `stall_after_s` | Seconds without an update after which the page shows a running session as stalled (60 by default). |
+| `start_id` | The start's own id, 16 hexadecimal digits drawn at random by each start: with `run` and `started`, the run's identity, which a stall report or an end from another writer names. |
+| `stall_after_s` | Seconds without an update after which the page shows a running session as stalled (60 by default; a finite number above 0, else the start is refused). |
 | `seq` | Counts the writes of this file. |
 | `gallery` | Written at the end: `{"run": run id, "ids": [entry ids]}`, or `{"run": ..., "error": why they are not in the gallery}`. |
 | `video` | Written by the start, optional: how the session can be watched live (`display`, `size`, `audio`, `home`, `runtime`, `container`, `tool`, `live`), or `{"off": why}` ([Watching a session live](#watching-a-session-live)). |
@@ -271,14 +275,22 @@ From a shell script, one command per update:
 
 ```sh
 L="python3 tools/live_feed.py"
-$L start  --live "$LIVE" --session run-42 --macro open-every-door --steps 12 --who my-test-runner --version "$VERSION"
+RUN=$($L start --live "$LIVE" --session run-42 --macro open-every-door --steps 12 --who my-test-runner \
+  --version "$VERSION" --print-run)                  # "RUN STARTED START_ID": the run's id, start time and start id
+RS=${RUN% *}
+NAMED="--expect-run ${RS% *} --expect-started ${RS##* } --expect-start-id ${RUN##* }"
 $L step   --live "$LIVE" --session run-42 --n 3 --text "walk to the north door"
 $L result --live "$LIVE" --session run-42 --text "door 1 opened"
 $L where  --live "$LIVE" --session run-42 --map seyda-neen --space exterior --local "1 2 3" --facing 90 --tilt -5
 $L frame  --live "$LIVE" --session run-42 --file shots/step-3.png
-$L finish --live "$LIVE" --session run-42 --state passed --text "every door opened" \
+$L finish --live "$LIVE" --session run-42 $NAMED --state passed --text "every door opened" \
   --clip "$SHOTS/run-42/run.mp4" --still "$SHOTS/run-42/end.png" --gallery "$GALLERY" --media-root "$SHOTS"
 ```
+
+The stall report and the end name the run they are for ([Late writers](#late-writers)): each command is a writer of
+its own, so `stalled` and `finish` take the run id, start time and start id that `start --print-run` printed (or the
+status's `run`, `started` and `start_id`). When the start is not written, it prints nothing, and the script sends
+nothing more.
 
 From Python:
 
@@ -293,9 +305,20 @@ s.frame(data=png_bytes)
 s.finish('passed', 'every door opened', clip=clip, stills=[still], gallery=index, media_root=shots)
 ```
 
-Writes are best effort: a status or picture that cannot be written (a full disk, a missing folder) is said once on
-stderr and the run goes on; `--strict` (or `strict=True`) makes it an error instead. A wrong argument (a session id with a
-slash, a session that was never started, a picture that is not whole with `--strict`) is refused with exit 2.
+The writer that started the run ends it. Another writer (the gallery's second finish, an end from outside) is told which
+run it is for: `live_feed.LiveSession(live_folder, 'run-42', expect=(run_id, started, start_id))`, what `s.bound()`
+gives. While the start of `s` was not written, or after a start of it that was refused, `s.bound()` is `None` and
+names no run: a writer given it is bound to no run, and its end is refused as one by the session alone.
+
+Writes are best effort: a status or picture that cannot be written (a full disk, a missing folder, a session folder
+that cannot be locked) is said once on stderr and the run goes on; `--strict` (or `strict=True`) makes it an error
+instead (exit 1). A wrong argument (a session id with a slash, a session that was never started, a picture that is not
+whole with `--strict`, a stall report or an end that does not name its run, a stall time that is no finite number
+above 0, a step number or step count that is no whole number a float holds) is refused with exit 2 before anything is
+written. An end is never best
+effort: `finish` exits 0 only when the end is written, 1 when it is not (NOT RECORDED: the session holds another run,
+the run has ended otherwise, the folder cannot be locked or the write failed) and 3 when the end is written but its
+files could not go into the gallery.
 
 `update` writes the step, the result and the place at once, one command per step:
 
@@ -314,7 +337,9 @@ the repository can carry it alone (only the gallery hand-off of `finish` needs t
 
 A running session whose status has not moved for `stall_after_s` seconds (`start --stall-after S`, 60 by default) is
 shown as stalled: its tile turns amber and its age counts on. A harness that knows it is stuck says so itself with
-`live_feed.py stalled --text "why"`; its next step sets it running again.
+`live_feed.py stalled --text "why" --expect-run RUN --expect-started T --expect-start-id ID`, naming the run it
+started; its next step sets
+it running again. A stall report by the session id alone is refused (exit 2) and changes nothing.
 
 ## The end of a run
 
@@ -326,8 +351,64 @@ names the entries, and the tile links to `gallery.html?who=RUN`, which shows the
 status says why and `finish` exits 3; the end itself is still written.
 
 A run can be finished twice: once where it ran, as soon as it ends (no gallery there), and once more where the gallery
-is, with the final verdict and the files. The first end time stays; without `--text` the second takes the end line the
-first one wrote.
+is, with the files. The first end time stays; without `--text` the second takes the end line the first one wrote. The
+second finish names the run like any end from a writer that did not start it (`--expect-run`, `--expect-started`,
+`--expect-start-id`), and
+has the same end as the first: an end other than the one the run recorded is refused (exit 1) and the status stays as
+it is.
+
+## Late writers
+
+A session's status can have more than one writer: its harness, the gallery's second finish, and a coordinator that ends
+a run whose harness can no longer end it (a stopped container). Every change reads the latest status first and writes
+from it, under a lock on the session folder (an exclusive `flock`, so no file is added beside the status), so no writer
+undoes another's change.
+
+Every writer of the status takes that lock, or writes nothing: a lock keeps writers apart only when they all take it.
+Where the session folder cannot be locked (a system without `flock`, such as Windows, or a `flock` the system refuses on
+that folder), a start, step, result, place, stall report or end writes nothing there, says why on standard error like a
+failed write, and the run goes on (`--strict`: exit 1; `finish`: not recorded, exit 1). A start of the next run that
+comes while an end of the run before it holds the lock waits for it.
+
+- After a run has ended (passed or failed), a late step, result, place or stall report is refused and the status stays
+  as it is: an ended run is never shown running or stalled again.
+- A writer is bound to the run it names (`--expect-run`, `--expect-started` and `--expect-start-id`;
+  `expect=(RUN, STARTED, START_ID)` from Python), else to the run its own start wrote, else to the run it first read, and
+  stays bound to it whatever it reads later. Once the session was started again (a reused slot), that writer's late
+  calls, its finish included, are refused, so they never change the new run. A new start never shares its start time
+  with the run before it.
+- Every start draws a start id of its own (`start_id`, 64 random bits), part of the run's identity with its run id and
+  start time. Where the slot's status went away (removed, or lost) and the next start comes in the same millisecond with
+  the same run id, there is no start time to follow, and the new run has the run id and start time of the one before
+  it; its start id still tells it apart, so an end or stall report that names the earlier run, from a token given out
+  before the status went away, is refused.
+- A start binds its writer only once it is written. A start that is not written (no lock, a failed write), or that is
+  refused (no macro, a stall time that is no finite number above 0), binds it to no
+  run, also when an earlier start of the same writer was written: `bound()` is empty, and that writer reads and writes
+  no status (its video lookup included) until a start of it is written, so it never writes to the run the session
+  holds, nor names it for another writer. A start that finds a status file it cannot read (a failed read, or a file
+  that is no status of the session, a start time that is no number a float holds among them) is refused and writes
+  nothing: the run there could not be told apart from the new one. So is a start whose start time, as it is written,
+  cannot come after the start time of the run there.
+- **A stall report and an end name their run.** They come from the writer that started the run, or from one that names
+  it by its run id, start time and start id, as `start --print-run` printed them (or the status's `run`, `started` and
+  `start_id`). By the
+  session id alone they are refused (exit 2) and change nothing, whichever run the session holds: by the session alone,
+  a late end of one run cannot be told apart from an end of the run started in the slot since. A named end of a run the
+  session no longer holds is not recorded (exit 1), and the run that holds it now keeps its tile as it was.
+- A second finish of the same run with the same end (the gallery's, above) is still taken, and the first end time
+  stays; an end other than the one the run recorded is refused.
+- A writer bound to a run that cannot read the status (the read fails, or the file is gone or is no status) refuses its
+  change and leaves the status as it is: what it read before may be stale, so it is never written back.
+
+A refused late write is said on standard error like a write that fails, and the harness goes on (exit 0; with
+`--strict`, exit 2; a `finish` that is not recorded exits 1). A step, result, place or picture names only its session:
+one command-line call is one writer, bound to the run the session holds when the call starts, so a step or a picture
+from an older run's harness that arrives after the slot was started again is not told apart from the new run's own,
+and such a late step also sets a stalled run running again. These progress writes are not bound to a run, so the feed
+does not keep overlapping harnesses in one slot apart: give each harness a session id of its own. An
+end from outside is taken only when it names the run; nothing here ends a run whose tile nobody can name, and such a
+tile stays as it is (shown stalled once its status stops moving) until the session is started again.
 
 ## Looking at it without the page
 

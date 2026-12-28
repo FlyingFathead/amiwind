@@ -3,6 +3,8 @@
  * Writing the inactive generation never renames or truncates the active one. */
 #include "quakedef.h"
 #include "aw_save.h"
+#include "aw_savedisk.h"	/* a save on a drive the player names (SAVEGAME-ANY-DRIVE-77) */
+#include "aw_scriptpath.h"	/* its path rules and disk errors, and aw_editdisk.h's volume binding */
 #include "aw_combat.h"
 #include "aw_saved_equipment.h"
 #include "aw_region.h"
@@ -99,11 +101,28 @@ static int path(char *out,int capacity,uint32_t profile,int slot,int generation)
     n=snprintf(out,capacity,"%s/%s",com_gamedir,file);
     return n>0 && n<capacity;
 }
+/* SAVE-SLOT-TITLES-SHOWN-77: after an fopen of FILENAME failed, 1 when the file is not there (nor its folder), 0 when
+ * it may be (locked, a disk error): a slot with such a file may hold a save and is never taken as free. Before, every
+ * failed open was "no file", so the save list wrote over a slot it could not open without asking. */
+static int file_missing(const char *filename)
+{
+#ifdef AMIGA
+    BPTR lock=Lock((char *)filename,ACCESS_READ);LONG why;
+    if(lock){UnLock(lock);return 0;}
+    why=IoErr();
+    return why==ERROR_OBJECT_NOT_FOUND || why==ERROR_DIR_NOT_FOUND;
+#else
+    return errno==ENOENT || errno==ENOTDIR;
+#endif
+}
 static int read_file_changes(uint32_t profile,int slot,int generation,aw_save_t *state,aw_changes_t *changes);
 static int read_file(uint32_t profile,int slot,int generation,aw_save_t *state)
 {
     return read_file_changes(profile,slot,generation,state,NULL);
 }
+/* SAVE-SLOT-TITLES-SHOWN-77: 1 when the last read_whole's NULL was memory or a read error (the file may hold a save),
+ * 0 when it was the file (larger than any save, or too short to be one) */
+static int whole_doubt;
 /* A save file's bytes in a buffer of its own size (CELL-CHANGES-59: a save with the world change list may be larger
  * than AW_SAVE_BYTES, up to AW_SAVE_MAX_BYTES); NULL when it is larger, unreadable or memory says no. The caller
  * frees it. */
@@ -112,14 +131,18 @@ static byte *read_whole(FILE *f,int *size)
     /* the same reads as before the list for a save of up to AW_SAVE_BYTES (one fread, one fgetc; no seek: the
      * emulator's disk handler is where CHIM-SEYDA-BALMORA-LOAD-HANG-43 stalls); a larger save grows the buffer */
     unsigned long n=AW_SAVE_BYTES;byte *raw=(byte *)AW_TryMalloc(n),*grown;int extra;
+    whole_doubt=1;
     if(!raw)return NULL;
     *size=(int)fread(raw,1,n,f);
     while(*size==(int)n && !ferror(f) && (extra=fgetc(f))!=EOF){
-        if(n*2>AW_SAVE_MAX_BYTES || !(grown=(byte *)AW_TryRealloc(raw,n*2))){free(raw);return NULL;}
+        if(n*2>AW_SAVE_MAX_BYTES){free(raw);whole_doubt=0;return NULL;}
+        if(!(grown=(byte *)AW_TryRealloc(raw,n*2))){free(raw);return NULL;}
         raw=grown;raw[n]=(byte)extra;
         *size=(int)n+1+(int)fread(raw+n+1,1,n-1,f);n*=2;
     }
-    if(ferror(f) || *size<12){free(raw);return NULL;}
+    if(ferror(f)){free(raw);return NULL;}
+    whole_doubt=0;
+    if(*size<12){free(raw);return NULL;}
     return raw;
 }
 /* CELL-CHANGES-59 slice 7: a save of other game data or another build's tables (its content fingerprint is not this
@@ -129,20 +152,42 @@ static int other_content_ok(const aw_save_t *state)
 {
     return content() && (!memcmp(state->content,content_id,32) || (aw_save_other_ok && aw_save_other_ok()));
 }
+/* SAVE-SLOT-TITLES-SHOWN-77: what the last read_file_changes found in its file: a save that loads; no file; a file
+ * read whole that is no save that loads here (damaged, another character's, other game data); a file there that was
+ * not read (no memory for it, a disk error: it may hold a save) */
+enum {READ_LOADS,READ_MISSING,READ_NOT_SAVE,READ_DOUBT};
+static int read_found;
+/* ... and a save that loads: its file's length and checksum field (bytes 8 to 11: the codec's CRC over the bytes from
+ * byte 12 to the end, checked by the decode), the save's fingerprint (AW_SaveReadChecked) */
+static long read_bytes;static uint32_t read_sum;
 static int read_file_changes(uint32_t profile,int slot,int generation,aw_save_t *state,aw_changes_t *changes)
 {
     char filename[384];byte *raw;FILE *f;int n=0,ok;
+    read_found=READ_MISSING;read_bytes=0;read_sum=0;
     if(!path(filename,sizeof(filename),profile,slot,generation))return 0;
-    f=fopen(filename,"rb");if(!f)return 0;
+    f=fopen(filename,"rb");if(!f){if(!file_missing(filename))read_found=READ_DOUBT;return 0;}
     raw=read_whole(f,&n);ok=raw!=NULL;
-    fclose(f);if(!raw)return 0;
-    ok=ok && AW_SaveDecodeChanges(raw,n,state,changes) && state->profile==profile && other_content_ok(state);
+    fclose(f);if(!raw){read_found=whole_doubt?READ_DOUBT:READ_NOT_SAVE;return 0;}
+    ok=ok && AW_SaveDecodeChanges(raw,n,state,changes);
+    /* a decode refused for memory (the bytes it needed: every allocation of the decode says so, the item table's
+     * included) is a file not read, not a damaged one */
+    if(!ok)read_found=AW_SaveDecodeShort()?READ_DOUBT:READ_NOT_SAVE;
+    else if(state->profile!=profile || !other_content_ok(state)){AW_SaveRelease(state);ok=0;read_found=READ_NOT_SAVE;}
+    else{
+        read_found=READ_LOADS;read_bytes=n;
+        read_sum=(uint32_t)raw[8]|((uint32_t)raw[9]<<8)|((uint32_t)raw[10]<<16)|((uint32_t)raw[11]<<24);
+    }
     free(raw);return ok;
 }
+/* SAVE-SLOT-TITLES-SHOWN-77: what the last newest() found in each generation's file (READ_*), and each save's
+ * fingerprint (read_bytes, read_sum) */
+static int newest_found[2];static long newest_bytes[2];static uint32_t newest_sum[2];
 static int newest(uint32_t profile,int slot,aw_save_t *state)
 {
     /* both generations' item tables are their own (aw_state.h OWNERSHIP): the one not kept is given back */
-    static aw_save_t other;int a=read_file(profile,slot,0,state),b=read_file(profile,slot,1,&other);
+    static aw_save_t other;int a,b;
+    a=read_file(profile,slot,0,state);newest_found[0]=read_found;newest_bytes[0]=read_bytes;newest_sum[0]=read_sum;
+    b=read_file(profile,slot,1,&other);newest_found[1]=read_found;newest_bytes[1]=read_bytes;newest_sum[1]=read_sum;
     if(b && (!a || other.sequence>state->sequence)){if(a)AW_SaveRelease(state);*state=other;return 1;}
     if(b)AW_SaveRelease(&other);
     return a?0:-1;
@@ -153,6 +198,93 @@ static int newest_info(uint32_t profile,int slot,aw_save_t *state)
     int r=newest(profile,slot,state);
     if(r>=0)AW_SaveRelease(state);
     return r;
+}
+static uint32_t head_u32(const unsigned char *p)
+{return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);}
+/* SAVE-SLOT-TITLES-SHOWN-77 round 4: the generation number of GENERATION's file of SLOT, into *AT, for a file that could
+ * not be read whole now (no memory for its decode, a disk error); 1 returned, or 0 when it could not be read now even
+ * so (a disk error). Round 5: the number is taken only from a file whose bytes check whole, as the decode checks them
+ * first: "AWS1" to "AWS4", a length field that is the file's length, the codec's checksum over the bytes from byte 12
+ * (AW_SaveCrcStep), and in its head PROFILE and a place of this game. The bytes are read in pieces of 256 on the stack:
+ * nothing is asked of the heap, so a shortage of memory never leaves the number unknown. A file that is not there, or
+ * whose bytes do not check, holds no save that loads: *AT 0 (before: the number was taken from its first bytes alone,
+ * so a damaged number, the last ones included, became the game's and every later save was refused). */
+static int head_sequence(uint32_t profile,int slot,int generation,uint32_t *at)
+{
+    char filename[384],scene[17];unsigned char b[256];FILE *f;int n,failed,whole=0;
+    uint32_t length,sum,sequence,left,crc;
+    *at=0;
+    if(!path(filename,sizeof(filename),profile,slot,generation))return 1;
+    if(!(f=fopen(filename,"rb")))return file_missing(filename);
+    n=(int)fread(b,1,68,f);
+    if(n==68 && !memcmp(b,"AWS",3) && b[3]>='1' && b[3]<='4'){
+        length=head_u32(b+4);sum=head_u32(b+8);sequence=head_u32(b+12);memcpy(scene,b+52,16);scene[16]=0;
+        if(length>=68 && length<=AW_SAVE_MAX_BYTES && head_u32(b+16)==profile && AW_MapId(scene)>=0){
+            crc=AW_SaveCrcStep(0xffffffffU,b+12,56);
+            for(left=length-68;left>0;left-=(uint32_t)n){
+                if((n=(int)fread(b,1,left<sizeof(b)?(size_t)left:sizeof(b),f))<=0)break;
+                crc=AW_SaveCrcStep(crc,b,n);
+            }
+            whole=!left && fgetc(f)==EOF && (crc^0xffffffffU)==sum;
+        }
+    }
+    failed=ferror(f);fclose(f);
+    if(failed)return 0;
+    if(whole)*at=sequence;
+    return 1;
+}
+/* SAVE-SLOT-TITLES-SHOWN-77 round 4: the highest generation number of PROFILE's saves into *TOP (raised, never lowered):
+ * of each slot's newest save that loads, as before, and of each file that could not be read whole now (no memory for
+ * its decode, a disk error) the number in its bytes, checked whole first (head_sequence); 0 when such a file could not
+ * be read even so, and a save there may be newer than *TOP. Before, a file not read now was left out unsaid: a load at
+ * such a moment kept a number below that file's save, the next save into its slot went to the other file with a lower
+ * number and read back fine, and the slot still loaded the older save; the save after it wrote over the new one.
+ * OTHER is the caller's room for each slot's facts (a save's record is 30 KB, so none more is taken off the task stack
+ * here). */
+static int profile_top(uint32_t profile,uint32_t *top,aw_save_t *other)
+{
+    int i,g,sure=1;uint32_t at;
+    for(i=0;i<=20;i++){
+        if(newest_info(profile,i,other)>=0 && other->sequence>*top)*top=other->sequence;
+        for(g=0;g<2;g++)if(newest_found[g]==READ_DOUBT){
+            if(!head_sequence(profile,i,g,&at))sure=0;
+            else if(at>*top)*top=at;
+        }
+    }
+    return sure;
+}
+/* 1 when a load's profile_top could not read every file: the next save reads them again before it is numbered, and is
+ * refused while they still cannot all be read (set by a load, cleared by a save written after a look that read them
+ * all, or by a new game) */
+static int top_unsure;
+/* SAVE-SLOT-TITLES-SHOWN-77: the file a save of SLOT is written to (0 the a file, 1 the b file; CHECK the caller's, for
+ * the read), -1 none. The one that does not hold the newest save this build loads, as before, unless that one could
+ * not be read; when no save there loads: a file that is not there, then one read whole that is no save that loads here
+ * (damaged, another character's, other game data); never a file that could not be read (no memory for it, a disk
+ * error), which may hold the newest save. Before, a slot whose saves did not load wrote its a file whatever it held:
+ * the one save of a slot, unread for want of memory, was written over.
+ * Round 4: into *TOP the highest generation number the other file may hold (its save that loads; of a file not read
+ * whole now, the number of its bytes checked whole, head_sequence), which the save written must be above to be the
+ * slot's newest; -2 when the other file could not be read whole now and could not be read even so. */
+static int write_side(uint32_t profile,int slot,aw_save_t *check,uint32_t *top)
+{
+    int r=newest_info(profile,slot,check),g,side=-1;
+    *top=0;
+    if(r>=0){
+        if(newest_found[!r]==READ_DOUBT)return -1;
+        *top=check->sequence;return !r;
+    }
+    for(g=0;g<2 && side<0;g++)if(newest_found[g]==READ_MISSING)side=g;
+    if(side<0){
+        /* neither loads and neither is missing: when one file could not be read now, the other's refusal may be the
+         * same shortage, and either may be the slot's only save, so neither is written over */
+        if(newest_found[0]==READ_DOUBT || newest_found[1]==READ_DOUBT)return -1;
+        for(g=0;g<2;g++)if(newest_found[g]==READ_NOT_SAVE)return g;
+        return -1;
+    }
+    /* the file not there is written; the other, not read now, may hold a save: the new one is numbered above its own */
+    if(newest_found[!side]==READ_DOUBT && !head_sequence(profile,slot,!side,top))return -2;
+    return side;
 }
 static int scene_id(void){return AW_MapLogicalId(sv.name);}
 static uint32_t actor_id(edict_t *e)
@@ -442,7 +574,7 @@ void AW_SaveReset(void){
     AW_SaveActorsFree(&world);AW_SaveActorsFree(&pending);AW_SaveChangesFree(&pending_changes);
     memset(&world,0,sizeof(world));loading=scheduled=0;last_auto=realtime;AW_LedgerClear(&aw_ledger);AW_JHistClear(&aw_jhist);
     /* SAVE-AUTOSAVE-REGRESSED-67: a save the last game queued is not written into this one; the status starts empty */
-    queued_slot=-1;queued_title[0]=0;last_save[0]=0;last_entries=0;
+    queued_slot=-1;queued_title[0]=0;last_save[0]=0;last_entries=0;top_unsure=0;
     AW_DebugUseReset();   /* SAVE-ANCESTRY-75: a new game starts with no debug-use mark */
     if(aw_save_markers_reset)aw_save_markers_reset();   /* MAP-MULTI-MARKERS-66: no marker in a new game */
     if(aw_save_new_game)aw_save_new_game();}
@@ -743,7 +875,7 @@ int AW_SaveWriteTitled(int slot,const char *title)
 int AW_SaveWrite(int slot)
 {
     byte *raw;aw_save_t check;char filename[384],label[32],name[32];
-    FILE *f;int n,side,ok,i;const char *why;
+    FILE *f;int n,side,ok,i;const char *why;uint32_t top,kept,next;
     /* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: each refusal names its own cause, in this order (the conditions first,
      * then the slot, the image's save content and the save folder); the folder is named only when it is the cause */
     denied_text[0]=0;
@@ -769,15 +901,50 @@ int AW_SaveWrite(int slot)
     /* SAVE-SLOT-TITLES-SHOWN-77: the file's label is the title (aw_savelist.h); every line below names the slot */
     strcpy(name,label);
     if(write_title[0])strcpy(label,write_title);
-    if(!(raw=encode_world(label,1,&n)))return 0;
-    side=newest_info(world.profile,slot,&check);side=side==0?1:0;
-    if(!path(filename,sizeof(filename),world.profile,slot,side)){free(raw);return 0;}
+    /* SAVE-SLOT-TITLES-SHOWN-77: never over a file that could not be read (write_side) */
+    if((side=write_side(world.profile,slot,&check,&top))==-1){
+        Con_Printf("Save refused: a save file of %s could not be read now (not enough free memory or a disk error), so "
+                   "it is not written over; previous saves retained.\n",name);
+        snprintf(last_save,sizeof(last_save),"%s: a save file there could not be read, not written over",name);return 0;
+    }
+    if(side<0){
+        Con_Printf("Save refused: a save file of %s could not be read now (not enough free memory or a disk error), so "
+                   "a new save there might not be the one that loads; previous saves retained.\n",name);
+        snprintf(last_save,sizeof(last_save),"%s: a save file there could not be read, its number not known",name);return 0;
+    }
+    /* round 4: the save is numbered before it is encoded: above the slot's other file, so the save written is the one
+     * the slot loads (before: a number below it was written and read back, and the slot loaded the older save); and
+     * after a load whose look could not read every file, above every save of the character, its files read again first
+     * (profile_top). Round 5: while they still cannot all be read, the save is refused before anything is opened
+     * (before: it went on, numbered under the file not read, and the character's latest save was another one). The
+     * number is worked out in NEXT, apart from the game's: world.sequence changes only when a file is written, and a
+     * refusal on the way leaves it as it was (before: raised for a save that was then refused, it stayed raised, so a
+     * damaged number refused every later save). At the last number the encode refuses (all are used). */
+    kept=next=world.sequence;
+    if(top_unsure && !profile_top(world.profile,&next,&check)){
+        Con_Printf("Save refused: a save file of this character could not be read now (not enough free memory or a disk "
+                   "error), so a new save might not be its latest; previous saves retained.\n");
+        snprintf(last_save,sizeof(last_save),"%s: a save file of this character could not be read, not numbered",name);
+        return 0;
+    }
+    if(top>next)next=top;
+    world.sequence=next;
+    if(!(raw=encode_world(label,1,&n))){world.sequence=kept;return 0;}
+    /* the last check before the file is opened: a save numbered at or below the other file's would not load */
+    if(world.sequence<=top){
+        free(raw);Con_Printf("Save refused: %s holds a save numbered %lu, above this one's %lu, so it would not load; "
+                             "previous saves retained.\n",name,(unsigned long)top,(unsigned long)world.sequence);
+        world.sequence=kept;
+        snprintf(last_save,sizeof(last_save),"%s: a save there is numbered above this one",name);return 0;
+    }
+    if(!path(filename,sizeof(filename),world.profile,slot,side)){free(raw);world.sequence=kept;return 0;}
     f=fopen(filename,"wb");
     if(!f){   /* RECORDER-PLAYBACK-SAVE-NO-FOLDER-61: said, never a silent refusal */
-        free(raw);Con_Printf("Save refused: the save file %s could not be opened for writing; previous saves retained.\n",
-                             filename);
+        free(raw);world.sequence=kept;
+        Con_Printf("Save refused: the save file %s could not be opened for writing; previous saves retained.\n",filename);
         snprintf(last_save,sizeof(last_save),"%s: the save file could not be opened for writing",name);return 0;
     }
+    /* from here the file may hold the save, so its number stays the game's whatever follows */
     ok=fwrite(raw,1,n,f)==(size_t)n;free(raw);
     if(fflush(f))ok=0;
     if(fclose(f))ok=0;
@@ -796,6 +963,7 @@ int AW_SaveWrite(int slot)
     Con_Printf("Saved %s (%ld bytes, generation %lu).\n",name,(long)n,(unsigned long)world.sequence);
     snprintf(last_save,sizeof(last_save),"%s written (%ld bytes, generation %lu)",name,(long)n,(unsigned long)world.sequence);
     last_written_slot=slot;last_written_generation=side;   /* the file the console's save line names */
+    top_unsure=0;   /* written after a look that read every file of the character, or with none owed */
     if(rows_refused){   /* said when it happened; said again with the save it concerns */
         Con_Printf("Saved actor rows: %d captures since the last save could not keep their actors' rows (not enough free memory).\n",
                    rows_refused);
@@ -819,8 +987,8 @@ static void pending_drop(void){AW_SaveChangesFree(&pending_changes);AW_LedgerCle
 /* why a decode of a slot that read before did not: memory (the bytes it needed) or the save itself */
 static void decode_refused(void)
 {
-    if(AW_SaveDecodeShort())Con_Printf("Load refused: not enough free memory for the save's %d bytes of actors and map; "
-                                      "current game retained.\n",AW_SaveDecodeShort());
+    if(AW_SaveDecodeShort())Con_Printf("Load refused: not enough free memory for %d bytes of the save's tables (its "
+                                      "actors, map or items); current game retained.\n",AW_SaveDecodeShort());
     else if(AW_SaveRefusedField()[0])Con_Printf("No valid compatible save generation (%s); current game retained.\n",AW_SaveRefusedField());
     else Con_Printf("No valid compatible save generation; current game retained.\n");
 }
@@ -889,28 +1057,129 @@ int AW_SaveLoadBytes(const unsigned char *raw,int size,uint32_t profile,uint32_t
     candidate.profile=profile;candidate.sequence=sequence;
     return load_decoded(&candidate);
 }
+/* The preset is an immutable image payload, never a live profile or slot.
+ * Supergear takes only the sheet values, carried items, worn slots and spellbook.
+ * The player's identity, dropped items, world lists and position stay in place. */
+int (*aw_preset_spells)(const unsigned char *,int);
+static int hors_gear(const byte *raw,int size)
+{
+    aw_changes_t parts;
+    aw_save_t *s;
+    aw_class_t keep;
+    int custom,ok;
+    edict_t *e;
+    if(!sv.active || !svs.clients || !(e=svs.clients[0].edict) || !aw_character.valid ||
+       e->v.health<=0 || !aw_preset_spells || busy() || !AW_CharacterLoad())return 0;
+    s=AW_TryMalloc(sizeof(*s));if(!s)return 0;
+    memset(&parts,0,sizeof(parts));parts.take=1;
+    /* Decoding the imported custom class may use the live custom slot. */
+    custom=aw_class_count>=0 && aw_class_count<32;
+    if(custom)keep=aw_classes[aw_class_count];
+    ok=AW_SaveDecodeChanges(raw,size,s,&parts);
+    if(custom)aw_classes[aw_class_count]=keep;
+    if(ok){
+        aw_character_t *c=&s->character;
+        ok=!strcmp(s->story.name,"Hors") && c->valid && c->level==40 &&
+           aw_preset_spells(parts.actors,parts.actor_bytes);
+        if(ok){
+            aw_character.level=c->level;aw_character.level_progress=c->level_progress;
+            memcpy(aw_character.raises,c->raises,sizeof(c->raises));
+            memcpy(aw_character.special,c->special,sizeof(c->special));
+            memcpy(aw_character.progress,c->progress,sizeof(c->progress));
+            memcpy(aw_character.attributes,c->attributes,sizeof(c->attributes));
+            memcpy(aw_character.modifiers,c->modifiers,sizeof(c->modifiers));
+            memcpy(aw_character.damage,c->damage,sizeof(c->damage));
+            memcpy(aw_character.skills,c->skills,sizeof(c->skills));
+            memcpy(aw_character.skill_mod,c->skill_mod,sizeof(c->skill_mod));
+            memcpy(aw_character.skill_damage,c->skill_damage,sizeof(c->skill_damage));
+            memcpy(aw_character.current,c->current,sizeof(c->current));
+            memcpy(aw_character.maximum,c->maximum,sizeof(c->maximum));
+            e->v.health=aw_character.current[0];
+            AW_ItemsFree(&aw_state);aw_state.items=s->state.items;
+            memset(&s->state.items,0,sizeof(s->state.items));
+            memcpy(aw_state.inventory.equipped,s->state.inventory.equipped,sizeof(aw_state.inventory.equipped));
+            memcpy(aw_state.inventory.equipped_serial,s->state.inventory.equipped_serial,sizeof(aw_state.inventory.equipped_serial));
+            aw_state.inventory.initialized=1;aw_state.magic=s->state.magic;
+            if(aw_save_items_loaded)aw_save_items_loaded();
+            AW_DebugUse(AW_DEBUG_USE_STATS);AW_DebugUse(AW_DEBUG_USE_ITEMS);
+        }
+        AW_SaveRelease(s);
+    }
+    AW_SaveChangesFree(&parts);free(s);return ok;
+}
+int AW_SaveHorsPreset(int gear)
+{
+    FILE *f=NULL;int n,ok=0,size;byte *raw;
+    if(loading)return 0;
+    size=COM_FOpenFile("hors-super.aws",&f);
+    if(!f)return 0;
+    if(size<12 || size>AW_SAVE_MAX_BYTES){fclose(f);return 0;}
+    raw=AW_TryMalloc(size);
+    n=raw?(int)fread(raw,1,size,f):0;
+    if(fclose(f)==0 && n==size){
+        if(gear)ok=hors_gear(raw,n);
+        else{
+            ok=AW_SaveLoadBytes(raw,n,0,0);
+            if(ok==1)AW_SaveSetDebugMarks(&pending,AW_SaveDebugMarks(&pending)|AW_DEBUG_USE_KEPT|
+                (1U<<AW_DEBUG_USE_STATS)|(1U<<AW_DEBUG_USE_ITEMS)|(1U<<AW_DEBUG_USE_TELEPORT)|(1U<<AW_DEBUG_USE_QUEST));
+        }
+    }
+    free(raw);return ok;
+}
 /* 1 while a load waits for its map's spawn */
 int AW_SaveLoadPending(void){return loading;}
 /* the list a waiting load brings (aw_save.h; LOAD-JOINS-READ-OLD-LIST-REROLL-75) */
 struct aw_ledger_s *AW_SaveLoadLedger(void){return loading && !pending_other && !pending_list_in?&pending_ledger:NULL;}
+/* SAVE-SLOT-TITLES-SHOWN-77: the one save the next AW_SaveRead may load (AW_SaveReadChecked), NULL any */
+static const aw_save_head_t *read_asked;
+/* 1 when a save decoded from GENERATION's file (CANDIDATE, its file BYTES long with checksum SUM) is not the one asked
+ * about (said): the file changed since the question, or between the reads of the load */
+static int not_asked(int generation,const aw_save_t *candidate,long bytes,uint32_t sum)
+{
+    if(!read_asked || (generation==read_asked->generation && candidate->sequence==read_asked->sequence &&
+                       bytes==read_asked->bytes && sum==read_asked->checksum))return 0;
+    Con_Printf("Load not started: the save in this slot is not the one asked about (a file changed); current game "
+               "retained.\n");
+    return 1;
+}
 int AW_SaveRead(uint32_t profile,int slot)
 {
-    aw_save_t candidate,other;char map[40];int n,i,generation;
+    aw_save_t candidate,other;char map[40];int n,generation;
     pending_targets();
     /* every decoded generation owns its item table (aw_state.h OWNERSHIP): all but the one loaded are given back */
     if(!AW_CharacterLoad() || !content() || (generation=newest(profile,slot,&candidate))<0){
         Con_Printf("No valid compatible save generation; current game retained.\n");return 0;
     }
+    /* the load list asked about one save: another that would load now (a file changed since) is asked about again */
+    if(not_asked(generation,&candidate,newest_bytes[generation],newest_sum[generation])){
+        AW_SaveRelease(&candidate);return -1;
+    }
     AW_SaveRelease(&candidate);
     if(!read_file_changes(profile,slot,generation,&candidate,&pending_changes)){pending_drop();decode_refused();return 0;}
+    /* ... and the read that loads is that save too, compared before anything is changed (the sequence below, the
+     * pending load): a file written between the two reads is asked about again, no map queued */
+    if(not_asked(generation,&candidate,read_bytes,read_sum)){AW_SaveRelease(&candidate);pending_drop();return -1;}
     /* The scene's own map, or its CHIM frame map in a pure-CHIM image. */
     n=AW_SceneMapSize(candidate.scene,map,sizeof(map));
     if(n<124){AW_SaveRelease(&candidate);pending_drop();Con_Printf("Saved scene unavailable; current game retained.\n");return 0;}
-    /* Loading an older manual save must still produce newer generations than
-     * every existing autosave of this character. */
-    for(i=0;i<=20;i++)if(newest_info(profile,i,&other)>=0 && other.sequence>candidate.sequence)
-        candidate.sequence=other.sequence;
+    /* Loading an older manual save must still produce newer generations than every existing save of this character
+     * (SAVE-SLOT-TITLES-SHOWN-77 round 4: of a file not read whole now, the number its head holds; when one could not
+     * be read at all, the next save reads them again before it is numbered) */
+    if(!profile_top(profile,&candidate.sequence,&other)){
+        top_unsure=1;
+        Con_Printf("Load: a save file of this character could not be read now (not enough free memory or a disk error); "
+                   "the next save reads them again first.\n");
+    }
     return load_decoded(&candidate);
+}
+int AW_SaveReadChecked(uint32_t profile,int slot,const aw_save_head_t *asked)
+{
+    int r;
+    if(!asked || asked->generation<0 || asked->generation>1)return -1;
+    read_asked=asked;
+    r=AW_SaveRead(profile,slot);
+    read_asked=NULL;
+    return r;
 }
 void AW_SaveSchedule(void){if(aw_story.stage==AW_STAGE_RELEASED){scheduled=1;settle=realtime+3;}}
 int AW_PlayerInCombat(void);
@@ -989,16 +1258,20 @@ int AW_SaveDescription(uint32_t profile,int slot,char *out,int capacity)
              memcmp(info.content,content_id,32)?" / other game data":"");return 1;
 }
 /* The best state of a slot's two generations: no file, a file that does not decode (damaged, or a format this build
- * cannot read), a save of other game data or another build's content, or a loadable save. */
+ * cannot read), one that could not be read now (SAVE-SLOT-TITLES-SHOWN-77: no memory for it or for this check, a disk
+ * error; before, no memory for the check said "no file"), a save of other game data or another build's content, or a
+ * loadable save. */
 int AW_SaveSlotState(uint32_t profile,int slot)
 {
     char filename[384];byte *raw;FILE *f;int n=0,generation,best=AW_SLOT_EMPTY,state;aw_save_t *info;
     info=(aw_save_t *)AW_TryMalloc(sizeof(aw_save_t));
-    if(!info)return AW_SLOT_EMPTY;
+    if(!info)return AW_SLOT_UNKNOWN;
     for(generation=0;generation<2;generation++){
-        if(!path(filename,sizeof(filename),profile,slot,generation) || !(f=fopen(filename,"rb")))continue;
+        if(!path(filename,sizeof(filename),profile,slot,generation))continue;
+        if(!(f=fopen(filename,"rb"))){if(!file_missing(filename) && best<AW_SLOT_UNKNOWN)best=AW_SLOT_UNKNOWN;continue;}
         raw=read_whole(f,&n);fclose(f);
-        if(!raw || !AW_SaveDecodeChanges(raw,n,info,NULL))state=AW_SLOT_UNREADABLE;
+        if(!raw)state=whole_doubt?AW_SLOT_UNKNOWN:AW_SLOT_UNREADABLE;
+        else if(!AW_SaveDecodeChanges(raw,n,info,NULL))state=AW_SaveDecodeShort()?AW_SLOT_UNKNOWN:AW_SLOT_UNREADABLE;
         else{
             AW_SaveRelease(info);   /* only its facts are read here */
             if(info->profile!=profile)state=AW_SLOT_UNREADABLE;
@@ -1010,16 +1283,19 @@ int AW_SaveSlotState(uint32_t profile,int slot)
     free(info);return best;
 }
 /* SAVE-SLOT-TITLES-SHOWN-77: the head of a slot's GENERATION into H from its first AW_SAVE_HEAD_BYTES (BUFFER, that
- * size) only: -1 no file, 0 not a save's head of this character's folder or of a place of this game (the decoder's
- * refusals of these fields, so AW_SaveSlotState's unreadable), 1 read */
+ * size) only: -1 no file, -2 a file there that was not read (it would not open, a read error: it may hold a save), 0
+ * not a save's head of this character's folder or of a place of this game (the decoder's refusals of these fields, so
+ * AW_SaveSlotState's unreadable), 1 read */
 static int read_head(uint32_t profile,int slot,int generation,unsigned char *buffer,aw_save_head_t *h)
 {
     char filename[384];FILE *f;int n,ended,failed;
-    if(!path(filename,sizeof(filename),profile,slot,generation) || !(f=fopen(filename,"rb")))return -1;
+    if(!path(filename,sizeof(filename),profile,slot,generation))return -1;
+    if(!(f=fopen(filename,"rb")))return file_missing(filename)?-1:-2;
     n=(int)fread(buffer,1,AW_SAVE_HEAD_BYTES,f);
     ended=n<AW_SAVE_HEAD_BYTES || fgetc(f)==EOF;   /* one byte more says whether the file goes on (no seek) */
     failed=ferror(f);fclose(f);
-    return !failed && AW_SaveHeadRead(buffer,n,ended,h) && h->profile==profile && AW_MapId(h->scene)>=0;
+    if(failed)return -2;
+    return AW_SaveHeadRead(buffer,n,ended,h) && h->profile==profile && AW_MapId(h->scene)>=0;
 }
 /* The slot's newest save as the save list shows it (aw_save.h): its head and its state, from each generation's first
  * bytes only; the newer generation of the best state. Before, the list decoded both generations of all 21 slots whole
@@ -1029,13 +1305,16 @@ int AW_SaveSlotSummary(uint32_t profile,int slot,aw_save_head_t *out)
     unsigned char *buffer;aw_save_head_t h;int generation,r,state,best=AW_SLOT_EMPTY;
     memset(out,0,sizeof(*out));
     if(!profile || slot<0 || slot>=AW_SAVE_SLOTS)return AW_SLOT_EMPTY;
-    if(!(buffer=(unsigned char *)AW_TryMalloc(AW_SAVE_HEAD_BYTES)))return AW_SLOT_UNREADABLE;
+    /* no memory for the head: the slot was not looked at, so it is not known to be free */
+    if(!(buffer=(unsigned char *)AW_TryMalloc(AW_SAVE_HEAD_BYTES)))return AW_SLOT_UNKNOWN;
     for(generation=0;generation<2;generation++){
-        if((r=read_head(profile,slot,generation,buffer,&h))<0)continue;
-        if(!r)state=AW_SLOT_UNREADABLE;
+        if((r=read_head(profile,slot,generation,buffer,&h))==-1)continue;
+        if(r==-2)state=AW_SLOT_UNKNOWN;
+        else if(!r)state=AW_SLOT_UNREADABLE;
         else{
             /* as other_content_ok: this build's content, or another's that loads migrated (slice 7) */
             h.other=!content() || memcmp(h.content,content_id,32);
+            h.generation=generation;
             state=content() && (!h.other || (aw_save_other_ok && aw_save_other_ok()))?AW_SLOT_OK:AW_SLOT_OTHER_DATA;
         }
         if(state>best || (state==best && r>0 && h.sequence>out->sequence)){
@@ -1044,6 +1323,54 @@ int AW_SaveSlotSummary(uint32_t profile,int slot,aw_save_head_t *out)
         }
     }
     free(buffer);return best;
+}
+/* TEXT (a field of SIZE bytes, ended within them) into OUT, SIZE bytes, nothing past its end */
+static void copy_text(char *out,const char *text,int size)
+{
+    int i;
+    for(i=0;i<size-1 && text[i];i++)out[i]=text[i];
+    memset(out+i,0,(size_t)(size-i));
+}
+/* SAVE-SLOT-TITLES-SHOWN-77: the head of a decoded save S (in GENERATION's file), as AW_SaveHeadRead gives it from the
+ * file's first bytes, the game time by the same rule (aw_savelist.h AW_SaveHeadClock) */
+static void head_of(const aw_save_t *s,int generation,aw_save_head_t *h)
+{
+    int i,have_days=0,have_ms=0;int32_t ready=0,days=-1,ms=-1;
+    memset(h,0,sizeof(*h));
+    h->sequence=s->sequence;h->profile=s->profile;memcpy(h->content,s->content,32);
+    copy_text(h->scene,s->scene,(int)sizeof(h->scene));copy_text(h->label,s->label,(int)sizeof(h->label));
+    copy_text(h->name,s->story.name,(int)sizeof(h->name));
+    for(i=0;i<3;i++)h->position[i]=s->position[i];
+    h->level=s->character.level;h->health=s->character.current[0];h->health_max=s->character.maximum[0];
+    for(i=0;i<s->state.count[AW_GLOBAL] && i<AW_STATE_VALUES;i++){
+        const aw_value_t *v=&s->state.values[AW_GLOBAL][i];
+        if(!strcmp(v->id,"amiwind:clock:ready"))ready=v->value;
+        else if(!strcmp(v->id,"amiwind:clock:days")){days=v->value;have_days=1;}
+        else if(!strcmp(v->id,"amiwind:clock:ms")){ms=v->value;have_ms=1;}
+    }
+    AW_SaveHeadClock(h,ready,have_days,days,have_ms,ms);
+    h->other=!content() || memcmp(h->content,content_id,32);
+    h->generation=generation;
+}
+/* The save a load of the slot would load now (aw_save.h): newest(), AW_SaveRead's own choice, on both generations read
+ * whole. The list's rows come from the heads, and a newer generation whose body is damaged has a good head: the load
+ * then takes the generation before it, which the question must name. */
+int AW_SaveSlotCheck(uint32_t profile,int slot,aw_save_head_t *out)
+{
+    aw_save_t *info;int generation,state;
+    memset(out,0,sizeof(*out));
+    if(!profile || slot<0 || slot>=AW_SAVE_SLOTS)return AW_SLOT_EMPTY;
+    /* a whole save's facts, off the task stack (as AW_SaveSlotState) */
+    if(!(info=(aw_save_t *)AW_TryMalloc(sizeof(aw_save_t))))return AW_SLOT_UNKNOWN;
+    generation=AW_CharacterLoad() && content()?newest(profile,slot,info):-1;
+    if(generation>=0){
+        head_of(info,generation,out);out->bytes=newest_bytes[generation];out->checksum=newest_sum[generation];
+        AW_SaveRelease(info);free(info);return AW_SLOT_OK;
+    }
+    free(info);
+    /* none loads: why, as the console and the list name it (read again, on this path only) */
+    state=AW_SaveSlotState(profile,slot);
+    return state==AW_SLOT_OK?AW_SLOT_UNKNOWN:state;
 }
 static int profile_entry(const char *directory,const char *entry,uint32_t *id,char name[32])
 {
@@ -1193,7 +1520,7 @@ int AW_SaveWriteFile(const char *name)
 }
 int AW_SaveReadFile(const char *name)
 {
-    aw_save_t candidate,other;char filename[384],map[40];int n,i;FILE *f;
+    aw_save_t candidate,other;char filename[384],map[40];int n;FILE *f;
     if(!file_path(filename,sizeof(filename),name)){
         Con_Printf("Load refused: a save file's name is 1 to %d letters, digits, - and _; current game retained.\n",
                    AW_SAVE_FILE_NAME_MAX);
@@ -1206,10 +1533,160 @@ int AW_SaveReadFile(const char *name)
     if(!read_named(name,&candidate,&pending_changes)){pending_drop();decode_refused();return 0;}
     n=AW_SceneMapSize(candidate.scene,map,sizeof(map));
     if(n<124){AW_SaveRelease(&candidate);pending_drop();Con_Printf("Saved scene unavailable; current game retained.\n");return 0;}
-    /* as a slot's load: the character's next save is newer than every save it already has */
-    for(i=0;i<=20;i++)if(newest_info(candidate.profile,i,&other)>=0 && other.sequence>candidate.sequence)
-        candidate.sequence=other.sequence;
+    /* as a slot's load: the character's next save is newer than every save it already has (SAVE-SLOT-TITLES-SHOWN-77
+     * round 5: the same look as a slot's load, a file not read whole counted by its bytes checked whole; before, such a
+     * file was left out unsaid) */
+    if(!profile_top(candidate.profile,&candidate.sequence,&other)){
+        top_unsure=1;
+        Con_Printf("Load: a save file of this character could not be read now (not enough free memory or a disk error); "
+                   "the next save reads them again first.\n");
+    }
     return load_decoded(&candidate);
+}
+/* SAVEGAME-ANY-DRIVE-77 (aw_savedisk.h): a save on a drive the player names. A copy on another drive is a stand-alone
+ * AWS4 file: never reuse a local profile number imported from another machine; the next local save makes a folder.
+ * Writing it is held: 0 here is the shipped default (the save list offers F in Load game only); the save-file test
+ * sets 1. Lifted only after the bound write below is checked on the Amiga. */
+int aw_save_disk_writes;
+#define DISK_SCRATCH "aw-save.new"
+static char disk_out[64];   /* set when the save's disk left its drive right after the rename: the save is on it */
+static const char *portable_path(const char *input,char *out)
+{
+    const char *leaf,*dot,*p,*slash;
+    int n;
+    if(!input || !strchr(input,':') || !path_ok(input))return "Use DF0:name or VOLUME:folder/name";
+    leaf=leaf_of(input);dot=strrchr(leaf,'.');
+    if(!*leaf)return "Enter a save name";
+    if(dot && !((dot[1]=='a'||dot[1]=='A') && (dot[2]=='w'||dot[2]=='W') &&
+                (dot[3]=='s'||dot[3]=='S') && !dot[4]))return "Use .aws for a saved game";
+    n=snprintf(out,MAX_OSPATH,"%s%s",input,dot?"":".aws");
+    if(n<1 || n>=MAX_OSPATH)return "Path too long";
+    for(p=strchr(out,':')+1;(slash=strchr(p,'/'))!=NULL;p=slash+1)
+        if(slash-p>30)return "Folder name over 30 characters";
+    if(strlen(leaf_of(out))>30)return "Name over 30 including .aws";
+    if(!filesystem_path(out))return disk_error("Drive unavailable");
+    return NULL;
+}
+/* The copy is bound to the volume it is written on (aw_editdisk.h edit_vol_t, the script editor's binding): a drive
+ * name such as DF0: names whatever disk is in the drive now, so once aw-save.new is made every check, move and delete
+ * goes through that binding, and each move or delete is preceded by its proof: the volume still the one in its drive,
+ * the same file (pinned through the handle that wrote it, EDITOR-DISK-SWAP-WRONG-DISK-77) and its exact bytes. A disk
+ * changed during the write, after the readback or before the cleanup is never published to and never cleaned on: both
+ * disks are left as they are, and the player is told which disk to put back. */
+static char disk_why[80];
+/* aw-save.new on the bound volume is the file this save wrote (MADE, from its handle) and holds RAW's first N bytes,
+ * no more and no fewer */
+static int scratch_ours(edit_vol_t *v,const edit_pin_t *made,const byte *raw,int n)
+{
+    return made && n>=0 && edit_here(v) && edit_owns(v,DISK_SCRATCH,made) &&
+           edit_same_in(v,DISK_SCRATCH,(const char *)raw,n);
+}
+/* after a failure once aw-save.new was made: removed while it is provably this save's file holding exactly the N bytes
+ * it was left with (all of them; after a failed write what its handle said; -1 when not known), else kept; ERROR, or
+ * why it was kept */
+static const char *scratch_settle(edit_vol_t *v,const edit_pin_t *made,const byte *raw,int n,const char *error)
+{
+    if(scratch_ours(v,made,raw,n))return edit_drop_in(v,DISK_SCRATCH)?error:"Save failed. Check aw-save.new";
+    if(!edit_here(v))snprintf(disk_why,sizeof(disk_why),"Disk changed. Put %s back; aw-save.new kept",v->vol);
+    else snprintf(disk_why,sizeof(disk_why),"Save failed. Check aw-save.new on %s",v->vol);
+    return disk_why;
+}
+static const char *portable_write(const char *file,int *size)
+{
+    edit_vol_t v;edit_pin_t pin;const edit_pin_t *made=NULL;edit_fh fh;
+    const char *leaf,*error=save_not_allowed();
+    byte *raw;aw_save_t *check;int n,wrote,left;long have=-1;
+    uint32_t profile=world.profile,sequence=world.sequence;
+    disk_out[0]=0;
+    if(error)return error;
+    if(busy() || loading)return "Wait for the current step to finish";
+    if(!content())return "Save data unavailable";
+    if((int)(leaf_of(file)-file)+(int)sizeof(DISK_SCRATCH)>MAX_OSPATH)return "Path too long";
+    if(!edit_bind(&v,file,&leaf)){error=disk_error("Drive unavailable");edit_unbind(&v);return error;}
+    if(!edit_missing_in(&v,leaf)){error=disk_error("Already exists. Choose another name");edit_unbind(&v);return error;}
+    if(!edit_missing_in(&v,DISK_SCRATCH)){error=disk_error("Check aw-save.new on disk");edit_unbind(&v);return error;}
+    if(!world.profile)world.profile=1;
+    raw=encode_world("Portable save",1,&n);
+    world.profile=profile;world.sequence=sequence;
+    if(!raw){edit_unbind(&v);return "Save refused. See console";}
+    *size=n;
+    check=AW_TryCalloc(1,sizeof(*check));
+    if(!check){free(raw);edit_unbind(&v);return "No memory to verify save";}
+    if(!AW_SaveDecodeChanges(raw,n,check,NULL)){
+        free(check);free(raw);edit_unbind(&v);return "Invalid save. File not written";}
+    AW_SaveRelease(check);free(check);
+    if(!edit_create_in(&v,DISK_SCRATCH,&fh)){
+        error=disk_error("Cannot create aw-save.new");free(raw);edit_unbind(&v);return error;}
+    wrote=edit_write(fh,raw,n);
+    if(!wrote)error=disk_error("Short write. Check free space");
+    /* its identity, from the handle that wrote it: another disk's aw-save.new never passes as it */
+    if(edit_pin_fh(fh,&pin)){made=&pin;have=pin.k[2];}
+    if(!edit_close(fh) && !error){error=disk_error("Save close failed");wrote=0;}
+    /* what it holds: every byte, when the write and the close worked; else what its handle said, when that is within
+     * what was sent; else not known (and it is never removed) */
+    left=wrote?n:have>=0 && have<=n?(int)have:-1;
+    /* the readback: aw-save.new on the bound volume is that file and holds exactly these bytes */
+    if(!error && !scratch_ours(&v,made,raw,n))error=edit_here(&v)?"Save readback failed":"Disk changed during the save";
+    /* the publication, proven again just before it: a disk put in after the readback is never published to */
+    if(!error && (!scratch_ours(&v,made,raw,n) || !edit_move_in(&v,DISK_SCRATCH,leaf)))
+        error=edit_here(&v)?disk_error("Cannot publish save"):"Disk changed during the save";
+    /* the rename goes through the binding (the Amiga's lock, the fixture's held folder), so it only reaches the disk the
+     * save was written on; when that disk is no longer the one in its drive by now, the player is told the save is on
+     * that disk, never that the disk now in the drive holds it */
+    if(!error && !edit_here(&v))snprintf(disk_out,sizeof(disk_out),"Saved on %s, now out of the drive",v.vol);
+    if(error)error=scratch_settle(&v,made,raw,left,error);
+    free(raw);edit_unbind(&v);
+    return error;
+}
+/* the save on another drive into a new local character (profile 0): AW_SaveRead's load, nothing written there */
+static int portable_load(const char *file,const char **error)
+{
+    int n=0,ok;byte *raw;FILE *f;
+    if(loading || busy()){*error="Wait for the current step to finish";return 0;}
+    if(!(f=fopen(file,"rb"))){*error=disk_error("No such save or drive");return 0;}
+    raw=read_whole(f,&n);
+    if(fclose(f) || !raw){free(raw);*error="Save unreadable or too large";return 0;}
+    ok=AW_SaveLoadBytes(raw,n,0,0);
+    free(raw);
+    if(!ok)*error="Cannot load this save. See console";
+    return ok;
+}
+int AW_SaveDisk(const char *input,int reading,char *notice,int capacity)
+{
+    char file[MAX_OSPATH];
+    void *window;
+    const char *error;
+    int ok=0,n=0;
+    if(!reading && !aw_save_disk_writes){
+        snprintf(notice,capacity,"%s","Saving to another drive is on hold");
+        Con_Printf("Disk save refused: saving a copy to another drive is on hold in this build.\n");
+        return 0;
+    }
+    window=edit_quiet();
+    error=portable_path(input,file);
+    if(!error){
+        if(reading)ok=portable_load(file,&error);
+        else{
+            char previous[sizeof(world.label)];
+            /* Encoding sets the label before disk I/O. A failed export must
+             * preserve the last save's title and its two debug-use bytes. */
+            memcpy(previous,world.label,sizeof(previous));
+            error=portable_write(file,&n);
+            if(error)memcpy(world.label,previous,sizeof(previous));
+            ok=!error;
+        }
+    }
+    edit_restore(window);
+    if(error){
+        snprintf(notice,capacity,"%s",error);
+        Con_Printf("Disk %s failed: %s (%ld bytes requested).\n",reading?"load":"save",error,(long)n);
+    }else{
+        if(reading)snprintf(notice,capacity,"%s",ok==1?"Loading as new character":"Load refused");
+        else if(disk_out[0])snprintf(notice,capacity,"%s",disk_out);
+        else snprintf(notice,capacity,"Saved and verified %ld bytes",(long)n);
+        Con_Printf("%s: %s\n",notice,file);
+    }
+    return ok;
 }
 static void quicksave(void){   /* without a profile no save is written: say so, as quickload does (QUICKSAVE-NO-PROFILE-SILENT-57) */
     if(!world.profile){Con_Printf("Choose a character in Load game first: no save without one.\n");return;}

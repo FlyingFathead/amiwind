@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.77 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -710,8 +710,14 @@ type 1 keeps the legacy renderer for matched-camera comparisons.
 `dbg aw hors 0` resets to Hors (male Nord, Barbarian, The Steed), after Census in
 Seyda Neen square: the same state as `dbg aw hors` (the census office's own
 scripts run to their end, no tutorial hint left), only placed in the square
-instead of at the office's exit door. `dbg tp balmora` creates Hors only without an existing
-character. `dbg door sounds on/off` controls authored opening/closing samples.
+instead of at the office's exit door. `dbg aw hors super` loads the Hors test save of a finished
+main quest (`hors-super.aws` in the image) into a fresh profile at its recorded place, Tyravel Manor
+in Balmora, with that save's quest stages, faction ranks and clock. `dbg aw hors supergear`, in play
+with a living character, replaces the character sheet's values, the carried items, the worn items
+and the spells in place, and keeps the character's identity, place, quest stages, clock and
+factions. Both mark the game as helped by debug commands. The test save is a partial import of an
+original save; SAVEGAME_PLAN.md lists what it leaves out. `dbg tp balmora` creates Hors only without
+an existing character. `dbg door sounds on/off` controls authored opening/closing samples.
 `dbg inputtrace on/off` logs raw key and mouse events in the console; with
 `-condebug` they also reach the debug log. It accepts `true/false` and `1/0`,
 case-insensitively. No argument reports its state. Tracing defaults off and is

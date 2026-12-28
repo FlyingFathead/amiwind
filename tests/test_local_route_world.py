@@ -57,8 +57,8 @@ STOP = (-1300.0, -53242.0)                         # where the dev11 walk stoppe
 STOP_REACH = 32.0                                  # the walk's stop from an object (aw_interact.c stop_distance, most)
 SEA = 0.0
 PLANS_MAX = 60
-OPEN, SOLID, STEEP, DROP, RISE, WATER, UNLOADED, FAILED, CORNER, FALL = range(10)
-KINDS = 10
+OPEN, SOLID, STEEP, DROP, RISE, WATER, UNLOADED, FAILED, CORNER, FALL, CORRIDOR = range(11)
+KINDS = 11                                         # aw_localroute.h AW_LR_KINDS (the corridor's, since v0.0.77-dev5)
 POINTS = 64
 
 FLOOR_FN = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_float, ctypes.c_float, ctypes.c_float,

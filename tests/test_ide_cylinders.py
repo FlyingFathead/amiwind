@@ -133,7 +133,7 @@ class ImagePathTests(unittest.TestCase):
     def test_emulator_templates_state_no_geometry_and_the_drive_decides(self):
         # the generated WinUAE line leaves cylinders, heads and sectors at 0: the RDB of the (padded) drive decides
         body = self.source('tools', 'emulator_configs.py')
-        self.assertIn("hardfile2=rw,DH{i}:{disk},0,0,0,512,0,,uae{i}", body)
+        self.assertIn("hardfile2=rw,DH{i}:{disk},0,0,0,512,{priority},,uae{i}", body)
         for template in (ROOT / 'resources' / 'emulators').glob('AmiWind-v0.0.59-dev6-*'):
             text = template.read_text(encoding='utf-8')
             self.assertNotRegex(text, r'(?m)^(hardfile2|uaehf\d+)=.*,\d+,\d+,\d+,512', template.name)

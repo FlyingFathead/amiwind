@@ -52,6 +52,7 @@
 #endif
 #include "amiwind_version.h"
 #include "aw_shotlog.h"
+#include "aw_editdisk.h"
 #include "aw_clock.h"
 #include "aw_world.h"
 #include "aw_inspect.h"
@@ -425,11 +426,144 @@ static void log_status(void)
     else Con_Printf("no tables; ");
     Con_Printf("shots into shots/%s/; dbg logtofile off closes it.\n",seg_name);
 }
+/* EDITOR-DISK-SWAP-WRONG-DISK-77: the scratch file stays with the volume it was
+ * made on (aw_editdisk.h) and is pinned through the handle that writes it. It is
+ * published or removed only when that volume is in the drive, the name still
+ * points at that very file and it holds the bytes the export wrote. Otherwise
+ * nothing is moved or removed: the player is told which disk to put back (or which
+ * file to check), and the next export removes the scratch file once its disk is
+ * back and the file there is still that file with those bytes. */
+#define EXPORT_SCRATCH "aw-export.tmp"
+#define EXPORT_HALF 4096   /* bytes compared at a time: the 8192-byte buffer's halves */
+static struct {char vol[32];long id[3];edit_pin_t pin;long len;unsigned long sum;int set;} export_left;
+/* the scratch file on DISK is the one this export wrote (MADE) and holds the log's first N bytes, no more */
+static int scratch_ours(edit_vol_t *disk,const edit_pin_t *made,FILE *in,char *buf,long n)
+{
+    edit_rh copy;long k,checked=0;int ok=1;char *back=buf+EXPORT_HALF;
+    if(n<0 || !edit_here(disk) || !edit_owns(disk,EXPORT_SCRATCH,made))return 0;
+    if(fseek(in,0,SEEK_SET) || !edit_open_in(disk,EXPORT_SCRATCH,&copy))return 0;
+    while(ok && checked<n){
+        k=n-checked>EXPORT_HALF?EXPORT_HALF:n-checked;
+        if((long)fread(buf,1,(size_t)k,in)!=k || edit_read(copy,back,k)!=k || memcmp(buf,back,(size_t)k))ok=0;
+        else checked+=k;
+    }
+    if(ok && edit_read(copy,back,1)!=0)ok=0;
+    if(!edit_close_in(copy))ok=0;
+    /* the bytes read were that file's: the same volume and the same file after the last read */
+    return ok && edit_here(disk) && edit_owns(disk,EXPORT_SCRATCH,made);
+}
+/* the byte sum of the log's first N bytes (what a scratch file of N bytes holds) */
+static int log_sum(FILE *in,char *buf,long n,unsigned long *sum)
+{
+    long k;
+    *sum=EDIT_SUM_START;
+    if(n<0 || fseek(in,0,SEEK_SET))return 0;
+    for(;n>0;n-=k){
+        k=n>EXPORT_HALF?EXPORT_HALF:n;
+        if((long)fread(buf,1,(size_t)k,in)!=k)return 0;
+        *sum=edit_sum(buf,k,*sum);
+    }
+    return 1;
+}
+/* The scratch file an earlier export left on this disk: removed when it is still that file with those bytes.
+ * 0: something else has that name, which is left as it is (the player told). */
+static int clear_left(edit_vol_t *disk,const char *scratch)
+{
+    long len;unsigned long sum;
+    if(!export_left.set || !edit_same_volume(disk,export_left.vol,export_left.id) || !edit_here(disk))return 1;
+    if(edit_missing_in(disk,EXPORT_SCRATCH)){export_left.set=0;return 1;}
+    if(export_left.len<0 && edit_owns(disk,EXPORT_SCRATCH,&export_left.pin)){
+        Con_Printf("Export: %s on %s was left by an export that failed while writing it. Check it and remove it "
+                   "by hand before retrying.\n",scratch,disk->vol);
+        return 0;
+    }
+    if(!edit_owns(disk,EXPORT_SCRATCH,&export_left.pin) || !edit_sum_in(disk,EXPORT_SCRATCH,&len,&sum) ||
+       len!=export_left.len || sum!=export_left.sum){
+        Con_Printf("Export: %s on %s is not the copy an earlier export left there, so it was not removed. "
+                   "Check it before retrying.\n",scratch,disk->vol);
+        return 0;
+    }
+    if(!edit_drop_in(disk,EXPORT_SCRATCH)){Con_Printf("Export: check %s before retrying.\n",scratch);return 0;}
+    export_left.set=0;
+    return 1;
+}
+/* Explicit snapshot of a closed segment. No floppy access at all while recording.
+ * Read the destination back against the source before publishing the new name. */
+static void export_log(void)
+{
+    const char *name=Cmd_Argv(2),*kind=Cmd_Argc()>3?Cmd_Argv(3):"log";
+    const char *stem=Cmd_Argc()>4?Cmd_Argv(4):name,*suffix,*leaf,*scratch="DF0:" EXPORT_SCRATCH;
+    char rel[64],path[MAX_OSPATH],dest[40],*buf;FILE *in;
+    edit_vol_t disk;edit_pin_t made;edit_fh fd;
+    int ok=1,took,wrote=1,closed;size_t n,failed=0;long total=0,have,want;unsigned long sum;
+    if(Cmd_Argc()>5 || !AW_ShotNameOk(name) || !AW_ShotNameOk(stem))goto usage;
+    if(!Q_strcasecmp((char *)kind,"log")){
+        snprintf(rel,sizeof(rel),"logs/%s.log",name);suffix=".log";
+    }else{
+        if(!Q_strcasecmp((char *)kind,"frames"))suffix="-f.csv";
+        else if(!Q_strcasecmp((char *)kind,"combat"))suffix="-c.csv";
+        else goto usage;
+        snprintf(rel,sizeof(rel),"logs/%s/%s.csv",name,suffix[1]=='f'?"frames":"combat");
+    }
+    if(strlen(stem)+strlen(suffix)>30){Con_Printf("Export: use a shorter output name (24 for a table).\n");return;}
+    if(aw_logtofile_open){Con_Printf("Export: close the log first with dbg logtofile off.\n");return;}
+    if(!game_path(path,sizeof(path),rel) || !(in=fopen(path,"rb"))){
+        Con_Printf("Export: cannot read %s.\n",rel);return;}
+    snprintf(dest,sizeof(dest),"DF0:%s%s",stem,suffix);
+    if(!edit_bind(&disk,dest,&leaf)){fclose(in);Con_Printf("Export: %s exists or disk unavailable.\n",dest);return;}
+    if(!clear_left(&disk,scratch)){edit_unbind(&disk);fclose(in);return;}
+    if(!edit_missing_in(&disk,leaf)){
+        edit_unbind(&disk);fclose(in);Con_Printf("Export: %s exists or disk unavailable.\n",dest);return;}
+    if(!(buf=AW_TryMalloc(8192))){edit_unbind(&disk);fclose(in);Con_Printf("Export: no memory for copy.\n");return;}
+    if(!edit_create_in(&disk,EXPORT_SCRATCH,&fd)){
+        free(buf);edit_unbind(&disk);fclose(in);
+        Con_Printf("Export: cannot create %s. Check disk and write protection.\n",scratch);return;
+    }
+    while((n=fread(buf,1,4096,in))!=0){
+        if(!edit_write(fd,buf,(long)n)){wrote=0;failed=n;break;}
+        total+=(long)n;
+    }
+    /* the scratch file is the one this handle wrote, wherever its name points after the close */
+    took=edit_pin_fh(fd,&made);
+    have=took?made.k[2]:-1;
+    closed=edit_close(fd);
+    if(!wrote || !closed || ferror(in) || !total)ok=0;
+    /* the bytes it holds: every byte written, when each write and the close worked; after a failure what its
+     * handle said, when that is within what was sent; else not known, and nothing is removed */
+    want=wrote && closed?total:have>=total && have<=total+(long)failed?have:-1;
+    if(ok && took && scratch_ours(&disk,&made,in,buf,total) && edit_move_in(&disk,EXPORT_SCRATCH,leaf))
+        Con_Printf("Export: verified %ld bytes from %s to %s.\n",total,rel,dest);
+    else if(took && scratch_ours(&disk,&made,in,buf,want)){
+        Con_Printf("Export failed: %s kept. Check disk space and destination.\n",rel);
+        if(!edit_drop_in(&disk,EXPORT_SCRATCH))Con_Printf("Export: check %s before retrying.\n",scratch);
+    }else{
+        if(took){   /* the file this export left, for when its disk is back (its bytes unknown: never removed) */
+            strcpy(export_left.vol,disk.vol);memcpy(export_left.id,disk.id,sizeof(export_left.id));
+            export_left.pin=made;export_left.len=want>=0 && log_sum(in,buf,want,&sum)?want:-1;
+            export_left.sum=export_left.len>=0?sum:0;export_left.set=1;
+        }
+        Con_Printf("Export failed: nothing on the disk in DF0: was moved or removed (%s is kept). ",rel);
+        if(!edit_here(&disk))Con_Printf("Put back the disk named %s; %s was left on it.\n",disk.vol,EXPORT_SCRATCH);
+        else Con_Printf("%s there is not the file this export wrote. If the disk was changed, put back the disk named "
+                        "%s; otherwise check that file before retrying.\n",scratch,disk.vol);
+    }
+    free(buf);
+    fclose(in);
+    edit_unbind(&disk);
+    return;
+usage:
+    Con_Printf("Usage: dbg logtofile export NAME [log / frames / combat] [OUTPUTNAME] to DF0:\n");
+}
 static void logtofile_command(void)
 {
     const char *a=Cmd_Argc()>1?Cmd_Argv(1):"";char old[AW_SHOTLOG_NAME+1];
     con_asked_reply++;   /* replies: shown, logged and in a script's result with the console stream off too */
-    if(Cmd_Argc()>2)Con_Printf(USAGE_LOG);
+    if(Cmd_Argc()>=3 && !Q_strcasecmp((char *)a,"export")){
+        void *old_window=edit_quiet();
+        export_log();
+        edit_restore(old_window);
+    }
+    else if(Cmd_Argc()>2)Con_Printf(USAGE_LOG);
     else if(Cmd_Argc()==1 || !Q_strcasecmp((char *)a,"status"))log_status();
     else if(!Q_strcasecmp((char *)a,"off")){
         if(!aw_logtofile_open)Con_Printf("Console log: already off.\n");

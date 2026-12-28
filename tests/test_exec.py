@@ -40,7 +40,10 @@ class ExecutorNativeTests(unittest.TestCase):
     def test_batches_run_on_frames_with_every_state_and_their_trace(self):
         native.NativeSourceTests().compile_run('aga_exec_test.c',
                                                [SRC / 'aw_exec.c', SRC / 'aw_exec_rules.c', SRC / 'aw_remote.c',
-                                                SRC / 'aw_script.c', SRC / 'aw_scriptmenu_rules.c'],
+                                                SRC / 'aw_script.c', SRC / 'aw_scriptmenu_rules.c',
+                                                # the held clock's own rules (aga_exec_test.c part 14,
+                                                # PLAYTHROUGH-HEALTH-CHECK-REST-77)
+                                                SRC / 'aw_menudelay_rules.c'],
                                                cflags=UBSAN)
 
 

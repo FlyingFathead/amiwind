@@ -13,7 +13,7 @@ says "passed", and the bytes and FNV-1a it walked are the route file's now (a v2
 The map check alone never verifies a route. walks.txt is written by tools/route_walks.py walked from the runs' console
 logs (append_walks here, never by hand), one line per walk, the newest last:
 
-  # walks v2: id, passed|failed|intervened, build, run, UTC, file, bytes, fnv1a, point, place, why ...
+  # walks v2: id, passed|failed|intervened|not walked, build, run, UTC, file, bytes, fnv1a, point, place, why ...
   r005<TAB>passed<TAB>v0.0.77-dev2<TAB>RUN<TAB>2026-12-26 13:00 UTC<TAB>seyda_neen_to_moonmo_2.awpoint<TAB>21907<TAB>
       0a1b2c3d<TAB>-<TAB>map seyda, Exterior, cell ..., global X Y Z, facing ...<TAB>-
   r005<TAB>passed<TAB>v0.0.77-dev1<TAB>followmap-r005-1<TAB>2026-12-26 03:00 UTC        (a v1 line: its first five)
@@ -22,7 +22,11 @@ logs (append_walks here, never by hand), one line per walk, the newest last:
 
 FAILED is a walk that ended before its end (POINT: the point it failed at, the one resume walks on from; WHY: the
 done line's words); INTERVENED one that something stood in for the player in (a teleport, dbg levitate, the assisted
-lane, a debug step between its start line and its done line: WHY names it); neither verifies. A walk WITH DEBUG HELP
+lane, a debug step between its start line and its done line: WHY names it); neither verifies. NOT WALKED is a session
+of the route that ended before its walk began (no start line of it in the console: the map did not load, the game
+stopped; WHY the session's own result, PLACE the map it last loaded and the setup position): it says nothing of the
+path, so the route's verdict stays its newest walk's, the session said beside it (ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77,
+a failed walk names why). A walk WITH DEBUG HELP
 (its session declared it or set it up before the walk: god mode, raised stats, fights, smite) names it in its WHY as
 one item, "walked with debug help: WORDS: it verifies the path, never the play" (HELP_ITEM): passed, the route is
 VERIFIED as a path and its in-game words say "passed with debug help (WORDS)"; it never verifies the play. A route's FINISHING
@@ -43,7 +47,9 @@ own heights (legs over STEEP_DEGREES, those over the engine's walk limit marked 
 heights are the points' own, so a deck or a stair the map does not read the height of can read steep), and, with or
 without a map, each gate of the switch table (config/route-switches.json, tools/route_switches.py: a portcullis or a
 door a switch moves) a leg passes with no USE line of its switch before the leg's end point: "leg 1
-ex_gg_portcullis_01 (ref 248226) (its switch not used: USE ref 296005 before point 2)". WALKABLE PIECES counts the
+ex_gg_portcullis_01 (ref 248226) (its switch not used: USE ref 296005 before point 2)"; and, with or without a map, a
+first or last point far off the rest (map_paths.stray_ends, a stray end): "point 1 stray end (90579 units from point
+2)", listed first. WALKABLE PIECES counts the
 bridges, docks, platforms, canal sides, strider ports and stairs the route goes over or along. ENDS is the route's
 FIND line (the door or person it ends by finding), or none. REPLACED BY is the index line that replaces it (its
 checked version). The page (tools/map_serve.py) writes the file after every save and commit and shows each route's
@@ -69,11 +75,12 @@ CHECKS = 'checks.txt'
 WALKS = 'walks.txt'
 HEADER = '# route checks v1'
 WALKS_HEADER_V1 = '# walks v1: id, passed|failed, build, run, UTC'
-WALKS_HEADER = ('# walks v2: id, passed|failed|intervened, build, run, UTC, file, bytes, fnv1a, point, place, why '
-                '(a v1 line has the first five)')
+WALKS_HEADER = ('# walks v2: id, passed|failed|intervened|not walked, build, run, UTC, file, bytes, fnv1a, point, '
+                'place, why (a v1 line has the first five)')
 WALK_FIELDS_V1 = ('id', 'result', 'build', 'run', 'utc')
 WALK_FIELDS = WALK_FIELDS_V1 + ('file', 'bytes', 'fnv1a', 'point', 'place', 'why')
-RESULTS = ('passed', 'failed', 'intervened')
+NOT_WALKED = 'not walked'       # a session that ended before its walk began: never a verdict on the path
+RESULTS = ('passed', 'failed', 'intervened', NOT_WALKED)
 WALK_FIELD_MAX = 128
 WALK_TEXT_MAX = 400             # the place and why fields
 FNV = re.compile(r'^[0-9a-f]{8}$')
@@ -115,9 +122,11 @@ def parse_walk(line):
     if not waypoint_index.ID.match(walk['id']):
         return None, '"%s" is not a route id (r001)' % walk['id'][:40]
     if walk['result'] not in RESULTS:
-        return None, 'the result is passed, failed or intervened, not "%s"' % walk['result'][:40]
+        return None, 'the result is passed, failed or intervened (or not walked), not "%s"' % walk['result'][:40]
     if len(parts) == len(WALK_FIELDS_V1) and walk['result'] == 'intervened':
         return None, 'an intervened walk is a v2 record (it names why)'
+    if len(parts) == len(WALK_FIELDS_V1) and walk['result'] == NOT_WALKED:
+        return None, 'a session not walked is a v2 record (it names why)'
     if any(not v or len(v) > WALK_FIELD_MAX for v in parts[2:5]):
         return None, 'build, run and UTC are each 1 to %d characters' % WALK_FIELD_MAX
     if len(parts) == len(WALK_FIELDS_V1):
@@ -134,6 +143,8 @@ def parse_walk(line):
         return None, 'place and why are each 1 to %d characters (- for none)' % WALK_TEXT_MAX
     if walk['result'] == 'intervened' and walk['why'] == '-':
         return None, 'an intervened walk names why'
+    if walk['result'] == NOT_WALKED and walk['why'] == '-':
+        return None, 'a session not walked names why'
     walk['bytes'] = int(walk['bytes'])
     walk['point'] = None if walk['point'] == '-' else int(walk['point'])
     return walk, None
@@ -212,13 +223,20 @@ def append_walks(folder, records):
     return lines
 
 
-def with_help(why, words):
-    """WHY (a walk record's why, '' for none) with the help item of WORDS (HELP_ITEM; '' or None: WHY as it is) after
-    it: WHY cut first so the whole stays within WALK_TEXT_MAX and the item is never cut."""
+def help_item(words):
+    """The help item of WORDS (HELP_ITEM) exactly as with_help writes it into a record (its words with no tab, line end
+    or ';', cut so the item fits WALK_TEXT_MAX); '' for none. The one formatter: a record's room for the rest is
+    counted from it (tools/route_walks.py walk_records)."""
     words = re.sub(r'[\t\r\n;]+', ' ', words or '').strip()
-    if not words:
+    return HELP_ITEM % words[:WALK_TEXT_MAX - len(HELP_ITEM) - 2] if words else ''
+
+
+def with_help(why, words):
+    """WHY (a walk record's why, '' for none) with the help item of WORDS (help_item; '' or None: WHY as it is) after
+    it: WHY cut first so the whole stays within WALK_TEXT_MAX and the item is never cut."""
+    item = help_item(words)
+    if not item:
         return why
-    item = HELP_ITEM % words[:WALK_TEXT_MAX - len(HELP_ITEM) - 2]
     room = WALK_TEXT_MAX - len(item) - 2
     return '; '.join(x for x in (why[:room].rstrip('; ') if why else '', item) if x)
 
@@ -262,7 +280,23 @@ def walk_status(walk, now):
     if walk['result'] == 'failed':
         return False, 'failed at point %d %s; at %s%s' % (walk['point'], on, walk['place'],
                                                            '' if walk['why'] == '-' else '; ' + walk['why'])
+    if walk['result'] == NOT_WALKED:
+        return False, 'not walked: a session %s ended before the walk began: %s; at %s' % (on, walk['why'],
+                                                                                         walk['place'])
     return False, 'intervened %s: %s; at %s' % (on, walk['why'], walk['place'])
+
+
+def newest_walk(records):
+    """(walk, session) of a route's walk records RECORDS (in walks.txt's order; None or []: none): WALK the newest that
+    walked (passed, failed or intervened), else the newest record, else None; SESSION the newest not walked record
+    after WALK (a session that ended before its walk began), else None. A session that never walked says nothing of
+    the path, so the verdict stays WALK's."""
+    records = records or []
+    walked = [w for w in records if w['result'] != NOT_WALKED]
+    if not walked:
+        return (records[-1] if records else None), None
+    after = [w for w in records[records.index(walked[-1]) + 1:] if w['result'] == NOT_WALKED]
+    return walked[-1], (after[-1] if after else None)
 
 
 PLACE_GLOBAL = re.compile(r'\bExterior\b.*?\bglobal (-?\d+) (-?\d+) (-?\d+)')
@@ -279,7 +313,7 @@ def walk_mark(walk, now=None, points=None):
     as the failed walk's words count them ("(waypoint N of M)" for its point), else POINTS; CHANGED: the file is no
     longer the one walked (a v2 record's bytes and FNV-1a; a v1 record has none to compare). The page draws it
     (amiwind-toolkit/map-core.js walkMark: a failed walk red over the route's colour and a red X where it stopped)."""
-    if not walk:
+    if not walk or walk['result'] == NOT_WALKED:   # a session that never walked: nothing on the map to mark
         return None
     place = walk.get('place') if walk.get('place') not in (None, '', '-') else None
     helped, why = walk_help(walk)
@@ -369,6 +403,13 @@ def switch_items(got, switches):
                                      len(got['points']))
 
 
+def stray_items(points):
+    """A first or last point of POINTS far off the rest (map_paths.stray_ends: a stray end) as "to look at" items:
+    "point 1 stray end (90579 units from point 2)"."""
+    return ['point %d stray end (%d units from point %d)' % (s['point'], s['length'], s['to'])
+            for s in map_paths.stray_ends(points)]
+
+
 def check_route(path, objects, switches=None, ground=None):
     """One route's map check: {map_check, walkable, look, steep, ends, points, lava_ground} for an .awpoint file PATH
     against OBJECTS (map_paths.object_rows; None: no map to check against), the switch table SWITCHES
@@ -386,13 +427,15 @@ def check_route(path, objects, switches=None, ground=None):
     out = {'steep': steep_legs(points, objects), 'points': len(points), 'under_deck': [], 'lava_ground': [],
            'ends': map_paths.find_line(got['find']) if got['find'] else 'no door (no FIND line)'}
     gates = switch_items(got, switches)
+    strays = stray_items(points)
     if not objects:
         out.update(map_check='not checked: no map with its placed objects' +
-                   ('; %d gate(s) passed without their switch' % len(gates) if gates else ''),
-                   walkable=None, look=gates)
+                   ('; %d gate(s) passed without their switch' % len(gates) if gates else '') +
+                   ('; %d stray end point(s)' % len(strays) if strays else ''),
+                   walkable=None, look=strays + gates)
         return out
     hits = map_paths.crossings(points, objects)
-    look = look_items(hits) + gates
+    look = strays + look_items(hits) + gates
     under = sorted({h['leg'] + 1 for h in hits if h['why'] == UNDER_DECK})
     listed = {(h['id'], h['ref']) for h in hits if h['why'] != UNDER_DECK}
     text = 'no crossing to look at' if not look else '%d to look at' % len(look)
@@ -410,9 +453,10 @@ def route_rows(folder, objects, switches=None, ground=None):
     """(rows, problems): one row per index line of FOLDER (in the index's order) with its check (check_route, against
     OBJECTS, the switch table SWITCHES and the lava rock GROUND), its walks and what replaces it: {id, file, title,
     verified, in_game, walk (the newest, or None), walk_mark (what the Map marks for it, walk_mark), map_check,
-    walkable, look, steep, ends, lava_ground, replaced_by}. SWITCHES the switch table (route_switches.load; None: the
-    repo's config/route-switches.json). Raises ValueError for an index that does not read (waypoint_index.read) or a
-    switch table that is not one."""
+    walkable, look, steep, ends, lava_ground, replaced_by, retired}. A retired route (waypoint_index.retired: its file
+    moved into retired/) keeps its row, its walks read from the moved file, with retired its record and no check.
+    SWITCHES the switch table (route_switches.load; None: the repo's config/route-switches.json). Raises ValueError
+    for an index that does not read (waypoint_index.read) or a switch table that is not one."""
     folder = Path(folder)
     switches = route_switches.load() if switches is None else switches
     rows = waypoint_index.read(folder)
@@ -420,15 +464,25 @@ def route_rows(folder, objects, switches=None, ground=None):
     by = {r['replaces']: r['id'] for r in rows if r['replaces']}
     known = {r['id'] for r in rows}
     problems += ['%s: a walk of %s, which is not in the index' % (WALKS, k) for k in sorted(walks) if k not in known]
+    gone = waypoint_index.retired(folder)
     out = []
     for r in rows:
-        walk = walks.get(r['id'], [None])[-1]
-        now = file_key(folder / r['file'])
+        walk, session = newest_walk(walks.get(r['id']))
+        moved = gone.get(r['id'])
+        now = file_key(folder / (moved['moved'] if moved else r['file']))
         verified, in_game = walk_status(walk, now)
+        if session:                 # a later session that ended before its walk began, said after the verdict
+            in_game += '; then %s' % walk_status(session, now)[1]
         row = {'id': r['id'], 'file': r['file'], 'title': r['title'], 'replaced_by': by.get(r['id']), 'walk': walk,
-               'verified': verified, 'in_game': in_game}
-        row.update(check_route(folder / r['file'], objects, switches, ground))
-        row['walk_mark'] = walk_mark(walk, now, row['points'])
+               'verified': verified, 'in_game': in_game, 'retired': moved}
+        if moved:
+            # taken off the map (its file in retired/, waypoint_index.retired): listed, never checked or looked at
+            row.update({'map_check': 'retired (%s)%s' % (moved['moved'], ': ' + moved['why'] if moved['why'] else ''),
+                        'walkable': None, 'look': [], 'steep': [], 'ends': '-', 'points': 0, 'under_deck': [],
+                        'lava_ground': [], 'walk_mark': None})
+        else:
+            row.update(check_route(folder / r['file'], objects, switches, ground))
+            row['walk_mark'] = walk_mark(walk, now, row['points'])
         out.append(row)
     return out, problems
 
@@ -488,7 +542,7 @@ def write(folder, objects, stamp=None, switches=None, ground=None, keep_map=Fals
     old = old_map_cells(folder) if keep_map and objects is None else {}
     rows, problems = route_rows(folder, objects, switches, ground)
     for r in rows:
-        if r['id'] in old and old[r['id']][0] == r['file']:
+        if r['id'] in old and old[r['id']][0] == r['file'] and not r.get('retired'):     # a retired one says so
             r['map_cells'] = old[r['id']][1]
     stamp = stamp or utc_stamp()
     text = checks_text(rows, problems, stamp)

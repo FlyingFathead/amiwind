@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -409,6 +409,112 @@ lines and trace, never a second interpreter.
   also lists every one of those whose title, name or rung number holds WORDS, as the list box's search finds them.
 - `dbgscript menu [WORDS]` opens the script browser, as `dbg scriptmenu` (below).
 
+**AmiWind Script Editor**
+
+Open `dbgscript editor` for a blank document or `dbgscript editor load route` to edit an existing file.
+The world waits while the editor is open. Music keeps its own state and closing the editor leaves any previous
+pause in place. Loading and saving never run a step.
+
+Type one command per numbered line. Move with the arrows. An Amiga keyboard has no Home, End or Page keys, so the
+editor uses the Amiga editors' keys: **Shift-Left** and **Shift-Right** go to the start and end of the line,
+**Shift-Up** and **Shift-Down** move a page, and **Ctrl-Up** and **Ctrl-Down** go to the start and end of the
+document. Ctrl-A and Ctrl-E also go to the start and end of the line, as in the console. In the name field of Load
+and Save As, Shift-Left and Shift-Right (or Ctrl-A and Ctrl-E) go to the ends of the name. Where a keyboard sends
+them, Home, End, Page Up, Page Down, Ctrl-Home and Ctrl-End work as well. Tab and Shift-Tab move between the text
+and the buttons. Enter presses the selected button. Ctrl-N starts a document, Ctrl-O loads, Ctrl-S saves and
+Ctrl-Shift-S saves a copy. Escape (or F10) cancels a prompt or closes the editor. Confirm before discarding
+changes. An asterisk marks a changed draft.
+
+The **Help** key or **F1** (shown as `Help/F1` at the bottom right) lists all of these keys in the window. Any key
+or a click closes the list and does nothing else; Shift, Ctrl and Alt alone keep it open. In FS-UAE without the
+AmiWind preset, a PC keyboard's End key arrives as the Amiga Help key and opens the list, and its Home and Page Up
+keys type `(` and `)`: use the Amiga keys above, or the AmiWind FS-UAE preset, which sends Home, End, Page Up and
+Page Down as those keys.
+
+Load, Save and Save As work on the game drive and any mounted AmigaDOS filesystem. Type a device or
+volume name and a colon to browse it. Pick folders with the arrow keys and Enter or click a row.
+Shift-Up and Shift-Down page through longer listings, as do Page Up and Page Down; on the first
+page they go to its first row and on the last page to its last row. Shift, Ctrl or Alt pressed alone
+keeps the highlighted row, so Enter opens that row rather than a name typed earlier. From the name
+field, Page Down and Shift-Down still move into the list: to the first row of the next page, or to
+the last row when there is no next page. Ctrl-Up and
+Ctrl-Down move to the start and end of the filename without opening the selected row. F3 moves up one folder.
+F2 switches from the game folder to DF0: or from a qualified path back to the game folder. F5 reads
+the directory again after a floppy change. Wait for writes to finish before ejecting a floppy. Keep hard drives mounted.
+
+| Name in Load or Save As | Location |
+| --- | --- |
+| `route` | `awdbg/route.awdbg` on the game drive |
+| `DF0:route` or `DF1:route` | First or second floppy, at the root |
+| `DH2:awdbg/route` | Existing awdbg folder on a mounted hard drive |
+| `Work Disk:routes/route.txt` | Existing routes folder on the volume named Work Disk |
+
+The editor adds `.awdbg` unless you supply `.awdbg` or `.txt`. Keep the final filename within 30 characters,
+including its suffix. A whole path holds at most 127 characters: a key past that is refused with
+"Name too long", and Load and Save As then do nothing until you edit the name or choose a row again.
+Use Save As with a fresh name to copy a script to another drive. Save replaces the
+loaded file only if the original bytes still match. A save works on the disk that was in the drive when it
+began. If another disk is put in the drive during a save, the editor moves and removes nothing more on either
+disk. The draft stays open and the save's files stay on the first disk: `aw-edit.old` (the previous file) and
+`aw-edit.new` (the draft). The message line names the disk to put back (`Disk changed: put back NAME`).
+Saving that script again is refused (`Put back NAME first`) until that disk is back in the drive. The next
+Save or Load then finishes the interrupted save there. The previous file gets its name back and the draft
+file is removed, each only when it is the very file the editor wrote or moved and still holds those bytes. If
+the disk is changed just after the new file is in place, the save is complete. `aw-edit.old` stays on the first
+disk until the next Save or Load there (`Saved; aw-edit.old kept on NAME`). It is removed then only when the
+saved script is still the file the editor wrote, with the same bytes. If that script is missing or changed, or
+`aw-edit.old` is not the file the editor moved, both are left as they are and the message line says
+`Recover aw-edit.old on NAME`: it may be the only copy of the previous file. Save that script again only after
+moving or renaming `aw-edit.old`. The same check runs at once after every Save that replaces a script, before
+`aw-edit.old` is removed: the editor reads the saved script back from the disk the save began on, and it must
+be the file the editor wrote, holding the whole text and nothing after it. If the script is missing or changed
+there, `aw-edit.old` stays, the text stays unsaved (the `*` mark, and the question before Close, New or Load)
+and the message line says `Recover aw-edit.old on NAME` instead of `Saved and validated`. Saving the script
+again is refused until `aw-edit.old` is moved or renamed; then save the text with Save As under a new name.
+A disk with the same name but another creation date counts as another disk.
+A disk copied block by block has the same name and creation date, and its files look like the first disk's:
+only their bytes tell them apart. A file on it whose bytes are not the save's is never moved or removed, and
+the message line names the file to recover (`Recover aw-edit.new on NAME` or `Recover aw-edit.old on NAME`).
+A copy whose files hold the very same bytes as well cannot be told from the first disk.
+Any other interrupted save can leave `aw-edit.old` or `aw-edit.new` next to the file. Recover those files
+before retrying.
+
+For a bare name the editor checks the game folder first and warns when Run would choose a remote
+copy. If the script is found only through the remote fallback, use Save As to save a separate copy.
+To open a specific disk file directly, use `dbgscript editor load "Work Disk:routes/route.txt"`.
+To execute it from a floppy use `dbgscript run DF0:route.awdbg`. A file can use `call DH1:awdbg/helper`
+to call a macro on another drive. Quote paths containing spaces. Keep all source disks inserted while
+a script runs. The executor reads the file again for each batch and resolves calls again as needed.
+
+Save reads back the staged bytes and checks the script with the file loader, including blocks, macro expansion
+and event handlers. A failure keeps the draft. The cursor goes to the reported line. A file may hold 64 KiB,
+with up to 255 characters on a line. Split long debug commands across steps of at most 20 words each, including
+the command. The editor checks script structure and debug word counts. Game state and command effects are
+checked only at run time. Text saves use LF line endings.
+
+For headless use, `dbgscript editor status` and `dbg screen` give the file, cursor, dirty bit, error line and
+column, mode, focus and whether the key list is open (`help=1`). The window is `editor`. Targets are
+`editor:text`, `editor:new`, `editor:load`, `editor:save`, `editor:save as`, `editor:close` and `editor:help`
+(the hint, when it fits beside the line and column). Prompts report `editor:filename` when applicable,
+`editor:accept` and `editor:cancel`. A discard prompt starts on Cancel. While the key list is open, the screen
+reports its lines as `help` texts and no targets under it.
+Load and Save As also report `editor:drive`, `editor:refresh`, `editor:parent` and visible `editor:entry N` rows.
+
+**Taking logs out on floppy**
+
+Close the recording with `dbg logtofile off`. For a segment named `trip`, use `dbg logtofile export trip`
+for `DF0:trip.log`, `dbg logtofile export trip frames` for `DF0:trip-f.csv` or
+`dbg logtofile export trip combat` for `DF0:trip-c.csv`. An optional last word gives a fresh output
+stem, for example `dbg logtofile export trip log trip2`. Use at most 26 letters, digits, underscores or
+hyphens for a log stem and 24 for a table. Leave room for the whole file. Export checks the copy byte for byte
+before giving it the final name, refuses existing destinations and leaves the source in place. The copy
+stays with the disk it was written on. If another disk is put in DF0: during an export, nothing on either
+disk is moved or removed, and the console names the disk to put back. The next export to that disk removes the
+`aw-export.tmp` left there only if it is still the same file with the same bytes. Anything else under that name
+is left as it is and the console says to check it. After any other disk interruption check for
+`aw-export.tmp` before retrying.
+
+
 A step can also be `assert CONDITION`, with the conditions of `waitfor`. It looks once, as the step starts, and fails
 with what it saw (`assert failed: ...`) when the condition does not hold; `loaded` and `map` hold as soon as the map is
 in play, without the second of settling that `waitfor` waits. A script inside a script is refused.
@@ -475,8 +581,8 @@ second event), then the screens. The console and the trace show `event EVENT: ha
 `resume step K/N: TEXT` under the waiting step; the trace's word for these lines is `event`, which is never a step's
 result.
 
-A script file's name is relative to the script folders: letters, digits, `_`, `-`, `.` and `/` between folder names,
-with no device, no absolute path and no `..`. It is looked for first in `awdbg/` of the remote folder (only while the
+A device or volume path in `run`, `loadfile` or `call` selects that exact file. A relative name uses letters, digits, `_`, `-`, `.` and `/` between folder names,
+with no leading slash and no `..`. A relative name is looked for first in `awdbg/` of the remote folder (only while the
 remote console is on, since a player's game has no such folder), then in the game folder's own `awdbg/` (since v0.0.76
 the image ships the macro library's listed scripts and every file they call there, with the browser's catalogue
 `menu.idx`). A file holds at most 64 KiB and a line at most 255 characters. The whole file is checked before
@@ -488,7 +594,9 @@ was given, and nothing is ever sent again.
 With the remote console on, `NAME.result` in the remote folder (a `/` in the name written as `-`) gets the script's
 start line, the line of every step whatever the console's level, the end line of each part, the script's end line
 `dbgscript NAME done: STATE (K of N steps ended, M not completed) in T s`, and `end`. It is appended once a part, as the
-part ends. The console's level from before the script is put back when the script ends, fails or is stopped.
+part ends. For a device path the remote result filename is `disk-XXXXXXXX.result`, with eight hex digits
+derived from the full path. For paths longer than 63 characters step lines show the leaf name.
+The console's level from before the script is put back when the script ends, fails or is stopped.
 
 With no script running the command costs nothing: no work on the frames, one test in the console's Enter key.
 
@@ -1122,8 +1230,10 @@ clock of the run moved on by the time held, and the done line counts `N message 
 seconds ends the run with `interrupted`. Any other window, the console, another scene or the player's death still ends
 the walk with `interrupted`. Attacked on the way (since v0.0.77: an actor fighting the player within the actors
 processing range), the walk holds and the player fights back as `dbg fightallhostiles once` fights, then, with `dbg
-autorest on`, the walk holds for the rest until healed, then goes on from where he stands, every clock of the run and
-the batch's moved on by the time held (`attacked while ...`, `the fight back is over ...`, `walk resumed after T s
+autorest on`, the walk holds for the rest until healed, then goes on from where he stands, every clock of the run moved
+on by the time held and the batch's held while it holds; never on hurt after a rest that cannot heal him (refused,
+given up, no health back, or not come in 360 s: `failed: interrupted` with the reason, no leg after it)
+(`attacked while ...`, `the fight back is over ...`, `walk resumed after T s
 held ...`; [Attacked on the way](WAYPOINT_PATHS.md#attacked-on-the-way-v0077)). While he walks the view stays level: turned
 to the point he walks to, never tilted. Then the target is faced, turned and tilted, by the one aim rule of the automated aims (the automated
 fight and `dbg aim actor` aim the same way, `engine/aga/src/aw_aimpoint.h`): a person at three quarters of its drawn
@@ -1384,8 +1494,8 @@ tilted up onto it as a player looks up at it; from v0.0.75-dev12 to v0.0.76-dev1
 floor, 78 below it with the deck between, was weighed shorter and taken, and the run ended `out of reach`. A plan with no way on its widest lattice
 first backs the player out of the pocket he is in along his own trail (since v0.0.77, below), then goes back to the
 grid route when there is one, else the run ends `blocked`, naming the lattice, the area searched
-and what closed its steps (`steep`, `solid`, `drop`, `rise`, `water`, `not loaded`, `failed before`, `corner`) and what
-it met. A hinged door is not seen by the search: it is met when the walk stops at it (above). A room without a
+and what closed its steps (`steep`, `solid`, `drop`, `rise`, `water`, `not loaded`, `failed before`, `corner`, `too
+deep to fall`, `outside the corridor`) and what it met. A hinged door is not seen by the search: it is met when the walk stops at it (above). A room without a
 path grid still ends the run with `no route` (`auto` teleports). A plan's route, and a back-out's way back (below),
 is walked to its end: on its last stretch, within 4 units of its last point on the level or past it by at most 8 (a
 long frame's move that passes within 4 of it counts too), never anywhere within a route point's reach of it (since
@@ -1400,7 +1510,7 @@ thousands of units off). Each plan gives a line; its middle (`round local X Y Z`
 nearest point it reached is, and whether a step was tried off the lattice's edge; a second line gives that point and
 its eight steps from east round to south-east: `+` open, `?` not tried, `-` closed from the other side, a digit the
 kind that closed it from there (1 solid, 2 steep, 3 drop, 4 rise, 5 water, 6 not loaded, 7 failed before, 8 corner, 9
-too deep to fall). These two are words only: no plan is decided by them.
+too deep to fall, `a` outside the corridor). These two are words only: no plan is decided by them.
 
 ```
 goto: path: local plan N (WHY), lattice S by S points P apart round local X Y Z, toward TARGET at local X Y Z, D away within R: found, K route points, L units of it checked; T probes in N frames, E points expanded, F stood on; steps closed: steep A solid B; met: the map, NAME
@@ -1477,6 +1587,37 @@ goto: path: at the drop's top, local X Y Z (D from it on the level): walking off
 goto: path: stepped off the ledge D from the drop's top on the level, H over its landing; at PLACE
 goto: path: landed D below where he stepped off (N of the original's), E from the landing planned on the level and F above it, health H1 to H2; drop 1 of at most 4 a run; at PLACE; planned on from here
 goto: done: failed: blocked: no way to ...; refused: the way down by a drop of D (N of the original's), the shallowest found: its landing would cost C of his H health, and a fall of M at most leaves him 1
+```
+
+Swims and the leg's corridor, for waypoint walks on the ground (since v0.0.77; [Waypoint paths](WAYPOINT_PATHS.md#following-the-ground)).
+To a waypoint on the water, or while the player is in the water, the local route swims: a step whose floor probe
+finds water where the player's box would stand, or no floor within a step, is swum when the box's middle and the point
+of his feet (15.625 under it: the box's bottom plus one, where the game's water check looks first) are in water
+(water or slime, never lava) at the swim height: one unit under the surface, his own height when the plan starts in
+the water, or the bed's where it lies higher. The floor probe's own liquid (water, slime and lava alike) never swims a
+step by itself: halfway along a swimmer's step it carries the step only where the same water check passes, at the
+higher of that floor and the lower end's height. Swum steps rise and fall within a step, as the walk takes them; off a
+dock or a ledge down into the water is one step, one way (the box swept off the edge at the dock's height, then down
+the column the floor probe dropped it through), with no fall limit (a landing in water costs no health). A swum step
+costs 1.5 times its run, the time it takes. A swum point is never a drop's top or landing, and the route keeps the
+shore's points (it is not straightened from the land across into the water). Up to v0.0.77-dev5 those steps were
+closed as `water` or `drop`, and the walks from a dock to the sea stopped at its edge. The search of a waypoint walk's
+plan to its point is constrained to 64 (256 of the original's) either side of the leg's line as drawn, from the point
+before to that one: a step to a place farther off, and no nearer than the place it is taken from, is closed as
+`outside the corridor` without a probe. The band bounds the plan's points (the box's middle at each), not the walk
+between them, and no other plan has it (a path grid's legs, the recovery's). With no way inside it, the blocked line
+names first what is in the way at the plan's point nearest the target: the step from there most toward it that
+something closed, an object first, else the kind of ground; then where that step ends, and the band. In an exterior
+the object is the placement a ray along that step meets (its model's name, reference, model id and place), always
+said `(a candidate)`: a placed model collides as the map, so the probe that closed the step names no placement, and the
+ray picks among the placements alone, so the one it names may lie behind the land or another obstruction that stopped
+the box. An entity the closing probe met (a door, a brush model) is named without it. The object's words come first so
+that the read-back's cut to 200 characters keeps them. The plan line gives its swims and its corridor. The lines:
+
+```
+goto: path: local plan N (WHY), lattice S by S points P apart round local X Y Z, toward TARGET at local X Y Z, D away within R: found, K route points, L units of it checked; T probes in N frames, E points expanded, F stood on; steps closed: drop A; swims at Z: S steps open, 1 into the water
+goto: path: local plan N (WHY), ...: no way, ...; steps closed: solid A corner B outside the corridor C; searched within 64 of the leg's drawn line; met: the map
+goto: done: failed: blocked: point X Y Z (waypoint N of M) in the way: MODEL (reference R, model M) at local X Y Z, the step closed at local X Y Z (global X Y Z); the local route searched only within 64 of the leg's drawn line (from local X Y to X Y), N steps closed at that edge; no way to TARGET within the local route's lattices (the widest 64 by 64 points 16 apart, 1008 units a side, searched to its end) round local X Y Z: ...
 ```
 
 Since v0.0.75 a hinged door that stops a walk is met as a player meets one, on a `path` walk or a straight one: it is
@@ -1634,7 +1775,8 @@ The outcomes of a use: `dialogue opened`, `door used` (another scene, or the sam
 destination is in its own room, such as the St. Olms Haunted Manor's door to Dram Bero's rooms in Vivec, is used when
 its load is seen after the use; since v0.0.75), `container opened`, `book opened`, `item
 taken`, `lever moved` (one of the map's scripted objects left its place or came back), `door opened`, `door closed`,
-`message box`, `notice: TEXT` and `magic effect on the player`; when several came, the first in this order is the
+`message box`, `rest window opened` (a bed's, since v0.0.77; before, a bed used this way read `nothing happened` with
+its window up), `notice: TEXT` and `magic effect on the player`; when several came, the first in this order is the
 outcome and the others follow it after `also`. Since v0.0.74 a notice counts: a line without a speaker shown after the
 use (a script's message box without buttons, which the game shows as a fading notice rather than a window, a pick-up,
 a key used on a lock) is told with its text, cut to 160 characters, and a magic effect new on the player (one cast on

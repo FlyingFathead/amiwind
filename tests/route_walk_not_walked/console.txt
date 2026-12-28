@@ -1,0 +1,6 @@
+SWEEP RESULT ok failures=0 ms=1389 map=seyda
+Loading AmiWind v0.0.77-dev5: sl0070...
+Long frame run from f1027 ended: 11 slow frames in 8.9 s, worst 738 ms, mean 566 ms, most in mwscript 4401 ms, map sl0070
+MWScript tick: 306 ms (scripts run this frame).
+MWScript tick: 897 ms (scripts run this frame).
+Long frame 908 ms f1053 stages: mwscript 897

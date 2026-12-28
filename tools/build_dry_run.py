@@ -16,6 +16,7 @@ from check_aga_binary import check_binary
 from amiga_fs import check_image
 from project_version import CREDITS, PROJECT_URL, THANKS
 import fpu_support
+from boot_order import HDF_BOOT_PRIORITY
 
 
 def digest(path):
@@ -110,7 +111,7 @@ def build(args):
         command += ['+', 'write', str(path), path.relative_to(boot).as_posix()]
     subprocess.run(command, check=True)
     check_image(part, normalize=True)
-    subprocess.run(rdb + [str(image), 'create', 'chs=257,1,64', '+', 'init', '+', 'addimg', str(part), 'name=DH0', 'bootable=1', 'pri=0'], check=True)
+    subprocess.run(rdb + [str(image), 'create', 'chs=257,1,64', '+', 'init', '+', 'addimg', str(part), 'name=DH0', 'bootable=1', 'pri=%d' % HDF_BOOT_PRIORITY], check=True)
     from world_volumes import pad_to_ide_cylinders
     pad_to_ide_cylinders(image)       # whole IDE cylinders, as every drive of the game image (IMAGE-IDE-CYLINDER-TAIL-59)
     check_image(image, partition='DH0')

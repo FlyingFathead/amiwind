@@ -477,6 +477,15 @@ void Con_Printf (char *fmt, ...)
 
 	if (!want)
 	{
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+		if (AW_SerialFull ())
+		{
+			va_start (argptr,fmt);
+			vsnprintf (msg, sizeof(msg),fmt,argptr);
+			va_end (argptr);
+			AW_SerialLog (msg);
+		}
+#endif
 		con_stream_prints[1]++;
 		return;		// the stream is off and nobody asked: not formatted, printed, logged or drawn
 	}
@@ -489,6 +498,9 @@ void Con_Printf (char *fmt, ...)
 	{	// silent: a reply asked for goes to its result file and the remote log, never to the screen
 		con_stream_prints[2]++;
 		AW_TestBoxPrint (msg);
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+		AW_SerialLog (msg);
+#endif
 		AW_ExecConsole (msg);	// and a batch's line conditions, as with the stream on (aw_exec.c)
 		if (AW_RemoteLogging ())
 			AW_RemoteLog (msg);
@@ -501,6 +513,9 @@ void Con_Printf (char *fmt, ...)
 // also echo to debugging console
 	Sys_Printf ("%s", msg);
 	AW_TestBoxPrint (msg);	// the test mailbox's result (aw_testbox.c), while a command runs
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+	AW_SerialLog (msg);
+#endif
 	AW_ExecConsole (msg);	// a batch's "waitfor line" (aw_exec.c)
 	if (aw_logtofile_print)
 		aw_logtofile_print (msg);	// dbg logtofile: collected, one append twice a second (aw_shotlog.c)

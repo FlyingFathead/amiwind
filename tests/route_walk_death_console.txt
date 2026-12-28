@@ -1,0 +1,78 @@
+# ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: the console of a route walk on v0.0.77-dev3 that ended with the player dead
+# (Tureynulal to Odrosal, at its point 25 of 41: map vf1343, Exterior, cell 5,9, Red Mountain Region, global
+# 44708 73868 8858): its start and done lines, its Combat lines and the death line as printed, the rest left out.
+Combat: rat_blighted (level 4) attacks; seed 12985553; edict 3, started by on sight (Fight 85, rating 103 at 392 units); target the player
+Combat: rat_blighted attacks on sight (Fight 85, rating 103 at 392)
+Combat: rat_blighted's next action is its own attack (rating 0.0; from 128, now 349 away)
+goto: route "Tureynulal to Odrosal": 41 points from waypoints/tureynulal_to_odrosal.awpoint: points 1 to 41 of its 41 (the open world), by run, path, each walked from where the last one ended, 16 read at a time; followground on (the file's line 9); file 1013 bytes, fnv1a f7df9956
+Combat: corprus_stalker (level 5) attacks; seed 12985553; edict 21, started by on sight (Fight 90, rating 100 at 1904 units); target the player
+Combat: corprus_stalker attacks on sight (Fight 90, rating 100 at 1904)
+Combat: corprus_stalker's next action is its own attack (rating 0.0; from 128, now 1941 away)
+Combat: corprus_stalker swings, out of reach
+Combat: ash_slave (level 5) attacks; seed 12985553; edict 23, started by on sight (Fight 90, rating 102 at 1494 units); target the player
+Combat: ash_slave attacks on sight (Fight 90, rating 102 at 1494)
+Combat: ash_slave's next action is its spell First Barrier (rating 90.0, its weapon 0.0; it casts from 1024, now 1485 away: it closes in)
+Combat: ash_slave casts First Barrier (chance 100 %)
+Combat: ash_slave's First Barrier is cast (roll 17, chance 100 %)
+Combat: ash_slave's next action is its spell Spark (rating 23.6, its weapon 0.0; it casts from 1024, now 205 away)
+Combat: ash_slave casts Spark (chance 100 %)
+Combat: ash_slave's Spark is cast (roll 38, chance 100 %)
+Combat: Ash Slave's Spark on you: effect 15 lands, magnitude 18.0 for 1 s (resisted 0 %)
+Combat: Ash Slave's Spark on you: 1 of 1 effects landed, health 40.0 -> 40.0
+Combat: ash_slave's next action is its own attack (rating 0.0; from 128, now 813 away)
+Combat: ash_slave's next action is its spell Spark (rating 23.6, its weapon 0.0; it casts from 1024, now 1097 away: it closes in)
+Combat: Shock Damage took 18.0 health from you in 1.0 s (health 22.0 left)
+Combat: ash_slave (level 5) attacks; seed 12985553; edict 5, started by on sight (Fight 90, rating 100 at 1803 units); target the player
+Combat: ash_slave attacks on sight (Fight 90, rating 100 at 1803)
+Combat: ash_slave's next action is its spell First Barrier (rating 90.0, its weapon 0.0; it casts from 1024, now 1633 away: it closes in)
+Combat: ash_slave casts First Barrier (chance 100 %)
+Combat: ash_slave's First Barrier is cast (roll 42, chance 100 %)
+Combat: ash_slave's next action is its spell Spark (rating 23.6, its weapon 0.0; it casts from 1024, now 377 away)
+Combat: ash_slave casts Spark (chance 100 %)
+Combat: ash_slave's Spark is cast (roll 87, chance 100 %)
+Combat: Ash Slave's Spark on you: effect 15 lands, magnitude 6.0 for 1 s (resisted 0 %)
+Combat: Ash Slave's Spark on you: 1 of 1 effects landed, health 22.0 -> 22.0
+Combat: ash_slave's next action is its own attack (rating 0.0; from 128, now 3913 away)
+Combat: ash_slave's next action is its own attack (rating 0.0; from 128, now 1277 away)
+Combat: Shock Damage took 6.0 health from you in 1.0 s (health 16.0 left)
+Combat: ash_slave's next action is its spell Spark (rating 23.6, its weapon 0.0; it casts from 1024, now 1301 away: it closes in)
+Combat: ash_slave's next action is its spell Spark (rating 23.6, its weapon 0.0; it casts from 1024, now 3941 away: it closes in)
+Combat: ash_slave's next action is its spell First Barrier (rating 90.0, its weapon 0.0; it casts from 1024, now 5881 away: it closes in)
+Combat: ash_slave's next action is its spell First Barrier (rating 90.0, its weapon 0.0; it casts from 1024, now 4145 away: it closes in)
+Combat: corprus_stalker (level 5) attacks; seed 12985553; edict 4, started by on sight (Fight 90, rating 101 at 1797 units); target the player
+Combat: corprus_stalker attacks on sight (Fight 90, rating 101 at 1797)
+Combat: corprus_stalker's next action is its own attack (rating 0.0; from 128, now 1705 away)
+Combat: corprus_stalker (level 5) attacks; seed 12985553; edict 7, started by on sight (Fight 90, rating 100 at 1890 units); target the player
+Combat: corprus_stalker attacks on sight (Fight 90, rating 100 at 1890)
+Combat: corprus_stalker's next action is its own attack (rating 0.0; from 128, now 1705 away)
+Combat: corprus_stalker swings, out of reach
+Combat: corprus_stalker (level 5) attacks; seed 12985553; edict 8, started by on sight (Fight 90, rating 100 at 1868 units); target the player
+Combat: corprus_stalker attacks on sight (Fight 90, rating 100 at 1868)
+Combat: corprus_stalker's next action is its own attack (rating 0.0; from 128, now 1881 away)
+Combat: cliff racer (level 4) attacks; seed 12985553; edict 10, started by on sight (Fight 90, rating 102 at 1578 units); target the player
+Combat: cliff racer attacks on sight (Fight 90, rating 102 at 1578)
+Combat: cliff racer's next action is its own attack (rating 0.0; from 128, now 1153 away)
+Combat: rat_blighted (level 4) attacks; seed 12985553; edict 6, started by on sight (Fight 85, rating 101 at 779 units); target the player
+Combat: rat_blighted attacks on sight (Fight 85, rating 101 at 779)
+Combat: rat_blighted's next action is its own attack (rating 0.0; from 128, now 709 away)
+Combat: cliff racer -> you: chance 67 roll 53 HIT 3.0 health (attack 2, swing 73%)
+Combat: cliff racer -> you: chance 67 roll 71 miss (dodges) (attack 1, swing 46%)
+Combat: cliff racer swings, out of reach
+Combat: cliff racer swings, out of reach
+Combat: cliff racer -> you: chance 67 roll 10 HIT 2.7 health (attack 2, swing 65%)
+Combat: ash_slave (level 5) attacks; seed 12985553; edict 12, started by on sight (Fight 90, rating 101 at 1697 units); target the player
+Combat: ash_slave attacks on sight (Fight 90, rating 101 at 1697)
+Combat: ash_slave's next action is its spell First Barrier (rating 90.0, its weapon 0.0; it casts from 1024, now 1621 away: it closes in)
+Combat: cliff racer swings, out of reach
+Combat: ash_slave casts First Barrier (chance 100 %)
+Combat: ash_slave's First Barrier is cast (roll 80, chance 100 %)
+Combat: ash_slave's next action is its spell Spark (rating 23.6, its weapon 0.0; it casts from 1024, now 581 away)
+Combat: ash_slave casts Spark (chance 100 %)
+Combat: cliff racer -> you: chance 68 roll 97 miss (dodges) (attack 2, swing 89%)
+Combat: ash_slave's Spark is cast (roll 65, chance 100 %)
+Combat: Ash Slave's Spark on you: effect 15 lands, magnitude 12.0 for 1 s (resisted 0 %)
+Combat: Ash Slave's Spark on you: 1 of 1 effects landed, health 10.2 -> 10.2
+Combat: ash_slave's next action is its own attack (rating 0.0; from 128, now 157 away)
+goto: done: failed: interrupted: point 44647 73557 8874 (waypoint 25 of 41) the local route was stopped: the player died; at map vf1343, Exterior, cell 5,9 (Red Mountain Region), local 1961 -988 2214, global 44708 73868 8858, facing S 201 P:0; full gameplay; route local, local route: 4 plans (1321 probes, 23 frames with the keys let go), 0 re-plans, 0 failed approaches remembered, waypoint route "Tureynulal to Odrosal" (tureynulal_to_odrosal.awpoint), points 1 to 41, from 25 or resume walks on from there
+You have died.
+Combat: Shock Damage took 10.2 health from you in 1.0 s (health 0.0 left)

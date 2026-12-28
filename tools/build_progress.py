@@ -76,6 +76,9 @@ LOW_RAM_REPEAT_SECONDS = 300.0   # ... again at most this often while it lasts
 LOW_DISK_SHARE = 0.10      # under this share of the build disk free, or under LOW_DISK_GIB: a [disk] WARNING line ...
 LOW_DISK_GIB = 35.0        # ... (the preflight's refusal minimum, build_preflight.DEFAULT_MIN_FREE_GIB) ...
 LOW_DISK_REPEAT_SECONDS = 300.0  # ... again at most this often while it lasts
+# what the warning says of the collector it names: its plan is a dry-run report, and its deletion is closed in this
+# release (CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77)
+COLLECTOR_REPORT = 'a dry-run report that authorises no deletion; deletion is closed in this release'
 # The monitor's warnings row (MONITOR-WARNINGS-ROW): the lines of the stage logs that are warnings. The builder's own
 # forms: "WARNING" anywhere ([pool] WARNING, [memory] WARNING, size and perf warnings), the underuse lines and the
 # scheduler's alarms and memory cuts
@@ -973,9 +976,10 @@ class Tracker:
         if low and (warned is None or now - warned >= LOW_DISK_REPEAT_SECONDS):
             self.low_disk_warned = now
             self.low_disk_count = getattr(self, 'low_disk_count', 0) + 1
-            print('[disk] WARNING: build disk nearly full: %.1f GiB free of %.0f at +%s, running: %s; free space with '
-                  'python tools/build_gc.py plan %s (a dry run; --delete removes what it lists as expired)' % (
-                      free, total, duration(now), ', '.join(running) or 'nothing', self.run.parent.parent), flush=True)
+            print('[disk] WARNING: build disk nearly full: %.1f GiB free of %.0f at +%s, running: %s; what has '
+                  'expired: python tools/build_gc.py plan %s (%s)' % (
+                      free, total, duration(now), ', '.join(running) or 'nothing', self.run.parent.parent,
+                      COLLECTOR_REPORT), flush=True)
         return {'free_gib': round(free, 2), 'total_gib': round(total, 2), 'used_share': round(usage.used / usage.total, 4),
                 'low': low, 'low_warnings': getattr(self, 'low_disk_count', 0), 'lowest_free_gib': round(lowest, 2)}
 

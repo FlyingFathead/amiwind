@@ -214,6 +214,20 @@ unsigned long AW_MacroTextSize(unsigned long bytes);
 /* why a part is full: its COMMANDS kept, COST (their AW_MacroStepCost summed), SECONDS of game time and the BYTES of
  * its recording (the head, the place, the save, the frames and the checkpoints); "" not yet */
 const char *AW_MacroPartFull(int commands,long cost,double seconds,unsigned long bytes);
+/* A PART'S ROOM: a part's recording carries its own starting save (up to aw_save.h AW_SAVE_MAX_BYTES, 4 MiB), so a
+ * save can leave a part no room at all; such a part would be full at its frame 0, saved empty, and the next one would
+ * load the same save and be full again. 1 when a part that starts from a save of SAVE_BYTES has room under
+ * AW_MacroPartFull's text line for its head, its place, the save, its first and last checkpoints of CHECK_BYTES and
+ * AW_MACRO_PART_ROOM bytes of frames (about four minutes of play at 120 bytes a second); 0 with the reason and its
+ * numbers in WHY, and the recorder begins no such part (no save loaded, no empty part written). */
+#define AW_MACRO_PART_ROOM 32768UL
+int AW_MacroPartRoom(unsigned long save_bytes,int check_bytes,char *why,int size);
+/* A PART THAT NEVER COMES INTO PLAY: from a part's end until its next part's frame 0 (the next part's save loading)
+ * the recorder takes the keys and a remote command file waits, unread; the next part waits at most this many seconds
+ * of frames (each frame's length as the host caps it, host.c Host_FilterTime: at most 0.1 s, so a load that holds one
+ * frame counts once) for play, then it is given up: the part before it is the recording's last, the keys and the
+ * waiting command file are the game's again */
+#define AW_MACRO_ROLL_WAIT 30.0
 
 /* THE RECORDER'S KEYS (RECORDER-CTRL-R-TOGGLES-SNEAK-77; docs/GAME_RECORDER.md "The keys"). Two keys of their own,
  * each a setting (aw_recorder_key, F7 by default: start and stop; aw_recorder_mark_key, F3: a benchmark segment's
@@ -229,6 +243,18 @@ enum {AW_MACRO_KEYS_ARMED,AW_MACRO_KEYS_RECORDING,AW_MACRO_KEYS_PLAYING};
 int AW_MacroKeyAction(int key,int down,int record_key,int mark_key,int state,int *taken);
 /* a key the recorder can take as one of its two (KEY a keys.h number): not one that types a character (32..126),
  * Enter, Tab, Escape, Backspace, Shift, Ctrl or Alt (keys.h K_ENTER 13, K_TAB 9, K_ESCAPE 27, K_BACKSPACE 127, K_ALT
- * 132, K_CTRL 133, K_SHIFT 134) */
+ * 132, K_CTRL 133, K_SHIFT 134), and not F10 (K_F10 144): the console's key on an Amiga keyboard whose grave key
+ * lies elsewhere (keys.c Key_Event), which the recorder, asked first, would take before the console while armed */
+#define AW_MACRO_KEY_CONSOLE 144
 int AW_MacroKeyUsable(int key);
+/* THE TWO KEYS FROM THEIR SETTINGS: RECORD_WANTED and MARK_WANTED the keys the two settings name (-1 none, as
+ * keys.c Key_StringToKeynum gives it) into RECORD and MARK. A key the recorder cannot take gives way to its default
+ * (F7, F3); one key is never both: the record key keeps it and the mark key takes its default, or F7 when the record
+ * key is F3. The bits of what gave way (0: both keys as set) */
+#define AW_MACRO_RECORD_KEY_DEFAULT 141   /* keys.h K_F7 */
+#define AW_MACRO_MARK_KEY_DEFAULT 137     /* keys.h K_F3 */
+#define AW_MACRO_KEYS_RECORD_REFUSED 1
+#define AW_MACRO_KEYS_MARK_REFUSED 2
+#define AW_MACRO_KEYS_SAME 4
+int AW_MacroKeysPick(int record_wanted,int mark_wanted,int *record,int *mark);
 #endif

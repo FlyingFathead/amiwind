@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -56,8 +57,8 @@ class Fixture:
         p.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
         return self
 
-    def check(self):
-        return ml.Library(ROOT, library=self.dir).check()
+    def check(self, partial=False):
+        return ml.Library(ROOT, library=self.dir, partial=partial).check()
 
 
 GOOD = head() + ['waitfor loaded timeout 10', 'echo macro test']
@@ -482,14 +483,70 @@ class RefusalTests(unittest.TestCase):
         self.assertRefused(Fixture(self).add('smoke/cut.awdbg', head() + pad + [
             'echo ready', 'waitfor line "ready" timeout 5', 'waitfor line "ready" timeout 1']).check(),
             'waitfor line "ready" timeout 1 opens a part of its own', 'after waitfor line "ready" timeout 5')
-        self.assertRefused(Fixture(self).add('smoke/cut.awdbg', head() + pad + [
-            'echo a', 'echo ready', 'waitfor line "ready" timeout 5']).check(), 'after echo ready in the part before')
-        # one wait on the outcome before the cut, or a state wait or a sleep opening the part: passes
+        # a wait after a macro call's last command: the game cuts there too (only a line of the file's own stays)
+        self.assertRefused(Fixture(self).add('smoke/say.awdbg', GOOD[:-2] + ['echo ready']).add(
+            'smoke/cut.awdbg', head() + pad + ['echo a', 'call smoke/say', 'waitfor line "ready" timeout 5']).check(),
+            'waitfor line "ready" timeout 5 opens a part of its own', 'after echo ready in the part before')
+        self.assertEqual(ml.part_start_line_waits('x', [['echo a', 'echo ready'], ['waitfor line "ready" timeout 5']]),
+                         ['x: waitfor line "ready" timeout 5 opens a part of its own (the executor\'s parts of 64 steps, '
+                          'aw_script.c fill_part) after echo ready in the part before: it never sees a line printed '
+                          'there; keep the two in one part (wait once, on the outcome, or move the cut)'])
+        # one wait on the outcome before the cut, or a state wait or a sleep opening the part, or a wait right after a
+        # command line of the file's own (the two open the next part together, as the game cuts them): passes
         for tail in (['echo ready', 'waitfor line "ready" timeout 5', 'waitfor loaded timeout 1'],
                      ['echo ready', 'sleep 1', 'waitfor line "later" timeout 5'],
-                     ['echo ready', 'waitfor line "ready" timeout 5']):
+                     ['echo ready', 'waitfor line "ready" timeout 5'],
+                     ['echo a', 'echo ready', 'waitfor line "ready" timeout 5']):
             self.assertEqual(Fixture(self).add('smoke/cut.awdbg', head() + pad + tail).check(), [], tail)
         self.assertEqual(ml.part_start_line_waits('x', [['echo a'], ['waitfor loaded timeout 5']]), [])
+
+    def cut_of(self, steps, *more):
+        """The parts the library cuts the entry smoke/cut of STEPS into (each part's step texts), and the library's
+        refusals; MORE: (name, lines) of other entries beside it."""
+        f = Fixture(self).add('smoke/cut.awdbg', head() + steps)
+        for name, lines in more:
+            f.add(name, lines)
+        lib = ml.Library(ROOT, library=f.dir)
+        e = lib.get('smoke/cut')
+        cut, errors = [], []
+        lib.parts(e, lib.expand(e, errors), errors, cut)
+        self.assertEqual(errors, [])
+        return cut, lib.check()
+
+    def test_a_wait_stays_with_its_command_as_the_game_cuts(self):
+        """DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77 (round 2): the game (aw_script.c fill_part) ends a part that is
+        full at a waitfor line of the file right after a command line of the file before that command, so the next
+        part starts with the two; the library cuts the same parts and accepts them. tests/aga_exec_test.c runs the same
+        four files through the game's own code and finds the same parts: 63 + 2, 16 + 2 (the text pool full), 63 + 3
+        (a second line wait after it) and 64 + 1 (a wait after a wait: a split the game makes too, refused here)."""
+        pad = ['echo s-%d' % i for i in range(63)]
+        cut, errors = self.cut_of(pad + ['echo tok-64', 'waitfor line tok-64 timeout 1'])
+        self.assertEqual([len(p) for p in cut], [63, 2])
+        self.assertEqual(cut[1], ['echo tok-64', 'waitfor line tok-64 timeout 1'])
+        self.assertEqual(errors, [])
+        # the text pool (4096 bytes) full before 64 steps: 16 lines of 253 characters, then the command and its wait
+        pool = ['echo %02d%s' % (i, 'x' * 246) for i in range(16)]
+        self.assertEqual({len(x) for x in pool}, {253})
+        cut, errors = self.cut_of(pool + ['echo tok-pool', 'waitfor line tok-pool timeout 1'])
+        self.assertEqual([len(p) for p in cut], [16, 2])
+        self.assertEqual(errors, [])
+        # a second line wait after it: the three open the next part
+        cut, errors = self.cut_of(pad + ['echo tok-a', 'waitfor line tok-a timeout 1', 'waitfor line tok-a timeout 1'])
+        self.assertEqual([len(p) for p in cut], [63, 3])
+        self.assertEqual(errors, [])
+        # the cut falls at the second wait: the command is not right before it, and the split stays refused
+        cut, errors = self.cut_of(pad[:62] + ['echo tok-b', 'waitfor line tok-b timeout 5',
+                                              'waitfor line tok-b timeout 1'])
+        self.assertEqual([len(p) for p in cut], [64, 1])
+        self.assertTrue(any('waitfor line tok-b timeout 1 opens a part of its own' in x for x in errors), errors)
+        # a retry of a wait is no waitfor line to fill_part (is_wait): the part ends at it, the command before stays
+        cut, errors = self.cut_of(pad + ['echo tok-r', 'retry 2 waitfor line tok-r timeout 1'])
+        self.assertEqual([len(p) for p in cut], [64, 1])
+        # a macro call's steps are never the command a wait stays with
+        cut, errors = self.cut_of(pad + ['call smoke/say', 'waitfor line ready timeout 1'],
+                                  ('smoke/say.awdbg', GOOD[:-2] + ['echo ready']))
+        self.assertEqual([len(p) for p in cut], [64, 1])
+        self.assertTrue(any('waitfor line ready timeout 1 opens a part of its own' in x for x in errors), errors)
 
     def test_a_door_leg_never_ends_on_the_done_line_alone(self):
         """OPENING-PLAYED-FROM-RESTART-75: on the v0.0.75-dev3 image the opening's hatch walk (map prison, Interior,
@@ -965,7 +1022,9 @@ class RecordedMacroTests(unittest.TestCase):
         name = SAMPLE_NAME
         nxt = 'dbg recorder next %s %s-002\n' % (name, name)
         part = text + nxt
-        self.assertEqual(self.sample(part).check(), [])
+        # alone it passes only as a partial library (an import's own folder); a library is refused without its next part
+        self.assertEqual(self.sample(part).check(partial=True), [])
+        self.assertRefused(self.sample(part).check(), 'its next part %s-002 is not in the library' % name)
         self.assertRefused(self.sample(text.replace('dbg recorder end %s\n' % name, nxt + 'dbg recorder end %s\n'
                                                     % name)).check(), 'a next step before its end step')
         self.assertRefused(self.sample(part + 'echo after\n').check(), 'a step after its next step')
@@ -975,6 +1034,59 @@ class RecordedMacroTests(unittest.TestCase):
                            'the next part is another macro\'s name')
         self.assertRefused(self.sample(text + 'dbg recorder next %s Routes/x\n' % name).check(),
                            'the next part is another macro\'s name')
+
+    def part(self, name, then=None):
+        """The sample as the part NAME of a long recording (its recording NAME's own .awr), its last step naming THEN"""
+        text = SAMPLE.read_text(encoding='utf-8').replace(SAMPLE_NAME, name).replace('recorded_sample',
+                                                                                    name.split('/')[-1])
+        return text + ('dbg recorder next %s %s\n' % (name, then) if then else '')
+
+    def chain(self, *parts):
+        """A library of its own holding PARTS, each (name, the next part it names or None) with its recording"""
+        f = Fixture(self)
+        for name, then in parts:
+            f.add(name + '.awdbg', self.part(name, then).splitlines())
+            (f.dir / (name + '.awr')).write_bytes(SAMPLE_AWR.read_bytes())
+        return f
+
+    def test_a_long_recordings_parts_are_all_there_and_end(self):
+        """RECORDER-150-COMMAND-PARTS-77 (round 2): one run follows a long recording's parts (aw_script.c AW_ScriptGoOn),
+        so the library holds every next part its parts name, each a recorded macro, and the links end at a last part:
+        parts that name each other would run for ever (the game refuses the revisit at its run as well)."""
+        a, b, c = ('mechanics/tooling/long', 'mechanics/tooling/long-002', 'mechanics/tooling/long-003')
+        self.assertEqual(self.chain((a, b), (b, c), (c, None)).check(), [])
+        # a missing next part: refused in the library, accepted in a partial one (an import of the parts one by one)
+        for parts in (((a, b),), ((a, b), (c, None)), ((a, b), (b, c))):
+            f = self.chain(*parts)
+            missing = [x for x in f.check() if 'is not in the library' in x]
+            self.assertEqual(len(missing), 1, f.check())
+            self.assertEqual(f.check(partial=True), [], parts)
+        # a next part that is no recorded macro
+        f = self.chain((a, b)).add(b + '.awdbg', GOOD)
+        self.assertRefused(f.check(), 'its next part %s is not a recorded macro' % b)
+        # A -> B -> A, and a ring of three: refused once each, partial or not
+        for parts, ring in ((((a, b), (b, a)), '%s -> %s -> %s' % (a, b, a)),
+                            (((a, b), (b, c), (c, a)), '%s -> %s -> %s -> %s' % (a, b, c, a)),
+                            (((b, c), (c, b), (a, b)), '%s -> %s -> %s' % (b, c, b))):
+            for partial in (False, True):
+                errors = self.chain(*parts).check(partial=partial)
+                rounds = [x for x in errors if 'its parts go round' in x]
+                self.assertEqual(len(rounds), 1, errors)
+                self.assertIn('its parts go round: ' + ring + ' (', rounds[0])
+        # longer than one run goes through (aw_script.h AW_SCRIPT_FILES_MAX, here 2)
+        with mock.patch.object(ml, 'PARTS_MAX', 2):
+            self.assertRefused(self.chain((a, b), (b, c), (c, None)).check(), 'its parts run through 3 files, over '
+                                                                              'the 2 one run goes through')
+            self.assertEqual(self.chain((a, b), (b, None)).check(), [])
+
+    def test_the_parts_limit_is_the_games(self):
+        """The library's PARTS_MAX is the recorder's most parts and the most files one script run goes through"""
+        rules = (SRC / 'aw_macro_rules.h').read_text(encoding='utf-8')
+        script = (SRC / 'aw_script.h').read_text(encoding='utf-8')
+        self.assertEqual(int(re.search(r'#define AW_MACRO_PARTS_MAX ([0-9]+)', rules).group(1)), ml.PARTS_MAX)
+        self.assertEqual(int(re.search(r'#define AW_SCRIPT_FILES_MAX ([0-9]+)', script).group(1)), ml.PARTS_MAX)
+        # the recorder holds the two equal where it includes both (a compile-time check)
+        self.assertIn('AW_SCRIPT_FILES_MAX==AW_MACRO_PARTS_MAX', (SRC / 'aw_recorder.c').read_text(encoding='utf-8'))
 
     def test_import_renames_a_parts_next_part(self):
         f = Fixture(self).add('smoke/ok.awdbg', GOOD)
@@ -991,7 +1103,12 @@ class RecordedMacroTests(unittest.TestCase):
         self.assertTrue(out.endswith('dbg recorder next mechanics/doors-travel/census-door '
                                      'mechanics/doors-travel/census-door-002\n'), out[-200:])
         self.assertNotIn('mechanics/census-door', out)
-        self.assertEqual(ml.Library(ROOT, library=f.dir).check(), [])
+        # imported alone, as a partial library has it; the library itself waits for its next part
+        self.assertEqual(ml.Library(ROOT, library=f.dir, partial=True).check(), [])
+        missing = [x for x in ml.Library(ROOT, library=f.dir).check() if 'census-door' in x]
+        self.assertEqual(len(missing), 1, missing)
+        self.assertIn('census-door.awdbg: its next part mechanics/doors-travel/census-door-002 is not in the library',
+                      missing[0])
         # its second part: renamed as the first, its own next part too
         second = source.with_name('census-door-002.awdbg')
         body = text.replace('mechanics/census-door', 'mechanics/census-door-002').replace(
@@ -1007,6 +1124,29 @@ class RecordedMacroTests(unittest.TestCase):
                       'mechanics/doors-travel/census-door-003.\n', out)
         self.assertTrue(out.endswith('dbg recorder next mechanics/doors-travel/census-door-002 '
                                      'mechanics/doors-travel/census-door-003\n'), out[-200:])
+        # a third part that names the second again: its parts would go round, nothing is written
+        third = source.with_name('census-door-003.awdbg')
+        body = text.replace('mechanics/census-door', 'mechanics/census-door-003').replace(
+            'census-door.awr', 'census-door-003.awr').replace(
+            '# Part 1 of the recording mechanics/census-door-003; it goes on in mechanics/census-door-003-002.',
+            '# Part 3 of the recording mechanics/census-door; it goes on in mechanics/census-door-002.')
+        third.write_text(body + 'dbg recorder next mechanics/census-door-003 mechanics/census-door-002\n',
+                         encoding='utf-8', newline='\n')
+        third.with_suffix('.awr').write_bytes(SAMPLE_AWR.read_bytes())
+        with self.assertRaises(ml.MacroError) as refused:
+            ml.import_recorded(ml.Library(ROOT, library=f.dir), third, feature='doors-travel')
+        self.assertIn('its parts would go round: mechanics/doors-travel/census-door-003 -> '
+                      'mechanics/doors-travel/census-door-002 -> mechanics/doors-travel/census-door-003',
+                      str(refused.exception))
+        self.assertFalse((f.dir / 'mechanics/doors-travel/census-door-003.awdbg').exists())
+        # its last part: the three parts end, and the library passes
+        third.write_text(body.replace('; it goes on in mechanics/census-door-002.', ', its last.'), encoding='utf-8',
+                         newline='\n')
+        ml.import_recorded(ml.Library(ROOT, library=f.dir), third, feature='doors-travel')
+        out = (f.dir / 'mechanics/doors-travel/census-door-003.awdbg').read_text(encoding='utf-8')
+        self.assertIn('# Part 3 of the recording mechanics/doors-travel/census-door, its last.\n', out)
+        self.assertNotIn('dbg recorder next', out)
+        self.assertEqual(ml.Library(ROOT, library=f.dir).check(), [])
 
     def game_folder(self, steps=(), feature=True):
         """A session's game folder with the sample as the game writes it: awdbg/mechanics/census-door.awdbg and .awr."""

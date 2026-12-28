@@ -27,6 +27,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from boot_order import HDF_BOOT_PRIORITY
+
 HERE = Path(__file__).resolve().parent
 XDF = '/opt/amiwind-tools/venv/bin/xdftool'
 IDE_CYLINDER_BYTES = 16 * 63 * 512      # an IDE port reads whole cylinders (IMAGE-IDE-CYLINDER-TAIL-59)
@@ -81,6 +83,7 @@ kickstart_file = /roms/$KICK
 hard_drive_0 = /w/play-boot.hdf
 hard_drive_0_type = hdf
 hard_drive_0_controller = ide0
+hard_drive_0_priority = @HDF_BOOT_PRIORITY@
 joystick_port_1 = none
 floppy_drive_volume = 0
 fullscreen = 0
@@ -1740,18 +1743,20 @@ emu_check = _JUDGE['emu_check']
 
 EMU_MANAGED = re.compile('^(%s)$' % EMU_MANAGED_PATTERN)
 PROBE = PROBE.replace('@EMU_MANAGED@', EMU_MANAGED_PATTERN).replace('@EMU_PROOF_DETERMINISTIC@', EMU_PROOF_LINE) \
-    .replace('@WARP_MARK@', WARP_MARK)
+    .replace('@WARP_MARK@', WARP_MARK).replace('@HDF_BOOT_PRIORITY@', str(HDF_BOOT_PRIORITY))
 
 # THE LIVE FEED (TOOLKIT-LIVE-TEST-VIEW-73, docs/LIVE_FEED.md; --live DIR): the session's step, its result, the place
 # and the screen go to the live folder the Toolkit's Live Feed page shows (the writer tools/live_feed.py, copied beside
 # stall.py). These lines go into the probe only with --live: without it the probe is PROBE as it was, byte for byte.
-# Every write is best effort: a failed one is said in logs/live-errors.txt and never fails the run.
+# Every write is best effort: a failed one is said in logs/live-errors.txt and never fails the run. The stall report and
+# the end name the run (--expect-run, --expect-started, --expect-start-id: what the start printed), since each
+# live_feed.py call is a writer of its own; a session whose start was not written sends nothing more.
 LIVE_HEAD = r'''# LIVE FEED (TOOLKIT-LIVE-TEST-VIEW-73, docs/LIVE_FEED.md): with LIVE_ID set and the live folder mounted (/live, or
 # LIVE_DIR), the session's step, result, place and screen go to the live folder the Toolkit's Live Feed page shows. Best
 # effort: never fails the run. A step is a script line of the verbs below (an awdbg or awrec line's own lines are not).
 LIVE_DIR=${LIVE_DIR:-/live}
-live(){ [ -n "${LIVE_ID:-}" ] && [ -d "$LIVE_DIR" ] || return 0; lc=$1; shift
-  python3 $R/live_feed.py "$lc" --live "$LIVE_DIR" --session "$LIVE_ID" "$@" >/dev/null 2>>$R/logs/live-errors.txt || true; }
+live(){ LIVE_OUT=; [ -n "${LIVE_ID:-}" ] && [ -d "$LIVE_DIR" ] || return 0; lc=$1; shift
+  LIVE_OUT=$(python3 $R/live_feed.py "$lc" --live "$LIVE_DIR" --session "$LIVE_ID" "$@" 2>>$R/logs/live-errors.txt) || LIVE_OUT=; }
 LIVE_VERBS='^(cmd|key|xdo|wait|shot|rec|recstop|state|examine|walkto|waitfor|boxes|mark|saw|topic|ask|face|aimed|lookat|until|batch|rtt|bulk|awdbg|awrec|awpoint|script)( |$)'
 LIVE_N=0; LIVE_OF=$(awk -v re="$LIVE_VERBS" 'skip>0{skip--;next} $0~re{n++} /^(awdbg|awrec|awpoint) /{skip=$3+0} END{print n+0}' $R/script.txt 2>/dev/null); LIVE_OF=${LIVE_OF:-0}
 # the HUD's facing and tilt (aw_hud.c, dbg hud on) from the state file's angles (PITCH YAW, the engine's): the facing a
@@ -1767,7 +1772,13 @@ live_grab(){ if [ -n "${LIVE_TESTSRC:-}" ]; then set -- --input "$LIVE_TESTSRC" 
 # (live_feed.py video, started by the relay). Picture only: the session's sound goes to the dummy driver (above).
 LV=; [ "${LIVE_VIDEO:-0}" = 1 ] && LV='--video --video-size 1024x768'
 live start --macro "${LIVE_MACRO:-session}" --who "${LIVE_WHO:-engine_smoke}" --steps "$LIVE_OF" \
-  --version "${LIVE_VERSION:-}" --stall-after "${LIVE_STALL:-300}" $LV
+  --version "${LIVE_VERSION:-}" --stall-after "${LIVE_STALL:-300}" --print-run --strict $LV
+# the stall report and the end name this run: its id, start time and start id, as the start printed them ("RUN STARTED
+# START_ID"); a start that is not on the feed (the session folder could not be locked or written) sends nothing more there
+LIVE_EXPECT=; case "$LIVE_OUT" in ?*' '?*' '?*) LR=${LIVE_OUT% *}
+  LIVE_EXPECT="--expect-run ${LR% *} --expect-started ${LR##* } --expect-start-id ${LIVE_OUT##* }";; esac
+if [ -n "${LIVE_ID:-}" ] && [ -d "$LIVE_DIR" ] && [ -z "$LIVE_EXPECT" ]; then
+  echo "live feed: the start was not written: this run sends nothing more to it" >>$R/logs/live-errors.txt; LIVE_ID=; fi
 LGP=; if [ -n "${LIVE_ID:-}" ] && [ -d "$LIVE_DIR" ]; then ( live_grab ) & LGP=$!; fi
 '''
 LIVE_STEP = r'''    if [ -n "${LIVE_ID:-}" ] && printf '%s\n' "$line" | grep -qE "$LIVE_VERBS"; then LIVE_N=$((LIVE_N+1)); live update --n $LIVE_N --of $LIVE_OF --text "$line"; fi
@@ -1777,7 +1788,7 @@ LIVE_RESULT = r'''    if [ $LIVE_N -gt 0 ] && [ -n "${LIVE_ID:-}" ]; then
       else set -- $(st angles); live update --result "$(tail -n 1 $R/logs/steps.log | cut -c10-)" \
         --map "$(st server)" --local "$(st local)" --global "$(st global)" $(live_view "${1:-}" "${2:-}"); fi; fi
 '''
-LIVE_STALLED = r'''  live stalled --text "$S"
+LIVE_STALLED = r'''  live stalled --text "$S" $LIVE_EXPECT
 '''
 # a library script (one step of the session that can run for an hour: a whole quest) says where it is every 10 s, so
 # its tile moves on and is not shown as stalled while the script runs
@@ -1785,7 +1796,7 @@ LIVE_SCRIPT_WAIT = r'''    if [ -n "${LIVE_ID:-}" ] && [ $((s % 10)) -eq 9 ]; th
       live update --map "$(st server)" --local "$(st local)" --global "$(st global)" $(live_view "${1:-}" "${2:-}"); fi
 '''
 LIVE_FINISH = r'''  [ -s $R/shots/final.png ] && live frame --file $R/shots/final.png
-  case "$1" in PASS*) live finish --state passed --text "$1";; *) live finish --state failed --text "$1";; esac
+  case "$1" in PASS*) live finish --state passed --text "$1" $LIVE_EXPECT;; *) live finish --state failed --text "$1" $LIVE_EXPECT;; esac
   [ -n "${LGP:-}" ] && kill $LGP 2>/dev/null
 '''
 # THE WATCH PROFILE (--watch, TOOLKIT-LIVE-TEST-VIEW-73): the game paced for a person to follow (dbg watchpace on, the

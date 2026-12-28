@@ -669,6 +669,8 @@ int AW_RestStart(int count)
  * saved: a load or New Game during the hours ends the rest as it ends the window's. */
 void (*aw_rest_debug_scripts)(int phase);   /* 0 the rest starts, 1 its report, 2 ended unreported (aw_mwhost.c); NULL none */
 static int debug_rest,debug_due,debug_frames,debug_asleep,debug_intervention,debug_level_up;
+static int debug_healed;   /* PLAYTHROUGH-HEALTH-CHECK-REST-77: the rest under way is an Until Healed one (dbg rest
+                            * healed, dbg autorest): its report says whether the health came to its maximum */
 static char debug_end[96];
 static void debug_body(char *out,int size)
 {
@@ -739,6 +741,7 @@ static void debug_start(int sleeping)
     rest_run(count);
     if(!rest_running){close_modal();Con_Printf("%s: REFUSED: the hours did not start\n",name);return;}
     debug_rest=sleeping?1:2;debug_due=debug_frames=debug_asleep=debug_level_up=0;debug_end[0]=0;rest_after=1;
+    debug_healed=healed;   /* its report says whether it healed (the live health), never the hours alone */
     date_now(AW_DATE_REST,date,sizeof(date));
     if(healed)Con_Printf("%s healed: resting %d hour%s until healed (the window's Until Healed)%s from %s; before: %s\n",
                          name,count,count==1?"":"s",bed?" in the bed":"",date,before);
@@ -753,7 +756,10 @@ static void debug_start(int sleeping)
  * the end) under dbg autorest's name. Where the window offers only Wait (a no-sleep cell, the werewolf form) it closes
  * again and nothing passes: no wait stands in for the rest. Nothing is restored here: the hours pass over the frames and
  * rest_finish restores by the rules (AW_RestRestore), as for the window's own Rest. */
-static int healed_full;   /* the last such rest passed all its hours (no cut, no WakeUpPC, not closed by other code) */
+/* the last such rest passed all its hours (no cut, no WakeUpPC, not closed by other code). Only the hours: whether it
+ * healed is the live health against its maximum, judged by its caller (aw_fight.c; round 2, the review of ec750c5199:
+ * an hour at a modified Endurance of 0 restores no health, so all the hours passing proves nothing) */
+static int healed_all_hours;
 int AW_RestHealedBegin(char *why,int size)
 {
     char before[160],date[80],none[2];FILE *f=NULL;int have;
@@ -780,7 +786,7 @@ int AW_RestHealedBegin(char *why,int size)
     rest_run(rest_until);
     if(!rest_running){close_modal();snprintf(why,(size_t)size,"the hours did not start");return AW_REST_HEALED_REFUSED;}
     debug_rest=3;debug_due=debug_frames=debug_asleep=debug_level_up=debug_intervention=0;debug_end[0]=0;rest_after=1;
-    healed_full=0;
+    healed_all_hours=0;debug_healed=1;
     date_now(AW_DATE_REST,date,sizeof(date));
     Con_Printf("dbg autorest: resting %d hour%s until healed (the rest window's Until Healed) from %s; before: %s\n",
                rest_wanted,rest_wanted==1?"":"s",date,before);
@@ -788,16 +794,37 @@ int AW_RestHealedBegin(char *why,int size)
     return AW_REST_HEALED_STARTED;
 }
 int AW_RestHealedBusy(void){return debug_rest==3;}
-int AW_RestHealedFull(void){return healed_full;}
+int AW_RestHealedAllHours(void){return healed_all_hours;}
 static void debug_report(void)
 {
     static const char *const names[4]={"dbg rest","dbg rest","dbg wait","dbg autorest"};
-    const char *name=names[debug_rest>0 && debug_rest<4?debug_rest:0];char after[160],date[80];
+    const char *name=names[debug_rest>0 && debug_rest<4?debug_rest:0];char after[160],date[80],healed[96];
+    aw_rest_body_t b;
     debug_due=0;
-    if(!sv.active || !svs.clients || !svs.clients[0].edict){if(aw_rest_debug_scripts)aw_rest_debug_scripts(2);debug_rest=0;return;}
+    if(!sv.active || !svs.clients || !svs.clients[0].edict){
+        if(aw_rest_debug_scripts)aw_rest_debug_scripts(2);
+        debug_rest=0;debug_healed=0;return;
+    }
     debug_body(after,sizeof(after));date_now(AW_DATE_REST,date,sizeof(date));
-    Con_Printf("%s: after: %s; %s; now %s; %d frame%s, %d of them asleep (GetPCSleep 1)%s\n",name,after,debug_end,date,
-               debug_frames,debug_frames==1?"":"s",debug_asleep,debug_level_up?"; the level-up box opened":"");
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77 round 2: an Until Healed rest says whether it healed, by the live health against
+     * its maximum, never by its hours */
+    healed[0]=0;
+    if(debug_healed){
+        rest_body(&b);
+        /* round 4 (the review of 39d1b79b52): with the level-up box a full rest opened, this line is written before the
+         * box's choices, which can raise the maximum: health at its maximum then gives the numbers and no verdict (below
+         * it stays NOT healed: a higher maximum leaves him no nearer it). The verdict is dbg autorest's own line once the
+         * game has the keys again (aw_fight.c autorest_frame: "dbg autorest: healed: ...", or the rest asked again);
+         * after dbg rest healed, the health as it stands once the box is closed */
+        if(b.health<b.health_max)
+            snprintf(healed,sizeof(healed),"; NOT healed: health %.0f/%.0f, below its maximum",b.health,b.health_max);
+        else if(debug_level_up)snprintf(healed,sizeof(healed),"; health %.0f/%.0f before the level-up box's choices: "
+                                        "not judged here",b.health,b.health_max);
+        else snprintf(healed,sizeof(healed),"; healed: health at its maximum");
+    }
+    debug_healed=0;
+    Con_Printf("%s: after: %s; %s; now %s; %d frame%s, %d of them asleep (GetPCSleep 1)%s%s\n",name,after,debug_end,date,
+               debug_frames,debug_frames==1?"":"s",debug_asleep,debug_level_up?"; the level-up box opened":"",healed);
     if(aw_rest_debug_scripts)aw_rest_debug_scripts(1);
     Con_Printf("%s: OK (kind: %s)\n",name,debug_intervention?"debug intervention: a wait where the window offers Rest":
                debug_rest==3?"full gameplay: the rest window's own code and its Until Healed, its clicks skipped":
@@ -805,7 +832,10 @@ static void debug_report(void)
     debug_rest=0;
 }
 /* a dbg rest ended without its report (the game ended or was left during the hours): the sleep scripts' watch ends */
-static void debug_abandon(void){if(debug_rest && aw_rest_debug_scripts)aw_rest_debug_scripts(2);debug_rest=debug_due=0;}
+static void debug_abandon(void){
+    if(debug_rest && aw_rest_debug_scripts)aw_rest_debug_scripts(2);
+    debug_rest=debug_due=debug_healed=0;
+}
 static void debug_rest_command(void){debug_start(1);}
 static void debug_wait_command(void){debug_start(0);}
 /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the rest's one end line (aw_rest.h), the frame after its end, every rest (the
@@ -904,7 +934,7 @@ static void rest_finish(int woken)
     if(woken==1)snprintf(rest_end.waker,sizeof(rest_end.waker),"%s",rest_waker[0]?rest_waker:"an unnamed caller");
     if(debug_rest){   /* DBG-REST-73: how it ended, reported the next frame */
         debug_due=1;
-        if(debug_rest==3)healed_full=full;   /* PLAYTHROUGH-HEALTH-CHECK-REST-77: dbg autorest rests again after a cut */
+        if(debug_rest==3)healed_all_hours=full;   /* PLAYTHROUGH-HEALTH-CHECK-REST-77: its hours, not its healing */
         snprintf(debug_end,sizeof(debug_end),woken==1?"woken after %ld of %ld hours (a script's WakeUpPC)":
                  woken?"stopped after %ld of %ld hours (the window closed by other code)":
                  interrupted?"interrupted after %ld of %ld hours (the wilderness roll)":

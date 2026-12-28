@@ -260,9 +260,15 @@ static void write_state(void)
     fputs("end\n",f);
     fclose(f);
 }
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+#include "aw_serial_amiga.h"
+#endif
 void AW_RemotePoll(void)
 {
     ticks++;
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+    serial_frame();
+#endif
     /* switched off: what was collected still goes out, then the block is given back */
     if(aw_remote.value<=0){AW_RemoteLogFlush();remote_release();return;}
     if(realtime<last_poll+poll_ms()/1000.0)return;
@@ -306,4 +312,8 @@ void AW_RemoteInit(void)
 {
     Cvar_RegisterVariable(&aw_remote);Cvar_RegisterVariable(&aw_remote_dir);Cvar_RegisterVariable(&aw_remote_log);
     Cvar_RegisterVariable(&aw_remote_period);
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+    Cvar_RegisterVariable(&serial_level);
+    if(COM_CheckParm("-awserial"))Cvar_Set("aw_serial_debug","2");
+#endif
 }

@@ -231,15 +231,38 @@ presses T and H. Nothing is restored by the command itself: the hours pass and t
 magicka, so every rule of the window holds. Its refusals keep their lines and change nothing: in the water or the air
 there is no rest; where the window offers only Wait (a no-sleep place, the werewolf form) no wait is made in its place;
 with enemies near the rest is asked again once none is near (none within the actors processing range, or each one
-dead), for 300 seconds at most. The wilderness roll can cut the rest, and its creature is a new fight: the rest is asked
-again after it (three rests a fight at most). The level-up box after a full rest opens as after any rest. A `dbg goto`
-walk holds for the rest and then goes on ([Attacked on the way](WAYPOINT_PATHS.md#attacked-on-the-way-v0077)).
+dead), for 300 seconds at most after the fight's first refusal. The wilderness roll can cut the rest, and its creature
+is a new fight: the rest is asked again after it (three rests a fight at most). The level-up box after a full rest opens
+as after any rest. A `dbg goto` walk holds for the rest and then goes on, never with the player hurt after a rest that
+could not heal him; a walk typed while the recovery is still to come, or while an actor fights the player, waits for it
+(the fight back first) before it sends anything, and a bed in reach is still used (opening its window heals nothing by
+itself: the rest in it does). It goes on hurt only away from the fighters it keeps, since no rest is allowed with an enemy
+near ([Attacked on the way](WAYPOINT_PATHS.md#attacked-on-the-way-v0077)).
+
+Healed means the player's health at its maximum, read once the rest's report is out and the game has the keys again
+(after the level-up box, with the new maximum it gives). It is never taken from the hours alone: an hour of rest
+restores a tenth of the modified Endurance in health, so with an Endurance of 0 every hour passes and no health comes
+back. A rest whose every hour passed without health rising ends with `dbg autorest: no progress: ...` and is not asked
+again for that fight; a rest that left the player hurt otherwise (cut short, or a new maximum after a level-up) is asked
+again. `dbg rest healed` and dbg autorest's rest both end their report line with `; healed: health at its maximum` or
+`; NOT healed: health H/M, below its maximum`; when the rest opened the level-up box, the line is written before its
+choices, which can raise the maximum, so health at its maximum then reads `; health H/M before the level-up box's
+choices: not judged here`.
+The verdict to go by is dbg autorest's own line once the game has the keys again (`dbg autorest: healed: ...`, or the
+rest asked again), or, after `dbg rest healed`, the health once the box is closed. How the last fight's recovery
+ended (none, under way, healed, blocked) is kept apart from the fight's own number: a refusal where only Wait is offered, in the water or the air, a wait for
+enemies that ran out, the tries spent or no progress leave it blocked until the player is healed by other means (a
+potion, a spell, a bed, `dbg rest healed`), which prints `dbg autorest: healed otherwise: ...`. A walk that gave up on
+the recovery (its rest did not come and pass in 360 s, or he was hurt again after it healed him) marks it given up:
+the status says `a walk gave up on it`, and no walk sets out on it while he is hurt, until he is healed, a new fight
+starts or dbg autorest is turned off (`dbg autorest: the recovery a walk gave up on is let go: ...`).
 
 Each step prints one console line beginning `dbg autorest:`: the fight seen (who fights the player and how far away),
 the fight over (health, magicka and fatigue, and where), the rest starting (its hours) and its report (`dbg autorest:
-after: ...` and `dbg autorest: OK (...)`, as for `dbg rest`), healed (after how many rests), a refusal, a rest cut
-short, or no rest (given up, or the player dead). `dbg autorest status` names the state, the player's numbers, the
-counts since it was turned on and how the last rest after a fight ended; `dbg autorest off` turns it off (a rest already
+after: ...` and `dbg autorest: OK (...)`, as for `dbg rest`), healed (after how many rests), a refusal, a rest that
+left the player hurt, no progress, or no rest (given up, or the player dead). `dbg autorest status` names the state, how
+the last fight's recovery stands, the player's numbers, the counts since it was turned on and how the last rest after a
+fight ended; `dbg autorest off` turns it off (a rest already
 under way ends as the window's own does). It is off by default and after New Game, and nothing of it is saved. Off, it
 costs one pointer test a frame (the debug frame hook); on, one pass over the fight slots a frame and, while it waits for
 enemies to go, the rest window's enemies test once a second.

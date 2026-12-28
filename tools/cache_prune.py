@@ -28,19 +28,18 @@ grace; this tool adds the list, its checked apply and the verify.
                      only when every one of its links goes), writes the list (--list FILE: gzip text, one header line,
                      then one path per line, relative to the cache folder) and its summary FILE.summary.json, then
                      verifies the list (below);
-  --apply LIST       removes exactly the paths of a dry-run list, or moves them under --move-to DIR (same relative
-                     paths). Refused (exit 2, nothing touched): a list older than --max-age-minutes (default 240); run
-                     folders that are not the ones of the dry run (a build started, or a run went); a use log that was
-                     rewritten. Skipped and counted: an entry used since the dry run (the use logs' new lines), an entry
-                     written since, a shared file a newer or still-used entry names, a pool object a reuse key names
-                     now or that another link holds now. Then the verify runs again;
+  --apply LIST       CLOSED in this release (APPLY_CLOSED): refused before anything is read or changed (exit 2, nothing
+                     removed or moved), with or without --move-to DIR, and so is a call of apply() or of the removal
+                     and move it used (_take_out) from another tool. A review found both unsafe: a path was removed by
+                     its path after its last look, and a move replaced a file already at its target and then removed
+                     the path. The dry run and the verify are unchanged;
   --verify LIST      proves that no entry a named run used is on the list (nor a shared file or pool object such an
                      entry names, nor, in a sample, an entry a named run wrote) and that every one of them resolves on
                      disk; the same for the newest kept run's chain (its simulated reuse: the units its stages would
                      read again if they ran). Exit 1 on any conflict.
 
     cache_prune.py [WORKSPACE] [--keep-runs RUN ...] [--grace-days N] [--jobs N] [--list FILE]
-    cache_prune.py [WORKSPACE] --apply LIST [--max-age-minutes N] [--move-to DIR] [--jobs N]
+    cache_prune.py [WORKSPACE] --apply LIST [--max-age-minutes N] [--move-to DIR] [--jobs N]     (refused: closed)
     cache_prune.py --verify LIST [--jobs N]
 WORKSPACE defaults to the builder's (out/ beside tools/). Exit 0 done, 1 the verify found a conflict, 2 refused.
 """
@@ -72,6 +71,15 @@ WRITER_SAMPLE = 2000          # dropped entries whose writer the verify reads ba
 MISSING_KEPT = 100000         # referenced keys that do not resolve, kept by name in the summary (the verify's baseline)
 KEY_CHUNK = 20000             # referenced keys per resolution task
 HEX = frozenset('0123456789abcdef')
+# The apply is closed in this release (CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77): its removal and its move were found
+# unsafe, so apply() and _take_out refuse before anything is read or changed. The dry run and the verify are unchanged.
+APPLY_CLOSED = ('the apply is closed in this release: its removal and its move were found unsafe (a path removed by '
+                'its path after its last look; a move that replaced a file already at its target, then removed the '
+                'path); nothing was read, removed or moved. The dry run and --verify are unchanged')
+
+
+class Closed(Exception):
+    """A removal or move of the apply, called while the apply is closed (APPLY_CLOSED)."""
 
 
 def is_key(text):
@@ -955,7 +963,9 @@ def _newer(path, since):
 
 
 def _take_out(path, rel, move_to):
-    """Remove PATH, or move it to MOVE_TO/REL. True when it was there."""
+    """Remove PATH, or move it to MOVE_TO/REL. True when it was there. Closed in this release: Closed, before anything
+    is looked at or changed (APPLY_CLOSED)."""
+    raise Closed(APPLY_CLOSED)
     path = Path(path)
     if not (path.exists() or path.is_symlink()):
         return False
@@ -972,7 +982,10 @@ def _take_out(path, rel, move_to):
 
 def apply(list_path, max_age_minutes=MAX_AGE_MINUTES, move_to=None, jobs=None, now_seconds=None, out=print,
           verify_after=True):
-    """Remove (or move) exactly the paths of a dry-run list after the checks above. Returns 0, 1 (verify) or 2."""
+    """Remove (or move) exactly the paths of a dry-run list after the checks above. Returns 0, 1 (verify) or 2.
+    Closed in this release: refused (2) before the list is read or anything changed (APPLY_CLOSED)."""
+    out('REFUSED: ' + APPLY_CLOSED, flush=True)
+    return 2
     now_seconds = now_seconds or time.time()
     header, rows = read_list(list_path)
     problems = apply_checks(header, now_seconds, max_age_minutes)
@@ -1110,8 +1123,8 @@ def main(argv=None):
     parser.add_argument('--list', type=Path, help='dry run: write the list here (FILE.list.gz; the summary beside it)')
     parser.add_argument('--dry-run', action='store_true', help='the default: decide, list and verify; remove nothing')
     parser.add_argument('--no-verify', action='store_true', help='skip the verify after the dry run or the apply')
-    parser.add_argument('--apply', type=Path, metavar='LIST', help='remove exactly the paths of this dry-run list')
-    parser.add_argument('--move-to', type=Path, help='with --apply: move the paths under this folder instead')
+    parser.add_argument('--apply', type=Path, metavar='LIST', help='closed in this release: refused, nothing removed')
+    parser.add_argument('--move-to', type=Path, help='with --apply (closed in this release): refused, nothing moved')
     parser.add_argument('--max-age-minutes', type=int, default=MAX_AGE_MINUTES,
                         help='with --apply: refuse a list older than this (default %(default)s)')
     parser.add_argument('--verify', type=Path, metavar='LIST', help='verify a list (before or after its apply)')

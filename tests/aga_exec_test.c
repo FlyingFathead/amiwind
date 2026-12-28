@@ -11,6 +11,7 @@
 #include "../src/aw_remote.h"
 #include "../src/aw_exec.h"
 #include "../src/aw_script.h"
+#include "../src/aw_menudelay.h"   /* the held clock's own rules (part 14) */
 #include <assert.h>
 #include <stdarg.h>
 #include <sys/stat.h>
@@ -226,10 +227,16 @@ static void run_line(const char *line)
                        argv_[3]);
         else if(!strcmp(argv_[2],"end"))Con_Printf("Recorder: %s end: match.\n",argv_[3]);
         else if(!strcmp(argv_[2],"next") && argc_==5){   /* RECORDER-150-COMMAND-PARTS-77: as aw_recorder.c run_next */
+            int r;
             snprintf(text,sizeof text,"%s.awdbg",argv_[4]);
-            if(AW_ScriptGoOn(text))Con_Printf("Recorder: %s goes on with its next part %s.\n",argv_[3],argv_[4]);
-            else{Con_Printf("RECORDER RESULT macro %s: its next part %s is not in the script folders (awdbg/%s.awdbg) or "
-                            "no script runs it\n",argv_[3],argv_[4],argv_[4]);
+            r=AW_ScriptGoOn(text);
+            if(r==AW_SCRIPT_GOON_TAKEN)Con_Printf("Recorder: %s goes on with its next part %s.\n",argv_[3],argv_[4]);
+            else if(r==AW_SCRIPT_GOON_NONE){
+                Con_Printf("RECORDER RESULT macro %s: its next part %s is not in the script folders (awdbg/%s.awdbg) or "
+                           "no script runs it\n",argv_[3],argv_[4],argv_[4]);
+                AW_ScriptStop();}
+            else{Con_Printf("RECORDER RESULT macro %s: its next part %s %s; the run stops here\n",argv_[3],argv_[4],
+                            AW_ScriptGoOnWhy(r));
                  AW_ScriptStop();}
         }
         return;}
@@ -576,6 +583,117 @@ static void part_write(const char *path,const char *name,int first,int count,con
     assert(o<text+sizeof text);
     write_text(path,text);
 }
+static int count_of(const char *where,const char *what)   /* how often WHAT is in WHERE */
+{
+    int n=0;const char *p=where;
+    while((p=strstr(p,what))!=NULL){n++;p+=strlen(what);}
+    return n;
+}
+/* RECORDER-150-COMMAND-PARTS-77, round 2: A RUN GOES THROUGH A FILE ONCE (aw_script.h AW_ScriptGoOn). Parts that name
+ * each other ran for ever (a fresh timeout for every batch): A -> B -> A, and a part naming itself, now stop where the
+ * run would go through a file again, with one done line, each file's commands once; a chain over AW_SCRIPT_FILES_MAX
+ * files stops at the file after the last; a run's files are given back at its end (the next run takes them anew) */
+static void frames_for(double seconds){double end=realtime+seconds;while(realtime<end)frame(FRAME);}
+static void goes_round(void)
+{
+    char path[96],name[64],next[64];const char *r;int i;
+    mkdir(DIR "awdbg/routes",0777);
+    /* A -> B -> A: both parts run once, then B's next step is refused and the run stops there */
+    part_write(DIR "awdbg/routes/ring.awdbg","routes/ring",0,1,"routes/ring-002");
+    part_write(DIR "awdbg/routes/ring-002.awdbg","routes/ring-002",1,1,"routes/ring");
+    console[0]=0;
+    type_line("dbgscript run routes/ring");
+    run_until_text("dbgscript routes/ring.awdbg done: ",120);
+    frames_for(30);   /* nothing more comes: the run is over, nothing goes on */
+    assert(count_of(console,"dbgscript routes/ring.awdbg done: ")==1);
+    assert(!contains(console,"dbgscript routes/ring.awdbg done: completed"));
+    assert(count_of(console,"\nlong-0\n")==1 && count_of(console,"\nlong-1\n")==1);
+    assert(count_of(console,"dbgscript routes/ring.awdbg goes on with ")==1);
+    assert(contains(console,"dbgscript routes/ring.awdbg goes on with routes/ring-002.awdbg: "));
+    assert(contains(console,"RECORDER RESULT macro routes/ring-002: its next part routes/ring ran in this run already (the "
+                            "parts go round: a part names a part the run went through before; a file runs once a run); "
+                            "the run stops here"));
+    r=read_file(DIR "routes-ring.awdbg.result");
+    assert(count_of(r,"dbgscript routes/ring.awdbg done: ")==1 && count_of(r,"dbgscript routes/ring.awdbg goes on with")==1);
+    assert(!AW_ScriptGoOn("routes/ring.awdbg"));   /* the run is over: its files were given back */
+    /* a part that names itself: refused at its first next step, its commands once */
+    part_write(DIR "awdbg/routes/self.awdbg","routes/self",7,1,"routes/self");
+    console[0]=0;
+    type_line("dbgscript run routes/self");
+    run_until_text("dbgscript routes/self.awdbg done: ",120);
+    frames_for(30);
+    assert(count_of(console,"\nlong-7\n")==1 && !contains(console,"goes on with") &&
+           count_of(console,"dbgscript routes/self.awdbg done: ")==1);
+    assert(contains(console,"RECORDER RESULT macro routes/self: its next part routes/self ran in this run already"));
+    /* a ring entered from outside it (X -> A -> B -> A): X, A and B once */
+    part_write(DIR "awdbg/routes/into.awdbg","routes/into",8,1,"routes/ring");
+    console[0]=0;
+    type_line("dbgscript run routes/into");
+    run_until_text("dbgscript routes/into.awdbg done: ",120);
+    frames_for(30);
+    assert(count_of(console,"\nlong-8\n")==1 && count_of(console,"\nlong-0\n")==1 && count_of(console,"\nlong-1\n")==1);
+    assert(count_of(console,"goes on with routes/")==2 && count_of(console,"dbgscript routes/into.awdbg done: ")==1);
+    assert(contains(console,"RECORDER RESULT macro routes/ring-002: its next part routes/ring ran in this run already"));
+    /* the most files one run goes through: a chain of AW_SCRIPT_FILES_MAX + 1 one-step files runs the first
+     * AW_SCRIPT_FILES_MAX and stops at the next one's step; the first run after it runs again from its start */
+    mkdir(DIR "awdbg/routes/cap",0777);
+    for(i=1;i<=AW_SCRIPT_FILES_MAX+1;i++){
+        snprintf(path,sizeof path,DIR "awdbg/routes/cap/c-%03d.awdbg",i);
+        snprintf(name,sizeof name,"routes/cap/c-%03d",i);snprintf(next,sizeof next,"routes/cap/c-%03d",i+1);
+        {char text[200];snprintf(text,sizeof text,"echo cap-%d\ndbg recorder next %s %s\n",i,name,next);
+         write_text(path,text);}
+    }
+    {int on=0,saw_last=0,saw_over=0,refused=0,done=0;double end=realtime+4000;   /* (the console read in pieces) */
+     console[0]=0;
+     type_line("dbgscript run routes/cap/c-001");
+     while(realtime<end && !done){
+         frame(FRAME);
+         done=contains(console,"dbgscript routes/cap/c-001.awdbg done: ");
+         if(done || strlen(console)>sizeof console/2){
+             on+=count_of(console,"dbgscript routes/cap/c-001.awdbg goes on with ");
+             saw_last|=contains(console,"cap-999\n");saw_over|=contains(console,"cap-1000\n");
+             refused|=contains(console,"RECORDER RESULT macro routes/cap/c-999: its next part routes/cap/c-1000 would be "
+                                       "file 1000 of the run, over the 999 one run goes through; the run stops here");
+             if(!done)console[0]=0;
+         }
+     }
+     assert(done && on==AW_SCRIPT_FILES_MAX-1 && saw_last && !saw_over && refused);
+     frames_for(30);
+     assert(count_of(console,"dbgscript routes/cap/c-001.awdbg done: ")==1 && !contains(console,"cap-1000\n"));}
+    console[0]=0;
+    type_line("dbgscript run routes/ring");   /* a fresh run: its own files */
+    run_until_text("dbgscript routes/ring.awdbg done: ",120);
+    assert(contains(console,"goes on with routes/ring-002.awdbg") && count_of(console,"\nlong-0\n")==1);
+}
+/* DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77, round 2: the parts the game cuts four files into, the files of
+ * tests/test_macro_library.py test_a_wait_stays_with_its_command_as_the_game_cuts, where the library finds the same:
+ * 63 + 2 (a wait right after its command opens the next part with it), 16 + 2 (the text pool full), 63 + 3 (a second
+ * line wait after it) and 64 + 1 (a wait after a wait: split, its line never seen, as the library refuses it) */
+static void cut_case(const char *name,int pad,int long_pad,const char *tail,int first,const char *end)
+{
+    static char text[20000];char *o=text,line[300],want[200];int i;
+    for(i=0;i<pad;i++)o+=sprintf(o,"echo s-%d\n",i);
+    for(i=0;i<long_pad;i++){memset(line,'x',246);line[246]=0;o+=sprintf(o,"echo %02d%s\n",i,line);}
+    o+=sprintf(o,"%s",tail);assert(o<text+sizeof text);
+    snprintf(line,sizeof line,DIR "awdbg/%s.awdbg",name);write_text(line,text);
+    console[0]=0;
+    snprintf(line,sizeof line,"dbgscript run %s",name);type_line(line);
+    snprintf(want,sizeof want,"dbgscript %s.awdbg done: ",name);run_until_text(want,120);
+    snprintf(want,sizeof want,"-1 done: completed (%d completed, 0 failed, 0 timed-out",first);assert(contains(console,want));
+    snprintf(want,sizeof want,"-2 done: %s",end);assert(contains(console,want));
+    assert(!contains(console,"-3 done: "));
+}
+static void parts_as_the_library_cuts(void)
+{
+    cut_case("cut63",63,0,"echo tok-64\nwaitfor line tok-64 timeout 1\n",63,"completed (2 completed, 0 failed,");
+    assert(contains(console,"dbgscript cut63.awdbg done: completed (65 of 65 steps ended, 0 not completed)"));
+    cut_case("cutpool",0,16,"echo tok-pool\nwaitfor line tok-pool timeout 1\n",16,"completed (2 completed, 0 failed,");
+    assert(contains(console,"dbgscript cutpool.awdbg done: completed (18 of 18 steps ended, 0 not completed)"));
+    cut_case("cutwait2",63,0,"echo tok-a\nwaitfor line tok-a timeout 1\nwaitfor line tok-a timeout 1\n",63,
+             "completed (3 completed, 0 failed,");
+    cut_case("cutsplit",62,0,"echo tok-b\nwaitfor line tok-b timeout 5\nwaitfor line tok-b timeout 1\n",64,
+             "timed-out (0 completed, 0 failed, 1 timed-out");
+}
 /* DBGSCRIPT-SAYS-WHICH-SCRIPT-75: the console holds each of PARTS (NULL-ended), each after the one before */
 static int in_turn(const char *const *parts)
 {
@@ -825,6 +943,8 @@ static void scripts(void)
            !contains(console,"\nnever-bad\n"));
     /* no script runs: the next step is refused (a part run by hand from the console ends with itself) */
     assert(!AW_ScriptGoOn("routes/long-002.awdbg"));
+    goes_round();
+    parts_as_the_library_cuts();
     /* refused before anything runs: a word the call does not give, a macro that calls itself, the script itself, a
      * block left open, an end of its caller's block, a macro not there; and call outside a script file */
     write_text(DIR "awdbg/t9.awdbg","echo never-v\ncall m-greet only\n");
@@ -972,6 +1092,89 @@ static void scripts(void)
     assert(!aw_script_entry("echo e3"));   /* closed after run: the line runs as typed */
     type_line("dbgscript run");frame(FRAME);   /* run with no entry open and no name: how to use it */
     assert(contains(console,"Usage: dbgscript run NAME, or dbgscript alone, the steps, then run\n"));
+    /* Swapping disks while the first batch runs must not silently skip the
+     * remaining steps, substitute other commands or change a called macro. */
+    {
+        int scenario,failed=0,prior;
+        char path[64],msg[128];
+        for(scenario=0;scenario<4;scenario++){
+            prior=count(console,"\nswap\n");
+            snprintf(path,sizeof path,"DF0:swap%d.awdbg",scenario);
+            strcpy(big,"sleep 0.5\n");
+            for(i=1;i<64;i++)strcat(big,"echo keep\n");
+            write_text("DH1:tail.awdbg","echo good\n");
+            strcat(big,scenario==3?"retry 2 echo good\n":scenario==2?"call DH1:tail\n":"echo good\n");
+            write_text(path,big);
+            snprintf(msg,sizeof msg,"dbgscript run %s --continue",path);
+            type_line(msg);
+            snprintf(msg,sizeof msg,"dbgscript %s started: 65 steps",path);
+            run_until_text(msg,5);
+            if(!scenario)write_text(path,"");
+            else if(scenario==1){strcpy(strstr(big,"echo good"),"echo swap\n");write_text(path,big);}
+            else if(scenario==3){strstr(big,"retry 2")[6]='3';write_text(path,big);}
+            else write_text("DH1:tail.awdbg","echo swap\n");
+            snprintf(msg,sizeof msg,"dbgscript %s done: ",path);
+            run_until_text(msg,30);
+            r=strstr(console,msg);
+            strcat(msg,"failed");
+            if(!contains(console,msg) || count(console,"\nswap\n")!=prior){
+                fprintf(stderr,"disk change %d: expected failure before changed commands, got %.90s\n",
+                        scenario,r?r:"no result");
+                failed++;
+            }
+        }
+        test_ev=0;
+        write_text("DF0:watch.awdbg","on messagebox call DH1:reply\nsleep 1\necho after-change\n");
+        write_text("DH1:reply.awdbg","echo old-reply\n");
+        type_line("dbgscript run DF0:watch --continue");
+        run_until_text("dbgscript DF0:watch.awdbg started:",5);
+        frame(FRAME);
+        write_text("DH1:reply.awdbg","echo new-reply\n");
+        test_ev=1u<<AW_EXEC_EV_MESSAGEBOX;
+        run_until_text("dbgscript DF0:watch.awdbg done:",10);
+        test_ev=0;
+        if(!contains(console,"dbgscript DF0:watch.awdbg done: failed") ||
+           contains(console,"\nnew-reply\n") || contains(console,"\nafter-change\n")){
+            fprintf(stderr,"changed handler: %.90s\n",strstr(console,"dbgscript DF0:watch.awdbg done:"));
+            failed++;
+        }
+        assert(!failed);
+        /* A stable nine-part run grows the list of checksums. */
+        console[0]=0;
+        big[0]=0;
+        for(i=0;i<64;i++)strcat(big,"echo stable\n");
+        write_text("DH1:many.awdbg",big);
+        big[0]=0;
+        for(i=0;i<9;i++)strcat(big,"call DH1:many\n");
+        write_text("DF0:many.awdbg",big);
+        type_line("dbgscript run DF0:many");
+        run_until_text("dbgscript DF0:many.awdbg done: completed (576 of 576",100);
+        assert(count(console,"\nstable\n")==576);
+        console[0]=0;
+    }
+    /* Qualified scripts use the named volume even if a bare name exists remotely. */
+    write_text(DIR "awdbg/direct.awdbg","echo wrong-volume\n");
+    write_text("DF0:direct.awdbg","call DH1:awdbg/helper one\ncall \"Work Disk:two\" two\n");
+    mkdir("DH1:awdbg",0777);
+    write_text("DH1:awdbg/helper.awdbg","echo hard-$1\n");
+    write_text("Work Disk:two.awdbg","echo spaced-$1\n");
+    type_line("dbgscript run DF0:direct.awdbg");
+    run_until_text("dbgscript DF0:direct.awdbg done: completed",12);
+    assert(contains(console,"\nhard-one\n") && contains(console,"\nspaced-two\n"));
+    assert(!contains(console,"\nwrong-volume\n"));
+    write_text("Work Disk:bare.awdbg","echo spaced-file\n");
+    AW_ScriptCommand("loadfile \"Work Disk:bare\" --quiet");
+    run_until_text("dbgscript Work Disk:bare.awdbg done: completed",10);
+    assert(contains(console,"\nspaced-file\n"));
+    type_line("dbgscript run DF3:direct");frame(FRAME);
+    assert(contains(console,"DF3:direct.awdbg: file or disk unavailable") && !contains(console,"\nwrong-volume\n"));
+    write_text("RAM:check.awdbg","echo never-volume\ncall DF2:missing\n");
+    type_line("dbgscript run RAM:check");frame(FRAME);
+    assert(contains(console,"no macro DF2:missing.awdbg") && !contains(console,"\nnever-volume\n"));
+    type_line("dbgscript run DF0:../direct");frame(FRAME);
+    type_line("dbgscript run DF0:1234567890123456789012345");frame(FRAME);
+    assert(contains(console,"not a script name: DF0:../direct") && contains(console,"Name over 30"));
+    assert(!AW_ScriptRunning() && !AW_ExecActive());
     assert(!con_asked_reply);
 }
 
@@ -1300,6 +1503,134 @@ static void stucktest_stops(void)
     aw_stucktest_hold=NULL;
     puts("executor: no step starts while dbg stucktest tests; a STUCK fails the running step and stops the batch, "
          "between steps too");
+}
+
+/* 14. a dbg goto walk held for its fight back and dbg autorest's rest (PLAYTHROUGH-HEALTH-CHECK-REST-77 round 2, the
+ * review of ec750c5199): the held clock is the real one (aw_menudelay_rules.c AW_MdHold, AW_MdHeldNow, AW_MdHeldAdd, as
+ * aw_menudelay.c's AW_ScriptHold and AW_ScriptHeld drive it), read by the executor first in its frame (part 11), the walk's
+ * hold turned on and renewed after it in each frame (aw_interact.c fb_hold runs from the move, after the executor). A
+ * walk's step with 2 s left on its waitfor, or a batch with 2 s left on its timeout, held 5 s in a fight: neither runs
+ * out in the hold, and each still has its 2 s after the release, with a nested pause (dbg watchpace's turn) and a second
+ * hold over part of it counted once. The control first: the round-1 way, the held time credited only at the release
+ * (fb_release's AW_ScriptHeld(held)), times the waitfor out inside the hold. Fails on ec750c5199 */
+static aw_md_t walk_md;
+static double walk_held(void){return AW_MdHeldNow(&walk_md,realtime);}
+#define WALK_HOLD 1u      /* the walk's bit (aw_menudelay.h AW_SH_WALK_FIGHT) */
+#define OTHER_HOLD 2u     /* another hold over frames at the same time */
+/* SECONDS of frames with the walk's hold on and renewed each frame after the executor's (NESTED: a watchpace turn's
+ * seconds given too, and the other hold on for the middle second) */
+static void walk_hold_frames(double seconds,int nested)
+{
+    int i,n=(int)(seconds/FRAME+.5);
+    for(i=0;i<n;i++){
+        frame(FRAME);
+        AW_MdHold(&walk_md,WALK_HOLD,1,realtime);
+        if(nested){
+            AW_MdHeldAdd(&walk_md,FRAME);   /* dbg watchpace's AW_ScriptHeld in the same frame: the same seconds */
+            if(i==n/2-4)AW_MdHold(&walk_md,OTHER_HOLD,1,realtime);
+            if(i==n/2+4)AW_MdHold(&walk_md,OTHER_HOLD,0,realtime);
+        }
+    }
+}
+/* round 4 (the review of 39d1b79b52): the held clock read as the engine reads it since, with the host's frame count
+ * (aw_menudelay.c AW_MenuDelayHeld: AW_MdHeldNowAt) */
+static double walk_held_at(void){return AW_MdHeldNowAt(&walk_md,realtime,(unsigned long)host_framecount);}
+/* SECONDS of frames with the walk's hold renewed in each after the executor's, one of them 3.5 s long (past
+ * AW_MD_HOLD_STALE: a script tick of seconds); FRAMED: the hold given its frame (AW_MdHoldAt, the engine since), else
+ * the way up to 0bb5cda68e (AW_MdHold) */
+static void walk_long_frames(double seconds,int framed)
+{
+    int i,n=(int)(seconds/FRAME+.5);
+    for(i=0;i<n;i++){
+        frame(i==n/2?3.5:FRAME);
+        if(framed)AW_MdHoldAt(&walk_md,WALK_HOLD,1,realtime,(unsigned long)host_framecount);
+        else AW_MdHold(&walk_md,WALK_HOLD,1,realtime);
+    }
+}
+static void walk_fight_holds(void)
+{
+    double t0,h0;int i;
+    console[0]=0;memset(&walk_md,0,sizeof(walk_md));aw_menudelay_held=walk_held;
+    /* the control, the round-1 way: a waitfor of 3 s, 1 s gone, 5 s of fight with nothing held as it passes and the 5 s
+     * given at the release: the waitfor runs out inside the fight */
+    {static const char *const st[]={"waitfor line wh-never timeout 3"};AW_ExecSubmit(stage_steps("wh0",st,1,0));}
+    for(i=0;i<8;i++)frame(FRAME);
+    t0=realtime;
+    for(i=0;i<40 && !ended("wh0");i++)frame(FRAME);
+    assert(ended("wh0") && contains(console,"batch wh0 step 1/1 timed-out in ") && realtime-t0<=2+FRAME+1e-9);
+    AW_MdHeldAdd(&walk_md,5);   /* the release's credit, too late */
+    /* the waitfor: 3 s, 1 s gone, 5 s held as the time passes (a nested watchpace turn and a second hold in it): it does
+     * not run out in the hold; after the release it times out with its 2 s */
+    console[0]=0;
+    {static const char *const st[]={"waitfor line wh-never timeout 3"};AW_ExecSubmit(stage_steps("wh1",st,1,0));}
+    for(i=0;i<8;i++)frame(FRAME);
+    h0=AW_MdHeldNow(&walk_md,realtime);
+    walk_hold_frames(5,1);
+    assert(!ended("wh1") && !contains(console,"batch wh1 step 1/1 timed-out"));
+    AW_MdHold(&walk_md,WALK_HOLD,0,realtime);   /* the release (aw_interact.c fb_off) */
+    /* the union counted once: from the hold's first frame (after that frame's executor) to the release, 4.875 s; not
+     * that plus the watchpace's 5 s and the second hold's second */
+    assert(fabs(AW_MdHeldNow(&walk_md,realtime)-h0-(5-FRAME))<1e-9);
+    t0=realtime;run_until("wh1",5);
+    assert(contains(console,"batch wh1 step 1/1 timed-out in ") && contains(console,"(timeout 3.000 s)"));
+    if(!(realtime-t0>=2-FRAME-1e-9 && realtime-t0<=2+FRAME+1e-9)){printf("wh1: %.3f s after the release\n",realtime-t0);
+                                                               assert(0);}
+    /* the batch: a timeout of 3 s, 1 s gone in its waitfor, 5 s held: not timed out in the hold; its line given 1 s after
+     * the release: completed */
+    console[0]=0;
+    send_file("awbatch begin wh2 steps 2 timeout 3\nwaitfor line wh2-go timeout 60\necho wh2-after\nawbatch end wh2\n");
+    for(i=0;i<8 && !contains(console,"batch wh2 accepted");i++)frame(FRAME);
+    for(i=0;i<8;i++)frame(FRAME);
+    walk_hold_frames(5,1);
+    assert(!ended("wh2") && !contains(console,"batch wh2 done"));
+    AW_MdHold(&walk_md,WALK_HOLD,0,realtime);
+    for(i=0;i<8;i++)frame(FRAME);
+    Con_Printf("wh2-go\n");
+    run_until("wh2",5);
+    assert(contains(console,"batch wh2 done: completed (2 completed,"));
+    /* ... and with no line: the batch times out with its 2 s after the release, never inside the hold */
+    console[0]=0;
+    send_file("awbatch begin wh3 steps 2 timeout 3\nwaitfor line wh3-never timeout 60\necho wh3-after\nawbatch end wh3\n");
+    for(i=0;i<8 && !contains(console,"batch wh3 accepted");i++)frame(FRAME);
+    for(i=0;i<8;i++)frame(FRAME);
+    walk_hold_frames(5,0);
+    assert(!ended("wh3"));
+    AW_MdHold(&walk_md,WALK_HOLD,0,realtime);
+    t0=realtime;run_until("wh3",5);
+    assert(contains(console,"batch wh3 done: timed-out"));
+    if(!(realtime-t0>=2-2*FRAME-1e-9 && realtime-t0<=2+FRAME+1e-9)){printf("wh3: %.3f s after the release\n",realtime-t0);
+                                                                 assert(0);}
+    /* a hold nobody renews (its run ended by a path that never let it go): over after AW_MD_HOLD_STALE, the clocks run */
+    h0=AW_MdHeldNow(&walk_md,realtime);
+    AW_MdHold(&walk_md,WALK_HOLD,1,realtime);
+    for(i=0;i<40;i++)frame(FRAME);
+    assert(AW_MdHeldNow(&walk_md,realtime)-h0<=AW_MD_HOLD_STALE+1e-9 && !walk_md.holders);
+    /* round 4 (the review of 39d1b79b52): a continuous hold with one frame of 3.5 s in it, past AW_MD_HOLD_STALE. The
+     * control first, the way up to 0bb5cda68e (no frame count): the long frame ends the hold after 1 s of it and the
+     * waitfor (3 s, 1 s gone) runs out inside the hold. Then the engine's way since: the frame counted whole, the waitfor
+     * still has its 2 s after the release */
+    console[0]=0;memset(&walk_md,0,sizeof(walk_md));aw_menudelay_held=walk_held;
+    {static const char *const st[]={"waitfor line wh-long0 timeout 3"};AW_ExecSubmit(stage_steps("wh4",st,1,0));}
+    for(i=0;i<8;i++)frame(FRAME);
+    AW_MdHold(&walk_md,WALK_HOLD,1,realtime);
+    walk_long_frames(2,0);
+    assert(ended("wh4") && contains(console,"batch wh4 step 1/1 timed-out in "));
+    AW_MdHold(&walk_md,WALK_HOLD,0,realtime);
+    console[0]=0;memset(&walk_md,0,sizeof(walk_md));aw_menudelay_held=walk_held_at;
+    {static const char *const st[]={"waitfor line wh-long1 timeout 3"};AW_ExecSubmit(stage_steps("wh5",st,1,0));}
+    for(i=0;i<8;i++)frame(FRAME);
+    AW_MdHoldAt(&walk_md,WALK_HOLD,1,realtime,(unsigned long)host_framecount);
+    walk_long_frames(2,1);
+    assert(!ended("wh5") && !contains(console,"batch wh5 step 1/1 timed-out") && walk_md.holders);
+    AW_MdHoldAt(&walk_md,WALK_HOLD,0,realtime,(unsigned long)host_framecount);
+    t0=realtime;run_until("wh5",5);
+    assert(contains(console,"batch wh5 step 1/1 timed-out in "));
+    if(!(realtime-t0>=2-FRAME-1e-9 && realtime-t0<=2+FRAME+1e-9)){printf("wh5: %.3f s after the release\n",realtime-t0);
+                                                               assert(0);}
+    aw_menudelay_held=NULL;
+    puts("executor: a walk held 5 s in its fight with 2 s left: the waitfor and the batch's timeout keep their 2 s after "
+         "the release, a nested pause counted once; the release-only credit times out inside the hold; a frame of 3.5 s "
+         "in the hold counted whole");
 }
 
 int main(void)
@@ -1693,6 +2024,23 @@ int main(void)
 
     /* 9. dbgscript (DBG-SCRIPT-LOADFILE-73): the same executor, its steps from one line or a file */
     scripts();
+#ifdef AW_SERIAL_SCRIPT_TEST
+    {
+        extern int AW_ScriptFromSerial(char *,long,unsigned long,char *,int);
+        char *text=calloc(1,65537);
+        strcpy(text,"# script\r\n");
+        for(i=0;i<160;i++)strcat(text,"echo serial-test-01234567890123456789\r\n");
+        assert(strlen(text)>4096);
+        assert(AW_ScriptFromSerial(text,strlen(text),0x1234,why,sizeof(why)));
+        run_until_text("dbgscript serial-00001234.awdbg done: completed (160 of 160",100);
+        assert(!AW_ScriptRunning());
+        text=calloc(1,65537);
+        for(i=0;i<75;i++)strcat(text,"echo serial-never-run\n");
+        strcat(text,"if loaded\n");
+        assert(!AW_ScriptFromSerial(text,strlen(text),0x1235,why,sizeof(why)));
+        assert(!AW_ExecActive() && !contains(console,"serial-never-run"));
+    }
+#endif
     /* 10. line conditions after a map load (DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74) */
     lines_after_loads();
     /* 11. dbg menudelay's held time (DBG-MENUSPEED-75) */
@@ -1701,6 +2049,8 @@ int main(void)
     watchpace_holds();
     /* 13. dbg stucktest's hold and its STUCK (DBG-STUCK-TEST-75) */
     stucktest_stops();
+    /* 14. a walk held for its fight back and rest (PLAYTHROUGH-HEALTH-CHECK-REST-77) */
+    walk_fight_holds();
     puts("executor: batches on frames through the command file, every state, the trace file, the seam");
     return 0;
 }

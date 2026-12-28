@@ -105,7 +105,65 @@ int main(void)
     e=ev(AW_MD_KEY,'y',0,0,0,0);assert(!AW_MdQueue(&m,&e,now));
     AW_MdClear(&m);assert(!m.count && m.ms==250);
     AW_MdSetDelay(&m,99999);assert(m.ms==AW_MD_MAX_MS);
+
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77 round 2: a hold over frames (a walk held for its fight back and rest): the held
+     * clock counts it as the time passes, renewed each frame; nested holds, the seconds another pause gives and the
+     * queue's own waiting inside it count once; its release ends it there; one nobody renews ends after
+     * AW_MD_HOLD_STALE. Fails on ec750c5199, which had no such hold (the time given at the release only) */
+    {double h,t;
+     memset(&m,0,sizeof m);now=100;AW_MdSetDelay(&m,400);
+     h=AW_MdHeldNow(&m,now);assert(h==0 && !m.holders);
+     AW_MdHold(&m,1u,1,now);
+     for(i=0;i<50;i++){now+=FRAME;assert(AW_MdHeldNow(&m,now)-h<=(i+1)*FRAME+1e-9);AW_MdHold(&m,1u,1,now);}
+     assert(AW_MdHeldNow(&m,now)-h>1.0-1e-9 && AW_MdHeldNow(&m,now)-h<1.0+1e-9);   /* 50 frames: 1 s, as it passed */
+     /* nested: a second holder for 0.5 s, a pause's seconds and the queue waiting, all inside: still one second a second */
+     t=AW_MdHeldNow(&m,now);
+     AW_MdHold(&m,2u,1,now);
+     e=ev(AW_MD_KEY,'z',0,0,0,0);assert(AW_MdQueue(&m,&e,now));
+     for(i=0;i<25;i++){
+         now+=FRAME;AW_MdHeldAdd(&m,FRAME);n=AW_MdFrame(&m,now,out,8);(void)n;
+         AW_MdHold(&m,1u,1,now);AW_MdHold(&m,2u,1,now);
+     }
+     AW_MdHold(&m,2u,0,now);
+     assert(AW_MdHeldNow(&m,now)-t>0.5-1e-9 && AW_MdHeldNow(&m,now)-t<0.5+1e-9);   /* 0.5 s, not 0.5 x 4 */
+     /* the outer one let go: nothing more counts while nothing waits */
+     AW_MdClear(&m);AW_MdHold(&m,1u,0,now);t=AW_MdHeldNow(&m,now);
+     for(i=0;i<10;i++)step();
+     assert(AW_MdHeldNow(&m,now)==t && !m.holders);
+     /* ... and AW_MdHeldAdd counts again with no hold on */
+     AW_MdHeldAdd(&m,.3);assert(AW_MdHeldNow(&m,now)-t>.3-1e-9 && AW_MdHeldNow(&m,now)-t<.3+1e-9);
+     /* a key waiting through a hold: the hold's 0.2 s, then the queue's own frame from the release, never over the
+      * hold again */
+     e=ev(AW_MD_KEY,'q',0,0,0,0);AW_MdQueue(&m,&e,now);t=AW_MdHeldNow(&m,now);
+     AW_MdHold(&m,1u,1,now);now+=.2;AW_MdHold(&m,1u,0,now);
+     now+=FRAME;AW_MdFrame(&m,now,out,8);
+     assert(AW_MdHeldNow(&m,now)-t>.2+FRAME-1e-9 && AW_MdHeldNow(&m,now)-t<.2+FRAME+1e-9);
+     AW_MdClear(&m);
+     /* a hold nobody renews: counted to its last renewal and AW_MD_HOLD_STALE, then over */
+     t=AW_MdHeldNow(&m,now);AW_MdHold(&m,1u,1,now);
+     now+=AW_MD_HOLD_STALE*3;
+     assert(AW_MdHeldNow(&m,now)-t>AW_MD_HOLD_STALE-1e-9 && AW_MdHeldNow(&m,now)-t<AW_MD_HOLD_STALE+1e-9 && !m.holders);
+     /* holder 0 does nothing */
+     AW_MdHold(&m,0u,1,now);assert(!m.holders);
+     /* round 4 (the review of 39d1b79b52): a hold renewed every frame, the clock read first in each frame, with one frame
+      * of 3 s among frames of 1/50 s (past AW_MD_HOLD_STALE): counted whole, 3 s, and still on after it. Fails on
+      * 0bb5cda68e, which had no frame count (AW_MdHoldAt): that frame ended the hold after 1 s of it */
+     {unsigned long f=1000;
+      AW_MdClear(&m);AW_MdHoldAt(&m,1u,1,now,f);
+      for(i=0;i<10;i++){now+=FRAME;f++;AW_MdHeldNowAt(&m,now,f);AW_MdHoldAt(&m,1u,1,now,f);}
+      t=AW_MdHeldNowAt(&m,now,f);
+      now+=3.0;f++;   /* the long frame */
+      assert(AW_MdHeldNowAt(&m,now,f)-t>3.0-1e-9 && AW_MdHeldNowAt(&m,now,f)-t<3.0+1e-9 && m.holders);
+      AW_MdHoldAt(&m,1u,1,now,f);
+      now+=FRAME;f++;assert(AW_MdHeldNowAt(&m,now,f)-t>3.0+FRAME-1e-9 && m.holders);
+      AW_MdHoldAt(&m,1u,1,now,f);
+      /* ... and one no frame renews: two frames on, the stale span from the last frame that saw it, then over */
+      t=AW_MdHeldNowAt(&m,now,f);
+      now+=3.0;f+=2;
+      assert(AW_MdHeldNowAt(&m,now,f)-t>AW_MD_HOLD_STALE-1e-9 && AW_MdHeldNowAt(&m,now,f)-t<AW_MD_HOLD_STALE+1e-9 &&
+             !m.holders);
+      AW_MdHoldAt(&m,0u,1,now,f);assert(!m.holders);}}
     puts("menudelay: the words, off at once, a key after the delay, a glide adding up, press rest and release, "
-         "the order, off with inputs waiting, held seconds, a full queue");
+         "the order, off with inputs waiting, held seconds, a full queue; a hold over frames counted as it passes, once");
     return 0;
 }

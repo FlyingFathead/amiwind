@@ -3,6 +3,24 @@
  "about": "Every 4000 / 4096 / 4095 in the engine and the builder's frame checks, classified against the coordinate range (CHIM-FRAME-COORD-RANGE-33, engine/aga/src/aw_coord.h): bound = follows the coordinate bound (AW_COORD_BOUND; tools/coord_range.py in the builder: wide by default since v0.0.36, narrow with --coord-range narrow); kept = about positions or distances but deliberately unchanged (why in note); unrelated = not a position. tests/test_coord_range_audit.py fails on any new occurrence that is not listed.",
  "entries": [
   {
+   "file": "engine/aga/src/aw_serial_amiga.h",
+   "contains": "io->io_RBufLen=4096;",
+   "class": "unrelated",
+   "note": "the experimental serial debug link (SERIAL-DEBUG-BRIDGE-77): the serial.device read buffer asked for in bytes, a buffer size, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_shotlog.c",
+   "contains": "while((n=fread(buf,1,4096,in))!=0){",
+   "class": "unrelated",
+   "note": "dbg logtofile's copy of the game log to a mounted drive (DBGSCRIPT-EDITOR-IN-GAME-77): the bytes read at a time, a buffer size, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_shotlog.c",
+   "contains": "#define EXPORT_HALF 4096",
+   "class": "unrelated",
+   "note": "the same copy's readback (scratch_matches): the bytes compared at a time, the second half of the 8192-byte buffer holding the bytes read back, a buffer size and offset, not a position"
+  },
+  {
    "file": "engine/aga/src/aw_localroute.h",
    "contains": "about 300 points expanded of the widest lattice's 4096",
    "class": "unrelated",

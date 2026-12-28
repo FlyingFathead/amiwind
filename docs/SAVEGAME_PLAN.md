@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.77 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -148,6 +148,35 @@ asked the player to finish the registration and to check the save folder whateve
 asked first: until the loaded game is in place, the player and the game's state are still being set up (a new player is
 spawned with no health yet), so up to v0.0.72-dev1 a save asked for during a quick load, and the autosave status, named
 the player as dead. Since then they say that a saved game is still loading.
+
+**Saves on another drive.** In Load game, press F (the key line names it as the keyboard has it) to
+type a mounted AmigaDOS path. The field starts with `DF0:`. Backspace edits it, Delete clears it and
+Escape returns to the slot list. Enter asks first, then loads the file, such as `DF1:Hors` or
+`DH1:games/Hors.aws`, as a new local character; the other drive is only read. A path one character
+longer than the field holds is never cut to a shorter one: Enter waits until it is shortened. Normal
+slots and quick saves stay on the game drive.
+
+Saving a copy to another drive is written but held in this build: the save list does not offer it.
+The copy never replaces a file. It is written to `aw-save.new` beside the chosen name, read back and
+only then renamed. A drive name such as `DF0:` names whatever disk is in the drive at that moment, so
+once `aw-save.new` exists every check, rename and delete goes through the disk it was made on (a lock
+on its folder), never through the drive's name, and the same volume, the same file and the same bytes
+are proved before each step. If the disk is changed during the save or after the read-back, nothing
+is renamed or deleted on either disk, and the game asks for the first disk to be put back; its
+`aw-save.new` is kept until the player removes it. A change in the middle of the rename or of the
+clean-up still reaches only the first disk: a save renamed there is reported as saved on that disk,
+now out of the drive, never as saved and verified. The disk put in is never written to, and none of
+its files, its own `aw-save.new` included, is renamed or deleted.
+
+What cannot be told apart: a disk copied block by block keeps the original's name and creation date.
+AmigaDOS identifies a disk by exactly these, so it treats such a copy as the same disk, and so do the
+checks above. Whatever is left of the save when the copy is put in is done on the copy: a copy that
+holds the same `aw-save.new` gets the save renamed on it after its bytes are checked there, and a copy
+without that file refuses the rename. A copy given another name with Relabel is a different disk and
+is refused like any other. In the host test a copy is another folder and is told apart, so this limit
+follows from how AmigaDOS identifies disks and is not yet checked on the Amiga.
+
+The hold is lifted once this is checked on the Amiga with real disk changes.
 
 ### 8. Memory
 
@@ -371,6 +400,36 @@ How:
 Order: first the study of what each format keeps and loses, then AmiWind's own complete save (every change to the
 world as a compact list against the game's data), then the import. OpenMW's own importer of original saves
 (below) is studied for the rules; AmiWind's import is its own code.
+
+**Hors test save and the original-save prototype (SAVE-IMPORT-57).** Save your current game first.
+`dbg aw hors super` loads `id1/hors-super.aws` into a fresh profile at the recorded position in
+Balmora, Tyravel Manor. It includes the post-main-quest stages, faction ranks, clock, and matched
+world changes. `dbg aw hors supergear` requires an active living character. It replaces the sheet
+values, carried inventory, equipment and spell lists in place. It keeps the current character
+identity, location, quest stages, clock, factions, dropped items and actor state. Both mark debug
+use. The original census commands are unchanged.
+
+The fixture in `config/hors-super.aws` is a partial AWS4 import. It covers 214 item IDs, 15 worn
+slots, 61 catalogue spells and 14 made spells. It omits 12 potions across four custom IDs, individual
+wear on stacked tools, fractional skill progress, active effects, script locals, crime, overall
+reputation, journal prose and exploration. Scripts, local changes to containers and actors, and
+unresolved references can make the world differ from the original. Keep the original save.
+The import is partial: in the reviewed fixture 67 references to the original game's objects could
+not be resolved and are left out, and script locals and active effects are not complete. A save
+that lists masters other than the three official ones, or lists them in another order, is refused.
+
+In a Linux worker container with the source checkout and a built image available, run
+`python3 -B tools/import_ess.py INPUT.ess MASTERS_DIR BUILD_DIR OUTPUT.aws`. The prototype expects
+the three official masters in game order and a mapped interior in the room receipt. It compiles the
+native codec helper in a temporary directory. Use a new output name. Keep the input and companion
+JSON report private. The report can contain journal text. Only the reviewed AWS4 fixture belongs in
+the repository. Its SHA-256 is pinned twice with the same value: in `tools/build_aga.py` for the image build
+and in `tools/release.py` (`SAVE_FIXTURE_SHA256`) for the source package. Both refuse any other file under that
+name, a truncated one or one with a single byte changed. A new conversion is reviewed first, and its digest is
+written in both places in the same change; `tests/test_hors_preset.py` holds the two equal. To check both modes, run
+`AW_HORS_ID1=BUILD_DIR/image/boot/id1 python3 -B tests/test_hors_preset.py` in that container.
+The native check uses real tables and room lookup with a stand-in server. Also check spawn,
+movement, worn models, spell casting and quest consequences in the emulator.
 
 ## Actors in rooms and their packages (v0.0.57)
 
@@ -1210,20 +1269,80 @@ there: every version of the menu since v0.0.21 drew the slot's name alone.
   the first 2,936 bytes of each generation's file (the fixed fields and the 32 named values that hold the clock),
   never the whole save. Before, every slot's two files were read whole and decoded each time the list opened: up to
   21 slots of up to about a megabyte each in a long game. The clock comes from the named values
-  `amiwind:clock:ready`, `:days` and `:ms`; a save whose clock is not among them shows no time, never a wrong one. A
-  damaged body behind a whole head is found when the save is loaded, and the load then takes the slot's other
-  generation, as before.
-- **Cost.** Measured unit by unit with `m68k-amigaos-size`, the gate's c variant at -O1: code 30,760 to 37,436 bytes
-  (+6,676: `aw_save.c` +1,128, `aw_savemenu.c` +3,824, the new `aw_savelist_rules.c` 1,724), initialised data
-  unchanged, static data 126,980 to 128,588 bytes (+1,608: the list's rows, 21 of 164 bytes, in place of its
-  descriptions, 21 of 96 bytes; the writer's two titles of 30 bytes). Opening the list takes one buffer of 2,936 bytes
-  for the heads, given back before it draws, where it took one of 262,144 bytes for every file it read whole. The save
-  file does not grow.
+  `amiwind:clock:ready`, `:days` and `:ms`; a save whose clock is not among them shows no time, never a wrong one.
+  A head's values are taken only within the codec's own ranges (the place, the view angles, a finite health, a day the
+  clock keeps), so a damaged head is never drawn. A file that is there but could not be read now (no memory for its
+  head, a disk error) shows "(could not be read)", never "Empty".
+- **A preview, then the whole save.** The rows are a cheap preview: a head says what a file claims, not that its body
+  loads, and a damaged body behind a whole head shows in the list like any other save. Before anything is asked, the
+  chosen slot is read whole and checked as the load itself reads it. The load question names the save that will load
+  (the slot's newest that decodes: when the newest head's body does not, the question names the generation before it
+  and says why), and asks nothing when no generation loads. The question is bound to that save's file: its generation,
+  its generation number, its length and its checksum field (the codec's CRC of the bytes from byte 12 to the end, so
+  the first 12 bytes, the format, the length and the field itself, are not in it). The yes loads it only when the
+  read that loads finds the same, compared on the very bytes the load decodes, before the generation numbers are set
+  or a map is queued. A file written again in between, by another save or by one with the same file and number, is
+  asked about again, and nothing loads until a second yes.
+- **Which file a save writes.** The writer reads the slot again at the yes, whole, and writes over the older of its two
+  saves, or a missing file, or a damaged one. It never writes over a file it could not read now: a disk error opening
+  it, no memory for its bytes, or no memory in its decode (the actor rows, the change entries, the item table's rows,
+  names and instances, the sections a load keeps). Every allocation of a decode says when it failed, so such a file is
+  never taken as damaged. The bytes the load's refusal then names are the failed allocation's own, but for an item
+  row: the table's append does not say which of its allocations failed, so it names one block of rows, an estimate
+  when the blocks' directory or the name pool was the one. When neither file loads, none is missing and one could not
+  be read, the save is refused and both files stay as they are. The save list reads the slots of the running
+  character's own folder, never through the folder listing (which may fail, or hold 32 characters and leave this one
+  out); only a character with no folder yet, whose first save makes one, has none.
+- **The save written is the one the slot loads.** A slot loads the newer of its two saves by generation number, so a
+  save is numbered above the slot's other file before it is encoded: above that file's save that loads, or, when that
+  file is there but could not be read whole now, above the number it holds; when it could not be read even so, the
+  save is refused and nothing is written. The number is checked once more just before the file is opened, and at the
+  last number the save is refused, as before. A load sets the game's number to the highest of the character's saves,
+  as before (a slot's load and a named file's), and now counts a file it could not read whole too; when one could not
+  be read even so, the load says so, and the next save reads the character's files again first and is refused while
+  one of them still cannot be read, so the character's latest save, the one a death's "load your last save" and the
+  recovery from a failed load take, is always its newest. Before, a load at such a moment kept a number below that
+  file's save: the next save into its slot went to the other file under it and read back fine, the slot still loaded
+  the older save, and the save after that wrote over the new one; and a save into another slot was numbered under it.
+- **A number is taken only from a file that checks whole.** The number of a file that could not be read whole now (no
+  memory for its decode, a disk error at the first open) is taken from its bytes only once they check as the decode
+  checks them first: the format, a length field that is the file's length, the codec's checksum over the bytes from
+  byte 12, and the character and a place of this game in its head. They are read in pieces of 256 bytes on the stack,
+  so a shortage of memory never leaves the number unknown. A file whose bytes do not check holds no save that loads
+  and gives no number. The number a save is given is worked out apart from the game's: the game's number changes only
+  once the file is opened for writing, and a save refused on the way leaves it as it was. Before, a damaged number in a
+  file not read whole was taken as it stood: FFFFFFFF became the game's number and every later save was refused as all
+  numbers used, and FEFFFFFF had a save written at the last number, which a load of it then kept.
+- **Cost.** Measured unit by unit with `m68k-amigaos-size`, the gate's c variant at -O1, against the line before the
+  titles: code 83,120 to 96,036 bytes (+12,916: `aw_save.c` +5,452, `aw_savemenu.c` +5,304, the new
+  `aw_savelist_rules.c` 1,932, `aw_save_codec.c` +152, `aw_savecmd.c` +76), initialised data unchanged, static data
+  160,928 to 162,804 bytes (+1,876: in the menu +1,764, the list's rows, 21 of 166 bytes, in place of its
+  descriptions, 21 of 96 bytes, the save the load question names, 172 bytes, and the title field; in the writer and
+  reader +112, the two titles, each generation's length and checksum, and the mark that has the next save read the
+  files again). Opening the list takes one buffer of 2,936 bytes for the heads, given back before it draws, where it
+  took one of 262,144 bytes for every file it read whole; the chosen slot's whole read when it is asked about takes
+  what a load's own first read takes. A file not read whole is read again for its number in pieces of 256 bytes on the
+  stack, with no allocation, its checksum worked out on the way (a second read of that file's bytes, only for such a
+  file); a save's numbering after such a load reads the character's files once more, as a load does, in the record
+  the writer already holds. The save file does not grow.
 - **Tests.** `tests/test_save_titles.py` runs the real menu, writer and reader on real files
   (`tests/aga_save_list_test.c`): each row's title and facts, the default of a save made before the titles, a region
   outdoors, a title typed (capitals with Shift; W, A, S and D are letters there), Backspace, the question before
   writing over a save, Esc, the 29-character limit, a save queued inside a script step, the Load game list, a damaged
-  file, and the bytes asked of the disk when the list opens (at most a head of each file). The rules
+  file, and the bytes asked of the disk when the list opens (at most a head of each file). With faults made on cue:
+  a head that cannot be had (for every slot, and for one slot alone), a disk error at the open and at the yes, a good
+  head over a damaged body (past the head, at its first byte past it and at its own last byte, and a file cut right
+  after the head), both files damaged, a damaged file beside a missing one, an allocation of the item table's rows, names or instances refused in
+  the writer's own read (whichever file holds the only good save or the newest: nothing is opened for writing, both
+  files keep their bytes, the save then loads), the folder listing failed or crowded (the running character's rows and
+  the question all the same), a file written again before the yes or between the load's check and its read (asked
+  again, no map queued), and a load whose look over the character's saves could not read one file whole, ended at its
+  spawn and followed by saves (each save is the slot's newest and loads at its place, the next keeps it; either file,
+  and at the very number the save takes; a save into another slot numbered above that file's too, and refused while
+  that file still cannot be read, then the character's latest), a missing file written beside one not read (above its
+  number, or refused when it could not be read even so), a file whose number is damaged to FFFFFFFF or FEFFFFFF and not
+  read whole at a load and at a save (no number taken; the saves after it numbered one by one, with no load between
+  and after one), and a character whose saves have used every number (refused, read whole or not). The rules
   (`tests/aga_save_titles_test.c`): the head of the codec's own bytes in each format the reader takes, refusals of a
   head that is not a save's, the title and its default, the facts line and the title field's keys.
 

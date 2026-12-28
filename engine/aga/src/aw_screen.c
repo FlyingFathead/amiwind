@@ -12,6 +12,7 @@
 #include "aw_tryalloc.h"
 #include "aw_layout.h"
 #include "aw_screen.h"
+#include "aw_scripteditor.h"
 
 extern int con_notify_quiet;      /* console.c: printed lines never show as notice lines over the picture */
 extern int con_asked_reply;       /* console.c: > 0 while a reply a script asked for prints (DEBUG-TEXT-STREAM-SWITCH-73) */
@@ -91,7 +92,8 @@ static void windows(capture_t *c){
     if(AW_WorldUIActive()){
         /* the level-up box and the list box are a world window's panel (AW_WorldUIOpenPanel): named for what they are,
          * each with its own targets (DBG-SCREEN-REPORT-73) */
-        if(AW_LevelupBoxActive())AW_LevelupScreen(&k,px,py);
+        if(AW_ScriptEditorMark())AW_ScriptEditorScreen(&k,px,py);
+        else if(AW_LevelupBoxActive())AW_LevelupScreen(&k,px,py);
         else if(AW_ListBoxActive())AW_ListBoxScreen(&k,px,py);
         else if(AW_DialWindowActive())AW_DialScreen(&k);
         else if(AW_InventoryActive())AW_InventoryScreen(&k);
@@ -166,7 +168,7 @@ static unsigned long screen_mark(void){
     MIX(key_dest);MIX(scr_con_current>0);MIX(AW_WorldUIActive());MIX(AW_WorldUIActive()?AW_WorldUIName()[0]:0);
     MIX(AW_MsgBoxScreenMark());MIX(AW_DialScreenMark());MIX(AW_InventoryScreenMark());MIX(AW_UINoticeMark());
     MIX(AW_LevelupScreenMark());MIX(w && *w?w[0]:0);MIX(AW_SaveMenuActive());MIX(AW_CharacterActive());
-    MIX(AW_QuickCharActive());MIX(AW_ReaderScreenMark());MIX(AW_ListBoxScreenMark());MIX(AW_GalleryModal());
+    MIX(AW_QuickCharActive());MIX(AW_ReaderScreenMark());MIX(AW_ListBoxScreenMark());MIX(AW_ScriptEditorMark());MIX(AW_GalleryModal());
     MIX(aw_cstrip_open_now && aw_cstrip_open_now()?AW_CStripScreenMark():0);MIX(AW_DeathBoxScreenMark());
 #undef MIX
     return m;

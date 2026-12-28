@@ -23,6 +23,7 @@
 #include "aw_pathfind.h"
 #include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_ambient.h"       /* aw_chim_ground: the collision holds the ground there (the local route's probes) */
+#include "aw_inspect.h"       /* aw_chim_pick: the placement a local plan's wall is (ROUTE-WALK-DETOUR-LEAVES-LINE-77) */
 
 int AW_CombatSlotState(edict_t *e,float *health);             /* aw_combat.c: 2 dead */
 edict_t *AW_CombatTargetOf(edict_t *e,int *fights_player);    /* aw_combat.c: *FIGHTS_PLAYER its fight is the player */
@@ -399,6 +400,8 @@ typedef struct {edict_t *p;int type;} lr_probe_t;
 typedef struct {aw_lr_search_t s;float follow[AW_LR_POINTS][3];int points;int drop_at;float drop[2][3];} lr_block_t;
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the drops every plan from now takes (aw_localroute.h DROPS; 0: none) */
 static float lr_drop_most,lr_drop_look,lr_land_lo,lr_land_hi;
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77, ROUTE-WALK-DETOUR-LEAVES-LINE-77: their swims and their corridor (0: none) */
+static int lr_swim_on;static float lr_swim_surface,lr_corr_ax,lr_corr_ay,lr_corr_bx,lr_corr_by,lr_corr_half;
 #define LR_HEAD ((sizeof(lr_block_t)+7)&~(size_t)7)   /* the lattice after it, on an 8-byte boundary */
 static lr_block_t *lr;                /* the run's block, NULL none (AW_PathfindLocalFree) */
 static lr_probe_t lr_who;
@@ -436,9 +439,18 @@ static int lr_sweep(void *context,const float a[3],const float b[3],int *blocker
     *blocker=lr_blocker(&tr);
     return 0;
 }
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77 (aw_localroute.h SWIMS): the water he swims in at X Y Z, as SV_CheckWater reads his
+ * box's middle (sv_phys.c: waterlevel 2): water or slime; lava is walked (LAVA.md) */
+static int lr_water(void *context,float x,float y,float z){
+    vec3_t a;int c;
+    (void)context;
+    a[0]=x;a[1]=y;a[2]=z;
+    c=SV_PointContents(a);
+    return c==CONTENTS_WATER || c==CONTENTS_SLIME;
+}
 static void lr_probes(edict_t *p,int type){
     lr_who.p=p;lr_who.type=type;
-    lr_io.context=&lr_who;lr_io.floor=lr_floor;lr_io.sweep=lr_sweep;
+    lr_io.context=&lr_who;lr_io.floor=lr_floor;lr_io.sweep=lr_sweep;lr_io.water=lr_water;
 }
 int AW_PathfindFloorUnder(edict_t *p,float x,float y,float top,float bottom,float *z,float *nz){
     lr_probe_t who;int blocker;
@@ -473,10 +485,53 @@ int AW_PathfindLocalBegin(edict_t *p,const float goal[3],int goal_level,float re
     AW_LocalSearchBegin(&lr->s,(unsigned char *)lr+LR_HEAD,AW_LocalSize(k),AW_LocalSpacing(k),start,goal,
                         goal_level,reach,&lr_io,&lr_fails,realtime);
     if(lr_drop_most>0)AW_LocalSearchDrops(&lr->s,lr_drop_most,lr_drop_look,lr_land_lo,lr_land_hi);
+    if(lr_swim_on)AW_LocalSearchSwim(&lr->s,lr_swim_surface);   /* ROUTE-WALK-SWIM-POINT-NO-WAY-77 */
+    if(lr_corr_half>0){   /* ROUTE-WALK-DETOUR-LEAVES-LINE-77 */
+        float a[2],b[2];
+        a[0]=lr_corr_ax;a[1]=lr_corr_ay;b[0]=lr_corr_bx;b[1]=lr_corr_by;
+        AW_LocalSearchCorridor(&lr->s,a,b,lr_corr_half);
+    }
     return 1;
 }
 void AW_PathfindLocalDrops(float most,float look,float land_lo,float land_hi){
     lr_drop_most=most>0?most:0;lr_drop_look=look;lr_land_lo=land_lo;lr_land_hi=land_hi;
+}
+void AW_PathfindLocalSwim(int on,float surface){lr_swim_on=on!=0;lr_swim_surface=surface;}
+void AW_PathfindLocalCorridor(const float *a,const float *b,float half){
+    if(!a || !b || !(half>0)){lr_corr_half=0;return;}
+    lr_corr_ax=a[0];lr_corr_ay=a[1];lr_corr_bx=b[0];lr_corr_by=b[1];lr_corr_half=half;
+}
+/* ROUTE-WALK-DETOUR-LEAVES-LINE-77: the last plan's wall, named. The probe that closed the step names an entity it met
+ * (WALL_BLOCKER above 0: a door, a brush model; AW_PathfindBlockerName), and that is the wall. A placed model of a
+ * CHIM frame collides as the map (blocker 0), so no probe of the plan says which placement stopped it: the frame says
+ * only which placement a ray along the step meets (aw_inspect.h aw_chim_pick, as the inspect pin asks it), at the box's
+ * middle and 12 under and over it, from the step's start to a step past its end, among the placements alone (the land
+ * between is not looked at). That placement is named with *CANDIDATE 1, always: a candidate, never the wall. Up to
+ * 30e2c3b714 it was named the wall with nothing to say it might not be; up to cec6ba7664 it was CONFIRMED where the
+ * box, traced again along the step at its start's height, stopped on the map within the box's half diagonal of where
+ * the ray met it, which a model behind a nearer obstruction passes (the box's front short of it), and the step's own
+ * level sweep is at the higher end's height (aw_localroute.c judge), not the start's */
+int AW_PathfindLocalWall(float at[3],char *name,int size,int *candidate){
+    const aw_lr_search_t *s=lr?&lr->s:NULL;
+    name[0]=0;*candidate=0;
+    if(!s || s->wall_kind==AW_LR_OPEN)return AW_LR_OPEN;
+    at[0]=s->wall_to[0];at[1]=s->wall_to[1];at[2]=s->wall_to[2];
+    if(s->wall_kind!=AW_LR_SOLID)return s->wall_kind;
+    if(s->wall_blocker<=0 && aw_chim_pick){
+        static const float lift[3]={0,-12,12};aw_chim_pick_t hit;float a[3],b[3];int k;
+        for(k=0;k<3;k++){
+            a[0]=s->wall_from[0];a[1]=s->wall_from[1];a[2]=s->wall_from[2]+lift[k];
+            b[0]=2*s->wall_to[0]-s->wall_from[0];b[1]=2*s->wall_to[1]-s->wall_from[1];b[2]=a[2];
+            if(aw_chim_pick(a,b,&hit)){
+                *candidate=1;   /* a ray's, not the closing probe's */
+                words(name,size,"%s (reference %u, model %u) at local %ld %ld %ld",hit.name[0]?hit.name:"a placed model",
+                      hit.ref,hit.model,(long)hit.origin[0],(long)hit.origin[1],(long)hit.origin[2]);
+                return AW_LR_SOLID;
+            }
+        }
+    }
+    AW_PathfindBlockerName(s->wall_blocker,name,size);
+    return AW_LR_SOLID;
 }
 int AW_PathfindLocalRun(void){
     if(!lr)return AW_LR_NONE;

@@ -48,6 +48,30 @@ static aw_save_t a_save(void)
     return s;
 }
 static unsigned char raw[AW_SAVE_BYTES];
+/* a field of the head written as the codec writes it (little-endian), for the header-only fixtures below */
+static void put_u32(unsigned char *p,uint32_t n){p[0]=(unsigned char)n;p[1]=(unsigned char)(n>>8);p[2]=(unsigned char)(n>>16);p[3]=(unsigned char)(n>>24);}
+static void put_f32(unsigned char *p,float v){uint32_t n;memcpy(&n,&v,4);put_u32(p,n);}
+/* the 4 value bytes of the named value ID among the head's rows (the count at byte 756, rows of 64 + 4 bytes) */
+static unsigned char *named(unsigned char *data,const char *id)
+{
+    int i,count=(int)(data[756]|(data[757]<<8));
+    for(i=0;i<count;i++)if(!strcmp((const char *)data+760+68*i,id))return data+760+68*i+64;
+    assert(0);return NULL;
+}
+/* SAVE-SLOT-TITLES-SHOWN-77: the head of a_save() with the field at AT set to the float V: read (1) or refused (0) */
+static int head_with_float(int at,float v,aw_save_head_t *h)
+{
+    aw_save_t s=a_save();int n=AW_SaveEncode(raw,sizeof(raw),&s);
+    assert(n>AW_SAVE_HEAD_BYTES);put_f32(raw+at,v);
+    return AW_SaveHeadRead(raw,AW_SAVE_HEAD_BYTES,0,h);
+}
+/* ... with the named value ID set to V: read, its time in H */
+static int head_with_value(const char *id,int32_t v,aw_save_head_t *h)
+{
+    aw_save_t s=a_save();int n=AW_SaveEncode(raw,sizeof(raw),&s);
+    assert(n>AW_SAVE_HEAD_BYTES);put_u32(named(raw,id),(uint32_t)v);
+    return AW_SaveHeadRead(raw,AW_SAVE_HEAD_BYTES,0,h);
+}
 int main(void)
 {
     aw_save_t s,back;aw_save_head_t h;int n,i;char out[128],title[AW_SAVE_TITLE_BYTES];int fresh;
@@ -92,10 +116,53 @@ int main(void)
     s=a_save();n=AW_SaveEncode(raw,sizeof(raw),&s);raw[3]='1';
     assert(AW_SaveHeadRead(raw,AW_SAVE_HEAD_BYTES,0,&h) && h.level==4 && !strcmp(h.name,"Hors"));
 
-    /* the slot names are no title: every save before the titles */
-    for(i=0;i<AW_SAVE_SLOTS;i++){AW_SaveSlotLabel(i,out,sizeof(out));assert(AW_SaveTitleIsDefault(out));}
-    assert(AW_SaveTitleIsDefault("") && AW_SaveTitleIsDefault(NULL));
-    assert(!AW_SaveTitleIsDefault("Manual 5") && !AW_SaveTitleIsDefault("Autosave 17") && !AW_SaveTitleIsDefault("Hors"));
+    /* SAVE-SLOT-TITLES-SHOWN-77: a head's values are the codec's own ranges before anything draws them (header-only
+     * fixtures: the head's bytes changed after the encoding, which the head alone cannot tell). The place: within
+     * AW_SAVE_PLACE_MAX, the bound the codec refuses past (an encode of it is refused too); before, only finite. */
+    assert(AW_SAVE_HEAD_PLACE_MAX==AW_SAVE_PLACE_MAX);
+    s=a_save();s.position[0]=2000000.0f;assert(AW_SaveEncode(raw,sizeof(raw),&s)<=0);
+    assert(!head_with_float(132,2000000.0f,&h) && !head_with_float(132+8,-1000001.0f,&h));
+    assert(head_with_float(132,1000000.0f,&h) && h.position[0]==1000000.0f);
+    assert(head_with_float(132+16,-1000000.0f,&h) && h.position[2]==-1000000.0f);
+    { float nan_value=0.0f/0.0f,inf_value=1.0f/0.0f;
+      assert(!head_with_float(132,nan_value,&h) && !head_with_float(132,inf_value,&h));
+      /* the view angles within -360..360 */
+      assert(!head_with_float(136,400.0f,&h) && !head_with_float(136+8,nan_value,&h) && head_with_float(136,360.0f,&h));
+      /* health: any finite number (the codec's AW_SAVE_FLOAT_ANY), never a NaN or an infinity; before, a NaN was read
+       * and the row turned it into a whole number */
+      assert(!head_with_float(692,nan_value,&h) && !head_with_float(692,inf_value,&h) && !head_with_float(692,-inf_value,&h));
+      assert(!head_with_float(688,nan_value,&h));
+      assert(head_with_float(692,3.0e38f,&h) && h.health==3.0e38f);
+      assert(head_with_float(692,-5.0f,&h) && h.health==-5.0f);
+    }
+    /* the game time only on a day the clock keeps (aw_clock.c MAX_DAYS, AW_SAVE_HEAD_DAYS_MAX) and a time within the
+     * day: the head is read, without a time; before, day 2147483647 was shown (and the day after it overflowed) */
+    assert(head_with_value("amiwind:clock:days",2147483647,&h) && !h.has_time && !h.days);
+    assert(head_with_value("amiwind:clock:days",AW_SAVE_HEAD_DAYS_MAX+1,&h) && !h.has_time);
+    assert(head_with_value("amiwind:clock:days",-1,&h) && !h.has_time);
+    assert(head_with_value("amiwind:clock:days",AW_SAVE_HEAD_DAYS_MAX,&h) && h.has_time && h.days==AW_SAVE_HEAD_DAYS_MAX);
+    assert(head_with_value("amiwind:clock:ms",86400000,&h) && !h.has_time);
+    assert(head_with_value("amiwind:clock:ms",86399999,&h) && h.has_time && h.ms==86399999);
+    assert(head_with_value("amiwind:clock:ms",-1,&h) && !h.has_time);
+    /* the same rule for a save read whole (aw_save.c's check of the slot a load takes) */
+    assert(AW_SaveHeadClock(&h,1,1,30,1,5) && h.has_time && h.days==30 && h.ms==5);
+    assert(!AW_SaveHeadClock(&h,1,1,2147483647,1,5) && !h.has_time && !h.days && !h.ms);
+    assert(!AW_SaveHeadClock(&h,0,1,30,1,5) && !AW_SaveHeadClock(&h,1,0,30,1,5) && !AW_SaveHeadClock(&h,1,1,30,0,5));
+
+    /* the slot's own name is no title: every save before the titles; another slot's name is a title like any other
+     * (SAVE-SLOT-TITLES-SHOWN-77: "Quicksave" typed as Manual 2's title is shown as typed, after the save too) */
+    for(i=0;i<AW_SAVE_SLOTS;i++){
+        AW_SaveSlotLabel(i,out,sizeof(out));
+        assert(AW_SaveTitleIsDefault(out,i) && !AW_SaveTitleIsDefault(out,(i+1)%AW_SAVE_SLOTS));
+    }
+    assert(AW_SaveTitleIsDefault("",2) && AW_SaveTitleIsDefault(NULL,2));
+    assert(!AW_SaveTitleIsDefault("Quicksave",2) && !AW_SaveTitleIsDefault("Manual 1",2) && AW_SaveTitleIsDefault("Manual 2",2));
+    assert(!AW_SaveTitleIsDefault("Manual 5",4) && !AW_SaveTitleIsDefault("Autosave 17",3) && !AW_SaveTitleIsDefault("Hors",0));
+    assert(!AW_SaveTitleIsDefault("Manual 1",-1) && !AW_SaveTitleIsDefault("Manual 1",AW_SAVE_SLOTS));
+    /* the slot's own name typed as its title cannot be told from none: it is kept as none (the field says so) */
+    assert(AW_SaveTitleReserved("Manual 2",2) && AW_SaveTitleReserved("  Manual 2 ",2) && AW_SaveTitleReserved("Quicksave",0));
+    assert(!AW_SaveTitleReserved("Manual 2",3) && !AW_SaveTitleReserved("Quicksave",2) && !AW_SaveTitleReserved("Manual 22",2));
+    assert(!AW_SaveTitleReserved("",2) && !AW_SaveTitleReserved("   ",2) && !AW_SaveTitleReserved(NULL,2));
     /* a title: printable, the spaces at its ends taken off, at most 29 characters */
     assert(AW_SaveTitleClean("  Before \x01the talk  ",title,sizeof(title))==15 && !strcmp(title,"Before the talk"));
     assert(AW_SaveTitleClean("123456789012345678901234567890123",title,sizeof(title))==29 &&

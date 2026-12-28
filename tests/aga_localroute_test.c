@@ -42,8 +42,10 @@ static struct {
     post_t post[16];int posts;
     rope_t rope[4];int ropes;
     float water_x0,water_x1,water_y1;int water;   /* deep water for x in x0..x1, y under y1 */
+    float sea_z;int sea;              /* ROUTE-WALK-SWIM-POINT-NO-WAY-77: a sea, its surface at SEA_Z over all the ground */
+    float sea_bottom;int sea_layer;   /* SEA_LAYER: the sea's water only from SEA_BOTTOM up (a layer over a dry gap) */
     float unloaded_x;int unloaded;
-    long floors,sweeps;
+    long floors,sweeps,drops;         /* DROPS: the floor probes that found no floor in range (their outputs untouched) */
 } w;
 static void world_clear(void){memset(&w,0,sizeof(w));}
 static float terrain(float x,float y){
@@ -160,13 +162,26 @@ static int floor_probe(void *context,float x,float y,float top,float bottom,floa
         if(s->stand && x+HX>s->x0 && x-HX<s->x1 && y+HY>s->y0 && y-HY<s->y1 && s->top+HZ>rest &&
            !(s->bottom>0 && top<s->top+HZ-0.01f))rest=s->top+HZ;
     }
-    if(rest<bottom)return AW_LR_DROP;
+    if(rest<bottom){w.drops++;return AW_LR_DROP;}   /* *Z and *NZ untouched, as the engine's lr_floor leaves them */
     if(rest>top)return AW_LR_SOLID;
     /* the box falls past every post's top and the ropes too (a fall that meets one is blocked: none are low here) */
     *z=rest;
     *nz=rest>ground+0.01f?1.0f:ground_nz;   /* a rock's top is level */
     if(w.water && x>w.water_x0 && x<w.water_x1 && y<w.water_y1)return AW_LR_WATER;
+    /* the box's middle under the sea's surface (and in its layer) */
+    if(w.sea && rest<w.sea_z && !(w.sea_layer && rest<w.sea_bottom))return AW_LR_WATER;
     return AW_LR_OPEN;
+}
+/* the sea's water at X Y Z (under its surface, over the ground, in its layer, outside every solid) */
+static int water_probe(void *context,float x,float y,float z){
+    int i;
+    (void)context;
+    if(!w.sea || !(z<w.sea_z) || z<terrain(x,y) || (w.sea_layer && z<w.sea_bottom))return 0;
+    for(i=0;i<w.solids;i++){
+        const solid_t *o=&w.solid[i];
+        if(x>o->x0 && x<o->x1 && y>o->y0 && y<o->y1 && z<o->top && z>(o->bottom>0?o->bottom:-1000))return 0;
+    }
+    return 1;
 }
 static int sweep_probe(void *context,const float a[3],const float b[3],int *blocker){
     float d=(float)sqrt((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])+(b[2]-a[2])*(b[2]-a[2]));
@@ -180,7 +195,7 @@ static int sweep_probe(void *context,const float a[3],const float b[3],int *bloc
     }
     return 1;
 }
-static const aw_lr_io_t io={NULL,floor_probe,sweep_probe};
+static const aw_lr_io_t io={NULL,floor_probe,sweep_probe,water_probe};
 static const aw_lr_io_t *plan_io=&io;   /* the ground the plans are made on (the real ground of seyda_rock) */
 
 /* ---- a plan run as the engine runs it: AW_LR_FRAME_TRACES a call ---- */
@@ -188,7 +203,10 @@ static aw_lr_search_t s;
 static int calls;
 static double plan_ms;
 static float drop_most,drop_lo,drop_hi;   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the plans' drops (DROP_MOST 0: none) */
+static int swim_on;static float swim_surface;   /* ROUTE-WALK-SWIM-POINT-NO-WAY-77: the plans swim (SWIMS) */
+static float corr_a[2],corr_b[2],corr_half;     /* ROUTE-WALK-DETOUR-LEAVES-LINE-77: their corridor (0: none) */
 static long most_over;   /* the most probes a frame ran past its budget, over every plan (printed at the end) */
+static void *plan_block;  /* the last plan's lattice */
 static int plan(const float start[3],const float goal[3],int level,float reach,int size,const aw_lr_fails_t *fails,
                 double now){
     void *block=malloc(AW_LocalSearchBytes(size));int st;long before;clock_t t0=clock();
@@ -196,6 +214,8 @@ static int plan(const float start[3],const float goal[3],int level,float reach,i
     assert(block);
     AW_LocalSearchBegin(&s,block,size,step,start,goal,level,reach,plan_io,fails,now);
     if(drop_most>0)AW_LocalSearchDrops(&s,drop_most,AW_LR_FALL_LOOK,drop_lo,drop_hi);
+    if(swim_on)assert(AW_LocalSearchSwim(&s,swim_surface));
+    if(corr_half>0)AW_LocalSearchCorridor(&s,corr_a,corr_b,corr_half);
     calls=0;
     do{
         before=s.traces;
@@ -213,7 +233,7 @@ static int plan(const float start[3],const float goal[3],int level,float reach,i
     assert(s.frames==calls);
     assert(!s.spent || s.traces>=s.limit);
     plan_ms=(double)(clock()-t0)*1000.0/CLOCKS_PER_SEC;
-    free(block);
+    free(plan_block);plan_block=block;   /* kept until the next plan: S's points, flags and heights read after it */
     return st;
 }
 static void said(const char *name,int st){
@@ -229,13 +249,16 @@ static void said(const char *name,int st){
 /* every stretch of the route walkable: the box carried along it on the ground (its floor at each half unit, a rise
  * between within a step, under a low ceiling as high as it lets the box rise) meets nothing, and no floor on it is
  * steeper than walkable; the stretch SKIP (a drop: -1 none) is not walked */
+static void stretch_walkable(int k);
 static void route_walkable_but(int skip){
-    int k,i;
-    for(k=0;k+1<s.points;k++){
+    int k;
+    for(k=0;k+1<s.points;k++)if(k!=skip)stretch_walkable(k);
+}
+static void stretch_walkable(int k){
+    {
         const float *a=s.route[k],*b=s.route[k+1];
         float d=(float)sqrt((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])),last=a[2];
-        int n=(int)ceil(d/0.5f);
-        if(k==skip)continue;
+        int n=(int)ceil(d/0.5f),i;
         if(n<1)n=1;
         for(i=0;i<=n;i++){
             float t=(float)i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z,nz;int bl;
@@ -1149,6 +1172,241 @@ static void pocket(void){
     assert(b.state==AW_LR_NONE && b.why==AW_LR_BACK_NO_TRAIL && AW_LocalBackRun(&b,AW_LR_FRAME_TRACES)==AW_LR_NONE);
     world_clear();
 }
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77 (aw_localroute.h SWIMS): every stretch of a route that swims taken as the player
+ * takes it: on the land walkable (stretch_walkable); with a swum end the box swept level at the higher end's height
+ * across, nothing met, then down its lower end's column to it (off a dock's edge: the fall), and the box's middle at
+ * a swum end in water. The swum points counted into *SWUM, the entries into *ENTRIES */
+static void route_swimmable(int *swum,int *entries){
+    int k;
+    *swum=*entries=0;
+    for(k=0;k+1<s.points;k++){
+        const float *a=s.route[k],*b=s.route[k+1];float hi,p[3],q[3];
+        int wa=water_probe(NULL,a[0],a[1],a[2]),wb=water_probe(NULL,b[0],b[1],b[2]),bl=-1;
+        if(!k && wa)(*swum)++;
+        if(wb)(*swum)++;
+        if(!wa && !wb){stretch_walkable(k);continue;}
+        if(a[2]-b[2]>AW_LR_STEP_HEIGHT*2 && !wa && wb)(*entries)++;
+        hi=(a[2]>b[2]?a[2]:b[2])+AW_LR_LIFT;
+        p[0]=a[0];p[1]=a[1];p[2]=hi;q[0]=b[0];q[1]=b[1];q[2]=hi;
+        if(!sweep_probe(NULL,p,q,&bl)){
+            printf("  stretch %d (%.1f %.1f %.1f) -> (%.1f %.1f %.1f) not swum: met %d at %.1f\n",k,a[0],a[1],a[2],b[0],
+                   b[1],b[2],bl,hi);
+            assert(0);
+        }
+        p[0]=q[0]=a[2]<b[2]?a[0]:b[0];p[1]=q[1]=a[2]<b[2]?a[1]:b[1];q[2]=(a[2]<b[2]?a[2]:b[2])+AW_LR_LIFT;
+        assert(sweep_probe(NULL,p,q,&bl));   /* down the lower end's column (to the lift over it: its kept height) */
+    }
+}
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77. 37. a dock into the sea, the shape of the Khuul dock's first water point (r058's and
+ *     r170's walks on v0.0.77-dev2 to dev4 stopped there, "no way to point ... within the local route's lattices": map
+ *     Khuul, Exterior, cell -9,17, West Gash Region; the player on the dock at local 460 -210 0, global -67788 142519
+ *     -3, facing N 348, tilt 0; the points at global -67892 142726 0 and -67984 142720 0, under the sea's surface,
+ *     walked to at it): the shore 10 over the water, a pier 96 long and 32 wide out into it, the sea 40 deep; the player
+ *     on the pier, the point 64 north of it on the water. Without swims (as up to v0.0.77-dev5, the plan's steps off the
+ *     pier all drops) no way; with them, off the pier's edge into the water (an entry, one way) and swum to the point,
+ *     the box's middle 1 under the surface */
+static void dock_to_water(void){
+    float a[3]={80,0,50+HZ},g[3]={80,64,40};int st,swum,entries,k;
+    world_clear();w.sea=1;w.sea_z=40;
+    w.solid[0].x0=-48;w.solid[0].x1=0;w.solid[0].y0=-48;w.solid[0].y1=48;w.solid[0].top=50;w.solid[0].stand=1;
+    w.solid[1].x0=0;w.solid[1].x1=96;w.solid[1].y0=-16;w.solid[1].y1=16;w.solid[1].top=50;w.solid[1].stand=1;w.solids=2;
+    st=plan(a,g,0,8,AW_LR_SIZE0,NULL,0);said("a dock into the sea: no swims",st);
+    assert(st==AW_LR_NONE && s.closed[AW_LR_DROP]>0 && s.swim_steps==0);
+    swim_on=1;swim_surface=w.sea_z;w.drops=0;
+    st=plan(a,g,0,8,AW_LR_SIZE0,NULL,0);said("a dock into the sea: swum to the point",st);
+    assert(st==AW_LR_FOUND && s.swim && fabs(s.swim_z-(w.sea_z-AW_LR_SWIM_DEPTH))<0.01f && s.swim_entries>=1);
+    assert(w.drops>0);   /* the steps off the pier: no floor in range, the probe's outputs untouched (round 2) */
+    route_swimmable(&swum,&entries);
+    assert(entries==1 && swum>=1);
+    assert(fabs(s.route[0][2]-a[2])<0.01f);   /* from the pier */
+    for(k=0;k<s.points && !water_probe(NULL,s.route[k][0],s.route[k][1],s.route[k][2]);k++)
+        assert(fabs(s.route[k][2]-a[2])<0.2f);   /* on the pier to its edge */
+    assert(k>=1 && k<s.points);
+    for(;k<s.points;k++)assert(fabs(s.route[k][2]-s.swim_z)<0.2f);   /* then at the swim height to the end */
+    assert(sqrt((s.route[s.points-1][0]-g[0])*(s.route[s.points-1][0]-g[0])+(s.route[s.points-1][1]-g[1])*
+                (s.route[s.points-1][1]-g[1]))<=8);
+    /* the way back up onto the pier from the water: none (a dock 10 over it, no ladder) */
+    {
+        float in[3]={80,40,39},pier[3]={80,0,50+HZ};
+        st=plan(in,pier,0,8,AW_LR_SIZE0,NULL,0);said("the sea back onto the dock: no ladder",st);
+        assert(st!=AW_LR_FOUND && (s.flags[(AW_LR_SIZE0/2)*AW_LR_SIZE0+AW_LR_SIZE0/2]&64));   /* started swimming */
+    }
+    swim_on=0;world_clear();
+}
+/* 38. a swim across open water: the player swimming (4 under the surface: he keeps that depth), a rock 40 by 72
+ *     standing out of the sea on the line, the bed rising to a beach past it and the goal on the land. Round the rock at his depth,
+ *     up the bank (the bed's height where it lies higher), out onto the beach by a step and on to the goal; without
+ *     swims no way from the water at all */
+static void swim_across(void){
+    float a[3]={-120,0,36},g[3]={150,0,0.2f*150+HZ};int st,swum,entries,k,went_round=0;
+    world_clear();w.sea=1;w.sea_z=40;w.ground=G_SLOPE;w.slope=0.2f;   /* the bed 0.2 a unit up: the beach at x 117 */
+    w.solid[0].x0=-20;w.solid[0].x1=20;w.solid[0].y0=-36;w.solid[0].y1=36;w.solid[0].top=200;w.solids=1;
+    st=plan(a,g,0,8,AW_LR_SIZE1,NULL,0);said("open water: no swims",st);
+    assert(st==AW_LR_NONE && s.closed[AW_LR_DROP]+s.closed[AW_LR_WATER]>0);
+    swim_on=1;swim_surface=w.sea_z;
+    st=plan(a,g,0,8,AW_LR_SIZE1,NULL,0);said("open water: swum round a rock, onto the beach",st);
+    assert(st==AW_LR_FOUND && s.swim && fabs(s.swim_z-a[2])<0.01f && s.swim_steps>0 && s.swim_entries==0);
+    route_swimmable(&swum,&entries);
+    assert(entries==0 && swum>=2);
+    for(k=0;k<s.points;k++){
+        int in=water_probe(NULL,s.route[k][0],s.route[k][1],s.route[k][2]);
+        if(in)assert(s.route[k][2]>=a[2]-0.2f && s.route[k][2]<w.sea_z);   /* his depth, or the bank's higher */
+        if(fabs(s.route[k][1])>=36+HY)went_round=1;
+    }
+    assert(went_round && route_side(0,-20,20)!=0);   /* round the rock */
+    assert(!water_probe(NULL,s.route[s.points-1][0],s.route[s.points-1][1],s.route[s.points-1][2]));   /* on the land */
+    assert(fabs(s.route[s.points-1][0]-g[0])<=8);
+    swim_on=0;world_clear();
+}
+/* ROUTE-WALK-DETOUR-LEAVES-LINE-77. 39. a wall across a waypoint leg, 400 long: its way round 200 off the line (r129's
+ *     walk on the v0.0.77-dev3 image left its leg by 520 on Red Mountain, map vf1343's neighbour, Exterior, cell 1,6, Red
+ *     Mountain Region, local -1680 925 2296, global 13756 56950 9185, facing E 095, tilt 0, between its points 5 and
+ *     6, and died there). Without the corridor round it; with it (64 either side of the drawn line) on every lattice a
+ *     part of the way at most, up to the wall, and from its end (the next plan, as the walk plans it) no way, the
+ *     corridor's closed steps counted, and the wall named: the step east from the point nearest the goal, closed by the
+ *     wall (blocker 20), in front of it on the line */
+static void corridor_blocks(void){
+    float a[3]={0,0,HZ},g[3]={200,0,HZ},most=0,from[3];int st,k,i;
+    world_clear();
+    w.solid[0].x0=96;w.solid[0].x1=112;w.solid[0].y0=-200;w.solid[0].y1=200;w.solid[0].top=200;w.solids=1;
+    st=plan(a,g,0,8,AW_LR_SIZE2,NULL,0);said("a long wall across a leg, no corridor",st);
+    for(i=0;i<s.points;i++)if(fabs(s.route[i][1])>most)most=(float)fabs(s.route[i][1]);
+    assert(st==AW_LR_FOUND && most>200);   /* round its end, 200 and more off the line */
+    route_walkable();
+    corr_a[0]=a[0];corr_a[1]=a[1];corr_b[0]=g[0];corr_b[1]=g[1];corr_half=AW_LR_CORRIDOR_HALF;
+    for(k=0;k<AW_LR_SIZES;k++){
+        st=plan(a,g,0,8,AW_LocalSize(k),NULL,0);
+        said(k==0?"the wall in the corridor (48 by 8)":k==1?"the wall in the corridor (72 by 8)":
+             "the wall in the corridor (64 by 16)",st);
+        assert(st!=AW_LR_FOUND);
+        memcpy(from,a,sizeof(from));
+        if(st==AW_LR_PARTIAL){   /* up to the wall, inside the corridor */
+            for(i=0;i<s.points;i++)assert(AW_LocalCorridorOff(&s,s.route[i][0],s.route[i][1])<=AW_LR_CORRIDOR_HALF);
+            route_walkable();
+            memcpy(from,s.route[s.points-1],sizeof(from));
+            assert(from[0]+HX<=96);
+            st=plan(from,g,0,8,AW_LocalSize(k),NULL,0);said("  and from its end",st);
+        }
+        printf("    the wall: %s, blocker %d, from %.1f %.1f %.1f to %.1f %.1f\n",AW_LocalKindName(s.wall_kind),
+               s.wall_blocker,s.wall_from[0],s.wall_from[1],s.wall_from[2],s.wall_to[0],s.wall_to[1]);
+        assert(st==AW_LR_NONE && s.closed[AW_LR_CORRIDOR]>0 && !s.spent);
+        assert(s.wall_kind==AW_LR_SOLID && s.wall_blocker==20);
+        assert(s.wall_from[0]+HX<=96 && s.wall_to[0]+HX>96 && fabs(s.wall_from[1])<=AW_LR_CORRIDOR_HALF);
+        assert(fabs(s.wall_from[2]-HZ)<0.2f);
+        for(i=0;i<s.cells;i++)   /* nothing stood on out of the corridor */
+            if(s.flags[i]&1)assert(AW_LocalCorridorOff(&s,s.ox+(float)(i%s.size)*s.step,
+                                                       s.oy+(float)(i/s.size)*s.step)<=AW_LR_CORRIDOR_HALF);
+    }
+    corr_half=0;world_clear();
+}
+/* 40. a rock on a land leg, 40 across: gone round inside the corridor, the same route with it as without it (and with
+ *     swims on and no water anywhere); a plan begun outside the corridor walks back into it */
+static void corridor_keeps_a_short_detour(void){
+    float a[3]={0,0,HZ},g[3]={200,0,HZ},route[AW_LR_POINTS][3],off[3]={0,100,HZ};int st,points,k;
+    world_clear();
+    w.solid[0].x0=90;w.solid[0].x1=110;w.solid[0].y0=-20;w.solid[0].y1=20;w.solid[0].top=120;w.solids=1;
+    st=plan(a,g,0,8,AW_LR_SIZE1,NULL,0);said("a rock on a land leg, no corridor",st);
+    assert(st==AW_LR_FOUND && s.points>=3);
+    route_walkable();
+    points=s.points;memcpy(route,s.route,sizeof(route));
+    corr_a[0]=a[0];corr_a[1]=a[1];corr_b[0]=g[0];corr_b[1]=g[1];corr_half=AW_LR_CORRIDOR_HALF;
+    st=plan(a,g,0,8,AW_LR_SIZE1,NULL,0);said("a rock on a land leg, its corridor",st);
+    assert(st==AW_LR_FOUND && s.points==points && !memcmp(route,s.route,sizeof(float)*3*(size_t)points));
+    for(k=0;k<s.points;k++)assert(AW_LocalCorridorOff(&s,s.route[k][0],s.route[k][1])<=AW_LR_CORRIDOR_HALF);
+    swim_on=1;swim_surface=-1000;   /* swims on, no water: the land as before */
+    st=plan(a,g,0,8,AW_LR_SIZE1,NULL,0);said("a rock on a land leg, swims on",st);
+    assert(st==AW_LR_FOUND && s.points==points && !memcmp(route,s.route,sizeof(float)*3*(size_t)points));
+    assert(s.swim_steps==0);
+    swim_on=0;
+    st=plan(off,g,0,8,AW_LR_SIZE1,NULL,0);said("begun 100 off the line: back into it",st);
+    assert(st==AW_LR_FOUND);
+    for(k=1;k<s.points;k++)   /* every point nearer the line than the one before, or inside the corridor */
+        assert(AW_LocalCorridorOff(&s,s.route[k][0],s.route[k][1])<=AW_LR_CORRIDOR_HALF ||
+               AW_LocalCorridorOff(&s,s.route[k][0],s.route[k][1])<AW_LocalCorridorOff(&s,s.route[k-1][0],
+                                                                                       s.route[k-1][1]));
+    route_walkable();
+    corr_half=0;world_clear();
+}
+/* ROUTE-WALK-SWIM-POINT-NO-WAY-77 round 2 (the review of 30e2c3b714). 41. a deep crossing: the player swimming 4 under
+ *     the surface of a sea 700 deep, the point 200 east on the water. Every step's floor probe finds no floor in its
+ *     range (AW_LR_DROP) and, as the engine's lr_floor, writes neither its height nor its normal; the swim's step takes
+ *     the swim height then (judge passes it to swim_step: up to 30e2c3b714 the unset height was passed, and not read).
+ *     Swum across at his depth; without swims no way */
+static void deep_crossing(void){
+    float a[3]={0,0,696},g[3]={200,0,700},z=-12345,nz=-6789;int st,swum,entries,k,bl;
+    world_clear();w.sea=1;w.sea_z=700;
+    assert(floor_probe(NULL,8,0,a[2]+9,a[2]-17.5f,&z,&nz,&bl)==AW_LR_DROP && z==-12345 && nz==-6789);
+    st=plan(a,g,0,8,AW_LR_SIZE1,NULL,0);said("a deep crossing: no swims",st);
+    assert(st==AW_LR_NONE && s.closed[AW_LR_DROP]>0 && s.swim_steps==0);
+    swim_on=1;swim_surface=w.sea_z;w.drops=0;
+    st=plan(a,g,0,8,AW_LR_SIZE1,NULL,0);said("a deep crossing: swum at his depth",st);
+    assert(st==AW_LR_FOUND && s.swim && fabs(s.swim_z-a[2])<0.01f && s.swim_steps>0 && s.swim_entries==0);
+    assert(w.drops>0);
+    route_swimmable(&swum,&entries);
+    assert(entries==0 && swum>=1);
+    for(k=0;k<s.points;k++)assert(fabs(s.route[k][2]-a[2])<0.2f);
+    assert(fabs(s.route[s.points-1][0]-g[0])<=8);
+    swim_on=0;world_clear();
+}
+/* 42. the feet: SV_CheckWater gives waterlevel 2 only with the point of his feet in water as well as the box's middle
+ *     (sv_phys.c). A layer of water 10 deep at the surface over a dry gap (the bed far under it): the middle in it at the
+ *     swim height, the feet in the gap, so he does not swim there and no step is swum (up to 30e2c3b714 the middle alone
+ *     was asked, and it was swum across); with the layer 20 deep, his feet in it too, swum across */
+static void water_layer(void){
+    float a[3]={0,0,36},g[3]={100,0,40};int st;
+    world_clear();w.sea=1;w.sea_z=40;w.sea_layer=1;w.sea_bottom=30;
+    swim_on=1;swim_surface=w.sea_z;
+    st=plan(a,g,0,8,AW_LR_SIZE0,NULL,0);said("a layer of water, feet in the gap",st);
+    assert(st==AW_LR_NONE && s.swim_steps==0 && !(s.flags[(AW_LR_SIZE0/2)*AW_LR_SIZE0+AW_LR_SIZE0/2]&64));
+    w.sea_bottom=20;
+    st=plan(a,g,0,8,AW_LR_SIZE0,NULL,0);said("a layer of water, feet in it",st);
+    assert(st==AW_LR_FOUND && s.swim_steps>0 && fabs(s.swim_z-a[2])<0.01f);
+    swim_on=0;world_clear();
+}
+/* 43. rule 4's middle of a swimmer's step (aw_localroute.h SWIMS: a step with a swum end), on a made-up io answering
+ *     each probe by where it is asked, so that the floor probe and the water probe can disagree (in the engine
+ *     lr_floor's WATER is water, slime or lava; lr_water's water is water or slime). The player swims at 0 0, height 0
+ *     (deep water: his feet and middle in it); the bank's point east of him, 8 away, stands 8.5 higher (past the step
+ *     height less a kept height's 1/16, so rule 4 probes the middle at 4 0); every other step solid. The middle's floor
+ *     says liquid: it holds up the step only where he swims there (the same check as a swum point's, at the higher of
+ *     its floor and the lower end's height); up to 30e2c3b714 any liquid floor did */
+static struct {float mid_z,wet_lo,wet_hi;long mids;} wm;
+static int wm_floor(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker){
+    float at;
+    (void)context;
+    *blocker=-1;
+    if(fabs(y)>0.01f || (fabs(x-8)>0.01f && fabs(x-4)>0.01f)){*blocker=0;return AW_LR_SOLID;}
+    if(fabs(x-4)<0.01f)wm.mids++;
+    at=fabs(x-8)<0.01f?8.5f:wm.mid_z;
+    if(at<bottom)return AW_LR_DROP;
+    if(at>top){*blocker=0;return AW_LR_SOLID;}
+    *z=at;*nz=1;
+    return fabs(x-8)<0.01f?AW_LR_OPEN:AW_LR_WATER;
+}
+static int wm_sweep(void *context,const float a[3],const float b[3],int *blocker){return 1;}
+static int wm_water(void *context,float x,float y,float z){
+    if(fabs(y)>0.01f)return 0;
+    if(fabs(x)<0.01f)return z<1;                                   /* where he swims */
+    return fabs(x-4)<0.01f && z>=wm.wet_lo && z<wm.wet_hi;          /* the middle's water, if any */
+}
+static const aw_lr_io_t wm_io={NULL,wm_floor,wm_sweep,wm_water};
+static void wet_midpoint(void){
+    static const struct {const char *name;float mid_z,wet_lo,wet_hi;int found;} cases[]={
+        {"a swimmer's middle: lava",4.25f,0,0,0},                    /* liquid, no water at all */
+        {"a swimmer's middle: water",4.25f,-100,5,1},                /* the control: swum */
+        {"a swimmer's middle: a bed dry raised",6,-100,3,0},         /* water at his level, dry at the bed's height */
+        {"a swimmer's middle: feet dry",4.25f,0,5,0}};               /* the middle wet, the feet's point not */
+    float a[3]={0,0,0},g[3]={8,0,8.5f};int st,k;
+    plan_io=&wm_io;swim_on=1;swim_surface=1;
+    for(k=0;k<(int)(sizeof(cases)/sizeof(cases[0]));k++){
+        wm.mid_z=cases[k].mid_z;wm.wet_lo=cases[k].wet_lo;wm.wet_hi=cases[k].wet_hi;wm.mids=0;
+        st=plan(a,g,0,2,AW_LR_SIZE0,NULL,0);said(cases[k].name,st);
+        assert(s.swim && (s.flags[(AW_LR_SIZE0/2)*AW_LR_SIZE0+AW_LR_SIZE0/2]&64) && wm.mids>=1);   /* rule 4 asked it */
+        if(cases[k].found)assert(st==AW_LR_FOUND && s.swim_steps>=1);
+        else assert(st==AW_LR_NONE && s.closed[AW_LR_WATER]==1 && s.swim_steps==0);
+    }
+    plan_io=&io;swim_on=0;world_clear();
+}
 int main(void){
     setvbuf(stdout,NULL,_IONBF,0);   /* every line out before a failed check stops it */
     printf("aga_localroute_test: lattice %d/%d/%d points a side, %.0f/%.0f/%.0f apart, %lu/%lu/%lu bytes here (a long "
@@ -1184,6 +1442,13 @@ int main(void){
     side_walk();
     pocket();
     seyda_rock();
+    dock_to_water();
+    swim_across();
+    corridor_blocks();
+    corridor_keeps_a_short_detour();
+    deep_crossing();
+    water_layer();
+    wet_midpoint();
     printf("aga_localroute_test: %-34s %ld probes at most (a step's own: %d at most)\n","a frame past its budget",
            most_over,AW_LR_STEP_PROBES-1);
     puts("aga_localroute_test: ok");

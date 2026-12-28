@@ -123,7 +123,10 @@ src/aw_debug.c hands health 1 | the player
 src/aw_facetrack.c start health 1 | the player
 src/aw_fall.c landed slotdead 1 | a fight's body takes no fall damage; the record's death is read two lines on (AWL_DEAD)
 src/aw_fall.c scan slotdead 1 | a fight's body is tracked as it lies (LANDED), the slot's pose
+src/aw_fight.c ar_ask health 1 | the player (dbg autorest: his health when the rest is asked, to judge no progress)
 src/aw_fight.c ar_body health 1 | the player (dbg autorest's before and after line)
+src/aw_fight.c ar_injured health 1 | the player (dbg autorest: healed is his live health against its maximum)
+src/aw_fight.c autorest_frame health 1 | the player (dbg autorest: his live health for the step)
 src/aw_fight.c cast_end health 1 | the player
 src/aw_fight.c drink health 1 | the player
 src/aw_fight.c heal_command health 1 | the player
@@ -177,6 +180,7 @@ src/aw_quickchar.c swap_command health 1 | the player
 src/aw_recorder.c capture health 1 | the player
 src/aw_save.c AW_SaveSpawn health 2 | a role the builder made (no reference, no record: its row keeps its health, row_of) and the player
 src/aw_save.c encode_world health 1 | the player
+src/aw_save.c hors_gear health 2 | the player (svs.clients[0].edict): dbg aw hors supergear refuses a dead character and gives the living one the preset's health
 src/aw_save.c row_of health 1 | a role the builder made (no reference, no record): its own row holds its health
 src/aw_save.c save_not_allowed health 1 | the player
 src/aw_savecmd.c check_list health 1 | the player (dbg savecheck list: the bars part)

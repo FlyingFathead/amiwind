@@ -1,6 +1,6 @@
 # Toolkit Map: the game's own map, zoomable, with a waypoint editor
 
-_Last updated with AmiWind v0.0.77-dev3 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev3 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,7 @@ _Last updated with AmiWind v0.0.77-dev3 (27 December 2026)._
   - [The route checks list: verified or not](#the-route-checks-list-verified-or-not)
   - [The validation overlay](#the-validation-overlay)
 - [The Map's inbox](#the-maps-inbox)
+  - [Retiring a path](#retiring-a-path)
 - [The Issues layer](#the-issues-layer)
 - [Runs and stills](#runs-and-stills)
 - [Adding a layer](#adding-a-layer)
@@ -85,6 +86,10 @@ Drag to pan; the wheel or `+` and `-` zoom about the pointer; the arrow keys pan
 place (Z in screen pixels a game unit), `?layers=issues,grid` switches layers on for that visit, and `?run=RUN` opens
 with a run's trail shown.
 
+The panel icon at the right of the toolbar hides or shows Layers and Paths together. The map keeps its centre
+and zoom, and the open path stays editable. With the panel hidden the coordinates appear on the map. Press
+Enter or Space with the button focused to toggle it. The browser remembers the setting when storage is available.
+
 ## The Layers box
 
 One box lists every layer, each with its own switch; the browser remembers your choice (and the page still works when
@@ -107,12 +112,18 @@ it cannot). The layers:
 - **Trees and plants** (off): trees, bushes, grass, kelp, mushrooms, logs and stumps, off by default so they do not
   hide the roads. Only the plants are here: what a placed object is comes from its record and its model's name (see
   [the kinds](#the-kinds-of-placed-objects) below), not from the folder its model is kept in.
-- **Buildings and rocks** (on): every placed building, wall, bridge, dock, rock, ground piece and the rest, drawn solid
-  from the far zoom on, the lower first, each kind in its own colour (stone grey for houses and Vivec's cantons, sand
-  for bridges, wood for docks, rock grey for rocks, pale ice blue for ground pieces, purple for doors, light blue for
-  switches) and a little lighter the higher it stands; from mid zoom each has its edge. A rock is drawn by its part
+- **Buildings and rocks** (on): every placed building, wall, bridge, dock, rock, ground piece and the rest. Ice
+  sheets show in pale blue, ice chunks in a stronger blue, swamp scum in olive and mist in grey. These and other
+  ground pieces have a faint tint without tile edges, so you can see the map under them. Hover a piece to read its
+  type, record id, reference and heights. Ground pieces never block a route. Buildings, walls, bridges, docks and rocks
+  appear above the tint from far zoom, the lower ones first. Stone grey marks houses and Vivec's cantons, sand marks
+  bridges, wood marks docks, rock grey marks rocks, purple marks doors and light blue marks switches. Taller objects
+  are lighter and gain outlines from mid zoom. A rock is drawn by its part
   above the land (a big rock is mostly buried, and its buried part is ground); a rock that does not show above the
-  land is left out. Where an object's collision in the game is not its drawn shape (its model has a collision shape
+  land is left out. A rock standing in the water (a sea stack, a reef) is drawn by its part at the water line, the
+  squares where a swimmer at the surface or a walker in the shallows meets it, however small (a tip just breaking the
+  surface is kept); a rock wholly under that depth is left out of this layer. Its hover says it stands in the water and
+  at which water height. Where an object's collision in the game is not its drawn shape (its model has a collision shape
   of its own), the collision's outline is dotted around it. A bridge's
   or a dock's planks (`ex_common_plat_end` and the like) count as a bridge. Hover one to see its title on top: its
   game name (a door, with where it leads; a container, an activator), else, for a building or a rock with no name of
@@ -123,6 +134,9 @@ it cannot). The layers:
   and a line when it is not in the way: "no collision in the game" (walked through) or "ground" (walked over).
   Each is the outline of its model's own geometry seen from above, turned and placed as its record says (a convex
   hull: a courtyard or an arch is filled).
+- **Rocks under the water** (on): each rock standing in the water as it reaches down to the land under the water, a
+  faint fill with a dashed edge under the solid rocks: the base a swimmer at the surface passes over. It is drawn
+  only: never in the way of a route, never picked by the pointer. The map keeps it in its own file (`seabed.json`).
 - **Place names** (on): the game's own markers: regions far out, named places from mid zoom, as the game's map draws
   them, never two labels over each other. A click centres on a name. Which places you have discovered in a save is not
   read.
@@ -144,8 +158,11 @@ it cannot). The layers:
 - **Validation** (on): the validation overlay of the route network ([below](#the-validation-overlay)), drawn over the
   saved routes without changing their own colours.
 - **Inbox** (on): what you left for the developers (committed paths, comments, proposed places), waiting or finished.
-- **Paths** (on): the paths in the editor. A saved route whose newest walk in the game failed is drawn with red dashes
-  over its own colour (its colour line is kept as it is), and the waypoint the walk did not reach is ringed in red.
+- **Paths** (on): the paths in the editor. A saved route whose newest walk in the game failed shows the part the walk
+  covered in a lighter green (its waypoints up to the one it did not reach, then on to the place it stopped), red
+  dashes over its own colour for the rest (its colour line is kept as it is), and the waypoint the walk did not reach
+  ringed in red. A walk that failed at its first waypoint has no green part; a walk of an earlier version of the file
+  is not split.
 - **Walk results** (on): each saved route's newest walk in the game at the place it stopped or ended: a red X where a
   failed walk stopped, a green check where a passed one ended, an amber ring where one was walked with help (not a
   pass). Hover one for the waypoint it failed at out of the route's waypoints, why, the place, the run and its date;
@@ -183,6 +200,24 @@ object's answer: an object with no collision is never in the way, and one whose 
 its drawn shape is checked by that shape. A rock is drawn and checked by the part of its collision more than a step
 above the land under it.
 
+A rock standing in the water (the land under it lower than the water there, or no land at all) is drawn and checked by
+its part at the water line instead. The game swims the player while the middle of his body is in the water, and a
+swimmer has no gravity. The map takes a swimmer at the surface to float with half his height (66.5 units) under it.
+That is an estimate of the surface from those rules, not a measured depth of the player in the game. In water
+shallower than that he stands on the land under it. The map reads the rock's collision triangles on a grid of 16-unit
+squares. It keeps a square where a face of the rock passes through it anywhere between a step over that lowest point
+and the top of the swimmer's or walker's body (133 units), or where the square lies inside the rock between those
+heights. On dry land around it, as for a rock on the land, a square counts from a step over the land up. Because each
+face is cut to each square, a rock thinner than a square is never lost between the squares, and a face lying exactly
+on a line of the grid holds the squares on both sides of it, at the rock's outer edges too: the grid reaches one
+square past a face on its lowest or highest line. Each square uses the water height of its own exterior cell (the sea's
+level, 0, where the cell names none), so a rock across two cells of different water is read for each. A gap between
+two parts of a rock, or an inlet, stays a gap. The squares are kept in the rock's row in runs, each run with its
+cell's water. The rock's outline is their convex outline, and the crossing check tests the squares themselves. The
+rest of the rock, down to the seabed, goes to the Rocks under the water layer only. A rock with no square in the way
+is counted, not drawn among the solid objects. A rock standing in the water whose triangles are too many to read is
+kept as before (its part above the land under it), and counted.
+
 The legend for lines is the same on the page and in a still: blue drawn by hand, yellow recorded movement, green
 verified walkable, red failed or blocked, purple a door, travel or map change, orange too steep. The page's legend
 also has a line for the lava pools (solid red) and the lava rock ground (red hatch), and a still made with
@@ -201,6 +236,11 @@ those whole units, so what you see is what the file holds and what it loads back
 
 ## Drawing a path
 
+The first five icons choose Look, Draw, Assisted, Comment or Mark. The last two show place names beside markers
+or only on hover. Point at an icon or press Tab to read its action below the row. Click or press Enter or Space
+to select it. The gold underline shows the active choice in each group. Changing the tool changes only what a click
+on the map does: the open paths, their edits and whether they are saved stay as they were.
+
 Pick **Draw**, then click to place a point; a left drag on the map moves it, as in Look. **Freehand pen** (the button,
 or `F`) makes a left drag draw a line instead, made into points when let go; Ctrl+drag swaps the two for one stroke.
 In every tool a right or middle drag, Space held with a left drag, or W A S D held move the map (WASD also while a
@@ -208,6 +248,21 @@ freehand line is being drawn), and the wheel zooms, so you can
 move about while a path is open; a line drawn or a point dragged to the map's edge scrolls the map that way. Drag a
 point to move it, click on a segment to insert one, Delete or a right-click (without moving) removes one; undo and redo
 with Ctrl+Z and Ctrl+Y. A page holds several paths, each named and coloured, with its length.
+
+A click goes on from the selected path's last point, wherever that is. When that point is off the screen and farther
+from the click than twice the screen's width (and at least a cell), the page asks first: **Join it** draws the leg
+as it is; **New path here** starts a new path at the click and leaves the other as it was; on a path of one point
+not saved yet, **Start it here** moves that point to the click, as if it had been the first click; **Cancel** (or
+Escape) adds nothing. That is the case of a path kept from before, one a reload brought back (the page says which
+path is selected and where its last point is), or a stray click far away: without the question, the next click in
+another town joined them with one straight leg. A press whose release never reaches the page (the window left in the
+middle of it, or the browser took it over) ends there: no line follows the pointer from where it began.
+
+A path whose first or last point lies far off the rest is said in its panel and when it is saved: its end leg is
+four cells (32768 units) or longer and more than ten times the longest leg between the two ends (the other leg, on
+three points). For example "stray end? point 1 (20404 67723) is 90579 units from point 2; the legs between: 1330 at
+most", a route round Balmora that started on Red Mountain. It is saved all the same, with that `# warning:` line in
+its head, and the route checks list it first under "to look at"; right-click the point to take it out.
 
 - **Follow ground** (on by default, a switch per path): a point is placed at X Y and its height is the surface there,
   filled in for you. Where the ground lies under water, the point goes on the water's surface and is a **swim** point:
@@ -257,7 +312,24 @@ with Ctrl+Z and Ctrl+Y. A page holds several paths, each named and coloured, wit
   each such name, and the page says how many there are to look at. The places are the map's place index: every
   region, every named place outside, and every interior (taverns, houses, tombs, caves, ruins, shrines, forts and the
   rest), each at its door from outside, or at the door of the place it is reached through; on a map made before the
-  index, the place markers and the doors' names stand in.
+  index, the place markers and the doors' names stand in. Beside them the check knows each region by its own name
+  (West Gash for West Gash Region, Brodir Grove for Solstheim, Brodir Grove Region), the islands Vvardenfell and
+  Solstheim, and the named landmarks the player works but never enters: an activator whose name no other one
+  carries, such as the Wind Stone and the other standing stones of Solstheim. A name qualified after a comma or in
+  brackets ("Wind Stone, Solstheim", "Wind Stone (Solstheim)") is read part by part. A place followed by a note of
+  your own in brackets that names no place ("Vemynal (towards)") is that place, the note kept as you wrote it; a
+  misspelt place before the note is still said ("Vemynl (towards)"). The title's first word has its capital from the
+  start of the sentence, so it is warned only as a near spelling of a whole name, never of a name's beginning
+  ("Another" is no place, "Vvardenfall" is Vvardenfell misspelt).
+- **The place you picked is kept**: a place picked from the list for From, To, the title or the path's note is that
+  very place, kept with the path while the field still holds its name: its name, kind, region, cell, global X Y,
+  whether it is an interior and the place it is reached through. Of two places of one name, the one you picked stays;
+  edit the text away from the name and the pick goes. A picked place is never said under the fields. It is saved in
+  the path's JSON as the optional list `places` and in the `.awpoint` as one comment row for each, after the head:
+  `# to place: Vemynal; cell 2 8; at 20480 69632; kind place; region Red Mountain Region` (`# from place:`,
+  `# title place:`, `# note place:`); the game and every reader of the format skip comment rows, and a file without
+  them reads exactly as before. Opening a saved path reads them back. The route walk list names a route's ends with
+  the places picked for them.
 - **Notes on points**: up to four lines of up to 120 characters on any point, for example "requires swimming or
   Water Walking to get across here", kept in the file as NOTE lines that the game prints in its console when the
   walk reaches that point.
@@ -289,8 +361,14 @@ with Ctrl+Z and Ctrl+Y. A page holds several paths, each named and coloured, wit
   checked": the gate's outline holds its opening, which the map does not read. A point on a bridge or a dock at the
   height of the ground or the water under it (a path drawn before follow ground took decks) is listed as "goes under
   the deck of", head room or not. Each object is checked by its collision in the game
-  ([the kinds](#the-kinds-of-placed-objects)): a rock by its part above the land, an object with a collision shape of
-  its own by that shape. It does not count as in the way: a door (walked through), a switch (worked, not
+  ([the kinds](#the-kinds-of-placed-objects)): a rock by its part above the land, a rock standing in the water by its
+  squares at the water line (the length of the leg inside them added up, a gap between them a gap; a part of a leg
+  swum at the water's surface of its own cell meets those squares whatever the rock's height, and its base on the
+  seabed never; each place of a leg is judged by its own height, the height running straight between the leg's
+  points, so a leg climbing out of the water counts the part of it still at the surface, the same however it is split
+  into shorter legs; a leg counts from 16 units inside the squares on, so one 16-unit square crossed squarely is in
+  the way, while a leg that only clips a corner of one is not), an object with a
+  collision shape of its own by that shape. It does not count as in the way: a door (walked through), a switch (worked, not
   walked into), a ground piece (walked over), an object with no collision in the game (walked through), something
   whose underside is above head height there (an arch, a sign), something within a step's height of the leg (a
   kerb), and:
@@ -324,9 +402,19 @@ with Ctrl+Z and Ctrl+Y. A page holds several paths, each named and coloured, wit
   those points' own heights. A path saved with crossings is saved all the same, with each one as a `# warning:` line
   in its head, and the page says how many there are to look at.
 
+  The page sorts the placed objects into squares of 2048 units once for each map, and each leg tests only the
+  objects in the squares its own box covers, so moving a point stays quick however many objects the map holds. The
+  answer is the one of testing every object: the same objects in the same order (an object wider than 64 squares,
+  or a leg across more than 4096 of them, is tested the old way).
+
 A path is **saved** when its text is what it was last saved as .awpoint, committed, saved as an example or opened
-from the saved folder as. **New path** (in the top bar, beside the draw mode) asks first when the path you are on
-has points and is not saved; cancel keeps you on it. Leaving the page with a path that is not saved asks too.
+from the saved folder as, and its From and To as typed are the ones the saved folder's index holds for it (the file
+leaves them out; the save sends them beside it, and the page compares them with what the save's answer says it
+holds). A commit or an example carries no From or To of the path, so after one a path with a From or To that no save
+holds stays not saved. A From, To, title, note or point comment changed alone makes a path not saved too, and is kept
+by this browser for a reload as a point is. **New path** (in the top bar, beside the draw mode) asks first when the
+path you are on has points and is not saved; cancel keeps you on it. Leaving the page with a path that is not saved
+asks too.
 
 Paths you have drawn and not saved are also kept by this browser: a reload, a closed tab or a crash brings them back
 with a line saying so. A path leaves that store once it is saved; one brought back from it is still not saved, so
@@ -344,9 +432,11 @@ is described with `dbg goto waypoint` in docs/WAYPOINT_PATHS.md.
 - **Save as .awpoint** writes the path into the Map's local folder, its `saved/` folder (the page names the folder).
   The file is named from the path's title, lower case a to z, 0 to 9 and _, at most 30 characters with its
   `.awpoint` so the Amiga's file system takes it: "Seyda Neen to Balmora" is `seyda_neen_to_balmora.awpoint`. Nothing
-  is ever overwritten: saving the same path again writes nothing, and the page says it is already saved, with its id
-  and file ("already saved as r021 (saved/molag_mar_to_suran.awpoint)"); a changed path is a new file beside the old
-  one (`seyda_neen_to_balmor_2.awpoint`, cut to fit), and its index line says which one it replaces. The list of saved
+  is ever overwritten: saving the same path with the same From and To again writes nothing, and the page says it is
+  already saved, with its id and file ("already saved as r021 (saved/molag_mar_to_suran.awpoint)"); a changed path,
+  or one whose From or To alone changed, is a new file beside the old one (`seyda_neen_to_balmor_2.awpoint`, cut to
+  fit), and its index line says which one it replaces. A saved path opened again keeps the From and To its index line
+  holds (those that are not simply the places at its two ends). The list of saved
   paths shows their full titles, newest first. A path with legs that run into a placed object is saved with a
   `# warning:` line for each in its head (the [crossing check](#drawing-a-path)), and the page counts them as crossings
   to look at, in amber; the failed colour is only for a save that was refused. A title, From or To with a place name
@@ -357,7 +447,22 @@ is described with `dbg goto waypoint` in docs/WAYPOINT_PATHS.md.
   JSON again, with its title, comments and FIND.
 - **Commit path** leaves the path as it is, with or without a title, and a note in your own words, for the
   developers to finish; it shows on the map as waiting until it is done.
-- **Save as an example** asks for the start and the end and writes the route for the waypoint library.
+- **Save as an example** asks for the start and the end and writes the route for the waypoint library. A loop, out
+  from a place and back to it (the start and the end the same place), is saved like any other: it is named
+  `around-PLACE.awpoint`, titled "Around PLACE" when it has no title of its own, and its head carries one line
+  `# warning: the start and the end are the same place`. The page says it in the look-at colour under the fields and
+  in the confirmation; it is never refused, since every drawn route is road for the walker.
+
+Each of these, and the button that does all three in turn, sends the path as it was when you pressed OK, with the
+choices ticked then. You can go on drawing while it waits for the server: a point added to the same path, another
+path drawn or picked, or the dialog opened again does not change what is sent. What the server adds on the way (a
+title, the deck under a point, the switch of a gate) goes onto the path on the page only if it has not changed since;
+a path changed meanwhile (a point, or its From or To alone) stays marked as not saved, kept by the browser for a
+reload, and the page warns before you leave it.
+
+Each dialog that sends something (Commit path, Save as an example, Submit all, Mark spot for an entry and a comment on
+a spot or a marker) acts on its own OK button only (a click on it, or Enter in a one-line field): Cancel or Escape
+sends nothing, also when the dialog was confirmed earlier for another path or spot.
 
 Each folder of waypoint files has its index, `index.txt`, plain text the Amiga reads as is:
 
@@ -446,10 +551,11 @@ seconds; `python3 tools/toolkit_serve.py --map-inbox DIR --map-notify FILE` sets
 | Folder | Files | What |
 |---|---|---|
 | `saved/` | `NAME.awpoint`, `index.txt` | Save as .awpoint (above) |
-| `examples/` | `FROM-to-TO.awpoint` | Save as an example: a route between two named places, its head naming them, who drew it and when |
+| `examples/` | `FROM-to-TO.awpoint` | Save as an example: a route between two named places, its head naming them, who drew it and when (a loop from a place back to it: `around-PLACE.awpoint`) |
 | `paths/` | `path-YYYYMMDD-HHMMSS.awpoint` | Commit path: the path as drawn, the note word for word in `# note:` lines, its head saying `# state: unfinished` |
 | `comments/` | `comment-YYYYMMDD-HHMMSS.json` | a comment on a spot or a marker, with its place (`aw-map-comment-1`) |
 | `places/` | `ENTRY-YYYYMMDD-HHMMSS.json` | Mark spot for an entry (`aw-map-place-1`, [below](#the-issues-layer)) |
+| `saved/retired/`, `paths/retired/`, `examples/retired/` | `NAME.awpoint`, `RETIRED.txt` | the paths taken off the map, as they were ([Retiring a path](#retiring-a-path)) |
 
 An item is finished when `ITEM.done.json` (`aw-map-inbox-done-1`, what became of it) lies beside it; until then the
 map shows it as waiting. The tools write these records, never by hand: `python3 tools/route_walks.py checked SAVED ID
@@ -465,6 +571,42 @@ the record keeps when it was checked (`finished`) and says when its status last 
 
 Every write is taken only as JSON from a page of the Toolkit server itself, from a browser that may write (this
 machine, or one the Dev Tracker's access lets write), with the token the page gets from the server.
+
+### Retiring a path
+
+A drawn path that should no longer be on the map (a wrong one, or one a checked copy has replaced) is retired, never
+deleted. Pick it first: in **Look**, a click on a drawn line (within 8 pixels) picks the path open on the page, a
+committed path or an example route the Inbox layer draws (a click on one's marker picks it too), and it
+is drawn with a white dashed line over it; or choose a saved path in the list under Load and press **Retire** beside
+Load. The bar over the map's lower left names what is picked, with its id, title and file. **Retire** on it asks
+first, with the reason (up to 200 characters; it is kept with the file), and only **Retire it** acts; Cancel or
+Escape leaves everything as it was. A path open on the page that was never saved has no file, and the bar says so.
+
+Retire moves the file, byte for byte, into `retired/` inside its own folder (`saved/retired/`, `paths/retired/` or
+`examples/retired/`), under its own name, or `NAME-2.awpoint` and so on where that name is taken there; a finishing
+record beside it (`NAME.done.json`) goes with it. Nothing is written over and nothing is removed.
+`retired/RETIRED.txt` gets one line for each retire and each put back: the action, the time (UTC), who, the folder,
+the file, its name in `retired/`, its index id and the reason. A saved path's line stays in the folder's `index.txt`,
+so its id is never used again and the line that replaces it still names it, and a comment line after it says it is
+retired (a later one when it is put back):
+
+```
+# retired	r253	balmora_east_loop.awpoint	retired/balmora_east_loop.awpoint	2026-12-28 05:10:02 UTC	the maintainer	a stray first point
+```
+
+`python3 tools/waypoint_index.py check FOLDER` looks for a retired route's file in `retired/`. The route checks list
+keeps its row, "retired (retired/NAME)" with its reason in the map check column and nothing to look at, its walks still
+read from the moved file; the walk batch (`python3 tools/route_walks.py batch`) gives it no session and names it on a
+line of its own. A path of the same title saved later is a new route, not one that replaces it. The list of
+saved paths and the Walk results leave the retired ones out; the Validation layer draws `links.json` as it is until
+the tool that joins the routes writes it again.
+
+**Put back** is the undo: on the bar right after a retire, and for every retired path in **Retired paths** under the
+list (each with when and why). It moves the file and its finishing record home under the name it had, adds the put
+back lines, and opens it on the page again when the retire had taken its open copy off. It is refused, with nothing
+moved, when a file of that name is in the folder again. A copy open on the page that was retired goes with it when it
+holds no change since it was saved (the page's Undo brings it back as well); one with changes stays open, and the
+message says so.
 
 ## The Issues layer
 
@@ -495,6 +637,11 @@ python3 tools/game_map.py crossings --map MAP FILE.awpoint ...      # the crossi
 
 `--objects` draws the placed objects as the page does, the stairs with the way they are walked, and the legs that
 run into one in the failed colour with their object named; `--around X Y RADIUS` frames a place instead of the path.
+
+**Live walk** (under Load) follows a game in play from the position file the serial debug link's client writes
+(`--track`, experimental): it reads the file twice a second, draws the last five seconds of exterior samples with the
+heading, and keeps to the session and build it first read until Live walk is chosen again. How the file is written,
+and when the walk stops: [EXPERIMENTAL-SERIAL.md](EXPERIMENTAL-SERIAL.md), "Live walk on the Toolkit map".
 
 ## Adding a layer
 

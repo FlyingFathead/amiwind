@@ -20,12 +20,12 @@ class EngineExperimentTests(unittest.TestCase):
     def test_only_an_asked_switch_changes_the_engine_stage(self):
         import build
         tools = {name: '/tools/' + name for name in ('qbsp', 'vis', 'light', 'qcc', 'ffmpeg', 'xdftool', 'rdbtool')}
-        for extra in ([], ['--engine-experiment', 'widecoord']):
+        for extra in ([], ['--engine-experiment', 'widecoord'], ['--engine-experiment', 'serialdebug']):
             args = build.parser().parse_args(['--hands', 'sprites', *extra])
             args.data_files, args.sdk, args.upstream_archive = Path('/d'), Path('/sdk'), Path('/u.tar.gz')
             engine = [str(part) for part in dict(build.commands(args, tools, Path('/private/run')))['engine']]
             if extra:
-                self.assertEqual(engine[engine.index('--engine-experiment') + 1], 'widecoord')
+                self.assertEqual(engine[engine.index('--engine-experiment') + 1], extra[1])
             else:
                 self.assertNotIn('--engine-experiment', engine)
         with self.assertRaises(SystemExit), patch('sys.stderr'):
@@ -33,7 +33,8 @@ class EngineExperimentTests(unittest.TestCase):
 
     def test_the_make_command_and_receipt(self):
         import build_aga
-        self.assertEqual(build_aga.ENGINE_EXPERIMENTS, {'widecoord': '-DAW_EXP_WIDECOORD'})
+        self.assertEqual(build_aga.ENGINE_EXPERIMENTS, {'serialdebug': '-DAW_SERIAL_DEBUG=1',
+                                                        'widecoord': '-DAW_EXP_WIDECOORD'})
         calls = []
 
         def fake_run(command, cwd=None, env=None, capture=False):
@@ -49,7 +50,7 @@ class EngineExperimentTests(unittest.TestCase):
             elif '-o' in command:
                 Path(command[command.index('-o') + 1]).write_bytes(b'hunk')
             return ''
-        for asked in (None, 'widecoord'):
+        for asked in (None, 'widecoord', 'serialdebug'):
             calls.clear()
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp) / 'engine'
@@ -69,8 +70,8 @@ class EngineExperimentTests(unittest.TestCase):
                     self.assertFalse([part for part in make if part.startswith('EXTRA_DEFINES=')])
                     self.assertNotIn('engine_experiments', record)
                 else:
-                    self.assertIn('EXTRA_DEFINES=-DAW_EXP_WIDECOORD', make)
-                    self.assertEqual(record['engine_experiments'], ['widecoord'])
+                    self.assertIn('EXTRA_DEFINES=' + build_aga.ENGINE_EXPERIMENTS[asked], make)
+                    self.assertEqual(record['engine_experiments'], [asked])
 
     def test_the_makefile_takes_the_switches_for_both_cpu_targets(self):
         text = (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8')

@@ -1,10 +1,12 @@
-"""The one garbage collector: retention keys, pins, owners, dry run, hard-link-aware sizes, deletion."""
+"""The one garbage collector: retention keys, pins, owners, dry run, hard-link-aware sizes; the deletion is closed in
+this release and refused (CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77)."""
 import contextlib
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import time
@@ -17,6 +19,9 @@ import storage_pool  # noqa: E402
 
 LINKS = os.name == 'posix' and hasattr(os, 'geteuid') and os.geteuid() != 0
 SIZE = 100_000
+# the refusal of a closed deletion; where there is none (a tree whose deletion runs), nothing is expected to be raised,
+# so the test fails on what the deletion did, never on a missing name
+CLOSED = getattr(build_gc, 'Closed', ())
 
 
 class Base(unittest.TestCase):
@@ -120,7 +125,7 @@ class CollectorTest(Base):
         with self.assertRaises(ValueError):
             build_gc.edit_pin(self.workspace, 'build/rc1', 'favourite')
 
-    def test_dry_run_deletes_nothing_and_delete_only_expired_listed_items(self):
+    def test_dry_run_deletes_nothing(self):
         old = self.run_folder('old', started='2026-10-09T08:00:00Z')
         other = self.run_folder('other', started='2026-10-09T08:30:00Z')
         self.run_folder('new', started='2026-10-09T09:00:00Z')
@@ -130,21 +135,29 @@ class CollectorTest(Base):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             self.assertEqual(build_gc.main(['plan', str(self.volume), '--json', str(self.volume.parent / 'p.json')]), 0)
-        self.assertTrue(old.exists() and stray.exists())
+        self.assertTrue(old.exists() and other.exists() and stray.exists())
         self.assertIn('dry run', output.getvalue())
-        result = self.plan()
-        with contextlib.redirect_stdout(io.StringIO()):
-            deleted = build_gc.delete(result, only=[old, stray])
-        self.assertEqual(deleted, [str(old)])                       # stray is unregistered: never deleted
-        self.assertFalse(old.exists())
-        self.assertTrue(other.exists() and stray.exists())
-        with contextlib.redirect_stdout(io.StringIO()):
-            build_gc.delete(self.plan())
-        self.assertFalse(other.exists())
-        self.assertTrue((self.workspace / 'build' / 'new').exists())
+        decisions = self.decisions(self.plan())
+        self.assertEqual((decisions['old'][0], decisions['other'][0]), ('expire', 'expire'))
+        self.assertEqual(decisions['stray'][0], 'unregistered')
 
-    def test_items_file_deletes_exactly_its_listed_expired_items(self):
-        # a long approved list (2026-10-29: 262 301 pool objects archived first) in a file, one path per line
+    # CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77, the review of this release's collector: the deletion removed each path by
+    # its path after the plan, so a run folder swapped for a running one at that path was deleted (its new files gone)
+    # and reported deleted. The deletion is closed in this release: every way into it is refused before anything is
+    # looked at or changed; the plan still runs.
+
+    def inventory(self):
+        """Everything under the test's folder: kind, inode, size, written and bytes of each path."""
+        found = {}
+        for top, folders, files in os.walk(self.temp.name):
+            for name in folders + files:
+                path = os.path.join(top, name)
+                info = os.lstat(path)
+                data = Path(path).read_bytes() if os.path.isfile(path) and not os.path.islink(path) else None
+                found[path] = (info.st_mode & 0o170000, info.st_ino, info.st_size, info.st_mtime_ns, data)
+        return found
+
+    def test_plan_delete_is_refused_before_anything_changes(self):
         old = self.run_folder('old', started='2026-10-09T08:00:00Z')
         other = self.run_folder('other', started='2026-10-09T08:30:00Z')
         self.run_folder('new', started='2026-10-09T09:00:00Z')
@@ -154,23 +167,79 @@ class CollectorTest(Base):
         listing.write_text('%s\r\n\n' % old, encoding='utf-8')
         registry = self.volume.parent / 'registry.json'
         registry.write_text(json.dumps({'items': self.registry}), encoding='utf-8')
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(build_gc.main(['plan', str(self.volume), '--registry', str(registry), '--delete',
-                                            '--items-file', str(listing)]), 0)
-        self.assertFalse(old.exists())
-        self.assertTrue(other.exists())
+        plan_json = self.volume.parent / 'gc.json'
+        common = ['plan', str(self.volume), '--registry', str(registry), '--delete']
+        before = self.inventory()
+        for extra in ([], ['--item', str(old)], ['--items-file', str(listing)], ['--json', str(plan_json)]):
+            with self.subTest(extra=extra):
+                error = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(error):
+                    self.assertEqual(build_gc.main(common + extra), 2)
+                self.assertIn('REFUSED: ' + build_gc.DELETE_CLOSED, error.getvalue())
+                self.assertEqual(self.inventory(), before)           # nothing deleted, made or written
+        self.assertFalse(plan_json.exists())                          # refused before the plan
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             build_gc.main(['plan', str(self.volume), '--items-file', str(listing)])     # never without --delete
+        with contextlib.redirect_stdout(io.StringIO()):               # the plan alone still runs
+            self.assertEqual(build_gc.main(['plan', str(self.volume), '--registry', str(registry)]), 0)
+        self.assertTrue(old.exists() and other.exists())
 
-    def test_running_state_is_rechecked_before_deleting(self):
+    def test_a_direct_delete_is_refused_before_anything_changes(self):
         old = self.run_folder('old', started='2026-10-09T08:00:00Z')
         self.run_folder('new', started='2026-10-09T09:00:00Z')
         self.own(old, 'job-a', 'done')
         result = self.plan()
-        (old / 'build-state.json').write_text(json.dumps({'status': 'running'}))
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(build_gc.delete(result), [])
+        before = self.inventory()
+        for only in ([old / 'image' / 'game.hdf'], [old], None):
+            with self.subTest(only=only), self.assertRaises(CLOSED), contextlib.redirect_stdout(io.StringIO()):
+                build_gc.delete(result, only)
+            self.assertEqual(self.inventory(), before)
+        with self.assertRaises(CLOSED):
+            build_gc._remove(old)
+        self.assertEqual(self.inventory(), before)
+        self.assertTrue((old / 'image' / 'game.hdf').exists())
+
+    def test_the_plan_says_it_is_a_report_that_authorises_no_deletion(self):
+        # CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77, the review of 9e077de80: a path on a plan's list can hold a new run by
+        # the time the list is read (a superseded run moved aside and a new one started at its path), so the plan and
+        # its list authorise no deletion, by hand included, and the plan offers none
+        old = self.run_folder('old', started='2026-10-09T08:00:00Z')
+        self.run_folder('new', started='2026-10-09T09:00:00Z')
+        self.own(old, 'job-a', 'done')
+        registry = self.volume.parent / 'registry.json'
+        registry.write_text(json.dumps({'items': self.registry}), encoding='utf-8')
+        plan_json = self.volume.parent / 'gc.json'
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(build_gc.main(['plan', str(self.volume), '--registry', str(registry), '--json',
+                                            str(plan_json)]), 0)
+        text = ' '.join(output.getvalue().split())
+        self.assertIn('Garbage collector (a dry run: a report that authorises no deletion)', text)
+        self.assertIn('(a report: it authorises no deletion, by hand included)', text)
+        self.assertNotIn('--delete', text)
         self.assertTrue(old.exists())
+
+    def test_no_page_offers_a_deletion_by_hand_or_the_closed_deletion(self):
+        # the same review: the build cache page and the snapshot's notes told the reader to remove expired items by
+        # hand from the plan's list, and pages and hints offered --delete; the pages say the reports authorise none
+        offers = re.compile(r'\b(remove|delete)[a-z]* (expired items |them |it )?by hand from\b|'
+                            r'--delete`? (removes|to remove)|\badd `?--delete\b', re.IGNORECASE)
+        pages = ('docs/BUILD_CACHE.md', 'docs/BUILDING_AND_PLAYING.md', 'docs/LINUX_BUILD.md', 'docs/BUILD_PROFILE.md',
+                 'docs/releases/notes/RELEASE-v0.0.77-dev6.md')
+        texts = {page: ' '.join((ROOT / page).read_text(encoding='utf-8').split()) for page in pages}
+        changelog = (ROOT / 'docs' / 'CHANGELOG.md').read_text(encoding='utf-8')
+        start = changelog.index('## v0.0.77-dev6')
+        section = changelog[start:changelog.index('\n## ', start + 1)]
+        texts['docs/CHANGELOG.md (v0.0.77-dev6)'] = ' '.join(section.split())
+        for page, text in texts.items():
+            with self.subTest(page=page):
+                self.assertIsNone(offers.search(text), (page, offers.search(text)))
+        self.assertIn('they authorise no deletion, by the collector or by hand', texts['docs/BUILD_CACHE.md'])
+        self.assertIn('the list is a report that authorises no removal by hand', texts['docs/BUILD_CACHE.md'])
+        for page in ('docs/releases/notes/RELEASE-v0.0.77-dev6.md', 'docs/CHANGELOG.md (v0.0.77-dev6)',
+                     'docs/BUILDING_AND_PLAYING.md', 'docs/LINUX_BUILD.md'):
+            with self.subTest(page=page):
+                self.assertRegex(texts[page], r'authorises? no deletion,? by hand')
 
     def test_stale_running_run_is_not_kept_forever(self):
         stale = self.run_folder('stale', status='running')
@@ -293,12 +362,11 @@ class UnitAgeingTest(Base):
         self.assertEqual(sorted(parallel['members']), sorted(row['members']))
         # grace 0: no ageing, the cache kept whole as before
         self.assertFalse(self.rows(self.plan(now_seconds=NOW, grace_days=0), 'unit-entries'))
-        # --delete with one listed entry file removes exactly that file
-        with contextlib.redirect_stdout(io.StringIO()):
-            deleted = build_gc.delete(result, only=[gone[0]])
-        self.assertEqual(deleted, [str(gone[0])])
-        self.assertFalse(gone[0].exists())
-        self.assertTrue(gone[1].exists() and other[0].exists())
+        # the deletion is closed in this release: one listed entry file, or the whole row, is refused and stays
+        for only in ([gone[0]], [row['path']], None):
+            with self.subTest(only=only), self.assertRaises(CLOSED), contextlib.redirect_stdout(io.StringIO()):
+                build_gc.delete(result, only=only)
+        self.assertTrue(gone[0].exists() and gone[1].exists() and other[0].exists())
 
     def test_caches_whose_use_is_not_recorded_stay(self):
         self.unit('mesh', key(1), OLD)                                         # chim-units without a use log

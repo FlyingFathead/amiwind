@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 import struct
 from amiga_fs import check_image
+from boot_order import FLOPPY_BOOT_PRIORITY, HDF_BOOT_PRIORITY
 
 PAYLOAD_LIMIT = 1536 * 1024 * 1024
 RDB_BYTES = 32768
@@ -351,7 +352,8 @@ def require_ide_cylinders(drive, drive_bytes, receipts):
 def assemble_drives(rdbtool, plans, out, boot_part, boot_files, jobs=1, images=None, run=None):
     """Write every planned drive with rdbtool from partitions already written (BOOT_PART for DH0 with
     its hashed BOOT_FILES; out/<file> for a world partition, IMAGES by partition name when the plan
-    holds planned partitions), read it back (verify_combined) and gate it as written (require_mountable,
+    holds planned partitions), read it back (verify_combined, which also refuses a drive whose partition table
+    would not start it as planned: require_boot_order) and gate it as written (require_mountable,
     require_disk_layout). A written partition whose size differs from its plan stops the build.
     Every partition gets the buffers its longest name lookup needs, in the partition table (tools/ffs_chains.py
     buffer_plan, BUILD-HDF-BUFFERS-32: rdbtool's default was 30 for every partition); the readback checks them.
@@ -371,7 +373,8 @@ def assemble_drives(rdbtool, plans, out, boot_part, boot_files, jobs=1, images=N
             if member['partition'] == 'DH0':
                 source = Path(boot_part)
                 written = dict(partition='DH0', volume=member.get('volume'), files=boot_files)
-                options = ['name=DH0', 'bootable=1', 'pri=0']
+                # the boot priority in the partition table decides which drive starts (tools/boot_order.py)
+                options = ['name=DH0', 'bootable=1', 'pri=%d' % HDF_BOOT_PRIORITY]
             else:
                 written = (images or {}).get(member['partition'], member)
                 source = out / written['file']
@@ -412,8 +415,15 @@ def assemble_drives(rdbtool, plans, out, boot_part, boot_files, jobs=1, images=N
         # partition table as planned and the drive whole IDE cylinders (IMAGE-IDE-CYLINDER-TAIL-59).
         disk_layout.append(require_disk_layout(drive.name, drive.stat().st_size, checked, partitions))
         layout.extend(checked)
+        # bootable as the partition table holds it (checked holds every partition of the drive: verify_combined),
+        # never from the plan's order; the first drive is the one that starts, the others are data drives
+        bootable = any(r['rdb_flags'] & RDB_BOOTABLE for r in checked)
+        if bootable != (plan is plans[0]):
+            raise ValueError('Drive %s reads back %s, planned %s (the first drive starts the game, every other '
+                             'drive is a data drive)' % (drive.name, 'bootable' if bootable else 'not bootable',
+                                                         'the boot drive' if plan is plans[0] else 'a data drive'))
         drive_receipts.append(dict(file=drive.name, bytes=drive.stat().st_size, sha256=sha256,
-                                   bootable=plan is plans[0], partitions=[p['partition'] for p in checked],
+                                   bootable=bootable, partitions=[p['partition'] for p in checked],
                                    readback='passed'))
     return layout, drive_receipts, disk_layout
 
@@ -717,6 +727,40 @@ def write_layout(plan, boot, out, xdftool, boot_part, chim_root=None, omitted=()
 READBACK_CHUNK = 1024  # files per readback task
 
 
+def partition_table(hdf):
+    """Every partition of HDF's partition table (RDB) in its order, as written: name, boot priority, flags.
+    The read-back judges these (require_partition_table, require_boot_order), not only the planned names."""
+    from amitools.fs.blkdev.RawBlockDevice import RawBlockDevice
+    from amitools.fs.rdb.RDisk import RDisk
+    raw = RawBlockDevice(str(hdf), read_only=True)
+    raw.open()
+    try:
+        rdisk = RDisk(raw)
+        if not rdisk.open():
+            raise ValueError('Drive %s has no readable partition table (RDB)' % Path(hdf).name)
+        try:
+            return [dict(partition=part.get_drive_name().get_unicode(),
+                         boot_priority=part.part_blk.dos_env.boot_pri,
+                         rdb_flags=part.part_blk.flags) for part in rdisk.parts]
+        finally:
+            rdisk.close()
+    finally:
+        raw.close()
+
+
+def require_partition_table(hdf, table, planned):
+    """The drive holds exactly the PLANNED partitions (names), each once: a partition the plan does not name, a name
+    twice or a planned partition that is not there stops the build (HDF-BOOT-NO-FLOPPY-SCAN-77)."""
+    from collections import Counter
+    held, wanted = Counter(row['partition'] for row in table), Counter(planned)
+    problems = (['%s twice in the partition table' % name for name, n in sorted(held.items()) if n > 1] +
+                ['%s in the partition table, not in the plan' % name for name in sorted(set(held) - set(wanted))] +
+                ['%s planned, not in the partition table' % name for name in sorted(set(wanted) - set(held))] +
+                ['%s planned twice' % name for name, n in sorted(wanted.items()) if n > 1])
+    if problems:
+        raise ValueError('Drive %s does not hold its planned partitions: %s' % (Path(hdf).name, '; '.join(problems)))
+
+
 def _verify_task(task):
     """Worker: one partition's header check (files=None) or the readback of a
     slice of its files. Returns the partition geometry, or the first file with
@@ -734,7 +778,9 @@ def _verify_task(task):
             # the buffers in the partition table (BUILD-HDF-BUFFERS-32; assemble_drives sets them per partition)
             return dict(offset_bytes=device.blk_off*device.block_bytes,bytes=device.num_blocks*device.block_bytes,
                         free_bytes=volume.bitmap.get_num_free()*device.block_bytes,
-                        buffers=device.part_blk.dos_env.num_buffer)
+                        buffers=device.part_blk.dos_env.num_buffer,
+                        # the partition table's own boot fields, as written on the drive (require_boot_order)
+                        boot_priority=device.part_blk.dos_env.boot_pri,rdb_flags=device.part_blk.flags)
         highest=0;highest_file=None
         for entry in files:
             data=volume.read_file(FSString(entry['path']))
@@ -768,5 +814,44 @@ def verify_combined(hdf, partitions, jobs=1):
             offset_bytes=geometry['offset_bytes'],bytes=geometry['bytes'],
             payload_bytes=sum(e['bytes'] for e in partition['files']),files=len(partition['files']),
             free_bytes=geometry['free_bytes'],highest_used_end_offset=highest,highest_file=highest_file,
-            buffers=geometry['buffers'],readback='passed'))
+            buffers=geometry['buffers'],boot_priority=geometry.get('boot_priority'),
+            rdb_flags=geometry.get('rdb_flags'),readback='passed'))
+    # the whole partition table as written: only the planned partitions, each once, and the boot fields of every
+    # partition on the drive (an extra one too), never only of the names asked for
+    table = partition_table(hdf)
+    require_partition_table(hdf, table, [partition['partition'] for partition in partitions])
+    require_boot_order(hdf, table)
     return receipts
+
+
+# PART block flags (the RDB format; amitools PartitionBlock.FLAG_BOOTABLE and FLAG_NO_AUTOMOUNT)
+RDB_BOOTABLE = 1
+RDB_NO_AUTOMOUNT = 2
+
+
+def require_boot_order(hdf, receipts):
+    """The drive starts as planned, judged from what its partition table holds as read back (RECEIPTS: every
+    partition of the drive, partition_table), never from the plan (HDF-BOOT-NO-FLOPPY-SCAN-77): the boot
+    partition DH0 is marked bootable with boot priority HDF_BOOT_PRIORITY, above DF0: (FLOPPY_BOOT_PRIORITY), so
+    a disk left in DF0: does not start first; no partition is marked not to mount; no other partition is marked
+    bootable. A receipt without the
+    boot fields is refused too (no evidence is no pass). For an RDB drive these fields decide which drive starts
+    (what was read of the emulators: tools/boot_order.py)."""
+    problems = []
+    for receipt in receipts:
+        name, flags, priority = receipt['partition'], receipt.get('rdb_flags'), receipt.get('boot_priority')
+        if not isinstance(flags, int) or not isinstance(priority, int):
+            problems.append('%s: no boot flags or boot priority read back from the partition table' % name)
+            continue
+        if flags & RDB_NO_AUTOMOUNT:
+            problems.append('%s: marked not to mount' % name)
+        if name == 'DH0':
+            if not flags & RDB_BOOTABLE:
+                problems.append('DH0: not marked bootable')
+            if priority != HDF_BOOT_PRIORITY:
+                problems.append('DH0: boot priority %d, planned %d (above the %d of DF0:, so a disk left there '
+                                'does not start first)' % (priority, HDF_BOOT_PRIORITY, FLOPPY_BOOT_PRIORITY))
+        elif flags & RDB_BOOTABLE:
+            problems.append('%s: a data partition marked bootable' % name)
+    if problems:
+        raise ValueError('Drive %s would not start as planned: %s' % (Path(hdf).name, '; '.join(problems)))

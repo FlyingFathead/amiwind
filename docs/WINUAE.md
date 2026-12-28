@@ -1,6 +1,6 @@
 # WinUAE setup
 
-_Last updated with AmiWind v0.0.59 (3 November 2026)._
+_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -25,6 +25,10 @@ Full-game assembly writes `AmiWind-v<VERSION>-WinUAE.uae` and
 is the source of the drive list, and every HDF on it is mounted at the same
 time. The boot disk comes first. The world disks that follow are not
 interchangeable, and no disk swapping is needed during play.
+The boot disk's `hardfile2=` line and the image's partition table both give the
+boot disk priority 6, above the priority 5 of DF0, and every floppy drive starts
+empty, so that the game starts from its hard disk image rather than from a disk
+left in DF0. An exchange disk can still be inserted during play.
 
 With `--kickstart-file /path/to/owned.rom`, the build fills in the ROM path in
 both configurations; without it, the licensed ROM is selected in the emulator

@@ -248,7 +248,10 @@ class TheCommandThatContinues(unittest.TestCase):
                 "OSError: [Errno 28] No space left on device: '/w/x.bsp'"])
             tip = flat(build_failure.write(run)['tip'])
             self.assertIn('OUT OF DISK (proven)', tip)
-            self.assertIn('python3 tools/build_gc.py plan %s lists what can go' % Path(tmp), tip)
+            self.assertIn('python3 tools/build_gc.py plan %s lists what has expired' % Path(tmp), tip)
+            # CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77: the collector's deletion is closed; the tip offers none
+            self.assertIn('authorises no deletion, and deletion is closed in this release', tip)
+            self.assertNotIn('--delete', tip)
             self.assertIn('point TMPDIR at a folder with room', tip)
             self.assertNotIn('-j ', tip)
         with tempfile.TemporaryDirectory() as tmp, no_swap_read():

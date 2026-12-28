@@ -45,7 +45,10 @@ class Rules(unittest.TestCase):
     def test_words_reference_aim_walk_and_changes(self):
         native.NativeSourceTests().compile_run(
             'aga_goto_test.c', [SRC / 'aw_interact_rules.c', SRC / 'aw_listbox_rules.c', SRC / 'mathlib.c',
-                                SRC / 'aw_pathfind_rules.c', SRC / 'aw_move_rules.c'],
+                                SRC / 'aw_pathfind_rules.c', SRC / 'aw_move_rules.c',
+                                # PLAYTHROUGH-HEALTH-CHECK-REST-77: dbg autorest's rules and the rest's hours beside the
+                                # walk's hold (aga_goto_test.c fightback_recovery_checks)
+                                SRC / 'aw_fight_rules.c', SRC / 'aw_combat_rules.c', SRC / 'aw_rest_rules.c'],
             cflags=UBSAN)
 
 
@@ -101,7 +104,9 @@ class PlayersOwnWay(unittest.TestCase):
         glue = uncommented(code('aw_interact.c'))
         keys = function(glue, 'static void fly_keys(edict_t *p,int is_here){')
         # DBG-INTERACT-FIND-LADDER-75: only his own Levitate, when the script allows one, comes before the refusal
-        self.assertRegex(keys, r'if\(!AW_MoveLevitating\(&speed,&why\)\)\{\n        if\(magic_on\(p,MG_FLY\)\)return; *\n'
+        # (PLAYTHROUGH-HEALTH-CHECK-REST-77 round 3: the flight asked before its Levitate is cast, fb_sets_out)
+        self.assertRegex(keys, r'if\(!AW_MoveLevitating\(&speed,&why\)\)\{\n        if\(!fb_sets_out\("the flight"\)\)'
+                               r'return; *\n        if\(magic_on\(p,MG_FLY\)\)return; *\n'
                                r'        fail\("refused","the player is not levitating: %s;')
         self.assertIn('ix.fly_debug=AW_MoveDebugLevitate();', keys)
         self.assertNotIn('to_teleport', keys)
@@ -671,11 +676,15 @@ class NoticeAndEffect(unittest.TestCase):
         self.assertNotIn('if(ix.bits && !ix.first_change)', used)
         self.assertIn('#define AW_IX_QUIET (AW_IX_NOTICE|AW_IX_EFFECT)', code('aw_interact.h'))
         rules = uncommented(code('aw_interact_rules.c'))
-        self.assertIn('return (bits&(AW_IX_DOOR_USED|AW_IX_DIALOGUE|AW_IX_CONTAINER|AW_IX_BOOK|AW_IX_MESSAGE))!=0;',
+        self.assertIn('return (bits&(AW_IX_DOOR_USED|AW_IX_DIALOGUE|AW_IX_CONTAINER|AW_IX_BOOK|AW_IX_MESSAGE|AW_IX_REST))'
+                      '!=0;', rules)
+        # told last, in this order, after every outcome told before (PLAYTHROUGH-HEALTH-CHECK-REST-77 round 4: the rest
+        # window a bed's use opens, before them)
+        self.assertIn('"item taken","lever moved","door opened","door closed","message box","rest window opened",',
                       rules)
-        # told last, in this order, after every outcome told before
-        self.assertIn('"item taken","lever moved","door opened","door closed","message box","notice",'
-                      '"magic effect on the player"};', rules)
+        self.assertIn('"notice","magic effect on the player"};', rules)
+        self.assertIn('AW_IX_MESSAGE=256,AW_IX_REST=512,AW_IX_NOTICE=1024,AW_IX_EFFECT=2048,AW_IX_OUTCOMES=12};',
+                      code('aw_interact.h'))
         # a locked door that stayed shut stays refused, the notice with it told after "also"
         self.assertIn('if(ix.locked && !(ix.bits&~AW_IX_QUIET))main=0;', used)
 
@@ -1072,7 +1081,7 @@ class PlannedToTheDoorsUseBox(unittest.TestCase):
         # the aim was measured before the plan: the keys stage asks it first
         keys = function(glue, 'static void keys_frame(edict_t *p){')
         self.assertLess(keys.index('if(!aim_now()){fail("missing reference","is not in this scene now");return;}'),
-                        keys.index('if(ix.path)plan_route(p);'))
+                        keys.index('if(start_walk(p) && ix.path)plan_route(p);'))
         rules = uncommented(code('aw_interact_rules.c'))
         goal = function(rules, 'int AW_InteractPlanGoal(')
         self.assertIn('at[0]=(lo[0]+hi[0])*.5f;at[1]=(lo[1]+hi[1])*.5f;at[2]=lo[2];', goal)
@@ -1244,8 +1253,9 @@ class PointOnTheWay(unittest.TestCase):
         glue = uncommented(code('aw_interact.c'))
         keys = function(glue, 'static void keys_frame(edict_t *p){')
         self.assertIn('if(is_here && !ix.being && !ix.spot && (AW_ObjectDisabled(', keys)
-        self.assertLess(keys.index('if(!aim_now())'), keys.index('if(ix.spot){start_walk(p);if(ix.path)plan_route(p);return;}'))
-        self.assertLess(keys.index('if(ix.spot){start_walk(p);'), keys.index('stand=stand_now(p);'))
+        point = 'if(ix.spot){if(start_walk(p) && ix.path)plan_route(p);return;}'   # round 3: asked before it sets out
+        self.assertLess(keys.index('if(!aim_now())'), keys.index(point))
+        self.assertLess(keys.index(point), keys.index('stand=stand_now(p);'))
         walk = function(glue, 'static void walk_frame(edict_t *p,usercmd_t *cmd){')
         self.assertLess(walk.index('track(p);'), walk.index('if(ix.spot){spot_frame(p,cmd);return;}'))
         self.assertLess(walk.index('if(ix.spot){spot_frame(p,cmd);return;}'), walk.index('line_blocker('))

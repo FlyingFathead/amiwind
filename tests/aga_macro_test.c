@@ -386,6 +386,7 @@ static void macro_names(void)
 #define K_F3 137
 #define K_F7 141
 #define K_F9 143
+#define K_F10 144
 #define K_F12 146
 static void keys(void)
 {
@@ -433,6 +434,22 @@ static void keys(void)
           !AW_MacroKeyUsable(K_BACKSPACE));
     CHECK(!AW_MacroKeyUsable(K_CTRL) && !AW_MacroKeyUsable(K_ALT) && !AW_MacroKeyUsable(K_SHIFT));
     CHECK(!AW_MacroKeyUsable(0) && !AW_MacroKeyUsable(-1) && !AW_MacroKeyUsable(256));
+    /* F10 is the console's key (keys.c Key_Event asks the recorder first): never one of the recorder's */
+    CHECK(!AW_MacroKeyUsable(K_F10) && AW_MACRO_KEY_CONSOLE==K_F10);
+    CHECK(AW_MACRO_RECORD_KEY_DEFAULT==K_F7 && AW_MACRO_MARK_KEY_DEFAULT==K_F3);
+    /* the two keys from their settings: as set; one refused gives way to its default; one key never both */
+    {int r,m;
+     CHECK(AW_MacroKeysPick(K_F7,K_F3,&r,&m)==0 && r==K_F7 && m==K_F3);
+     CHECK(AW_MacroKeysPick(K_F9,K_F12,&r,&m)==0 && r==K_F9 && m==K_F12);   /* F9 may be named (a warning, aw_recorder.c) */
+     CHECK(AW_MacroKeysPick(K_F10,K_F3,&r,&m)==AW_MACRO_KEYS_RECORD_REFUSED && r==K_F7 && m==K_F3);
+     CHECK(AW_MacroKeysPick(K_F7,K_F10,&r,&m)==AW_MACRO_KEYS_MARK_REFUSED && r==K_F7 && m==K_F3);
+     CHECK(AW_MacroKeysPick('r',-1,&r,&m)==(AW_MACRO_KEYS_RECORD_REFUSED|AW_MACRO_KEYS_MARK_REFUSED) && r==K_F7 && m==K_F3);
+     CHECK(AW_MacroKeysPick(K_F7,K_F7,&r,&m)==AW_MACRO_KEYS_SAME && r==K_F7 && m==K_F3);
+     CHECK(AW_MacroKeysPick(K_F9,K_F9,&r,&m)==AW_MACRO_KEYS_SAME && r==K_F9 && m==K_F3);
+     CHECK(AW_MacroKeysPick(K_F3,K_F3,&r,&m)==AW_MACRO_KEYS_SAME && r==K_F3 && m==K_F7);
+     CHECK(AW_MacroKeysPick(K_F3,K_F10,&r,&m)==AW_MACRO_KEYS_MARK_REFUSED && r==K_F3 && m==K_F7);
+     CHECK(AW_MacroKeysPick(K_F10,K_F7,&r,&m)==(AW_MACRO_KEYS_RECORD_REFUSED|AW_MACRO_KEYS_SAME) && r==K_F7 && m==K_F3);
+     CHECK(r!=m);}
 }
 
 /* RECORDER-150-COMMAND-PARTS-77: a long recording's parts. The script of the longest fields stays within the fixed
@@ -480,7 +497,22 @@ static void parts(void)
      SAME(AW_MacroPartFull(10,0,0,b+1),"its recording nears the 1 MB of text the macro library takes");
      CHECK(AW_MacroTextSize(b)<=AW_MACRO_AWR_TEXT_FULL && AW_MacroTextSize(b+1)>AW_MACRO_AWR_TEXT_FULL);
      printf("macro rules: a part is full past %lu bytes of recording (%lu of text; the library takes %lu)\n",b,
-            AW_MacroTextSize(b),AW_MACRO_AWR_TEXT_MAX);}
+            AW_MacroTextSize(b),AW_MACRO_AWR_TEXT_MAX);
+     /* A PART'S ROOM: the largest save a part can start from is the full line less the fixed bytes, its first and
+      * last checkpoints and the least frames; one byte more, and it begins no part; 700 KiB and 4 MiB never */
+     {unsigned long fixed=AW_MACRO_HEAD_BYTES+AW_MACRO_PLACE_BYTES+2UL*AW_MACRO_CHECK2_BYTES+AW_MACRO_PART_ROOM;
+      char why[300];
+      CHECK(b>fixed);
+      why[0]=0;CHECK(AW_MacroPartRoom(b-fixed,AW_MACRO_CHECK2_BYTES,why,sizeof(why)) && !why[0]);
+      CHECK(!AW_MacroPartRoom(b-fixed+1,AW_MACRO_CHECK2_BYTES,why,sizeof(why)) && why[0]);
+      CHECK(AW_MacroPartRoom(0,AW_MACRO_CHECK2_BYTES,NULL,0) && AW_MacroPartRoom(2000,AW_MACRO_CHECK2_BYTES,NULL,0));
+      CHECK(!AW_MacroPartRoom(716800,AW_MACRO_CHECK2_BYTES,why,sizeof(why)));
+      CHECK(b-fixed==645822);   /* (aw_recorder.c's header: about 630 KiB) */
+      SAME(why,"the game's save is 716800 bytes: a part from it holds 969122 bytes of text before its frames (1013389 "
+               "with the least frames a part keeps), and a part is full at 917504 (the macro library takes 1 MB of text "
+               "for a recording)");
+      CHECK(!AW_MacroPartRoom(4194304UL,AW_MACRO_CHECK2_BYTES,why,sizeof(why)));
+      printf("macro rules: a part begins from a save of at most %lu bytes\n",b-fixed);}}
     CHECK(AW_MacroTextSize(0)==7 && AW_MacroTextSize(1)==7+5 && AW_MacroTextSize(57)==8+77 && AW_MacroTextSize(58)==8+77+5);
     /* a command's cost: its lines (or notes) and the stretch before it */
     CHECK(AW_MacroStepCost("echo x",11)==2*11+114+7);

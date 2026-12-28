@@ -37,8 +37,10 @@ int AW_BarrierLoad(void){return 1;}void AW_OpeningSpawn(void){}
 int AW_NPCFloor(edict_t *p){return 1;}
 void SV_LinkEdict(edict_t *p,qboolean b){}int AW_ReaderActive(void){return 0;}
 int AW_IntroPromptActive(void){return 0;}
+#ifndef AW_HORS_TEST
 int AW_SectionSelect(const char *name,const float *p){return 0;}
 int AW_SectionContains(const char *name,const float *p){return 0;}
+#endif
 void IN_AWClearButtons(void){}
 float anglemod(float a){return a;}
 static char command[64];
@@ -47,7 +49,18 @@ static int stepping;
 static int script_step(void){return stepping;}
 
 /* The legacy disk of tests/aga_chim_save_test.c: every town map exists. */
+#ifdef AW_HORS_TEST
+static const char *hors_path,*hors_id1;
+#endif
 int COM_FOpenFile(char *name,FILE **f){
+#ifdef AW_HORS_TEST
+    {
+        char path[1024];int size;
+        snprintf(path,sizeof(path),"%s/%s",hors_id1,name);
+        *f=fopen(!strcmp(name,"hors-super.aws")?hors_path:path,"rb");if(!*f)return -1;
+        fseek(*f,0,SEEK_END);size=(int)ftell(*f);rewind(*f);return size;
+    }
+#endif
     const char *table="AWBR1 4 96 540 50 50 30 90 -500 12 20 66\n"
         "bm000 -512 -512 1024 1024 -512 -512 2048 2048\n"
         "bm001 1024 0 2048 1024 0 0 2048 2048\n"
@@ -107,6 +120,399 @@ static long file_size(const char *path)
     FILE *f=fopen(path,"rb");long n;
     if(!f)return -1;
     fseek(f,0,SEEK_END);n=ftell(f);fclose(f);return n;
+}
+
+/* SAVEGAME-ANY-DRIVE-77: a save on a drive the player names (aw_savedisk.h, aw_savemenu.c's path field), from the
+ * regular menu, no debug console, even without a local profile. In this fixture a drive name is part of a file name in
+ * the work folder ("DF0:Hors.aws"), and a disk change is two folders renamed under the drive's name. */
+#include <unistd.h>
+const char *AW_UIGameText(const char *k,const char *fallback,char *out,int size)
+{
+    snprintf(out,size,"%s",fallback);return out;
+}
+int shift_down,keyshift[256];   /* keys.c's: no Shift held */
+/* the save list's rows: no clock and no date names in this fixture (aw_clock.c, aw_questbook.c, aw_wait.c) */
+int AW_ClockReady(void){return 0;}
+int AW_ClockDays(void){return 0;}
+int AW_DateText(int form,int32_t days,int hour,int minute,char *out,int capacity){if(capacity>0)out[0]=0;return 0;}
+void AW_DateNamesEnsure(void){}
+static int full_disk,change_disk;
+/* EDITOR-DISK-SWAP-WRONG-DISK-77: a copy the Amiga takes for disk A (the same name and creation date) put in DF5:
+ * during the write, so the binding's lock reaches the copy: here the held folder's aw-save.new is put aside and the
+ * copy's own aw-save.new, the first half of these very bytes, takes its place; then the write fails. */
+static int copy_disk_write;
+static unsigned char *copy5_bytes;
+static int copy5_n;
+ssize_t __real_write(int fd,const void *data,size_t size);
+ssize_t __wrap_write(int fd,const void *data,size_t size)
+{
+    if(copy_disk_write){
+        FILE *f;
+        copy_disk_write=0;
+        copy5_n=(int)(size/2);
+        assert(copy5_n>0 && (copy5_bytes=malloc(copy5_n))!=NULL);
+        memcpy(copy5_bytes,data,copy5_n);
+        assert(!rename("DF5:slot/aw-save.new","copy-a5.new"));
+        f=fopen("DF5:slot/aw-save.new","wb");
+        assert(f && fwrite(copy5_bytes,1,copy5_n,f)==(size_t)copy5_n && !fclose(f));
+        errno=ENOSPC;
+        return -1;
+    }
+    /* The old handle still refers to disk A. Subsequent DF2: lookups
+     * resolve to disk B, including its unrelated recovery file. */
+    if(change_disk){
+        change_disk=0;
+        assert(!rename("DF2:slot","disk-a"));
+        assert(!rename("disk-b","DF2:slot"));
+        errno=ENOSPC;
+        return -1;
+    }
+    if(full_disk){errno=ENOSPC;return -1;}
+    return __real_write(fd,data,size);
+}
+static void menu_type(const char *s){while(*s)assert(AW_SaveMenuKey(*s++));}
+/* Keep the original profile's manual slot and the removable copy byte for byte. */
+static byte *disk_snapshot(const char *filename,int *n)
+{
+    FILE *f=fopen(filename,"rb");byte *buf;
+    assert(f);buf=read_whole(f,n);assert(!fclose(f) && buf);return buf;
+}
+static void disk_unchanged(const char *filename,byte *before,int n)
+{
+    int size;byte *after=disk_snapshot(filename,&size);
+    assert(size==n && !memcmp(before,after,n));free(after);free(before);
+}
+/* Change the volume after readback succeeds and before publication. */
+static int swap_after_check;
+static byte *verified_copy;
+static int verified_size;
+int __real_fclose(FILE *stream);
+static int readback_swap(FILE *stream);
+int __wrap_fclose(FILE *stream)
+{
+    struct stat opened, scratch;
+    if(readback_swap(stream))return 0;
+    if(swap_after_check && feof(stream) && !ferror(stream) &&
+       !fstat(fileno(stream),&opened) && !stat("DF3:slot/aw-save.new",&scratch) &&
+       opened.st_dev==scratch.st_dev && opened.st_ino==scratch.st_ino){
+        swap_after_check=0;
+        assert(!__real_fclose(stream));
+        verified_copy=disk_snapshot("DF3:slot/aw-save.new",&verified_size);
+        assert(!rename("DF3:slot","first-disk"));
+        assert(!rename("second-disk","DF3:slot"));
+        return 0;
+    }
+    return __real_fclose(stream);
+}
+/* The reviewer's boundaries (SAVEGAME-ANY-DRIVE-77): disk A in DF4: is changed for disk B, whose files differ and which
+ * holds its own recovery file aw-save.new, after the read-back (aw-save.new read back and closed), at the rename
+ * (before aw-save.new is linked to the save's name), between the rename's two steps (linked, aw-save.new not yet
+ * removed) and at the clean-up after a failed write; and after the read-back and at the rename for a byte-identical
+ * copy of disk A made at that moment, aw-save.new included (a disk copied block by block). Disk B is checked byte for
+ * byte afterwards, every file of it, and must hold nothing new. fclose, link, linkat, unlink and unlinkat are wrapped:
+ * the change happens inside the call, after every proof before it. */
+#include <dirent.h>
+enum {AT_NONE,AT_READBACK,AT_RENAME,AT_RENAME_END,AT_ROLLBACK};
+static int swap_at,swap_clone,swap_linked,swap_done;
+static struct {char name[64];byte *bytes;int n;} b_disk[4];
+static int b_count;
+static byte *a_scratch;   /* disk A's aw-save.new at the change (complete: read back, or the rename's) */
+static int a_scratch_n;
+static int disk_names(const char *folder,char names[][64],int most)
+{
+    DIR *d=opendir(folder);struct dirent *e;int k=0;
+    assert(d);
+    while((e=readdir(d))!=NULL){
+        if(e->d_name[0]=='.')continue;
+        assert(k<most && strlen(e->d_name)<64);
+        strcpy(names[k++],e->d_name);
+    }
+    assert(!closedir(d));
+    return k;
+}
+static int disk_files(const char *folder){char names[8][64];return disk_names(folder,names,8);}
+static void disk_record(const char *folder)
+{
+    char names[4][64],p[160];int i;
+    b_count=disk_names(folder,names,4);
+    for(i=0;i<b_count;i++){
+        strcpy(b_disk[i].name,names[i]);
+        snprintf(p,sizeof(p),"%s/%s",folder,names[i]);
+        b_disk[i].bytes=disk_snapshot(p,&b_disk[i].n);
+    }
+}
+static void disk_same(const char *folder)
+{
+    char p[160];int i;
+    assert(disk_files(folder)==b_count);
+    for(i=0;i<b_count;i++){
+        snprintf(p,sizeof(p),"%s/%s",folder,b_disk[i].name);
+        assert(file_size(p)>=0);
+        disk_unchanged(p,b_disk[i].bytes,b_disk[i].n);
+    }
+}
+static void disk_clear(const char *folder)
+{
+    char names[8][64],p[160];int i,k=disk_names(folder,names,8);
+    for(i=0;i<k;i++){snprintf(p,sizeof(p),"%s/%s",folder,names[i]);assert(!remove(p));}
+    assert(!rmdir(folder));
+}
+static void swap_disks(int keep_scratch)
+{
+    int full=full_disk;
+    full_disk=0;
+    if(keep_scratch && file_size("DF4:slot/aw-save.new")>0)a_scratch=disk_snapshot("DF4:slot/aw-save.new",&a_scratch_n);
+    if(swap_clone){
+        char names[8][64],from[160],to[160];int i,k=disk_names("DF4:slot",names,8),n;byte *b;FILE *f;
+        for(i=0;i<k;i++){
+            snprintf(from,sizeof(from),"DF4:slot/%s",names[i]);snprintf(to,sizeof(to),"disk-b4/%s",names[i]);
+            b=disk_snapshot(from,&n);f=fopen(to,"wb");
+            assert(f && fwrite(b,1,n,f)==(size_t)n && !fclose(f));free(b);
+        }
+        disk_record("disk-b4");
+    }
+    assert(!rename("DF4:slot","disk-a4") && !rename("disk-b4","DF4:slot"));
+    swap_done=1;full_disk=full;
+}
+/* the read-back's own close: aw-save.new on DF4: read to its end, then the disk changed */
+static int readback_swap(FILE *stream)
+{
+    struct stat opened,scratch;
+    if(swap_at!=AT_READBACK || !feof(stream) || ferror(stream) || fstat(fileno(stream),&opened) ||
+       stat("DF4:slot/aw-save.new",&scratch) || opened.st_dev!=scratch.st_dev || opened.st_ino!=scratch.st_ino)return 0;
+    assert(!__real_fclose(stream));
+    swap_at=AT_NONE;swap_disks(1);
+    return 1;
+}
+static int scratch_leaf(const char *p){const char *l=strrchr(p,'/');return !strcmp(l?l+1:p,"aw-save.new");}
+static void swap_before(const char *p,int unlinking)
+{
+    int at=swap_at;
+    if(!scratch_leaf(p))return;
+    if((!unlinking && at==AT_RENAME) || (unlinking && ((at==AT_RENAME_END && swap_linked) || at==AT_ROLLBACK))){
+        swap_at=AT_NONE;swap_disks(at!=AT_ROLLBACK);
+    }
+}
+static void swap_after_link(const char *from,int r){if(!r && swap_at==AT_RENAME_END && scratch_leaf(from))swap_linked=1;}
+int __real_link(const char *from,const char *to);
+int __real_linkat(int fromdir,const char *from,int todir,const char *to,int flags);
+int __real_unlink(const char *p);
+int __real_unlinkat(int dir,const char *p,int flags);
+int __wrap_link(const char *from,const char *to)
+{
+    int r;swap_before(from,0);r=__real_link(from,to);swap_after_link(from,r);return r;
+}
+int __wrap_linkat(int fromdir,const char *from,int todir,const char *to,int flags)
+{
+    int r;swap_before(from,0);r=__real_linkat(fromdir,from,todir,to,flags);swap_after_link(from,r);return r;
+}
+int __wrap_unlink(const char *p){swap_before(p,1);return __real_unlink(p);}
+int __wrap_unlinkat(int dir,const char *p,int flags){swap_before(p,1);return __real_unlinkat(dir,p,flags);}
+static void boundary_case(int at,int clone)
+{
+    char msg[96],label[sizeof(world.label)];
+    int saved;FILE *f;
+    uint32_t was=world.profile,seq=world.sequence;
+    memcpy(label,world.label,sizeof(label));
+    assert(!mkdir("DF4:slot",0700) && !mkdir("disk-b4",0700));
+    b_count=0;
+    if(!clone){
+        f=fopen("disk-b4/aw-save.new","wb");
+        assert(f && fwrite("disk B: its own recovery",1,24,f)==24 && !fclose(f));
+        f=fopen("disk-b4/notes.txt","wb");
+        assert(f && fwrite("disk B: other files",1,19,f)==19 && !fclose(f));
+        disk_record("disk-b4");
+    }
+    swap_at=at;swap_clone=clone;swap_linked=swap_done=0;a_scratch=NULL;
+    full_disk=at==AT_ROLLBACK;
+    saved=AW_SaveDisk("DF4:slot/trip",0,msg,sizeof(msg));
+    full_disk=0;
+    printf("disk change %s%s: saved %d, \"%s\"; disk B now %d files, disk A %d files\n",
+           at==AT_READBACK?"after the read-back":at==AT_RENAME?"at the rename":
+           at==AT_RENAME_END?"between the rename's two steps":"at the clean-up",
+           clone?" (a copy of disk A)":"",saved,msg,disk_files("DF4:slot"),disk_files("disk-a4"));
+    assert(swap_done && swap_at==AT_NONE && b_count>0);
+    /* disk B, in DF4: now: every file byte for byte as it was, its recovery file included, nothing added */
+    disk_same("DF4:slot");
+    /* never "saved and verified" while the disk in DF4: is not the one the save is on */
+    assert(!strstr(msg,"Saved and verified"));
+    assert(world.profile==was && world.sequence==seq);
+    if(at==AT_ROLLBACK){
+        /* refused; the clean-up stayed on disk A, left without aw-save.new; the last save's title kept */
+        assert(!saved && strstr(msg,"Disk full") && !disk_files("disk-a4") && !a_scratch);
+        assert(!memcmp(world.label,label,sizeof(label)));
+    }else if(at==AT_READBACK){
+        /* refused before the rename: nothing renamed or deleted on either disk; disk A keeps the copy it read back */
+        assert(!saved && strstr(msg,"Put DF4 back") && disk_files("disk-a4")==1 && a_scratch);
+        disk_unchanged("disk-a4/aw-save.new",a_scratch,a_scratch_n);
+        assert(!memcmp(world.label,label,sizeof(label)));
+    }else{
+        /* published on disk A, the volume it was written on, and said so: the save there is the copy read back */
+        assert(saved && strstr(msg,"Saved on DF4, now out of the drive"));
+        assert(disk_files("disk-a4")==1 && a_scratch);
+        disk_unchanged("disk-a4/trip.aws",a_scratch,a_scratch_n);
+    }
+    a_scratch=NULL;
+    disk_clear("DF4:slot");disk_clear("disk-a4");
+}
+static void test_disk(void)
+{
+    char msg[96];
+    static aw_save_t slot;
+    char original[384];byte *copy_before,*slot_before;
+    int side,copy_n,slot_n;
+    uint32_t first,second;
+    uint32_t was=world.profile,seq=world.sequence;
+    char previous[sizeof(world.label)];
+    long n;
+    /* held, the shipped default: no copy is written, the save list offers no drive, the load list does */
+    aw_save_disk_writes=0;
+    assert(!AW_SaveDisk("DF0:held",0,msg,sizeof(msg)) && strstr(msg,"on hold"));
+    assert(file_size("DF0:held.aws")<0 && file_size("DF0:aw-save.new")<0 && world.profile==was && world.sequence==seq);
+    assert(!AW_SaveDisk("DF0:absent",1,msg,sizeof(msg)) && !strstr(msg,"hold") && !loading);
+    key_dest=key_menu;
+    assert(AW_SaveMenuOpen(0));AW_SaveMenuKey('f');AW_SaveMenuKey(K_ESCAPE);assert(!AW_SaveMenuActive());
+    assert(AW_SaveMenuOpen(1));AW_SaveMenuKey('f');AW_SaveMenuKey(K_ESCAPE);assert(AW_SaveMenuActive());
+    AW_SaveMenuKey(K_ESCAPE);assert(!AW_SaveMenuActive());
+    key_dest=key_game;
+    aw_save_disk_writes=1;
+    assert(!AW_SaveDisk("DF0:../file",0,msg,sizeof(msg)));
+    assert(!AW_SaveDisk("DH1:file.txt",0,msg,sizeof(msg)));
+    assert(!AW_SaveDisk("DF0:123456789012345678901234567",0,msg,sizeof(msg)));
+    assert(!AW_SaveDisk("DF0:absent",1,msg,sizeof(msg)) && !loading);
+    strcpy(world.label,"Before the road");
+    memcpy(previous,world.label,sizeof(previous));
+    {
+        FILE *other;
+        int saved;
+        byte *before;
+        int length;
+        assert(!mkdir("DF3:slot",0700) && !mkdir("second-disk",0700));
+        other=fopen("second-disk/aw-save.new","wb");
+        assert(other && fwrite("foreign-recovery",1,16,other)==16 && !fclose(other));
+        before=disk_snapshot("second-disk/aw-save.new",&length);
+        swap_after_check=1;
+        saved=AW_SaveDisk("DF3:slot/trip",0,msg,sizeof(msg));
+        assert(!swap_after_check && verified_copy && verified_size>12);
+        assert(file_size("DF3:slot/trip.aws")<0);
+        disk_unchanged("DF3:slot/aw-save.new",before,length);
+        if(saved){
+            disk_unchanged("first-disk/trip.aws",verified_copy,verified_size);
+            assert(!remove("first-disk/trip.aws"));
+        }else{
+            assert(file_size("first-disk/trip.aws")<0);
+            free(verified_copy);
+        }
+        verified_copy=NULL;
+        if(file_size("first-disk/aw-save.new")>=0)assert(!remove("first-disk/aw-save.new"));
+        assert(!remove("DF3:slot/aw-save.new") && !rmdir("DF3:slot") && !rmdir("first-disk"));
+        /* refused, both disks kept: the player is told which disk to put back, the label and numbers as they were */
+        assert(!saved && strstr(msg,"Put DF3 back"));
+        assert(!memcmp(world.label,previous,sizeof(previous)) && world.profile==was && world.sequence==seq);
+    }
+    full_disk=1;assert(!AW_SaveDisk("DF1:full",0,msg,sizeof(msg)));full_disk=0;
+    assert(!memcmp(world.label,previous,sizeof(previous)));
+    assert(world.profile==was && world.sequence==seq);
+    assert(strstr(msg,"Disk full") && file_size("DF1:full.aws")<0 && file_size("DF1:aw-save.new")<0);
+    {
+        FILE *f;
+        char copy[8];
+        assert(!mkdir("DF2:slot",0700) && !mkdir("disk-b",0700));
+        f=fopen("disk-b/aw-save.new","wb");
+        assert(f && fwrite("recovery",1,sizeof(copy),f)==sizeof(copy) && !fclose(f));
+        change_disk=1;
+        assert(!AW_SaveDisk("DF2:slot/trip",0,msg,sizeof(msg)) && !change_disk);
+        assert(world.profile==was && world.sequence==seq && !loading);
+        assert(!memcmp(world.label,previous,sizeof(previous)));
+        assert(file_size("DF2:slot/trip.aws")<0 && file_size("disk-a/trip.aws")<0);
+        f=fopen("DF2:slot/aw-save.new","rb");
+        assert(f && fread(copy,1,sizeof(copy),f)==sizeof(copy));
+        assert(!memcmp(copy,"recovery",sizeof(copy)) && fgetc(f)==EOF && !ferror(f));
+        assert(!fclose(f));
+        assert(!remove("DF2:slot/aw-save.new") && !rmdir("DF2:slot"));
+        if(file_size("disk-a/aw-save.new")>=0)assert(!remove("disk-a/aw-save.new"));
+        assert(!rmdir("disk-a"));
+    }
+    {
+        /* the copy's own aw-save.new holds the first part of this save: never removed as this save's (it is not the
+         * file this save's handle wrote), the copy left as it was, the player told to check it */
+        assert(!mkdir("DF5:slot",0700));
+        copy_disk_write=1;
+        assert(!AW_SaveDisk("DF5:slot/trip",0,msg,sizeof(msg)) && !copy_disk_write);
+        printf("disk taken for the same one during the write: \"%s\"; its aw-save.new %ld bytes of %d, no trip.aws %d\n",
+               msg,file_size("DF5:slot/aw-save.new"),copy5_n,file_size("DF5:slot/trip.aws")<0);
+        assert(file_size("DF5:slot/trip.aws")<0);
+        assert(file_size("DF5:slot/aw-save.new")==copy5_n);
+        disk_unchanged("DF5:slot/aw-save.new",copy5_bytes,copy5_n);copy5_bytes=NULL;
+        assert(!strstr(msg,"Saved") && world.profile==was && world.sequence==seq);
+        assert(!memcmp(world.label,previous,sizeof(previous)));
+        assert(!remove("DF5:slot/aw-save.new") && !remove("copy-a5.new") && !rmdir("DF5:slot"));
+    }
+    {
+        static const int cases[][2]={{AT_READBACK,0},{AT_RENAME,0},{AT_RENAME_END,0},{AT_ROLLBACK,0},
+                                     {AT_READBACK,1},{AT_RENAME,1}};
+        int k;
+        for(k=0;k<(int)(sizeof(cases)/sizeof(cases[0]));k++)boundary_case(cases[k][0],cases[k][1]);
+    }
+    key_dest=key_menu;
+    assert(AW_SaveMenuOpen(0));menu_type("fHors");AW_SaveMenuKey(K_ENTER);
+    assert(AW_SaveMenuActive());n=file_size("DF0:Hors.aws");assert(n>12);
+    assert(!AW_SaveDisk("DF0:Hors.aws",0,msg,sizeof(msg)) && file_size("DF0:Hors.aws")==n);
+    assert(!mkdir("Work Disk:saves",0777));
+    menu_type("f");AW_SaveMenuKey(K_DEL);menu_type("Work Disk:saves/test");AW_SaveMenuKey(K_ENTER);
+    assert(file_size("Work Disk:saves/test.aws")==n && world.profile==was && world.sequence==seq);
+    side=AW_SaveSlotNewest(was,1,&slot);
+    assert(side>=0 && slot.sequence==seq && slot.position[0]==123);
+    assert(path(original,sizeof(original),was,1,side));
+    slot_before=disk_snapshot(original,&slot_n);
+    copy_before=disk_snapshot("DF0:Hors.aws",&copy_n);
+    {
+        /* 127 bytes form a valid .aws file. One extra character makes a
+         * different request and must never save or load the prefix. */
+        char path[]="DF0:123456789012345678901234567890/123456789012345678901234567890/"
+                    "123456789012345678901234567890/abcdefghijklmnopqrstuvwxyz.aws";
+        char *p;
+        assert(sizeof(path)==MAX_OSPATH);
+        for(p=path;*p;p++)if(*p=='/'){
+            *p=0;assert(!mkdir(path,0777));*p='/';
+        }
+        menu_type("f");menu_type(path+4);menu_type("x");AW_SaveMenuKey(K_ENTER);
+        assert(file_size(path)<0 && AW_SaveMenuActive());
+        AW_SaveMenuKey(K_BACKSPACE);menu_type("s");AW_SaveMenuKey(K_ENTER);
+        assert(file_size(path)==n);
+        assert(AW_SaveMenuOpen(1));menu_type("f");menu_type(path+4);menu_type("x");
+        AW_SaveMenuKey(K_ENTER);AW_SaveMenuKey(K_ENTER);
+        assert(!loading && AW_SaveMenuActive());
+        AW_SaveMenuKey(K_DEL);menu_type("DF0:Hors.aws");
+        assert(!remove(path));
+        while((p=strrchr(path,'/'))!=NULL){*p=0;assert(!rmdir(path));}
+    }
+    VectorSet(player.v.origin,0,0,0);
+    AW_SaveMenuKey(K_ENTER);
+    assert(!loading);AW_SaveMenuKey(K_ESCAPE);assert(!loading);
+    AW_SaveMenuKey(K_ENTER);AW_SaveMenuKey(K_ENTER);
+    assert(loading && !AW_SaveMenuActive());AW_SaveSpawn();
+    assert(!world.profile && !loading && player.v.origin[0]==123 && player.v.origin[1]==-45);
+    assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==87);
+    /* Import the same bytes twice, then write Manual 1 on each new character.
+     * A zero profile at spawn alone does not prove the next write is isolated. */
+    assert(!world.sequence);
+    player.v.origin[0]=321;
+    assert(AW_SaveWrite(1)==1);
+    first=AW_SaveProfile();assert(first && first!=was && world.sequence==1);
+    assert(AW_SaveDisk("DF0:Hors.aws",1,msg,sizeof(msg))==1 && loading);
+    AW_SaveSpawn();
+    assert(!loading && !world.profile && !world.sequence && player.v.origin[0]==123);
+    player.v.origin[0]=456;
+    assert(AW_SaveWrite(1)==1);
+    second=AW_SaveProfile();assert(second && second!=was && second!=first && world.sequence==1);
+    assert(AW_SaveSlotNewest(was,1,&slot)==side && slot.sequence==seq && slot.position[0]==123);
+    assert(AW_SaveSlotNewest(first,1,&slot)>=0 && slot.sequence==1 && slot.position[0]==321);
+    assert(AW_SaveSlotNewest(second,1,&slot)>=0 && slot.sequence==1 && slot.position[0]==456);
+    disk_unchanged(original,slot_before,slot_n);
+    disk_unchanged("DF0:Hors.aws",copy_before,copy_n);
+    assert(!remove("DF0:Hors.aws") && !remove("Work Disk:saves/test.aws") && !rmdir("Work Disk:saves"));
+    key_dest=key_game;
 }
 
 int main(int argc,char **argv)
@@ -177,6 +583,7 @@ int main(int argc,char **argv)
     player.v.movetype=MOVETYPE_NOCLIP;said[0]=0;
     assert(!AW_SaveWriteFile("noclip"));
     player.v.movetype=MOVETYPE_WALK;
+    test_disk();
     printf("save file ok\n");
     return 0;
 }

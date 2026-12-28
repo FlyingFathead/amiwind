@@ -52,6 +52,11 @@ typedef struct {
     double held;                     /* seconds the queue held scripted input waiting, since boot (only grows) */
     double last;                     /* the time of the last frame or queueing */
     unsigned long queued,given;      /* events queued and ended, since boot (the status line) */
+    unsigned holders;                /* a bit for each hold over frames on now (AW_MdHold); 0 none */
+    double hold_last;                /* while one is on: the time the held clock has counted to */
+    double hold_seen;                /* ... the time a hold was last turned on or renewed */
+    unsigned long hold_frame;        /* round 4: the host frame of that (AW_MdHoldAt); framed 1 once one was given */
+    int framed;
 } aw_md_t;
 
 /* the words of dbg menudelay: "" status (0 returned, *MS untouched), "off" or "0" (1, *MS 0), a whole number of
@@ -69,6 +74,29 @@ int AW_MdFrame(aw_md_t *m,double now,aw_md_act_t *out,int capacity);
 void AW_MdClear(aw_md_t *m);
 /* the status line: "Menu delay: ..." */
 void AW_MdStatus(const aw_md_t *m,char *out,int size);
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77: a hold over frames (a dbg goto walk held while the player fights back and rests).
+ * The held clock counts its time AS IT PASSES, so the step executor, which reads the clock (AW_MdHeldNow) first in its
+ * frame, before it judges a waitfor's timeout or the batch's, never sees a held second as its own; a hold credited only
+ * at its end let a waitfor with 2 s left time out during a 5 s fight. Each second counts once: while any hold is on,
+ * the queue's own waiting and the seconds AW_MdHeldAdd is given (a turn of dbg watchpace, a dbg stucktest) add nothing,
+ * being the same seconds; nested holds (two holders, or one turned on twice) count their union once.
+ * AW_MdHold: HOLDER's bit (1 to 1<<31) ON or off at NOW (the clock brought to NOW first); a hold on is renewed every
+ * frame it holds, and one not renewed for AW_MD_HOLD_STALE seconds (its run ended by a path that never turned it off, a
+ * map load) ends there: counted to its last renewal plus that much at most, so no script ever waits on a hold nobody
+ * holds. AW_MdHeldNow: the clock brought to NOW and returned. AW_MdHeldAdd: SECONDS another pause held, counted unless a
+ * hold is on. */
+#define AW_MD_HOLD_STALE 1.0
+void AW_MdHold(aw_md_t *m,unsigned holder,int on,double now);
+double AW_MdHeldNow(aw_md_t *m,double now);
+/* Round 4 (the review of 39d1b79b52): the same with the host's frame count FRAME. A hold renewed in this frame or the
+ * one before is on, however long that frame took (a script tick of seconds, a long frame on a slow machine): its time is
+ * counted to NOW whole, and the stale span counts only from the last frame that saw it renewed. Up to 0bb5cda68e a single
+ * frame longer than AW_MD_HOLD_STALE ended a hold renewed every frame: only 1 s of it was counted, and a waitfor held
+ * through it lost the rest of that frame from its timeout (tests/aga_menudelay_test.c). The engine (aw_menudelay.c)
+ * gives every hold and every read its frame */
+void AW_MdHoldAt(aw_md_t *m,unsigned holder,int on,double now,unsigned long frame);
+double AW_MdHeldNowAt(aw_md_t *m,double now,unsigned long frame);
+void AW_MdHeldAdd(aw_md_t *m,double seconds);
 
 /* THE ENGINE SIDE (aw_menudelay.c): every scripted window input goes through these, through the same entry points a
  * real keyboard and mouse use (Key_Event, IN_AWMouseEvent). Each returns 1 when the input was given now (the delay off
@@ -81,8 +109,13 @@ int AW_ScriptCheck(int tag);
 /* dbg watchpace: a check that waits the reading pause of the text shown now (the book reader's take and close): 1 at
  * once when no pause is due (the watch pace off, or the text read), as without it; else queued (0) or the queue full */
 int AW_ScriptRead(int tag);
-/* dbg watchpace: SECONDS the automation waited for a turn of the view, added to the held clock (AW_MenuDelayHeld) */
+/* dbg watchpace: SECONDS the automation waited for a turn of the view, added to the held clock (AW_MenuDelayHeld;
+ * AW_MdHeldAdd: nothing while a hold over frames is on, which counts those seconds already) */
 void AW_ScriptHeld(double seconds);
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77: HOLDER (AW_SH_*) holds the automation over frames from now (ON) or no longer: the
+ * step executor's clocks stand still while it holds, counted as the time passes (AW_MdHold) */
+enum {AW_SH_WALK_FIGHT};   /* a dbg goto / interact walk held for its fight back and dbg autorest's rest (aw_interact.c) */
+void AW_ScriptHold(int holder,int on);
 void AW_ScriptOnDone(int tag,void (*fn)(int tag));
 int AW_ScriptBusy(void);             /* scripted inputs waiting */
 int AW_ScriptNow(void);              /* 1: an input given now goes at once (the delay off, nothing waiting) */

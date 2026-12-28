@@ -33,4 +33,10 @@ gfx_fullscreen_amiga=true
 # better and costs the game nothing (tried on the Pi 4B stick, 31 October 2026)
 amiberry.gfx_auto_crop=true
 sound_output=exact
-hardfile2=rw,DH0:/opt/amiwind/current.hdf,0,0,0,512,0,,uae0
+# every floppy drive empty at the start: without these lines the emulator puts its default image names in them
+floppy0=
+floppy1=
+floppy2=
+floppy3=
+# the field after 512 is the boot priority: 6, ahead of DF0: (5); the image's partition table holds the same value
+hardfile2=rw,DH0:/opt/amiwind/current.hdf,0,0,0,512,6,,uae0

@@ -16,8 +16,23 @@ button{cursor:pointer}button:hover{border-color:var(--muted)}button:disabled{opa
 button.submitall{background:#e8b923;color:#14110a;border:2px solid #ffd84d;font-weight:700;font-size:16px;letter-spacing:.04em;padding:8px 18px;border-radius:7px}
 button.submitall:hover{background:#ffd23f;border-color:#fff1a8}
 label{white-space:nowrap}
-#bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:#13202d}
+#bar{position:relative;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 50px 6px 12px;border-bottom:1px solid var(--line);background:#13202d}
+#sidebtn{position:absolute;right:9px;top:4px;width:33px;height:29px;display:grid;place-items:center;padding:0}
+#sidebtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#sidebtn[aria-expanded=true]{color:var(--accent)}
+#sidebtn[aria-expanded=false] .pane{display:none}
 #bar .grp{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+#maptools{display:grid;gap:3px;max-width:100%;width:316px;min-width:0}
+#toolicons{display:flex;gap:12px}
+#toolicons [role=group]{display:flex;gap:4px}
+#toolicons [role=group]+[role=group]{padding-left:12px;border-left:1px solid var(--edge)}
+#toolicons button{display:grid;place-items:center;width:35px;height:32px;padding:0;color:#c7dbef}
+#toolicons button:hover{color:white;background:#34526e}
+#toolicons button:focus-visible{outline:2px solid white;outline-offset:1px}
+#toolicons button[aria-pressed=true]{color:var(--accent);border-color:#edc05f;background:#443821;box-shadow:inset 0 -2px #edc05f}
+#toolhelp{font-size:12px;line-height:16px;color:#c7dbef}
+#toolname{color:var(--accent)}
+@media(max-width:390px){#toolicons{gap:5px}#toolicons [role=group]+[role=group]{padding-left:5px}#toolicons button{width:clamp(25px,9vw,35px)}#toolhelp{min-height:32px}}
 #bar .sep{width:1px;height:20px;background:var(--line)}
 #wrap{flex:1;display:flex;min-height:0}
 #mapbox{flex:1;position:relative;min-width:0;background:#22425a}
@@ -59,6 +74,9 @@ textarea{width:100%;max-width:100%;box-sizing:border-box;resize:vertical;font:12
 #msg{color:var(--accent)}
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:none;max-width:calc(100% - 32px);padding:8px 14px;border-radius:6px;border:1px solid #3f8f62;background:#173226;color:#7ee2a8;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 #toast.on{display:block}#toast.bad{border-color:#8f3f3f;background:#331a1a;color:#ff8a80}
+#pickbar{position:absolute;left:8px;bottom:34px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 16px);background:rgba(16,25,35,.94);border:1px solid var(--edge);border-radius:6px;padding:5px 8px;font-size:12px}
+#pickbar[hidden]{display:none}
+#retiredlist button{margin-left:6px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;box-sizing:border-box;width:min(520px,calc(100vw - 32px));max-width:none;overflow-x:hidden}
 dialog .row > label{min-width:0;display:block;white-space:normal}
 dialog .row > label > textarea{display:block;margin-top:4px}
@@ -84,6 +102,12 @@ canvas.panning{cursor:grabbing !important}
 <script src="header.js"></script>
 <script>window.AmiWindToolkitHeader.mount('Map');</script>
 <div id="bar">
+  <button id="sidebtn" type="button" aria-controls="side" aria-expanded="true" aria-label="Hide layers and paths" title="Hide layers and paths">
+    <svg aria-hidden="true" width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="1.5" y="2" width="17" height="14" rx="2"/><path d="M12 2v14"/>
+      <path class="pane" fill="currentColor" stroke="none" d="M13.5 4H17v10h-3.5z"/>
+    </svg>
+  </button>
   <div class="grp">
     <button id="zoomout" title="Zoom out (-)">&minus;</button><button id="zoomin" title="Zoom in (+)">+</button>
     <button id="whole" title="The whole map, framed as the game's own world map (world/map.awm)">Whole map</button>
@@ -92,13 +116,36 @@ canvas.panning{cursor:grabbing !important}
   </div>
   <div class="sep"></div>
   <div class="grp">
-    <select id="namesmode" title="Where the place names show"><option value="beside">names beside</option><option value="hover">names on hover (as the game)</option></select>
-    <select id="mode" title="What a click on the map does">
-      <option value="look">Look (drag moves)</option><option value="draw">Draw (click adds a point, drag moves)</option>
-      <option value="assist">Assisted (destinations)</option>
-      <option value="comment">Comment on a spot or marker</option>
-      <option value="mark">Mark spot for an entry</option>
-    </select>
+    <div id="maptools">
+      <div id="toolicons">
+        <div role="group" aria-label="Map tool">
+          <button type="button" data-tool="look" aria-label="Look" data-help="Drag to pan. Click a marker to inspect." aria-pressed="true">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7q0 4-3 7H9l-6-8a1.7 1.7 0 0 1 2.5-2.2L7 12Z"/></svg>
+          </button>
+          <button type="button" data-tool="draw" aria-label="Draw" data-help="Click to add a point. Drag to pan." aria-pressed="false">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 16 3q1-1 2 0l3 3q1 1 0 2L9 20l-6 1 1-6Zm10-10 5 5M4 15l5 5"/></svg>
+          </button>
+          <button type="button" data-tool="assist" aria-label="Assisted" data-help="Click to add route destinations." aria-pressed="false">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h9a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h11m-3-3 3 3-3 3M6 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg>
+          </button>
+          <button type="button" data-tool="comment" aria-label="Comment" data-help="Click a spot or marker to add a note." aria-pressed="false">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12q3 0 3 3v7q0 3-3 3h-7l-6 4v-4q-2 0-2-3V7q0-3 3-3ZM7 9h10M7 13h6"/></svg>
+          </button>
+          <button type="button" data-tool="mark" aria-label="Mark" data-help="Click a spot to propose a map entry." aria-pressed="false">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 0 1 14 0Zm-4.5 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg>
+          </button>
+        </div>
+        <div role="group" aria-label="Place names">
+          <button type="button" data-tool="beside" aria-label="Labels" data-help="Show place names beside markers." aria-pressed="true">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v12H3zM8 8V7h8v1m-4-1v6m-2 0h4M9 20h6"/></svg>
+          </button>
+          <button type="button" data-tool="hover" aria-label="Hover" data-help="Show names when pointing at places." aria-pressed="false">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16H3V4h18v8M7 8h9m-9 4h1m3-1 10 5-4 1 2 4-2 1-2-4-3 3Z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="toolhelp"><strong id="toolname">Look</strong> <span id="tooltext">Drag to pan. Click a marker to inspect.</span></div>
+    </div>
     <button id="newpath" title="Start a new path. When the path you are on is not saved (Save as .awpoint or Commit path), it asks first">New path</button>
     <button id="freehand" aria-pressed="false" title="Freehand pen. Off: in Draw a click adds a point and a left drag moves the map. On: a left drag draws a line. Ctrl+drag switches it for one stroke (key F). Right, middle or Space+drag, or W A S D held, always move the map; the wheel zooms; a line drawn to the edge scrolls the map.">Freehand pen</button>
     <button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button>
@@ -108,6 +155,7 @@ canvas.panning{cursor:grabbing !important}
 </div>
 <div id="wrap">
   <div id="mapbox"><canvas id="map"></canvas><div id="tip"></div><div id="cornerread"></div><div id="toast" role="alert"></div>
+    <div id="pickbar" role="status" hidden><span id="picktext"></span><button type="button" id="pickretire" title="Take this path off the map: its file is moved into its folder's retired/, nothing is deleted">Retire&hellip;</button><button type="button" id="pickback" title="Move the retired file home again" hidden>Put back</button><button type="button" id="pickdrop">Let go</button></div>
     <div id="empty">No game map here yet. The build makes one from your own game files (its game-map folder), or make it yourself:<br>
       <code>python3 tools/game_map.py make --data-files "Data Files" --out MAPDIR</code><br>
       then <code>python3 tools/map_serve.py settings --game-map MAPDIR</code> (a running Toolkit server reads it within seconds),<br>
@@ -173,10 +221,12 @@ canvas.panning{cursor:grabbing !important}
     <div class="row small"><label><input type="checkbox" id="verifiedonly"> verified only</label><span id="libraryinfo"></span></div>
     <div id="librarylist" class="small"></div>
     <h2>Load</h2>
+    <div class="row"><button id="liveWalk" title="Follow a serial position file">Live walk</button><span id="liveStatus"></span></div>
     <div class="row"><input id="loadfile" type="file" accept=".awpoint,.json,.route,.txt" multiple hidden><button id="loadbtn">Open .awpoint / .json / .route / trail.json&hellip;</button></div>
-    <div class="row"><select id="served" style="max-width:100%" title="The saved paths by their full titles (the folder's index.txt), the newest first"></select><button id="loadserved">Load</button></div>
+    <div class="row"><select id="served" style="max-width:100%" title="The saved paths by their full titles (the folder's index.txt), the newest first"></select><button id="loadserved">Load</button><button id="retireserved" title="Take the saved path chosen in the list off the map: its file is moved into saved/retired/, nothing is deleted, and Put back brings it home">Retire&hellip;</button></div>
     <div id="servedcheck" title="The route check of the saved path chosen above (tools/route_checks.py, its folder's checks.txt): VERIFIED only once it was walked in the game to its end"></div>
     <div class="small" id="savedfolder"></div>
+    <details class="small" id="retiredbox"><summary>Retired paths</summary><div id="retiredinfo"></div><div id="retiredlist"></div></details>
     <div class="row small" id="recordedrow" hidden><label>Recorded walk: simplify within <input id="simpl" type="number" value="24" min="1" max="512" style="width:5em"> units</label><button id="resimplify">Again</button></div>
     <h2>Runs</h2>
     <div class="row"><select id="runs" style="max-width:100%"></select><button id="loadrun">Show</button><label class="small"><input type="checkbox" id="compare"> compare with the last passing run</label></div>
@@ -246,6 +296,17 @@ canvas.panning{cursor:grabbing !important}
   <div class="row"><input id="marknote" maxlength="200" placeholder="a note (optional)" style="flex:1"></div>
   <div class="row"><button value="ok">Propose this place</button><button value="cancel" formnovalidate>Cancel</button><span id="markmsg" class="small"></span></div>
 </form></dialog>
+<dialog id="retiredlg"><form method="dialog">
+  <p>Retire <b id="retirewhat"></b>?</p>
+  <p class="small" id="retiremore"></p>
+  <div class="row"><label style="flex:1" class="small">Why it is retired (kept with it, up to 200 characters)<input id="retirewhy" maxlength="200" required autocomplete="off" style="width:100%"></label></div>
+  <div class="row"><button value="ok">Retire it</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+<dialog id="fardlg"><form method="dialog">
+  <p id="fartext"></p>
+  <p class="small" id="farmore"></p>
+  <div class="row"><button value="join">Join it</button><button value="here" id="farhere">New path here</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
 <script src="map-core.js"></script>
 <script src="map-layers.js"></script>
 <script>
@@ -267,7 +328,7 @@ let W = 0, H = 0, DPR = 1, drawQueued = false;
 const tiles = new Map(), missing = new Set();
 let landCells = new Set(), cellOrder = new Map(), waterOf = new Map(), nameOf = new Map(), regionOf = new Map();
 let placeIdx = C.placeIndex([]);          // the game's place names (C.placeIndex over the map's place index layer)
-let places = null, objects = null, flora = null, squares = null, roadSet = new Set(), heights9 = null, heights17 = null;
+let places = null, objects = null, flora = null, seabed = null, squares = null, roadSet = new Set(), heights9 = null, heights17 = null;
 let lavaSet = new Set(), lavaRock = null, lavaHatch = null;
 const heights65 = new Map(), heightPending = new Set(), heightCanvas = new Map(), contourCache = new Map();
 let islandLo = 0, islandHi = 1000;
@@ -320,7 +381,7 @@ async function openMap(source, keep) {
   if (idx.format !== 'aw-game-map-1') { idx = null; say('index.json is not a game map (aw-game-map-1)', true); return; }
   // everything read from the map before is let go: tiles, heights, objects and names of one map never mix with another's
   $('empty').hidden = true; mapId = idx.id; tiles.clear(); missing.clear(); heights65.clear(); heightPending.clear(); heightCanvas.clear(); contourCache.clear();
-  objects = flora = squares = null; waterOf = new Map(); nameOf = new Map(); regionOf = new Map();
+  objects = flora = squares = null; seabed = null; waterOf = new Map(); nameOf = new Map(); regionOf = new Map();
   landCells = new Set(idx.cells.map(c => c[0] + ',' + c[1])); cellOrder = new Map(idx.cells.map((c, k) => [c[0] + ',' + c[1], k]));
   roadSet = new Set(idx.textures.filter(t => t.road).map(t => t.n));
   // lava rock: the textures the map marks lava (a map made before it marked them: their names, tools/lava.py's rule)
@@ -331,8 +392,9 @@ async function openMap(source, keep) {
   places = await getJSON(idx.layers.places).catch(() => null);
   // the game's place names for the save form (the map's place index; a map made before it: its place markers)
   const named = idx.layers.place_index ? await getJSON(idx.layers.place_index).catch(() => null) : null;
-  try { placeIdx = C.placeIndex(named ? C.placeIndexRows(named) : C.placesFromMarkers(places)); }
-  catch (e) { placeIdx = C.placeIndex(C.placesFromMarkers(places)); }
+  // with the regions' own names, the islands and the named landmarks of its place markers (C.placeExtras)
+  try { placeIdx = C.placeIndex(C.withPlaceExtras(named ? C.placeIndexRows(named) : C.placesFromMarkers(places), places)); }
+  catch (e) { placeIdx = C.placeIndex(C.withPlaceExtras(C.placesFromMarkers(places), places)); }
   heights9 = await getBuf(idx.layers.heights9).then(b => new Float32Array(b)).catch(() => null);
   heights17 = await getBuf(idx.layers.heights17).then(b => new Float32Array(b)).catch(() => null);
   if (heights9) { let lo = Infinity, hi = -Infinity; for (const v of heights9) { if (v < lo) lo = v; if (v > hi) hi = v; } islandLo = Math.floor(lo); islandHi = Math.ceil(hi); }
@@ -635,8 +697,9 @@ function objectUnder(x, y) {
 const TITLE_FROM = {record: 'its game name', door: 'the interior a door on it leads into', id: 'no name in the game: its id'};
 function objectTip(o, x, y) {
   const t = C.objectTitle(o), lv = x === undefined ? null : C.walkLevels(o, x, y);
-  return t.text + (t.more ? ' (and ' + t.more + ' other interior' + (t.more > 1 ? 's' : '') + ')' : '') + (t.to ? '\nto ' + t.to : '') +
-    '\n' + o.id + ' (' + o.kind + (o.stair ? ', steps or stairs' : o.walked ? ', its platforms walked on' : '') + '; title: ' + TITLE_FROM[t.from] + ')' + (o.ref ? '\nreference ' + o.ref : '') +
+  const label = t.from === 'id' && C.GROUND_KINDS.includes(o.kind) && C.objectStyle(o).label;
+  return (label || t.text) + (t.more ? ' (and ' + t.more + ' other interior' + (t.more > 1 ? 's' : '') + ')' : '') + (t.to ? '\nto ' + t.to : '') +
+    '\n' + o.id + ' (' + o.kind + (o.stair ? ', steps or stairs' : o.walked ? ', its platforms walked on' : '') + '; title: ' + (label ? 'ground type from its id' : TITLE_FROM[t.from]) + ')' + (o.ref ? '\nreference ' + o.ref : '') +
     '\ntop Z ' + Math.round(o.top) + (o.bottom === null ? '' : ', bottom Z ' + Math.round(o.bottom)) +
     (lv === null ? (C.walkedRow(o) && o.solid !== false ? '\nits walking surface not read on this map: a point on it is unmeasured' : '') :
       lv.length ? '\nwalked on at Z ' + lv.map(Math.round).join(', ') + ' here (its walking surface)' : '\nnothing to stand on here') +
@@ -644,7 +707,16 @@ function objectTip(o, x, y) {
     (o.switch ? switchTip(o.switch) : '') +
     (o.solid === false ? '\nno collision in the game: walked through (not in the way)' :
       C.GROUND_KINDS.includes(o.kind) ? '\nground: walked over (not in the way)' :
+      o.band ? '\nstanding in the water: drawn and in the way by its part at the water line (water at Z ' + [...new Set(o.band.runs.map(r => Math.round(r[3])))].sort((p, q) => p - q).join(' and ') + ')' :
       o.hit && o.hit !== o.poly ? '\nin the way where its collision is (the dotted outline), not its drawn shape' : '');
+}
+// the Seabed layer (seabed.json, tools/game_map.py): the rocks standing in the water as they reach down to the land
+// under it, faint and dashed, under the solid rocks (C.drawSeabed); never checked, never picked
+function drawSeabedLayer() {
+  if (!idx || !idx.layers || !idx.layers.seabed) return;
+  if (seabed === null) lazyJSON(idx.layers.seabed, d => { seabed = d; });
+  if (!seabed || seabed === 'loading' || ppc() < 2) return;
+  C.drawSeabed(ctx, objectList(seabed), (x, y) => [sx(x), sy(y)], box(), 1 / view.s);
 }
 // a switch's lines (an object of the kind switch, or a row of the place markers' switches): its script and what it does
 function switchTip(s) {
@@ -662,7 +734,7 @@ function lavaTip(o, x, y) {
 let markerHits = [];
 function drawNames() {
   if (!places) return;
-  const p = ppc(), labels = [], beside = $('namesmode').value === 'beside';
+  const p = ppc(), labels = [], beside = namesMode === 'beside';
   if (p < 40) for (const r of places.regions) labels.push({x: sx(r.x), y: sy(r.y), text: r.name, rank: 3, kind: 'region', item: r, font: 'italic 13px system-ui', colour: '#ffe9b0'});
   if (p >= 3) for (const m of places.places) {
     const x = sx(m.x), y = sy(m.y); if (x < -50 || y < -50 || x > W + 50 || y > H + 50) continue;
@@ -676,7 +748,7 @@ function drawNames() {
 }
 function drawDoors() {
   if (!places || ppc() < 300) return;
-  const labels = [], beside = $('namesmode').value === 'beside';
+  const labels = [], beside = namesMode === 'beside';
   for (const d of places.doors) {
     const x = sx(d.x), y = sy(d.y); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
     ctx.fillStyle = '#bf5af2'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.stroke();
@@ -691,7 +763,7 @@ function drawDoors() {
 const SWITCH_ZOOM = 60;
 function drawSwitches() {
   if (!places || !places.switches || ppc() < SWITCH_ZOOM) return;
-  const labels = [], beside = $('namesmode').value === 'beside', [fill] = C.OBJ_STYLE.switch;
+  const labels = [], beside = namesMode === 'beside', [fill] = C.OBJ_STYLE.switch;
   for (const s of places.switches) {
     const x = sx(s.x), y = sy(s.y); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
     ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
@@ -724,6 +796,124 @@ function markerText(m) {
   const inside = m.kind === 'door' && doorIssues.get(it.name.toLowerCase());
   return head + id + (m.kind === 'switch' ? switchTip(it) : '') + '\nX ' + Math.round(it.x) + '  Y ' + Math.round(it.y) + '  Z ' + (z === null ? '-' : Math.round(z)) + '   cell ' + cx + ',' + cy +
     (inside ? '\n' + inside.length + ' register entr' + (inside.length > 1 ? 'ies' : 'y') + ' in this room: ' + inside.map(e => e.id).join(', ') : '');
+}
+
+// A player-selected, append-only position file. Never send input to a guest.
+// The Live walk (docs/EXPERIMENTAL-SERIAL.md "Live walk on the Toolkit map"): the aw-live-position-1 samples of the
+// file chosen, read twice a second. The session and build of the first sample read stay pinned until Live walk is
+// chosen again: a file that then holds another session or build, or whose newest sample goes back in ticks or time,
+// stops the walk. Every sample more than LIVE_KEEP_MS from this page's clock is dropped, not only the newest; the trail
+// is drawn again whenever what it holds changes (a sample rewritten within one millisecond included)
+const LIVE_KEEP_MS = 5000, LIVE_ROWS = 512, LIVE_JUMP = 4096;
+let liveHandle = null, liveTimer, liveTrail = [], liveFollow = false, livePin = null, liveLast = null, liveSeen = '',
+  liveRun = 0;
+const liveButton = $('liveWalk'), liveStatus = $('liveStatus');
+function stopLive(message) {
+  clearTimeout(liveTimer); liveHandle = null; liveTrail = []; liveFollow = false; livePin = null; liveLast = null;
+  liveSeen = ''; liveRun++;
+  liveButton.textContent = 'Live walk'; liveStatus.textContent = message; draw();
+}
+// The HP of a sample's health as the status shows it. The serial writer sends the pair "CURRENT MAXIMUM", each to one
+// decimal or ? when unknown (engine/aga/src/aw_serial_amiga.h link_state, copied as it is by tools/aw_serial_run.py
+// sample): shown as CURRENT/MAXIMUM, an unknown maximum left as ?; a plain number (an older file) as it is, 0 included;
+// nothing when the current value is unknown or the field is anything else, never a value made up
+function liveHealth(h) {
+  if (Number.isFinite(h)) return 'HP ' + h;
+  const m = typeof h === 'string' && /^(-?\d+\.\d|\?) (-?\d+\.\d|\?)$/.exec(h);
+  return m && m[1] !== '?' ? 'HP ' + m[1] + '/' + m[2] : '';
+}
+// TEXT the file's tail, NOW the page's clock (ms), PIN the {session, build} pinned (or null), LAST the newest sample of
+// the read before (or null): {points (the samples within LIVE_KEEP_MS of NOW), last (the newest sample), message};
+// throws on a row that is not a position, a read that mixes sessions or goes back, a session or build other than PIN's,
+// or a newest sample before LAST's
+function liveRead(text, now, pin = null, last = null) {
+  const rows = text.split('\n'); rows.pop(); // ignore a partial last write
+  const points = [];
+  for (const row of rows.slice(-LIVE_ROWS)) {
+    const p = JSON.parse(row);
+    if (!p || p.format !== 'aw-live-position-1' || typeof p.session !== 'string' || !p.session ||
+        !Number.isSafeInteger(p.time_ms) || !Number.isSafeInteger(p.ticks) ||
+        (p.heading !== null && !Number.isFinite(p.heading)) ||
+        (p.global !== null && (!Array.isArray(p.global) || p.global.length !== 3 ||
+          !p.global.every(v => Number.isFinite(v) && Math.abs(v) <= 10000000))))
+      throw Error('Invalid position file');
+    const prev = points[points.length-1];
+    if (prev && (p.session !== prev.session || p.build !== prev.build || p.ticks < prev.ticks ||
+        p.time_ms < prev.time_ms)) throw Error('Session changed');
+    points.push(p);
+  }
+  const p = points[points.length-1];
+  if (p && pin && (p.session !== pin.session || p.build !== pin.build))
+    throw Error('Session changed: ' + pin.session + (p.session !== pin.session ? ' became ' + p.session : ' has another build') +
+      '; choose Live walk again to follow it');
+  if (p && last && (p.ticks < last.ticks || p.time_ms < last.time_ms))
+    throw Error('Went back: ticks ' + last.ticks + ' at ' + last.time_ms + ' ms, then ticks ' + p.ticks + ' at ' + p.time_ms + ' ms');
+  const fresh = points.filter(q => Math.abs(now - q.time_ms) <= LIVE_KEEP_MS);
+  if (!p) return {points: [], last: null, message: 'Waiting for a position'};
+  if (!fresh.length)
+    return {points: [], last: p, message: p.session + (p.time_ms > now ?
+      ' · clock skew: the newest sample is ' + (p.time_ms - now) + ' ms ahead of this clock' : ' · stale')};
+  // every value shown is the newest kept sample's, the one the trail ends at and the marker stands on; a sample ahead
+  // of the clock past LIVE_KEEP_MS is left out and said as clock skew, nothing of it shown (LAST stays the newest read,
+  // for the guards above)
+  const q = fresh[fresh.length-1], ahead = points.filter(r => r.time_ms - now > LIVE_KEEP_MS).length;
+  return {points: fresh, last: p, message: [q.session, q.route, q.scene, q.global ? q.global.join(' ') : 'off world map',
+    liveHealth(q.health), q.batch,
+    ahead ? 'clock skew: ' + ahead + ' newer sample' + (ahead > 1 ? 's' : '') + ' ahead of this clock left out' : '']
+    .filter(Boolean).join(' · ')};
+}
+async function pollLive(handle, run) {
+  try {
+    const file = await handle.getFile(), start = Math.max(0,file.size-262144);
+    let text = await file.slice(start).text();
+    if (liveHandle !== handle || liveRun !== run) return;
+    if (start) text = text.slice(text.indexOf('\n')+1);
+    const data = liveRead(text, Date.now(), livePin, liveLast);
+    if (data.last) {
+      if (!livePin) livePin = {session: data.last.session, build: data.last.build};
+      liveLast = data.last;
+    }
+    liveStatus.textContent = data.message;
+    const seen = JSON.stringify(data.points), p = data.points[data.points.length-1];
+    if (seen !== liveSeen) {
+      liveSeen = seen; liveTrail = data.points;
+      if (liveFollow && p?.global) {
+        centreOn(p.global[0],p.global[1],Math.max(view.s,1/16)); liveFollow = false;
+      } else draw();
+    }
+    liveTimer = setTimeout(() => pollLive(handle, run), 500);
+  } catch (e) { if (liveHandle === handle && liveRun === run) stopLive('Live walk stopped · '+e.message); }
+}
+liveButton.onclick = async () => {
+  if (liveHandle) { stopLive(''); return; }
+  if (!window.showOpenFilePicker) { liveStatus.textContent='Live walk needs local file access in a supported browser'; return; }
+  try {
+    const [file] = await window.showOpenFilePicker({multiple:false,types:[{description:'AmiWind positions',accept:{'application/json':['.jsonl']}}]});
+    stopLive('');                                // chosen again: the pin, the newest sample and the trail start afresh
+    liveHandle=file; liveFollow=true; liveButton.textContent='Stop live walk'; pollLive(file, liveRun);
+  } catch (e) { if (e.name !== 'AbortError') liveStatus.textContent=e.message; }
+};
+function drawLive() {
+  if (!liveTrail.length) return;
+  ctx.save(); ctx.strokeStyle='#59fff2'; ctx.lineWidth=2.5; ctx.beginPath();
+  let prev;
+  for (const p of liveTrail) {
+    if (p.global) {
+      const [x,y]=p.global;
+      if (!prev?.global || p.time_ms-prev.time_ms>LIVE_KEEP_MS || prev.scene!==p.scene ||
+          Math.hypot(x-prev.global[0], y-prev.global[1])>LIVE_JUMP) ctx.moveTo(sx(x),sy(y));
+      else ctx.lineTo(sx(x),sy(y));
+    }
+    prev=p;
+  }
+  ctx.stroke();
+  if (prev.global) {
+    ctx.translate(sx(prev.global[0]),sy(prev.global[1])); ctx.beginPath();
+    if (prev.heading===null) ctx.arc(0,0,6,0,2*Math.PI);
+    else { ctx.rotate(prev.heading*Math.PI/180); ctx.moveTo(0,-11); ctx.lineTo(8,9); ctx.lineTo(0,5); ctx.lineTo(-8,9); ctx.closePath(); }
+    ctx.fillStyle='#59fff2'; ctx.strokeStyle='#071e27'; ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // ---- runs (trail.json, aw-run-trail-1) ----
@@ -898,7 +1088,7 @@ function drawPaths(which) {
       if (leg && !leg.ok && leg.at) { const x = sx(leg.at[0]), y = sy(leg.at[1]); ctx.strokeStyle = C.LEGEND.failed; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
     }
     if (p.kind !== 'recorded') drawCrossings(p);
-    const walked = servedWalk(p);                                // a saved route's failed walk: red dashes over its colour
+    const walked = servedWalk(p);    // a saved route's failed walk: what it covered green, red dashes over the rest
     if (walked) C.drawWalk(ctx, walked.mark, pts.map(q => q.g), (x, y) => [sx(x), sy(y)], k === sel ? 3.5 : 2.5, {line: true});
     if (p.library && p.library.state === 'failed' && pts[p.library.point - 1]) { const f = pts[p.library.point - 1]; ctx.strokeStyle = C.LEGEND.failed; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(f.g[0]), sy(f.g[1]), 9, 0, 7); ctx.stroke(); }
     pts.forEach((pt, i) => {
@@ -1050,13 +1240,62 @@ function newPath(kind, remembered) {
   sel = paths.length - 1; selPt = -1; changed();
 }
 function changed() { renderSide(); refreshProfile(); settleGround(); draw(); keepOpenSoon(); }
-// saved or not: the .awpoint text of each path as it was last saved, committed or opened from the saved folder, by the
-// path's name (names are unique in the list; kept apart from the path so it is never written into a save)
+// saved or not: each path as it was last saved, committed or opened from the saved folder, by the path's name (names
+// are unique in the list; kept apart from the path so it is never written into a save): its .awpoint text and its From
+// and To as typed (the text leaves those out; a save sends them beside it), each end as the server holds it, null for
+// none. A commit or an example holds no From or To of the path: after one, the ends held before stay when that was the
+// same text, else none. So a path whose From or To changed is not saved until a save holds the new one
 const savedTexts = new Map();
-function markSaved(p) { if (!p) return; try { savedTexts.set(p.name, currentText(p)); } catch (e) { /* not writable yet: stays unsaved */ } keepOpenNow(); }
+function endsOf(p) { return [C.cleanEnd(p.from), C.cleanEnd(p.to)]; }
+const sameEnds = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
+function markSaved(p) {
+  if (!p) return;
+  try { savedTexts.set(p.name, {text: currentText(p), ends: endsOf(p)}); } catch (e) { /* not writable yet: stays unsaved */ }
+  keepOpenNow();
+}
 function unsaved(p) {
   if (!p || p.kind === 'recorded' || !p.points.length) return false;
-  try { return currentText(p) !== savedTexts.get(p.name); } catch (e) { return true; }
+  const s = savedTexts.get(p.name);
+  try { return !s || currentText(p) !== s.text || !sameEnds(endsOf(p), s.ends || [null, null]); } catch (e) { return true; }
+}
+// a Save, Commit, Example or Submit all of the path P, as it was when its OK was pressed: SNAP a copy of it, which the
+// steps send and the server's answers (a title, deck marks, a gate's switch) go onto, and BASE its text and its From
+// and To then. The path on the page can change while a step waits (a point added, an end typed, another path drawn,
+// Undo): the steps never send that
+function takePath(p) {
+  let base = null;
+  try { base = {text: currentText(p), ends: endsOf(p)}; } catch (e) { /* not writable: each step refuses it */ }
+  return {name: p.name, snap: JSON.parse(JSON.stringify(p)), base};
+}
+// after a step of JOB: what it sent is what is saved under the path's name, with HELD, the From and To the server holds
+// for it now (a save's answer); a commit or an example gives none (undefined). The path on the page (found by its
+// name: Undo puts a copy in its place) takes the server's answers and is saved only while it is still the path that
+// was sent, its text and its From and To. Changed since, it stays not saved, kept in this browser with its newer points
+// or ends, and the warning on leaving the page. True when the path on the page is the path that was sent
+function settlePath(job, held) {
+  let text;
+  try { text = currentText(job.snap); } catch (e) { return false; }
+  const live = paths.find(q => q.name === job.name);
+  let same = false;
+  try {
+    same = !!live && job.base !== null && currentText(live) === job.base.text && sameEnds(endsOf(live), job.base.ends);
+  } catch (e) { same = false; }
+  if (same) {
+    live.title = job.snap.title;
+    if (job.snap.note !== undefined) live.note = job.snap.note;
+    live.points.forEach((pt, k) => {
+      const s = job.snap.points[k];
+      if (s.deck !== undefined) pt.deck = s.deck;
+      if (s.uses !== undefined) pt.uses = s.uses;
+    });
+    job.base = {text, ends: endsOf(job.snap)};
+    renderSide(); draw();
+  }
+  const before = savedTexts.get(job.name);
+  const ends = held !== undefined ? held : before && before.text === text ? before.ends : null;
+  savedTexts.set(job.name, {text, ends});
+  keepOpenNow();
+  return same;
 }
 // New path (the top bar): when the path you are on has points, a question first: keep it on the map, locked (drawn
 // dimmed; a click on it in the Paths list unlocks it), or put it away (saved: Load brings it back; not saved: thrown
@@ -1105,7 +1344,11 @@ function restoreOpen() {
     paths.push(Object.assign(p, {name}));
   }
   sel = paths.length - 1; selPt = -1; changed();
-  say('restored ' + got.paths.length + ' unsaved path' + (got.paths.length > 1 ? 's' : '') + ' kept by this browser' + (got.at ? ' (last changed ' + got.at + ')' : ''));
+  // the path a click goes on from, and where its last point is: it may be far off the screen (MAP-DRAW-STRAY-FIRST-POINT-77)
+  const p = paths[sel], g = p.points.length ? p.points[p.points.length - 1].g : null;
+  say('restored ' + got.paths.length + ' unsaved path' + (got.paths.length > 1 ? 's' : '') + ' kept by this browser' + (got.at ? ' (last changed ' + got.at + ')' : '') +
+    (g ? '; ' + (p.title || p.name) + ' is selected, its last point in ' + (C.endPlace(g[0], g[1], cellNameOf, cellRegionOf) || 'cell ' + C.cellOf(g[0], g[1]).join(',')) +
+      ': a click on the map goes on from there (New path starts another)' : ''));
 }
 window.addEventListener('pagehide', () => { if (keepTimer) keepOpenNow(); });
 
@@ -1255,7 +1498,7 @@ function openLibraryRoute(r) {
 async function loadServed(what) {
   if (what !== 'library') {
     try { const r = await fetch('/map-inbox/list.json'); inbox = r.ok ? await r.json() : null; } catch (e) { inbox = null; }
-    renderInbox();
+    renderInbox(); renderRetired();
   }
   if (what !== 'inbox') {
     try { const r = await fetch('/map-library/list.json'); library = r.ok ? await r.json() : null; } catch (e) { library = null; }
@@ -1301,6 +1544,11 @@ function renderSide() {
     cross.slice(0, 12).map(h => esc(C.crossingText(h))).join('<br>') + (cross.length > 12 ? '<br>and ' + (cross.length - 12) + ' more' : '');
   const rock = pathLavaRock(p);
   if (rock) $('pcross').innerHTML += '<br>' + esc(rock) + ' (information, not to look at)';
+  // a first or last point far off the rest (MAP-DRAW-STRAY-FIRST-POINT-77): to look at, at the top of the list
+  const strays = C.strayEnds(p.points.map(pt => pt.g));
+  if (strays.length) $('pcross').innerHTML = strays.map(s => '<span style="color:' + LOOK_TEXT + '">' + esc(C.strayText(s)) +
+    ': more than ' + C.STRAY_TIMES + ' times any of them. Put there by mistake? Right click it to take it out, or drag it.</span>').join('<br>') +
+    '<br>' + $('pcross').innerHTML;
   $('points').innerHTML = p.points.map((pt, i) => {
     const leg = p.legs && p.legs[i - 1], cls = leg ? (leg.ok ? 'good' : 'bad') : '';
     const dz = own ? null : C.deckZ(pt.deck);
@@ -1321,10 +1569,13 @@ function legend() {
     '<div><i style="background:' + LOOK + '"></i>to look at: a leg crossing a placed object or a lava pool, or with a point under a deck (the crossing check, a cross where it goes in)</div>' +
     '<div><i style="background:' + C.LAVA_STYLE.pool + ';border:1px solid ' + C.LAVA_STYLE.edge + '"></i>lava pool: standing in it hurts (where the land does not bury it)</div>' +
     '<div><i style="background:repeating-linear-gradient(135deg,' + C.LAVA_STYLE.rock + ' 0 2px,transparent 2px 6px)"></i>lava rock ground: the land\'s cooled lava texture, it does not hurt</div>' +
+    '<div><i style="background:' + C.OBJ_STYLE.rock[0] + '"></i>a rock standing in the water: solid where it is in the way at the water line (a swimmer at the surface, or a walker in the shallows)</div>' +
+    '<div><i style="background:' + C.SEABED_STYLE.fill + ';border:1px dashed ' + C.SEABED_STYLE.edge + '"></i>its part under the water, down to the seabed (Rocks under the water): drawn only, never in the way</div>' +
     '<div><i style="background:#e8c46a;height:9px;width:9px"></i>a named place (as the game\'s world map)</div><div><i style="background:#bf5af2;height:8px;width:8px;border-radius:50%"></i>a door, named by where it leads</div>' +
     '<div><i style="background:repeating-linear-gradient(90deg,' + C.LEGEND.verified + ' 0 9px,transparent 9px 12px)"></i>a waypoint library route (green verified, blue drawn, red failed with its point ringed)</div>' +
     '<div><i style="background:repeating-linear-gradient(90deg,' + INBOX_WAITING + ' 0 5px,transparent 5px 10px)"></i>in the inbox, waiting for the coordinator (solid green: finished)</div>' +
     '<div><i style="background:repeating-linear-gradient(90deg,' + C.WALK_COLOUR.failed + ' 0 7px,' + C.LEGEND.hand + ' 7px 14px)"></i>a saved route whose newest walk in the game failed: red dashes over its own colour, a red X where the walk stopped (a green check: walked to its end; an amber ring: walked with help)</div>' +
+    '<div><i style="background:' + C.WALKED + '"></i>the part of it the failed walk covered, in a lighter green: its waypoints up to the one it did not reach, then on to the red X; the rest stays red dashes (not for a walk of an earlier version of the file)</div>' +
     '<div><i style="background:#ffe28a;width:6px"></i>"i" by a point: it has notes or a comment (hover it)</div>' +
     '<div id="ovlegend"></div>' +
     '<div>Road textures (Ctrl-click picks more): <select id="roadpick" multiple size="5" style="width:100%"></select></div>';
@@ -1333,7 +1584,8 @@ function legend() {
 }
 
 // ---- files: export, save, copy, send, load ----
-function currentText(p) { return C.awpointText({name: p.name, title: p.title, colour: p.colour, note: p.note, points: p.points, find: p.find || null, followground: p.followground !== false, comments: ['kind=' + p.kind + ' map=' + (mapId || '-')]}); }
+// (the places picked for its fields that they still hold go in its '# FIELD place:' rows, C.pathPlaces)
+function currentText(p) { return C.awpointText({name: p.name, title: p.title, colour: p.colour, note: p.note, points: p.points, find: p.find || null, followground: p.followground !== false, places: C.pathPlaces(p), comments: ['kind=' + p.kind + ' map=' + (mapId || '-')]}); }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: type || 'text/plain'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function stamp() { return new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC'; }
 let stateCache = null;
@@ -1354,8 +1606,10 @@ async function post(url, body) {
 function addPathFrom(doc, kind, extra) {
   remember();
   let name = doc.name || 'imported'; while (paths.some(p => p.name === name)) name = (name + '_2').slice(-39);
+  // its From and To and the places picked for its fields come with it when it has them (MAP-SAVE-PICKED-PLACES-77)
   paths.push(Object.assign({name, title: doc.title || null, colour: doc.colour || C.LEGEND.hand, kind: kind || doc.kind || 'manual', note: doc.note || null,
-    find: doc.find || null, followground: doc.followground !== false, points: doc.points}, extra || {}));
+    find: doc.find || null, followground: doc.followground !== false, points: doc.points},
+    doc.from ? {from: doc.from} : {}, doc.to ? {to: doc.to} : {}, doc.places && doc.places.length ? {places: doc.places} : {}, extra || {}));
   sel = paths.length - 1; selPt = -1; changed();
   const g = doc.points[0].g; centreOn(g[0], g[1], Math.max(view.s, 1 / 16));
 }
@@ -1451,7 +1705,9 @@ function drawNow() {
   drawTiles();
   const errors = [];
   C.layers.draw(layerOn, mapApi, errors);
+  drawLive();
   drawEditing();
+  drawPick();
   const text = errors.map(e => 'layer ' + e[0] + ': ' + e[1]).join('; ');
   if (text !== lastLayerErrors) { lastLayerErrors = text; if (text) say(text, true); }
   const bar = [1, 2, 5].flatMap(m => [m, m * 10, m * 100, m * 1000, m * 10000, m * 100000]).sort((a, b) => a - b).find(v => v * view.s >= 80) || 100000;
@@ -1481,9 +1737,59 @@ function hoverText(m) {
   if (m.kind === 'event') return m.item.kind + ': ' + (m.item.text || '') + (m.item.global ? '\nglobal ' + m.item.global.map(Math.round).join(' ') : '');
   return markerText(m);
 }
+// Map clicks begin
+// a click's point (Draw and Assisted): onto the end of the selected path, else a new path from it
+function addPoint(x, y, mode) {
+  if (sel < 0 || paths[sel].kind === 'recorded') newPath(mode === 'assist' ? 'assisted' : 'manual'); else remember();
+  paths[sel].points.push(pointAt(x, y, undefined, lastZ())); paths[sel].legs = null; selPt = paths[sel].points.length - 1; changed();
+}
+// a click that would join the selected path's last point with a leg the map does not show: that point off the screen
+// and farther from the click than twice the screen's larger side and a cell (MAP-DRAW-STRAY-FIRST-POINT-77: a path
+// kept from before, a reload's restored one or a stray click, left far off, took the next click on another town as
+// its next point); the page asks first: join it, start the path here, or nothing
+const FAR_MIN = C.CELL;
+function farEnd(x, y) {
+  const p = sel >= 0 ? paths[sel] : null;
+  if (!p || p.kind === 'recorded' || !p.points.length) return null;
+  const g = p.points[p.points.length - 1].g, b = box(), d = Math.hypot(g[0] - x, g[1] - y);
+  const seen = g[0] >= b[0] && g[0] <= b[2] && g[1] >= b[1] && g[1] <= b[3];
+  return seen || d <= Math.max(FAR_MIN, 2 * Math.max(b[2] - b[0], b[3] - b[1])) ? null : {p, g, d, n: p.points.length};
+}
+let farAsk = null;
+function askFar(far, x, y, mode) {
+  const one = far.n === 1 && unsaved(far.p);
+  farAsk = Object.assign({x, y, mode, one}, far);
+  $('fartext').textContent = 'Point ' + far.n + ' of ' + (far.p.title || far.p.name) + ' is ' + Math.round(far.d) + ' units from here, off the screen (' +
+    (C.endPlace(far.g[0], far.g[1], cellNameOf, cellRegionOf) || 'cell ' + C.cellOf(far.g[0], far.g[1]).join(',')) + '). A point here joins it with a straight leg.';
+  $('farmore').textContent = one ? 'Start it here moves its one point here, as if it had been the first click.' :
+    'New path here starts a new path; ' + (far.p.title || far.p.name) + ' stays as it is. Undo takes either back.';
+  $('farhere').textContent = one ? 'Start it here' : 'New path here';
+  $('fardlg').showModal();
+}
+// the answer, from the button that sent the form (a dialog's returnValue can be an earlier one's)
+$('fardlg').addEventListener('submit', e => {
+  const v = e.submitter && e.submitter.value, ask = farAsk;
+  farAsk = null;
+  if (!ask || (v !== 'join' && v !== 'here')) return;
+  if (sel < 0 || paths[sel] !== ask.p || ask.p.points.length !== ask.n) return say('the path changed meanwhile: click again', 'look');
+  if (v === 'join') return addPoint(ask.x, ask.y, ask.mode);
+  if (ask.one) { remember(); ask.p.points = [pointAt(ask.x, ask.y)]; ask.p.legs = null; selPt = 0; changed(); return say('the path starts here now'); }
+  newPath(ask.mode === 'assist' ? 'assisted' : 'manual');
+  paths[sel].points.push(pointAt(ask.x, ask.y)); selPt = 0; changed();
+});
+$('fardlg').addEventListener('close', () => { farAsk = null; });
+// a press whose release never reached the page (the window left in the middle of it, or the browser took it over): no
+// line from where it began and no point that follows the pointer once the buttons are up
+function dropPress() {
+  const was = drag, line = stroke;
+  drag = null; stroke = null;
+  if (was && was.kind === 'pan' && !spaceDown) cv.classList.remove('panning');
+  if (was && was.kind === 'point') changed();
+  if (line) { draw(); say('the line was not finished (the press ended off the map): draw it again', 'look'); }
+}
 cv.addEventListener('pointerdown', e => {
   if (!idx) return;
-  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, mode = $('mode').value;
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, mode = mapMode;
   cv.setPointerCapture(e.pointerId);
   // the right or middle button, or Space or Shift with the left, always moves the map, in every tool
   if (e.button === 1 || e.button === 2 || (e.button === 0 && (e.shiftKey || spaceDown))) {
@@ -1505,6 +1811,7 @@ cv.addEventListener('pointermove', e => {
   if (!idx) return;
   const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; pointer = [px, py, wx(px), wy(py)];
   statusAt(px, py);
+  if ((drag || stroke) && e.buttons === 0) dropPress();         // the buttons are up: that press is over
   if (drag && drag.kind === 'line' && Math.hypot(px - drag.px, py - drag.py) > 4) { stroke = [drag.at]; drag = null; }
   if (stroke) {
     const last = stroke[stroke.length - 1], x = wx(px), y = wy(py);
@@ -1525,7 +1832,7 @@ cv.addEventListener('pointermove', e => {
     if (!edgeTimer) edgeTimer = requestAnimationFrame(edgePan);
     readout(wx(px), wy(py), {what: 'moving point ' + (drag.i + 1) + ' of ' + p.name, pt}); showTip(px, py, pointTip(sel, drag.i)); draw(); return;
   }
-  const md = $('mode').value;
+  const md = mapMode;
   readout(wx(px), wy(py), (md === 'draw' || md === 'assist') && !(sel >= 0 && paths[sel].kind === 'recorded') ?
     {what: 'next point ' + (sel >= 0 ? (paths[sel].points.length + 1) + ' of ' + paths[sel].name : 1), pt: pointAt(wx(px), wy(py), undefined, lastZ())} : null);
   const m = hitMarker(px, py);
@@ -1542,7 +1849,7 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerup', e => {
   if (!idx) return;
-  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, mode = $('mode').value;
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, mode = mapMode;
   if (stroke) {
     const pts = C.simplify(stroke.map(p => [p[0], p[1], 0]), Math.max(8, 3 / view.s));
     stroke = null;
@@ -1566,17 +1873,23 @@ cv.addEventListener('pointerup', e => {
     if (m.kind === 'issue') { const g = m.item.global; return openEntry(m.item, placeLine(m.item, g[0], g[1], g[2])); }
     if (m.kind === 'room') { const d = m.item.door; return openEntry(m.item.list[0], placeLine(m.item.list[0], d.x, d.y, d.z)); }
     if (m.kind === 'library') return openLibraryRoute(m.item);
+    if (m.kind === 'inbox' && (m.item.kind === 'paths' || m.item.kind === 'examples') && m.item.points)   // Retire's pick
+      pickPath({kind: m.item.kind, file: m.item.file, id: null, title: m.item.title || m.item.file, open: -1, points: m.item.points});
     const it = m.item, g = it.points ? it.points[0] : it.global || it.global_xyz || [];
     const x = it.x !== undefined ? it.x : g[0], y = it.y !== undefined ? it.y : g[1];
     if (x !== undefined) centreOn(x, y);
     return;
   }
+  if (mode === 'look') { const hit = pathHit(px, py); if (hit || picked) pickPath(hit); return; }   // Retire's pick
   if (mode === 'mark') return markSpot(wx(px), wy(py));
   if (mode === 'draw' || mode === 'assist') {
-    if (sel < 0 || paths[sel].kind === 'recorded') newPath(mode === 'assist' ? 'assisted' : 'manual'); else remember();
-    paths[sel].points.push(pointAt(wx(px), wy(py), undefined, lastZ())); paths[sel].legs = null; selPt = paths[sel].points.length - 1; changed();
+    const x = wx(px), y = wy(py), far = farEnd(x, y);
+    if (far) return askFar(far, x, y, mode);
+    addPoint(x, y, mode);
   }
 });
+cv.addEventListener('pointercancel', dropPress);
+// Map clicks end
 // moving the map while drawing: Space held or a right or middle drag moves it in every tool (a right click that did not
 // move still removes the point under it); a line drawn or a point dragged near the map's edge scrolls the map that way
 let spaceDown = false, rightMoved = false, edgeTimer = 0;
@@ -1596,7 +1909,36 @@ function setFreehand(on) {
   try { localStorage.setItem('aw-map-freehand', on ? '1' : '0'); } catch (e) { /* no storage: the default */ }
 }
 try { setFreehand(localStorage.getItem('aw-map-freehand') === '1'); } catch (e) { setFreehand(false); }
-$('freehand').onclick = () => { setFreehand(!freehand()); if (freehand()) $('mode').value = 'draw'; say(freehand() ? 'freehand pen on: a left drag draws a line (right, middle or Space+drag moves the map)' : 'freehand pen off: a click adds a point, a drag moves the map (Ctrl+drag draws)'); };
+// the toolbar's seven buttons: five tools (what a click on the map does) and two ways of showing the place names, one
+// of each pressed; pointing at a button or reaching it with Tab says what it does below the row, without choosing it
+// Map tools begin
+let mapMode = 'look', namesMode = 'beside';
+const toolButtons = Array.from($('toolicons').querySelectorAll('button'));
+function toolHint(button) {
+  const b = button || toolButtons.find(item => item.dataset.tool === mapMode);
+  $('toolname').textContent = b.getAttribute('aria-label');
+  $('tooltext').textContent = b.dataset.tool === 'draw' && freehand() ?
+    'Drag to draw. Right-drag to pan.' : b.dataset.help;
+}
+function chooseTool(key) {
+  const names = key === 'beside' || key === 'hover';
+  if (names) namesMode = key;
+  else mapMode = key;
+  for (const b of toolButtons) {
+    const k = b.dataset.tool;
+    b.setAttribute('aria-pressed', String(k === mapMode || k === namesMode));
+  }
+  cv.classList.toggle('draw', mapMode !== 'look');
+  toolHint();
+  if (names) draw();
+}
+for (const b of toolButtons) {
+  b.onpointerenter = b.onfocus = () => toolHint(b);
+  b.onpointerleave = b.onblur = () => toolHint();
+  b.onclick = () => { chooseTool(b.dataset.tool); toolHint(b); };
+}
+// Map tools end
+$('freehand').onclick = () => { setFreehand(!freehand()); if (freehand()) chooseTool('draw'); else toolHint(); say(freehand() ? 'freehand pen on: a left drag draws a line (right, middle or Space+drag moves the map)' : 'freehand pen off: a click adds a point, a drag moves the map (Ctrl+drag draws)'); };
 function edgePan() {
   edgeTimer = 0;
   if (!pointer || !(stroke || (drag && drag.kind === 'point'))) return;
@@ -1614,7 +1956,7 @@ function edgePan() {
   draw(); edgeTimer = requestAnimationFrame(edgePan);
 }
 document.addEventListener('keyup', e => { held.delete(e.key.toLowerCase()); if (e.key === ' ') { spaceDown = false; cv.classList.remove('panning'); } });
-window.addEventListener('blur', () => { held.clear(); spaceDown = false; cv.classList.remove('panning'); });
+window.addEventListener('blur', () => { held.clear(); spaceDown = false; cv.classList.remove('panning'); if (drag || stroke) dropPress(); });
 cv.addEventListener('contextmenu', e => {
   e.preventDefault(); if (rightMoved) { rightMoved = false; return; }
   const r = cv.getBoundingClientRect(), i = hitPoint(e.clientX - r.left, e.clientY - r.top);
@@ -1624,6 +1966,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBounding
 cv.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
 document.addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') || document.querySelector('dialog[open]')) return;
+  if (e.key === ' ' && (e.target === $('sidebtn') || toolButtons.includes(e.target))) return;   // native button activation
   if (e.key === ' ') { e.preventDefault(); spaceDown = true; cv.classList.add('panning'); return; }
   const k = e.key.toLowerCase();
   if (k.length === 1 && 'wasd'.includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); held.add(k); if (!keyTimer) keyTimer = requestAnimationFrame(keyPan); return; }
@@ -1638,6 +1981,15 @@ document.addEventListener('keydown', e => {
     if (k >= 0) { remember(); paths[sel].points.splice(k, 1); paths[sel].legs = null; selPt = -1; changed(); }
   }
 });
+
+// ---- a dialog that sends something to the server (Propose this place, Leave the comment, Commit path, Save as an
+// example, Submit all) acts on its OK alone: the submit of its form by its OK button (a click, or Enter in a field),
+// ACT run right then, reading the form and the path at that moment. Never on the dialog's returnValue at its close:
+// Escape and an opening again leave the last OK in it, so a dialog cancelled after an earlier OK would send again.
+// Cancel, Escape and a close of any other kind send nothing (ACT's promise is returned for the page's tests) ----
+function onOk(id, act) {
+  $(id).addEventListener('submit', e => e.submitter && e.submitter.value === 'ok' ? act() : undefined);
+}
 
 // ---- Mark spot for an entry: a place proposal (tools/map_issues.py, aw-map-place-1) through the server ----
 function markSpot(x, y) {
@@ -1657,9 +2009,10 @@ async function findEntries() {
 }
 $('markfind').onclick = findEntries;
 $('markq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findEntries(); } });
-$('markdlg').addEventListener('close', async () => {
-  const m = marking; marking = null; draw();
-  if ($('markdlg').returnValue !== 'ok' || !m) return;
+$('markdlg').addEventListener('close', () => { marking = null; draw(); });
+onOk('markdlg', async () => {
+  const m = marking; marking = null;
+  if (!m) return;
   const entry = $('markpick').value; if (!entry) return say('no entry picked', true);
   if (m.z === null) return say('no land height here: mark a spot on the land', true);
   const k = m.cell[0] + ',' + m.cell[1], body = {entry, game_map: mapId, global_xyz: [m.x, m.y, m.z], z_from: 'land', cell: m.cell,
@@ -1686,9 +2039,10 @@ function openComment(m, x, y) {
   $('commentabout').textContent = about + ' (global ' + commenting.global_xyz.join(' ') + ', cell ' + cx + ',' + cy + (nameOf.get(cx + ',' + cy) ? ' ' + nameOf.get(cx + ',' + cy) : '') + ')';
   $('commenttext').value = ''; $('commentdlg').showModal(); $('commenttext').focus();
 }
-$('commentdlg').addEventListener('close', async () => {
+$('commentdlg').addEventListener('close', () => { commenting = null; });
+onOk('commentdlg', async () => {
   const c = commenting; commenting = null;
-  if ($('commentdlg').returnValue !== 'ok' || !c) return;
+  if (!c) return;
   const note = $('commenttext').value; if (!note.trim()) return say('an empty comment is not left', true);
   try { const d = await post('/map-inbox/comment', Object.assign({note, map: mapId}, c)); say('comment left in the inbox: ' + d.file); loadServed('inbox'); toast('Comment saved: ' + d.file); }
   catch (e) { say(e.message, true); toast('Comment not saved: ' + e.message, true); }
@@ -1703,7 +2057,9 @@ own('lavarock', 'Lava rock ground (harmless)', true, 32, 'the ground squares who
 own('lava', 'Lava pools (hurt)', true, 39, 'the lava pools, blazing red with an orange glow and a yellow rim, where the land does not bury them: standing in one hurts', () => drawLavaPools());
 own('flora', 'Trees and plants', false, 38, 'trees, bushes and grass, off by default so they do not hide the roads',
   () => { if (flora === null) lazyJSON(idx.layers.flora, d => { flora = d; }); drawOutlines(flora, 96, 'rgba(60,170,70,.45)'); });
-own('objects', 'Buildings and rocks', true, 40, 'buildings, walls, bridges, docks, rocks (their part above the land), ground pieces such as ice sheets, and the rest; a dotted outline is the collision where it is not the drawn shape',
+own('seabed', 'Rocks under the water', true, 36, 'the rocks standing in the water as they reach down to the land under it, faint and dashed: a swimmer at the surface passes over that part, so it is never in the way',
+  () => drawSeabedLayer());
+own('objects', 'Buildings and rocks', true, 40, 'buildings, walls, bridges, docks, rocks (their part above the land; a rock standing in the water, its part at the water line), faint ice sheets and swamp scum without tile edges, and the rest; a dotted outline is the collision where it is not the drawn shape',
   () => { if (objects === null) lazyJSON(idx.layers.objects, d => { objects = d; if (d !== 'loading') { renderSide(); settleGround(); } }); drawOutlines(objects, 4); });
 own('names', 'Place names', true, 60, 'the game\'s own markers: regions far out, the named places from mid zoom', () => drawNames());
 own('doors', 'Doors', true, 62, 'the doors that lead somewhere, named by where they lead (up close)', () => drawDoors());
@@ -1716,7 +2072,7 @@ own('overlay', 'Validation', true, 87, 'the route network\'s validation overlay 
 own('inbox', 'Inbox', true, 88, 'committed paths, comments and proposed places: waiting for the coordinator, or finished', () => drawInbox());
 own('planned', 'Planned', true, 89, 'what the route check\'s planner made of a path (pink, dashed), beside the path as drawn', () => drawPlanned());
 own('paths', 'Drawn', true, 90, 'the paths on this page as drawn (the editor\'s), each in its own colour', () => drawPaths(p => !isWalked(p)));
-own('walks', 'Walk results', true, 91, 'each saved route\'s newest walk in the game: a red X where a failed walk stopped, a green check where a passed one ended, an amber ring where one walked with help', () => drawWalks());
+own('walks', 'Walk results', true, 91, 'each saved route\'s newest walk in the game: a red X where a failed walk stopped (the part it covered in a lighter green on an open route), a green check where a passed one ended, an amber ring where one walked with help', () => drawWalks());
 function buildLayerList() {
   if (!layerOn) layerOn = C.layerState(STORE, C.layers.defaults());
   for (const l of C.layers.list()) layerOn.add(l.id, l.on);
@@ -1774,7 +2130,7 @@ function layerChanged() {
   $('issueopts').hidden = !layerOn.on('issues');
   heightCanvas.clear(); draw(); if (profileData) drawProfile();
 }
-$('namesmode').onchange = draw; $('showclosed').onchange = () => { issueLegend(); draw(); }; $('verifiedonly').onchange = () => { renderLibrary(); draw(); };
+$('showclosed').onchange = () => { issueLegend(); draw(); }; $('verifiedonly').onchange = () => { renderLibrary(); draw(); };
 for (const id of ['h-shade', 'h-band']) $(id).onchange = () => rangeChanged();
 $('h-contours').onchange = draw; $('h-every').onchange = () => { contourCache.clear(); draw(); };
 $('h-source').onchange = () => setHeightRange(false); $('h-reset').onclick = () => setHeightRange(false);
@@ -1782,14 +2138,14 @@ $('h-lo').oninput = () => rangeChanged('h-lo'); $('h-hi').oninput = () => rangeC
 $('zoomin').onclick = () => zoomAt(1.5, W / 2, H / 2); $('zoomout').onclick = () => zoomAt(1 / 1.5, W / 2, H / 2);
 $('whole').onclick = () => { if (idx) { frameWhole(); draw(); } };
 $('folderbtn').onclick = () => $('folder').click(); $('folder').onchange = () => openMap(folderSource($('folder').files));
-$('mode').onchange = () => { cv.classList.toggle('draw', $('mode').value !== 'look'); };
 $('undo').onclick = undo; $('redo').onclick = redo; $('newpath').onclick = newPathAsked;
-$('pname').onchange = () => { const v = $('pname').value.trim(); if (/^[A-Za-z0-9_-]{1,39}$/.test(v) && !paths.some((p, k) => k !== sel && p.name === v)) { remember(); paths[sel].name = v; renderSide(); } else { say('a name is 1 to 39 of A-Z a-z 0-9 _ - and not used by another path', true); renderSide(); } };
-$('ptitle').onchange = () => { try { const t = C.cleanTitle($('ptitle').value); remember(); paths[sel].title = t; renderSide(); say(''); } catch (e) { say(e.message, true); } };
-$('pnote').onchange = () => { const v = $('pnote').value; if (v.length > C.MAX_FREE_NOTE) return say('a note is at most ' + C.MAX_FREE_NOTE + ' characters', true); remember(); paths[sel].note = v.trim() ? v : null; say(''); };
+// (each of the form's changes is kept in this browser for a reload a moment later, keepOpenSoon, as a point's is)
+$('pname').onchange = () => { const v = $('pname').value.trim(); if (/^[A-Za-z0-9_-]{1,39}$/.test(v) && !paths.some((p, k) => k !== sel && p.name === v)) { remember(); paths[sel].name = v; renderSide(); keepOpenSoon(); } else { say('a name is 1 to 39 of A-Z a-z 0-9 _ - and not used by another path', true); renderSide(); } };
+$('ptitle').onchange = () => { try { const t = C.cleanTitle($('ptitle').value); remember(); paths[sel].title = t; keepPicks(paths[sel], ['ptitle']); renderSide(); say(''); keepOpenSoon(); } catch (e) { say(e.message, true); } };
+$('pnote').onchange = () => { const v = $('pnote').value; if (v.length > C.MAX_FREE_NOTE) return say('a note is at most ' + C.MAX_FREE_NOTE + ' characters', true); remember(); paths[sel].note = v.trim() ? v : null; keepPicks(paths[sel], ['pnote']); say(''); keepOpenSoon(); };
 $('pcolour').onchange = () => { remember(); paths[sel].colour = $('pcolour').value; changed(); };
-$('savecomment').onclick = () => { try { const c = C.cleanComment($('pcomment').value); remember(); const pt = paths[sel].points[selPt]; if (c) pt.comment = c; else delete pt.comment; $('commentmsg').textContent = c ? 'comment kept' : 'no comment'; renderSide(); draw(); } catch (e) { $('commentmsg').textContent = e.message; } };
-$('savenotes').onclick = () => { try { const n = C.cleanNotes($('notes').value.split('\n')); remember(); paths[sel].points[selPt].notes = n; $('notemsg').textContent = n.length + ' note(s) kept'; renderSide(); draw(); } catch (e) { $('notemsg').textContent = e.message; } };
+$('savecomment').onclick = () => { try { const c = C.cleanComment($('pcomment').value); remember(); const pt = paths[sel].points[selPt]; if (c) pt.comment = c; else delete pt.comment; $('commentmsg').textContent = c ? 'comment kept' : 'no comment'; renderSide(); draw(); keepOpenSoon(); } catch (e) { $('commentmsg').textContent = e.message; } };
+$('savenotes').onclick = () => { try { const n = C.cleanNotes($('notes').value.split('\n')); remember(); paths[sel].points[selPt].notes = n; $('notemsg').textContent = n.length + ' note(s) kept'; renderSide(); draw(); keepOpenSoon(); } catch (e) { $('notemsg').textContent = e.message; } };
 $('delpath').onclick = () => { if (sel < 0) return; remember(); paths.splice(sel, 1); sel = paths.length - 1; selPt = -1; changed(); };
 $('copy').onclick = () => { try { const t = currentText(paths[sel]); navigator.clipboard.writeText(t).then(() => say('the .awpoint is on the clipboard'), () => say('the clipboard refused: use Export', true)); } catch (e) { say(e.message, true); } };
 $('savejson').onclick = () => { try { download(paths[sel].name + '.json', JSON.stringify(C.pathSave(paths[sel], mapId, stamp()), null, 1) + '\n', 'application/json'); } catch (e) { say(e.message, true); } };
@@ -1813,24 +2169,34 @@ function pathEnds(p) {
 // field (#placesug). Nothing is ever put in by itself ----
 let namesShown = [null, null];             // the index and the title, from and to last checked (the panel is kept)
 function showPlaceNames(p) {
-  const key = [p.title || '', p.from || '', p.to || ''].join('\n');
+  // a place picked from the suggestions is never said (C.placeIndex lines, the same rule): its From or To, its title part
+  const picked = C.pathPlaces(p), held = new Set(picked.map(q => q.field));
+  const titlePicks = new Set(picked.filter(q => q.field === 'title').map(q => C.placeKey(q.name)));
+  const key = [p.title || '', p.from || '', p.to || '', JSON.stringify(picked)].join('\n');
   if (namesShown[0] === placeIdx && namesShown[1] === key && namesShown[2] === p) return;
   namesShown = [placeIdx, key, p];
   if (!placeIdx.rows.length) { $('pnames').innerHTML = ''; return; }           // no map open: nothing to check against
   const rows = [], t = p.title ? placeIdx.title(p.title) : null;
   if (t && t.text !== p.title.trim()) rows.push(['title', 'whole', 0, 0, t.text, esc('title: underscores as blanks: ') + '<b>' + esc(t.text) + '</b>']);
   for (const part of t ? t.parts : []) {
+    if (titlePicks.has(C.placeKey(part.typed))) continue;
     if (part.how === 'spelling') rows.push(['title', 'part', part.start, part.end, part.place, esc('title: "' + part.typed + '" is ') + '<b>' + esc(part.place) + '</b> in the game']);
     else if (part.how === 'near') rows.push(['title', 'part', part.start, part.end, part.place, esc('title: "' + part.typed + '" names no place; the nearest: ') + '<b>' + esc(part.place) + '</b>' +
       (part.nearest.length ? esc(' (or ' + part.nearest.join(', ') + ')') : '')]);
   }
   for (const field of ['from', 'to']) {
+    if (held.has(field)) continue;
     const c = placeIdx.check(p[field] || '');
     if (c.how === 'spelling') rows.push([field, 'whole', 0, 0, c.place, esc(field + ': "' + c.typed + '" is ') + '<b>' + esc(c.place) + '</b> in the game']);
     else if (c.how === 'near') rows.push([field, 'whole', 0, 0, c.place, esc(field + ': "' + c.typed + '" names no place; the nearest: ') + '<b>' + esc(c.place) + '</b>' +
       (c.nearest.length ? esc(' (or ' + c.nearest.join(', ') + ')') : '')]);
     else if (c.how === 'none') rows.push([field, null, 0, 0, null, esc(field + ': "' + c.typed + '" names no place of the game')]);
   }
+  // a loop, From and To one place: to look at, never refused (a drawn route is road whatever its ends; its example is
+  // named around-PLACE; MAP-SAME-START-END-REFUSED-77)
+  let loop = false;
+  try { loop = !!(p.from && p.to && C.samePlace(p.from, p.to)); } catch (e) { loop = false; }
+  if (loop) rows.push(['from', null, 0, 0, null, esc('from and to: ' + C.SAME_PLACE + ' (a loop: saved and walked as any route; its example is ' + C.exampleName(p.from, p.to) + ')')]);
   $('pnames').innerHTML = rows.map((r, k) => '<div style="color:' + LOOK_TEXT + '">' + r[5] + (r[1] ? '<button type="button" data-k="' + k + '" title="Put the game\'s spelling in">use it</button>' : '') + '</div>').join('');
   for (const b of $('pnames').querySelectorAll('button')) b.onclick = () => {
     const [field, how, start, end, place] = rows[Number(b.dataset.k)];
@@ -1839,12 +2205,41 @@ function showPlaceNames(p) {
       const text = how === 'whole' ? place : t.text.slice(0, start) + place + t.text.slice(end);
       try { p.title = C.cleanTitle(text); } catch (e) { return say(e.message, true); }
     } else p[field] = C.cleanEnd(place);
+    keepPicks(p, []);
     changed();
   };
 }
 function setEnd(field) {
   if (sel < 0) return;
-  remember(); paths[sel][field] = C.cleanEnd($(field === 'from' ? 'pfrom' : 'pto').value); renderSide(); say('');
+  const id = field === 'from' ? 'pfrom' : 'pto';
+  remember(); paths[sel][field] = C.cleanEnd($(id).value); keepPicks(paths[sel], [id]); renderSide(); say('');
+  keepOpenSoon();                // a changed end is kept in this browser for a reload, as a point is
+}
+// ---- a place picked from the suggestions is that very place (MAP-SAVE-PICKED-PLACES-77): kept on the path for its
+// field (p.places, C.cleanPlaces) while the field still holds its name, dropped once its text is edited away from it;
+// of two places of one name, the one picked. The form's own fields put theirs on the path as their text goes on it; a
+// dialog's fields keep theirs here until its OK ----
+const PICK_FIELD = {ptitle: 'title', pfrom: 'from', pto: 'to', pnote: 'note', exfrom: 'from', exto: 'to', allfrom: 'from', allto: 'to'};
+const formPicks = new Map();
+function notePick(f, m) {
+  const field = PICK_FIELD[f.id];
+  if (!field) return;            // a point's notes: no field of the path
+  let place;
+  try { place = C.pickedPlace(field, m); } catch (e) { return; }
+  formPicks.set(f.id, field === 'from' || field === 'to' ? [place] : (formPicks.get(f.id) || []).concat([place]));
+}
+function takePicks(id) { const got = formPicks.get(id) || []; formPicks.delete(id); return got; }
+// P's picked places: those it had and the ones its fields IDS were given since, each while its field holds it
+function keepPicks(p, ids) {
+  const places = C.cleanPlaces((p.places || []).concat(...ids.map(takePicks)), C.pathTexts(p));
+  if (places.length) p.places = places; else delete p.places;
+}
+// a dialog's From and To start with the places picked for the path's (seedPicks), as their text starts with its
+function seedPicks(p, fromId, toId) {
+  for (const [id, f] of [[fromId, 'from'], [toId, 'to']]) {
+    const have = C.pathPlaces(p).filter(q => q.field === f);
+    if (have.length) formPicks.set(id, have); else formPicks.delete(id);
+  }
 }
 $('pfrom').onchange = () => setEnd('from');
 $('pto').onchange = () => setEnd('to');
@@ -1895,6 +2290,7 @@ function sugPick(k) {
   const caret = sug.start + m.name.length;
   try { f.setSelectionRange(caret, caret); } catch (e) { /* a field without a caret */ }
   sugClose();
+  notePick(f, m);                // that very place, its record kept with the name (MAP-SAVE-PICKED-PLACES-77)
   if (f.onchange) f.onchange(); else if (f.oninput) f.oninput();   // the example's From/To fill its title as they change
 }
 // the end of the selected path a From or To field names (its first or last point's global XYZ), else none
@@ -1924,21 +2320,27 @@ for (const [id, whole] of [['ptitle', false], ['pfrom', true], ['pto', true], ['
 // changed, nothing when it is the same path again; never overwritten
 $('saveawpoint').onclick = async () => {
   if (sel < 0) return;
-  try { currentText(paths[sel]); } catch (e) { return say(e.message, true); }
-  try { await saveNow(); } catch (e) { say('not saved: ' + e.message + ' (Download .awpoint still works)', true); }
+  const p = paths[sel];
+  try { currentText(p); } catch (e) { return say(e.message, true); }
+  const job = takePath(p);
+  try { await saveNow(job); } catch (e) { say('not saved: ' + e.message + ' (Download .awpoint still works)', true); }
 };
-// the save itself (Save as .awpoint and Submit all): its answer, after the page shows what it did; a failure throws
-async function saveNow() {
+// the save itself (Save as .awpoint and Submit all) of JOB (takePath: the path as it was when it was asked for, never
+// paths[sel] again: another path can be picked or drawn, or this one changed, while it waits for the server): its
+// answer, after the page shows what it did; a failure throws
+async function saveNow(job) {
   {
-    const p = paths[sel], ends = pathEnds(p);
+    const p = job.snap;
+    if (!p.points.length) throw new Error('the path has no points');
+    const ends = pathEnds(p);
     const d = await post('/map-paths/save', Object.assign({path: C.pathSave(p, mapId, stamp())}, ends));
-    if (!p.title && d.title) { p.title = d.title; renderSide(); }    // its title from now on: the next save revises it
+    if (!p.title && d.title) p.title = d.title;      // its title from now on: the next save revises it
     // the deck marks the save put, changed or took off (the map's objects not read here yet, map_paths.py mark_decks):
-    // as saved; a point's own Z stays as drawn
+    // as saved; a point's own Z stays as drawn. They go onto the points that were sent (settlePath puts them on the
+    // path on the page only while it is still those points)
     const marks = Array.isArray(d.decks) ? d.decks.filter(c => p.points[c.point - 1]) : [];
     for (const c of marks) p.points[c.point - 1].deck = c.deck ? C.cleanDeck(c.deck) : null;
     const decked = marks.filter(c => c.deck);
-    if (marks.length) { renderSide(); draw(); }
     // a gate on the way (Ghostgate's portcullises, a crank-turned door): the server put its switch in, a USE before
     // the point after the gate (map_serve.py switch_uses); the path takes it too, so a commit or an example carries it
     const sw = Array.isArray(d.switches) ? d.switches.filter(s => p.points[s.point - 1] && Number.isInteger(s.ref)) : [];
@@ -1946,16 +2348,27 @@ async function saveNow() {
       const pt = p.points[s.point - 1], have = C.cleanUses(pt.uses);
       if (!have.some(u => u.ref === s.ref)) pt.uses = have.concat([{ref: s.ref}]);
     }
-    if (sw.length) { renderSide(); draw(); }
     const swText = sw.map(s => (s.id || 'a gate') + (s.gate ? ' (ref ' + s.gate + ')' : '') + ': its switch ref ' + s.ref + ' pressed before point ' + s.point);
-    markSaved(p);
+    // the From and To the save holds now (its answer's, as its index line has them): an end held as it was sent is
+    // the From or To as typed (none typed: the place at that end, worked out); an end held otherwise is the one it
+    // keeps, so a path whose From or To is not the one held stays not saved
+    const typed = endsOf(p), held = ['from', 'to'].map((f, k) => {
+      const h = typeof d[f] === 'string' ? C.cleanEnd(d[f]) : null;
+      return h === C.cleanEnd(ends[f]) ? typed[k] : h;
+    });
+    const kept = settlePath(job, held);
+    const later = (kept ? '' : '; the path was changed while it was saved: those changes are not saved yet') +
+      (sameEnds(held, typed) ? '' : '; its saved line keeps From ' + (held[0] || '(none)') + ' and To ' +
+        (held[1] || '(none)') + ', not the ones sent: not saved yet');
     const where = d.folder + '/' + d.file.replace(/^saved\//, '');
     // the crossing check's lines are things to look at, written into the file's head: never a refusal, never the error
     // colour (that is for a save that failed); a path saved before is said to be saved already, by its id and file
     const n = d.warnings ? d.warnings.length : 0;
     const look = n ? n + ' crossing' + (n > 1 ? 's' : '') + ' to look at' : '';
     const named = d.names && d.names.length ? d.names : [];
-    const warn = (swText.length ? '\nswitches put in for you (USE lines; the walk presses each one, then waits for the gate):\n' + swText.join('\n') : '') +
+    const strays = Array.isArray(d.strays) ? d.strays : [];
+    const warn = (strays.length ? '\nstray end to look at (in its head):\n' + strays.join('\n') : '') +
+      (swText.length ? '\nswitches put in for you (USE lines; the walk presses each one, then waits for the gate):\n' + swText.join('\n') : '') +
       (n ? '\n' + look + ' (in its head):\n' + d.warnings.join('\n') : '') +
       (named.length ? '\nplace names to look at (in its head; the game\'s spelling is a click away above):\n' + named.join('\n') : '');
     $('savedinfo').style.whiteSpace = 'pre-line';
@@ -1965,9 +2378,10 @@ async function saveNow() {
       : 'saved ' + d.file + ' (' + d.id + ')' + (d.notified === false ? ' (its event line could not be written)' : '')) +
       (decked.length ? '; ' + decked.length + ' point' + (decked.length > 1 ? 's' : '') + ' marked on the deck under ' + (decked.length > 1 ? 'them' : 'it') + ', as drawn' : '') +
       (sw.length ? '; ' + sw.length + ' switch' + (sw.length > 1 ? 'es' : '') + ' put in (the walk presses ' + (sw.length > 1 ? 'them' : 'it') + ')' : '') +
+      (strays.length ? '; ' + strays.length + ' stray end point' + (strays.length > 1 ? 's' : '') + ' to look at' : '') +
       (look ? '; ' + look + ' (the path\'s crossing check)' : '') +
-      (named.length ? '; ' + named.length + ' place name' + (named.length > 1 ? 's' : '') + ' not the game\'s' : ''),
-      (look ? 'look' : false) || (named.length ? 'look' : false));
+      (named.length ? '; ' + named.length + ' place name' + (named.length > 1 ? 's' : '') + ' not the game\'s' : '') + later,
+      (strays.length || look ? 'look' : false) || (named.length ? 'look' : false) || (later ? 'look' : false));
     refreshServed(); loadServed('inbox');
     return d;
   }
@@ -2012,44 +2426,102 @@ $('pzground').onclick = () => {
   const pt = p.points[selPt], g = landAt(pt.g[0], pt.g[1]); if (g === null) return say('no land under this point', true);
   remember(); pt.g = C.gameUnits(pt.g[0], pt.g[1], g); pt.zsrc = 'own'; changed();
 };
-$('layersbox').addEventListener('toggle', () => $('cornerread').classList.toggle('on', !$('layersbox').open));
+// Map sidebar begin
+// Keep the editor mounted so the active draft, selections and scroll position survive.
+function syncCorner() {
+  $('cornerread').classList.toggle('on', $('side').hidden || !$('layersbox').open);
+}
+$('layersbox').addEventListener('toggle', syncCorner);
+function showSidebar(show) {
+  const button = $('sidebtn');
+  $('side').hidden = !show;
+  button.setAttribute('aria-expanded', String(show));
+  button.title = (show ? 'Hide' : 'Show') + ' layers and paths';
+  button.setAttribute('aria-label', button.title);
+  syncCorner();
+}
+let sidebarOpen = true;
+try { sidebarOpen = !STORE || STORE.getItem('aw-map-side') !== 'closed'; } catch (_) { /* storage disabled */ }
+showSidebar(sidebarOpen);   // the initial resize below reads the restored width
+$('sidebtn').onclick = () => {
+  sugClose();
+  showSidebar($('side').hidden);
+  resize();
+  drawProfile();   // resize clears both canvases
+  try { if (STORE) STORE.setItem('aw-map-side', $('side').hidden ? 'closed' : 'open'); } catch (_) { /* session only */ }
+};
+// Map sidebar end
 async function openSaved(file) {
-  try { const r = await fetch('/map-paths/file/' + encodeURIComponent(file)); if (!r.ok) throw new Error('HTTP ' + r.status); loadText(file, await r.text()); if (sel >= 0) markSaved(paths[sel]); say('opened ' + file); }
+  try { const r = await fetch('/map-paths/file/' + encodeURIComponent(file)); if (!r.ok) throw new Error('HTTP ' + r.status); loadText(file, await r.text()); if (sel >= 0) { savedEnds(paths[sel], file); markSaved(paths[sel]); } say('opened ' + file); }
   catch (e) { say(file + ': ' + e.message, true); }
+}
+// a saved path's From and To as they were typed (its index line, /map-paths/list.json; the file has at most the place
+// picked for one): an end whose file keeps the place picked for it, while that text still holds the place
+// (MAP-SAVE-PICKED-PLACES-77), and an end that is not the place worked out from the point at that end (what a save
+// sends when nothing is typed), so a saved path opened again keeps the ends it was saved with and is saved
+function savedEnds(p, file) {
+  const row = servedList.find(s => s.file === file.replace(/^saved\//, ''));
+  if (!row) return;
+  const worked = workedEnds(p);
+  for (const f of ['from', 'to']) {
+    const pick = (p.places || []).find(q => q.field === f), typed = C.cleanEnd(row[f] || '');
+    if (typed && ((pick && C.placeHeld(f, pick.name, typed)) || typed !== C.cleanEnd(worked[f] || ''))) p[f] = typed;
+  }
 }
 // Commit path: the path as it is, whatever was given, into the inbox (the coordinator finishes it)
 $('commit').onclick = () => { if (sel < 0) return; if (!paths[sel].points.length) return say('a path has at least one point', true); $('commitnote').value = paths[sel].note || ''; $('commitdlg').showModal(); };
-$('commitdlg').addEventListener('close', async () => {
-  if ($('commitdlg').returnValue !== 'ok' || sel < 0) return;
-  try { const d = await commitNow($('commitnote').value); toast('Committed to the inbox: ' + d.file); }
-  catch (e) { say(e.message, true); toast('Not committed: ' + e.message, true); }
+onOk('commitdlg', async () => {
+  if (sel < 0) return;
+  const p = paths[sel], note = $('commitnote').value;
+  // the note goes onto the path when it is given (Submit all does the same at its OK), before the path is taken
+  if (note.trim() && note.length <= C.MAX_FREE_NOTE) { p.note = note; renderSide(); }
+  const job = takePath(p);
+  try { const d = await commitNow(job, note); toast('Committed to the inbox: ' + d.file); }
+  catch (e) { say('not committed: ' + e.message, true); toast('Not committed: ' + e.message, true); }
 });
-// the commit itself (Commit path and Submit all): the server's answer; a failure throws
-async function commitNow(note) {
+// the commit itself (Commit path and Submit all) of JOB (takePath: the path as it was when it was asked for, with the
+// save's answers when Submit all saved it first): the server's answer; a failure throws
+async function commitNow(job, note) {
+  const p = job.snap;
+  if (!p.points.length) throw new Error('the path has no points');
   if (note.length > C.MAX_FREE_NOTE) throw new Error('a note is at most ' + C.MAX_FREE_NOTE + ' characters');
-  if (note.trim()) { paths[sel].note = note; renderSide(); }
-  const d = await post('/map-inbox/path', {awpoint: currentText(paths[sel]), note: note.trim() ? note : null});
-  markSaved(paths[sel]);
-  say('committed to the inbox as ' + d.file + ': waiting for the coordinator'); loadServed('inbox');
+  if (note.trim()) p.note = note;
+  const d = await post('/map-inbox/path', {awpoint: currentText(p), note: note.trim() ? note : null});
+  const kept = settlePath(job);
+  say('committed to the inbox as ' + d.file + ': waiting for the coordinator' +
+    (kept ? '' : '; the path was changed meanwhile: those changes are not committed'), kept ? false : 'look');
+  loadServed('inbox');
   return d;
 }
 // From and To start from the path's own ends when the save form has them; empty, each offers the places nearest that end
-$('example').onclick = () => { if (sel < 0) return; $('exfrom').value = paths[sel].from || ''; $('exto').value = paths[sel].to || ''; $('extitle').value = paths[sel].title || ''; $('exdlg').showModal(); };
+$('example').onclick = () => { if (sel < 0) return; $('exfrom').value = paths[sel].from || ''; $('exto').value = paths[sel].to || ''; $('extitle').value = paths[sel].title || ''; seedPicks(paths[sel], 'exfrom', 'exto'); $('exdlg').showModal(); };
 $('exdlg').addEventListener('close', sugClose);
-$('exfrom').oninput = $('exto').oninput = () => { if (!paths[sel].title) $('extitle').value = ($('exfrom').value.trim() + ' to ' + $('exto').value.trim()).slice(0, 80); };
-$('exdlg').addEventListener('close', async () => {
-  if ($('exdlg').returnValue !== 'ok') return;
-  try { const r = await exampleNow($('exfrom').value, $('exto').value, $('extitle').value); toast('Saved as an example: ' + r.name + ' (' + r.d.file + ')'); }
-  catch (e) { say(e.message, true); toast('Not saved as an example: ' + e.message, true); }
+$('exfrom').oninput = $('exto').oninput = () => { if (!paths[sel].title) $('extitle').value = C.exampleTitle($('exfrom').value, $('exto').value); };
+onOk('exdlg', async () => {
+  if (sel < 0) return;
+  const job = takePath(paths[sel]), picks = takePicks('exfrom').concat(takePicks('exto'));
+  try { const r = await exampleNow(job, $('exfrom').value, $('exto').value, $('extitle').value, picks); toast('Saved as an example: ' + r.name + ' (' + r.d.file + ')'); }
+  catch (e) { say('not saved as an example: ' + e.message, true); toast('Not saved as an example: ' + e.message, true); }
 });
-// the example itself (Save as an example and Submit all): {d: the server's answer, name}; a failure throws
-async function exampleNow(from, to, title) {
-  const name = C.exampleName(from, to);
-  const p = Object.assign({}, paths[sel], {title: C.cleanTitle(title)});
-  const d = await post('/map-inbox/example', {start: C.examplePlace(from), end: C.examplePlace(to), awpoint: currentText(p)});
-  markSaved(paths[sel]);
-  say('saved as the example ' + d.file + ' (' + name + '), waiting for the coordinator'); loadServed('inbox');
-  return {d, name};
+// the example itself (Save as an example and Submit all) of JOB (takePath, as for the commit): {d: the server's
+// answer, name}; a failure throws. PICKS: the places picked in the example's own From and To (its dialog), beside the
+// path's: those its FROM, TO and title hold go with it (map_paths.py example_awpoint keeps them)
+async function exampleNow(job, from, to, title, picks) {
+  const p = job.snap;
+  if (!p.points.length) throw new Error('the path has no points');
+  // a loop, its start and end one place, is around-PLACE with a warning line in its head: to look at, never refused
+  // (MAP-SAME-START-END-REFUSED-77)
+  const name = C.exampleName(from, to), loop = C.samePlace(from, to);
+  const ex = Object.assign({}, p, {title: C.cleanTitle(title), from, to});
+  ex.places = C.cleanPlaces((p.places || []).concat(picks || []), C.pathTexts(ex));
+  const d = await post('/map-inbox/example', {start: C.examplePlace(from), end: C.examplePlace(to),
+    awpoint: currentText(ex)});
+  const kept = settlePath(job);
+  say('saved as the example ' + d.file + ' (' + name + ')' + (loop ? '; to look at: ' + C.SAME_PLACE + ' (a loop)' : '') +
+    ', waiting for the coordinator' + (kept ? '' : '; the path was changed meanwhile: those changes are not in it'),
+    kept && !loop ? false : 'look');
+  loadServed('inbox');
+  return {d, name, loop};
 }
 // SUBMIT ALL: one look at the title, the ends and the note, then the save, the commit and the example one after the
 // other, each on its own (one that fails does not stop the others), and one confirmation of all of them
@@ -2061,32 +2533,45 @@ $('submitall').onclick = () => {
   const ends = pathEnds(p);
   $('alltitle').value = p.title || ''; $('allfrom').value = ends.from || ''; $('allto').value = ends.to || '';
   $('allnote').value = p.note || '';
+  seedPicks(p, 'allfrom', 'allto');
   $('allcheck').textContent = [$('pcross').textContent, $('pnames').textContent].map(s => s.trim()).filter(Boolean).join('\n');
   $('alldlg').showModal();
 };
 $('alldlg').addEventListener('close', sugClose);
-$('alldlg').addEventListener('close', async () => {
-  if ($('alldlg').returnValue !== 'ok' || sel < 0) return;
+onOk('alldlg', async () => {
+  if (sel < 0) return;
+  // everything this OK was pressed with is read now, before the first step waits for the server: the form's text, the
+  // three choices (the dialog can be opened again for another path, and its boxes ticked, while a step waits) and the
+  // path itself (takePath: a copy the steps send, the save's answers put on it for the commit and the example)
   const p = paths[sel], title = C.cleanTitle($('alltitle').value), from = $('allfrom').value.trim(), to = $('allto').value.trim();
   const note = $('allnote').value;
+  const steps = {save: !!$('allsave').checked, commit: !!$('allcommit').checked, example: !!$('allexample').checked};
   remember();
   if (title) p.title = title;
   if (from) p.from = from;
   if (to) p.to = to;
   if (note.trim()) p.note = note;
+  keepPicks(p, ['allfrom', 'allto']);       // the places picked in its From and To, while they hold them
   renderSide();
-  const done = [], bad = [];
-  if ($('allsave').checked) {
-    try { const d = await saveNow(); done.push(d.how === 'unchanged' ? 'already saved as ' + d.id : 'saved ' + d.id); } catch (e) { bad.push('save: ' + e.message); }
+  const job = takePath(p);
+  // a step that fails says which one and why
+  const done = [], bad = [], failed = (step, e) => bad.push('the ' + step + ' step failed: ' + e.message);
+  let look = false;
+  if (steps.save) {
+    try { const d = await saveNow(job); done.push(d.how === 'unchanged' ? 'already saved as ' + d.id : 'saved ' + d.id); } catch (e) { failed('save', e); }
   }
-  if ($('allcommit').checked) {
-    try { const d = await commitNow(note); done.push('committed ' + d.file); } catch (e) { bad.push('commit: ' + e.message); }
+  if (steps.commit) {
+    try { const d = await commitNow(job, note); done.push('committed ' + d.file); } catch (e) { failed('commit', e); }
   }
-  if ($('allexample').checked) {
-    try { const r = await exampleNow(from, to, title || p.title || (from + ' to ' + to)); done.push('example ' + r.name); } catch (e) { bad.push('example: ' + e.message); }
+  if (steps.example) {
+    try {
+      const r = await exampleNow(job, from, to, title || job.snap.title || C.exampleTitle(from, to));
+      done.push('example ' + r.name + (r.loop ? ' (to look at: ' + C.SAME_PLACE + ')' : ''));
+      look = look || r.loop;
+    } catch (e) { failed('example', e); }
   }
   const text = (done.length ? 'Submitted: ' + done.join('; ') : 'Nothing submitted') + (bad.length ? '. NOT done: ' + bad.join('; ') : '');
-  say(text, bad.length > 0); toast(text, bad.length > 0);
+  say(text, bad.length > 0 || (look ? 'look' : false)); toast(text, bad.length > 0);
 });
 $('copyplace').onclick = () => {
   if (!pointer || !idx) return say('move the pointer to the place first', true);
@@ -2102,7 +2587,7 @@ let servedList = [];                // the saved paths as /map-paths/list.json l
 // rows, read as given), and the row picked by a click (white), else the saved route open in the editor
 let overlay = null, overlayPick = null;
 function selectedRouteId() {
-  const p = sel >= 0 ? paths[sel] : null, s = p && p.kind !== 'recorded' ? servedList.find(q => q.id && savedStem(q.file) === p.name) : null;
+  const p = sel >= 0 ? paths[sel] : null, s = p && p.kind !== 'recorded' ? servedList.find(q => q.id && !q.retired && savedStem(q.file) === p.name) : null;
   return s ? s.id : null;
 }
 // the Validation layer: every row of the route network's overlay (C.drawOverlay), its tip on hover, a click picks it
@@ -2130,7 +2615,7 @@ function savedStem(file) { return String(file || '').replace(/\.[^.]*$/, '').rep
 // (C.walkMark), or null (not a saved route, or not walked yet: drawn as before)
 function servedWalk(p) {
   if (!p || p.kind === 'recorded' || !servedList.length) return null;
-  const s = servedList.find(q => q.check && q.check.walk && savedStem(q.file) === p.name);
+  const s = servedList.find(q => !q.retired && q.check && q.check.walk && savedStem(q.file) === p.name);
   const mark = s ? C.walkMark(s.check.walk, (s.id ? s.id + ' ' : '') + s.title) : null;
   return mark ? {item: s, mark} : null;
 }
@@ -2178,10 +2663,10 @@ async function refreshServed() {
     // the full titles from the folder's index.txt, the newest first; one a later save replaced says so; each with its
     // route check (verified only once walked in the game to its end)
     servedList = d.paths || [];
-    $('served').innerHTML = servedList.map(p => '<option value="' + esc(p.file) + '" title="' + esc(checkTip(p)) + '">' +
+    $('served').innerHTML = servedList.filter(p => !p.retired).map(p => '<option value="' + esc(p.file) + '" title="' + esc(checkTip(p)) + '">' +
       esc(servedTag(p) + (p.id ? p.id + ' ' : '') + p.title + ' (' + p.file + ', ' + p.points + ' points' +
       (p.replaced_by ? ', replaced by ' + p.replaced_by : '') + (p.id ? '' : ', not in the index') + ')') + '</option>').join('') || '<option value="">no paths saved yet</option>';
-    showServedCheck();
+    showServedCheck(); renderRetired();
     if (d.index_problems && d.index_problems.length) say('the saved paths\' index.txt: ' + d.index_problems[0] + (d.index_problems.length > 1 ? ' (and ' + (d.index_problems.length - 1) + ' more)' : ''), true);
     $('savedfolder').textContent = d.folder ? 'Saved paths are kept in ' + d.folder : 'Saved paths are kept in the Map\'s inbox, its saved/ folder (python3 tools/map_serve.py settings --inbox DIR).';
   } catch (e) { $('served').innerHTML = '<option value="">no Toolkit server</option>'; }
@@ -2206,7 +2691,7 @@ function checkTip(p) {
     .concat(c.look.map(t => 'to look at: ' + t), c.steep !== '-' ? ['steep legs: ' + c.steep] : [], ['ends: ' + c.ends]).filter(Boolean).join('\n');
 }
 function showServedCheck() {
-  const p = servedList.find(q => q.file === $('served').value) || servedList[0], c = p && p.check;
+  const p = servedList.find(q => q.file === $('served').value && !q.retired) || servedList.find(q => !q.retired), c = p && p.check;
   if (!c) { $('servedcheck').innerHTML = p && !p.id ? '<span class="small">not in the index: no route check</span>' : ''; return; }
   const m = c.walk ? C.walkMark(c.walk) : null;
   $('servedcheck').innerHTML = '<span class="badge ' + (c.verified ? 'yes">VERIFIED' : 'no">NOT VERIFIED') + '</span> <span class="small">' + esc(c.in_game) +
@@ -2218,6 +2703,129 @@ function showServedCheck() {
     '<div class="small">ends: ' + esc(c.ends) + '</div>';
   if (m && m.at) $('walkshow').onclick = () => { centreOn(m.at[0], m.at[1], Math.max(view.s, 1 / 16)); draw(); };
 }
+// ---- Retire (MAP-PATH-PICK-AND-RETIRE-77): a drawn path picked on the map (a click on its line in Look, or on a
+// committed path's marker) or chosen in the saved paths' list, taken off the map after a question with its reason:
+// the server moves its file into its folder's retired/, never removes or changes it. Put back (on the bar over the
+// map, and in the Retired paths list) moves it home again; a copy open here that was retired with it opens again ----
+// Map retire begins
+const PICK_NEAR = 8;                    // pixels from a drawn line within which a click picks it
+let picked = null, retiring = null, lastRetired = null;
+function segNear(px, py, a, b) {
+  const ax = sx(a[0]), ay = sy(a[1]), dx = sx(b[0]) - ax, dy = sy(b[1]) - ay, l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+function lineNear(px, py, pts) {
+  let best = Infinity;
+  for (let k = 0; k < pts.length; k++) best = Math.min(best, segNear(px, py, pts[k], pts[Math.min(k + 1, pts.length - 1)]));
+  return best;
+}
+// what a click can pick: the paths open on the page (one opened from the saved paths names its file, one never saved
+// names none) and the committed paths and example routes the Inbox layer draws
+function pickable() {
+  const out = [];
+  paths.forEach((p, k) => {
+    if (p.kind === 'recorded' || !p.points.length) return;
+    const s = servedList.find(q => !q.retired && savedStem(q.file) === p.name);
+    out.push({kind: s ? 'saved' : null, file: s ? s.file : null, id: s ? s.id : null, title: s ? s.title : p.title || p.name,
+      open: k, points: p.points.map(q => q.g)});
+  });
+  if (layerOn && layerOn.on('inbox'))
+    for (const it of (inbox && inbox.items) || [])
+      if ((it.kind === 'paths' || it.kind === 'examples') && it.points && it.points.length)
+        out.push({kind: it.kind, file: it.file, id: null, title: it.title || it.file, open: -1, points: it.points});
+  return out;
+}
+function pathHit(px, py) {
+  let best = null, bd = PICK_NEAR;
+  for (const c of pickable()) { const d = lineNear(px, py, c.points); if (d <= bd) { bd = d; best = c; } }
+  return best;
+}
+function pickLabel(t) { return (t.id ? t.id + ' ' : '') + (t.title || t.file) + (t.file ? ' (' + t.kind + '/' + t.file + ')' : ''); }
+function pickPath(t) {
+  picked = t || null;
+  if (t && t.open >= 0) { sel = t.open; selPt = -1; changed(); }
+  showPick(); draw();
+  if (t) say(t.file ? 'picked ' + pickLabel(t) + ': Retire\u2026 takes it off the map' : pickLabel(t) + ' is not saved: there is no file to retire', 'look');
+}
+function showPick() {
+  const t = picked, done = !t && lastRetired;
+  $('pickbar').hidden = !t && !done;
+  $('picktext').textContent = t ? 'Picked: ' + pickLabel(t) : done ? 'Retired: ' + pickLabel(done) : '';
+  $('pickretire').hidden = !t || !t.file;
+  $('pickback').hidden = !done;
+}
+function drawPick() {
+  if (picked && picked.points.length) line(picked.points, '#ffffff', 5, [3, 4]);
+}
+function askRetire(t) {
+  if (!t || !t.file) return say('pick a saved, committed or example path first: a click on its line in Look', true);
+  retiring = t;
+  $('retirewhat').textContent = pickLabel(t);
+  $('retiremore').textContent = 'Its file is moved into ' + t.kind + '/retired/ in the Map\'s inbox as it is: nothing is deleted, and Put back brings it home again.';
+  $('retirewhy').value = '';
+  $('retiredlg').showModal(); $('retirewhy').focus();
+}
+$('retiredlg').addEventListener('close', () => { retiring = null; });
+async function retireNow() {
+  const t = retiring, why = $('retirewhy').value.trim();
+  retiring = null;
+  if (!t) return;
+  if (!why) return say('say why it is retired: the reason is kept with it', true);
+  let d;
+  try { d = await post('/map-paths/retire', {kind: t.kind, file: t.file, why}); }
+  catch (e) { say('not retired: ' + e.message, true); toast('Not retired: ' + e.message, true); return; }
+  const done = Object.assign({}, t, {id: d.id || t.id, title: d.title || t.title, reopen: false});
+  // its copy open on the page goes with it when it holds no change since it was saved (the page's Undo brings it
+  // back too); one with changes stays open and is said
+  const k = t.kind === 'saved' ? paths.findIndex(p => p.kind !== 'recorded' && savedStem(t.file) === p.name) : -1;
+  if (k >= 0 && !unsaved(paths[k])) {
+    remember(); paths.splice(k, 1); selPt = -1; done.reopen = true;
+    if (sel > k) sel--; else if (sel === k) sel = Math.min(k, paths.length - 1);
+  }
+  lastRetired = done; picked = null; showPick();
+  say('retired ' + pickLabel(done) + ': moved to ' + d.moved + (k >= 0 && !done.reopen ? '; its copy here has changes since it was saved and stays open' : '') +
+    '. Put back brings it home.', 'look');
+  toast('Retired ' + pickLabel(done) + '. Put back undoes it.');
+  changed(); refreshServed(); loadServed('inbox');
+  return d;
+}
+onOk('retiredlg', retireNow);
+async function putBack(t) {
+  if (!t) return;
+  let d;
+  try { d = await post('/map-paths/put-back', {kind: t.kind, file: t.file}); }
+  catch (e) { say('not put back: ' + e.message, true); toast('Not put back: ' + e.message, true); return; }
+  if (lastRetired && lastRetired.kind === t.kind && lastRetired.file === t.file) lastRetired = null;
+  showPick();
+  say('put back ' + pickLabel(t) + ': ' + d.file + ' is where it was', 'look'); toast('Put back: ' + d.file);
+  await refreshServed(); loadServed('inbox');
+  if (t.reopen) await openSaved(t.file);
+  return d;
+}
+// the Retired paths list: the saved paths retired (their index's '# retired' lines, /map-paths/list.json) and the
+// committed paths and example routes retired (/map-inbox/list.json "retired"), each with when and why, and Put back
+function retiredItems() {
+  const saved = servedList.filter(s => s.retired).map(s => ({kind: 'saved', file: s.file, id: s.id, title: s.title, at: s.retired.at, why: s.retired.why}));
+  const rest = ((inbox && inbox.retired) || []).map(r => ({kind: r.kind, file: r.file, id: null, title: null, at: r.at, why: r.why}));
+  return saved.concat(rest).sort((a, b) => (b.at > a.at) - (b.at < a.at));
+}
+function renderRetired() {
+  const list = retiredItems();
+  $('retiredinfo').textContent = list.length ? list.length + ' retired, each file kept as it was in its folder\'s retired/:' : '';
+  $('retiredlist').innerHTML = list.map((t, k) => '<div title="' + esc('retired ' + t.at + (t.why && t.why !== '-' ? ': ' + t.why : '')) + '">' + esc(pickLabel(t)) +
+    ' <button type="button" data-k="' + k + '">Put back</button></div>').join('') || 'None retired.';
+  for (const b of $('retiredlist').querySelectorAll('button[data-k]')) b.onclick = () => putBack(list[Number(b.dataset.k)]);
+}
+$('pickretire').onclick = () => askRetire(picked);
+$('pickback').onclick = () => putBack(lastRetired);
+$('pickdrop').onclick = () => { picked = null; lastRetired = null; showPick(); draw(); };
+$('retireserved').onclick = () => {
+  const s = servedList.find(q => q.file === $('served').value && !q.retired);
+  if (!s) return say('choose a saved path in the list first', true);
+  askRetire({kind: 'saved', file: s.file, id: s.id, title: s.title, open: -1, points: []});
+};
+// Map retire ends
 async function loadRun(name) {
   try {
     trail = C.parseTrail(await (await fetch('/map-runs/' + encodeURIComponent(name) + '/trail.json')).json()); $('runinfo').textContent = runText(trail);

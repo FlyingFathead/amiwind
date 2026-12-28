@@ -242,6 +242,39 @@ class MapCheck(Base):
         self.assertEqual(rows['r001']['map_check'], 'not checked: no map with its placed objects')
         self.assertEqual(rows['r003']['map_check'], 'the file is missing')
 
+    def test_a_retired_route_is_listed_and_not_checked(self):
+        """MAP-PATH-PICK-AND-RETIRE-77: a route whose file was moved into retired/ (its index's '# retired' line)
+        keeps its row in the list, says so with its reason, and has nothing to look at; its walks read the moved
+        file; the map check kept from the list before is not put back on it."""
+        import waypoint_index
+        (self.saved / 'retired').mkdir()
+        rc.write(self.saved, self.objects, '2026-12-28 05:00 UTC')
+        (self.saved / 'over_the_bridge.awpoint').rename(self.saved / 'retired' / 'over_the_bridge.awpoint')
+        waypoint_index.note(self.saved, waypoint_index.RETIRED_MARK, 'r003', 'over_the_bridge.awpoint',
+                            'retired/over_the_bridge.awpoint', '2026-12-28 05:10:02 UTC', 'the maintainer', 'the wrong bank')
+        rows, problems = self.rows()
+        self.assertEqual(problems, [])
+        r = rows['r003']
+        self.assertEqual((r['map_check'], r['look'], r['walk_mark'], r['retired']['moved']),
+                         ('retired (retired/over_the_bridge.awpoint): the wrong bank', [], None, 'retired/over_the_bridge.awpoint'))
+        self.assertIsNone(rows['r001']['retired'])
+        rc.write(self.saved, None, '2026-12-28 05:11 UTC', keep_map=True)
+        line = next(l for l in (self.saved / rc.CHECKS).read_text(encoding='utf-8').splitlines() if l.startswith('r003\t'))
+        self.assertIn('\tretired (retired/over_the_bridge.awpoint): the wrong bank\t', line)
+
+    def test_a_stray_end_is_listed_first(self):
+        """A first point far off the rest (map_paths.stray_ends) is to look at, with or without a map."""
+        f = self.saved / 'stray.awpoint'
+        f.write_text(awpoint('stray', [(60100, 100, 0), (100, 100, 0), (300, 100, 0), (500, 100, 0)], None), encoding='utf-8')
+        alone = rc.check_route(f, None)
+        self.assertEqual(alone['look'], ['point 1 stray end (60000 units from point 2)'])
+        self.assertEqual(alone['map_check'], 'not checked: no map with its placed objects; 1 stray end point(s)')
+        mapped = rc.check_route(f, mp.object_rows(OBJECTS))
+        self.assertEqual(mapped['look'][0], 'point 1 stray end (60000 units from point 2)')
+        self.assertTrue(mapped['map_check'].startswith('%d to look at' % len(mapped['look'])))
+        f.write_text(awpoint('stray', [(100, 100, 0), (300, 100, 0), (500, 100, 0)], None), encoding='utf-8')
+        self.assertEqual(rc.check_route(f, None)['look'], [])
+
     def test_steep_legs(self):
         self.assertEqual(rc.steep_legs([(0, 0, 0), (10, 0, 30)]), [])          # within a step: climbed
         self.assertEqual(rc.steep_legs([(0, 0, 0), (100, 0, 50)]), [])         # 27 degrees

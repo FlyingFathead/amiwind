@@ -168,6 +168,16 @@ DOCUMENTATION_SOURCE_GRAPHICS.update(f"docs/images/amiwind-perf-{name}.svg" for 
 DEBUG_CATALOGUES = {"config/debug-commands.txt", "config/shroompicker.txt", "config/camera-marks.txt",
                     "config/teleport-names.txt", "config/mwconsole-help.txt",
                     "config/mwconsole-functions.txt", "config/gym-kits.txt", "config/amiwind-credits.txt"}
+# The converted Hors test save (docs/SAVEGAME_PLAN.md, dbg aw hors super): a saved game in AmiWind's own binary AWS4
+# format that the build stages as id1/hors-super.aws, made by tools/import_ess.py from a reviewed original save; no
+# models, textures, sounds or game text. Exact names, each pinned to the SHA-256 of its reviewed file (47137 bytes):
+# the source package refuses any other bytes (another file, a truncated or an edited one), as the builder does
+# with the same digest (tools/build_aga.py stage_debug_catalogues, its own copy, so the image step's inputs stay
+# without this module's data files; tests/test_hors_preset.py holds the two equal). A new conversion is reviewed
+# first and its digest written in both in the same change; the header and size checks stay the first refusal.
+SAVE_FIXTURE_SHA256 = {"config/hors-super.aws": "df8e92317eecd28b3ea21c91f5fadbf6c1d7e00f7eea6752aed43ad123cf1d38"}
+SAVE_FIXTURES = set(SAVE_FIXTURE_SHA256)
+SAVE_FIXTURE_LIMIT = 65536
 # Plain-text world tables shipped to id1/world/ (maintainer-editable, no game data).
 WORLD_TABLES = {"config/fog-locations.txt", "config/large-rooms.txt"}
 # Project-authored CHIM texture effect definitions: plain-text .chimfx files of the public effects library
@@ -192,6 +202,11 @@ WAYPOINT_INDEX_FILE = "tests/macros/waypoints/index.txt"
 # The validated-stretch tables a second writer wrote (tests/route_stretches_fixture.py, tests/aga_routenet_test.c):
 # plain-text rows of route points and their hashes, no game data; the one .txt in tests/ itself.
 ROUTE_STRETCH_TABLES_FILE = "tests/route_stretches_crossed.txt"
+# The route walk tool's fixtures (tests/test_route_walks.py; ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77): a session's console
+# text, its steps and the one route it carried, as the session tool leaves them; plain text, no game data. Exact names.
+ROUTE_WALK_FIXTURES = {"tests/route_walk_death_console.txt", "tests/route_walk_not_walked/console.txt",
+                       "tests/route_walk_not_walked/script.txt",
+                       "tests/route_walk_not_walked/local_road_to_solsthei.awpoint"}
 # The casting tracker's batches (docs/MAGIC_CASTING.md): plain-text harness sessions written by tools/magic_casting.py,
 # no game data: tests/magic/batches/*.session.
 MAGIC_BATCHES_DIR = PurePosixPath("tests/magic/batches")
@@ -222,9 +237,9 @@ def allowed_files(root):
         p = PurePosixPath(name)
         if p.is_absolute() or ".." in p.parts or str(p) != name or "\\" in name:
             raise ValueError("Unsafe source file list entry")
-        preset = (p.suffix in (".uae", ".fs-uae") and p.parent == PurePosixPath("resources/emulators")) or name in ("config/keymaps.cfg", "config/game.cfg") or name in DOCUMENTATION_IMAGES or name in DOCUMENTATION_CLIPS or name in PROJECT_MEDIA or name in DOCUMENTATION_SOURCE_GRAPHICS or name in DEBUG_CATALOGUES or name in WORLD_TABLES or (p.suffix == ".chimfx" and p.parent == CHIM_EFFECTS_DIR) or (p.suffix == ".txt" and p.parent in (TEST_SESSIONS_DIR, TEST_LOOKBOOK_DIR, TEST_BUILD_ETA_DIR)) or (p.suffix in MACRO_LIBRARY_SUFFIXES and MACRO_LIBRARY_DIR in p.parents) or (p.suffix == ".session" and p.parent == MAGIC_BATCHES_DIR) or name in (WAYPOINT_INDEX_FILE, ROUTE_STRETCH_TABLES_FILE)
+        preset = (p.suffix in (".uae", ".fs-uae") and p.parent == PurePosixPath("resources/emulators")) or name in ("config/keymaps.cfg", "config/game.cfg") or name in DOCUMENTATION_IMAGES or name in DOCUMENTATION_CLIPS or name in PROJECT_MEDIA or name in DOCUMENTATION_SOURCE_GRAPHICS or name in DEBUG_CATALOGUES or name in SAVE_FIXTURES or name in WORLD_TABLES or (p.suffix == ".chimfx" and p.parent == CHIM_EFFECTS_DIR) or (p.suffix == ".txt" and p.parent in (TEST_SESSIONS_DIR, TEST_LOOKBOOK_DIR, TEST_BUILD_ETA_DIR)) or (p.suffix in MACRO_LIBRARY_SUFFIXES and MACRO_LIBRARY_DIR in p.parents) or (p.suffix == ".session" and p.parent == MAGIC_BATCHES_DIR) or name in (WAYPOINT_INDEX_FILE, ROUTE_STRETCH_TABLES_FILE)
         native_aux = name in ("tools/polycount_inspector.html", "amiwind-toolkit/map-inspector.html", "amiwind-toolkit/world-map.html", "amiwind-toolkit/index.html", "amiwind-toolkit/chim-head.js", "amiwind-toolkit/zebra.js", "amiwind-toolkit/chim-legend.js", "amiwind-toolkit/chim-inclusion.js", "amiwind-toolkit/panel-fold.js", "amiwind-toolkit/interior-tracker.js", "amiwind-toolkit/expansion-views.js", "amiwind-toolkit/completion-panel.js", "tests/test_completion_panel.js","amiwind-toolkit/header.js", "amiwind-toolkit/auto-refresh.js", "amiwind-toolkit/aw-version.js", "amiwind-toolkit/chim-reader.js", "amiwind-toolkit/monitor.html", "amiwind-toolkit/mesh-compare.html", "amiwind-toolkit/seam-check.html", "amiwind-toolkit/gallery.html", "amiwind-toolkit/faces.html", "amiwind-toolkit/live.html", "amiwind-toolkit/playtest.html", "amiwind-toolkit/tracker.html", "amiwind-toolkit/game.html", "amiwind-toolkit/view-camera.js", "amiwind-toolkit/map.html", "amiwind-toolkit/vivec.html", "tests/test_vivec_atlas.js", "amiwind-toolkit/map-core.js","amiwind-toolkit/map-layers.js", "amiwind-toolkit/map-layer-grid.js", "tests/test_toolkit_map.js", "tests/test_mesh_compare.js", "tests/test_cell_progress_legend.js", "tests/test_cell_progress_page_run.js", "tests/test_interior_tracker.js", "tests/test_expansion_views.js", "tests/test_toolkit_chim.js", "tests/test_toolkit_cell_to_inspector.js", "tests/test_toolkit_monitor.js", "tests/test_toolkit_fold.js", "tests/test_legend_groups.js", "tests/test_polycount_markup.js", "tests/test_chim_head_rows.js", "tests/test_toolkit_help.js", "tests/test_toolkit_now.js","tests/test_world_metrics_layer.js", "engine/aga/Makefile", "engine/aga/qc/progs.src", "engine/aga/src/progdefs.q1", "engine/aga/src/progdefs.q2", "docs/aga/COPYING.NEWLIB", ".github/workflows/source-check.yml")
-        if not preset and not native_aux and name not in NATIVE_SOURCE_INCLUDES and name not in VENDORED_SOURCES and name not in PI_IMAGE_TOOL and p.suffix not in (".py", ".md", ".json", ".toml", ".c", ".h", ".asm", ".qc", ".patch") and name not in (".gitignore", ".gitattributes", "LICENSE", "VERSION", "CHIM_VERSION", "engine/aga/COPYING", "build.sh", "build.cmd", "build.ps1", "setup-windows.cmd", "setup-windows.ps1"):
+        if not preset and not native_aux and name not in NATIVE_SOURCE_INCLUDES and name not in VENDORED_SOURCES and name not in PI_IMAGE_TOOL and name not in ROUTE_WALK_FIXTURES and p.suffix not in (".py", ".md", ".json", ".toml", ".c", ".h", ".asm", ".qc", ".patch") and name not in (".gitignore", ".gitattributes", "LICENSE", "VERSION", "CHIM_VERSION", "engine/aga/COPYING", "build.sh", "build.cmd", "build.ps1", "setup-windows.cmd", "setup-windows.ps1"):
             raise ValueError(f"Unexpected distributable file type: {name}")
     return sorted(paths)
 
@@ -357,7 +372,7 @@ def check_source_whitespace(root, content):
     exempt = record['files'] if record else {}
     errors = []
     for name, data in content.items():
-        if name in DOCUMENTATION_IMAGES or name in DOCUMENTATION_CLIPS or name in PROJECT_MEDIA:
+        if name in DOCUMENTATION_IMAGES or name in DOCUMENTATION_CLIPS or name in PROJECT_MEDIA or name in SAVE_FIXTURES:
             continue
         if name.startswith(INHERITED_PREFIXES) and exempt.get(name) == hashlib.sha256(data).hexdigest():
             continue
@@ -485,6 +500,14 @@ def inspect_source(root):
             limit = 2097152 if name in PROJECT_MEDIA else 1048576
             if not data.startswith(b'\x89PNG\r\n\x1a\n') or len(data) > limit:
                 raise ValueError(f"Invalid public PNG: {name}")
+            content[name] = data
+            continue
+        if name in SAVE_FIXTURES:
+            if not data.startswith(b'AWS4') or len(data) > SAVE_FIXTURE_LIMIT:
+                raise ValueError(f"Invalid save fixture: {name}")
+            if hashlib.sha256(data).hexdigest() != SAVE_FIXTURE_SHA256[name]:
+                raise ValueError(f"Invalid save fixture: {name} is not the reviewed file "
+                                 f"(SHA-256 {SAVE_FIXTURE_SHA256[name]}); review a new conversion and update the digest")
             content[name] = data
             continue
         if len(data) > text_limit(name) or b"\0" in data:

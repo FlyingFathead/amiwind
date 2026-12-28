@@ -2356,6 +2356,9 @@ int main(void){
   command_argc=2;command_args[0]="aw_teleport";command_args[1]="prisonship";queued[0]=0;teleport();
   assert(!strcmp(queued,"map prison\n") && save_leaves==leaves+1 && followers_taken==taken+1);
   CL_ClearState();strcpy(sv.name,"prison");AW_SceneSpawn(&p);finish_signon(&p);p.v.movetype=MOVETYPE_WALK;p.v.health=73;
+  command_argc=2;command_args[0]="aw_debug_hors";command_args[1]="super";queued[0]=0;hors();
+  assert(!strcmp(queued,"load"));
+  command_args[1]="supergear";queued[0]=0;hors();assert(!strcmp(queued,"gear"));
   /* dbg aw hors 0 in play: the reset, then Seyda Neen; the prison is the last game's: not captured, nobody along */
   leaves=save_leaves;taken=followers_taken;resets=fixture_resets;kept=aw_scene_last_game_leaves;
   command_argc=2;command_args[0]="aw_debug_hors";command_args[1]="0";queued[0]=0;hors();
@@ -2499,6 +2502,7 @@ void AW_OpeningSpawn(void){}
 int AW_SaveCapture(void){return 1;}
 int AW_SaveLeave(void){save_leaves++;return 1;}
 void AW_SaveSpawn(void){}
+int AW_SaveHorsPreset(int gear){strcpy(queued,gear?"gear":"load");return 1;}
 void AW_SaveReset(void){}
 
 qboolean AW_MapPlace(edict_t *p,const float *xy){map_place_calls++;VectorCopy(xy,last_map_arrival);return !map_place_blocked;}

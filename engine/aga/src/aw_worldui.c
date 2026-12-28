@@ -341,13 +341,14 @@ static void book_free(void){
     if(book){AW_QuestBookFree(&book->qb);AW_JournalViewFree(&book->jv);free(book->quests);free(book->shown);free(book->index_x);free(book->index_y);free(book->index_rows);free(book->dated_row);}
     free(book);book=NULL;
 }
+int aw_worldui_panel_text;   /* a text panel handles the console keys itself (a draft can be unsaved) */
 int aw_worldui_panel_holds_escape;   /* set by the panel's opener after AW_WorldUIOpenPanel; cleared on every close */
 /* DBG-SCRIPT-MENU-PLAYTHROUGH-76 (aw_statswin.h AW_WorldUIOpenTitlePanel): the panel is open at the title; its close
  * gives the keys to title_return */
 static int title_panel;static keydest_t title_return;
 void (*aw_worldui_panel_drag)(int mouse_x,int mouse_y);   /* set by the opener; called while the left button is held */
 static void close_panel(void){
-    aw_worldui_panel_holds_escape=0;aw_worldui_panel_drag=NULL;
+    aw_worldui_panel_text=0;aw_worldui_panel_holds_escape=0;aw_worldui_panel_drag=NULL;
     memset(&count_box,0,sizeof(count_box));   /* the count box goes with its window */
     if(modal==4 && panel_closed)panel_closed();
     panel_draw=NULL;panel_key=NULL;panel_closed=NULL;
@@ -3737,6 +3738,7 @@ int AW_WorldUIKey(int key,int down){
         }
         return 1;
     }
+    if(modal==4 && aw_worldui_panel_text){if(!panel_key(key,mouse_x,mouse_y))close_panel();return 1;}
     if(key==K_F10 || key=='`'){close_panel();return 0;}
     if(modal==1 && mm_key(key))return 1;   /* a marker's box, the Yes/No box or the Markers menu takes every key */
     /* ALCHEMY-NAME-AND-REPEAT-74: the count box over a panel holds its keys: Esc is its Cancel, the window stays */

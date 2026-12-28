@@ -227,6 +227,28 @@ class EstimateTests(unittest.TestCase):
         self.assertIsNone(build_progress.Tracker.io_reading(type('T', (), {'sampler': None})(), []))
         self.assertEqual(build_progress.rate_text(None), '-')
 
+    def test_the_low_disk_warning_offers_no_deletion(self):
+        # CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77: the collector's deletion is closed in this release and its plan is a
+        # report that authorises no deletion; the warning offered --delete as the way to remove what the plan lists
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp) / 'build' / 'run'
+            run.mkdir(parents=True)
+            tracker = build_progress.Tracker(run, ['image'], {'image': []}, {}, interval=3600)
+            try:
+                with patch.object(build_progress, 'LOW_DISK_GIB', float('inf')), \
+                        contextlib.redirect_stdout(io.StringIO()) as output:
+                    tracker.__dict__.pop('low_disk_warned', None)     # one the tracker printed on its own (a full disk)
+                    reading = tracker.disk_reading(time.monotonic(), ['image'])
+            finally:
+                tracker.close('passed')
+        self.assertTrue(reading['low'], reading)
+        line = ' '.join(output.getvalue().split())
+        self.assertIn('[disk] WARNING: build disk nearly full', line)
+        self.assertIn('python tools/build_gc.py plan ' + temp, line)
+        self.assertIn('a dry-run report that authorises no deletion', line)
+        self.assertIn('deletion is closed in this release', line)
+        self.assertNotIn('--delete', line)
+
     def test_tracker_never_raises(self):
         with tempfile.TemporaryDirectory() as temp:
             tracker = build_progress.Tracker(Path(temp) / 'missing', ['x'], {}, {}, interval=3600)

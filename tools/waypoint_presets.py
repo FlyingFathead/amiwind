@@ -189,17 +189,17 @@ def walks(lines):
     reverse) is "partial" and decides no status. The file's FIND (find: found or failed, after its last point): a
     walk is reached only with it found; a FIND that failed makes the walk failed at the last point, its FIND again
     on resume (a walk of the FIND alone starts at that point). Each also keeps its last forward walk's done line
-    (done), the place it ended at (place) and its kind, and why (every forward walk's done_why and window_why: what
-    stood in for the player between its start line and its done line; [] none, the steps before the start line
-    never counted)."""
+    (done) and that line's index in LINES (done_at: two walks may print the same done line), the place it ended at
+    (place) and its kind, and why (every forward walk's done_why and window_why: what stood in for the player between
+    its start line and its done line; [] none, the steps before the start line never counted)."""
     out, cur, find, window = {}, None, '', []
-    for line in lines:
+    for at, line in enumerate(lines):
         m = START.match(line)
         if m:
             key = (m.group('stem'), int(m.group('bytes')), m.group('fnv'))
             w = out.setdefault(key, {'stem': key[0], 'bytes': key[1], 'fnv1a': key[2], 'points': int(m.group('total')),
                                      'upto': 0, 'outcome': 'partial', 'point': None, 'walks': 0, 'done': '',
-                                     'place': '', 'kind': '', 'why': []})
+                                     'done_at': None, 'place': '', 'kind': '', 'why': []})
             w['walks'] += 1
             cur, find = (key, int(m.group('first')), int(m.group('last')), ', reverse' in m.group('rest')), ''
             window = []
@@ -222,7 +222,7 @@ def walks(lines):
             forward = first <= w['upto'] + 1
             w.pop('find', None)
             parts = DONE_PARTS.match(line)
-            w['done'] = line.strip()
+            w['done'], w['done_at'] = line.strip(), at
             w['place'], w['kind'] = (parts.group('place').strip(), parts.group('kind').strip()) if parts else ('', '')
             w['why'] += [y for y in done_why(line) + window_why(window) if y not in w['why']]
             if d.group('outcome') == 'reached':

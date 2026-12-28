@@ -13,13 +13,15 @@
  * (64 bytes each); the sex and the level; 8 attributes of 3 values; 27 skills; 3 pairs of the maximum and the current
  * (health first); the opening's 8 whole numbers and 3 timers; then the named values' count and its rows */
 #define AT_LENGTH 4
+#define AT_CHECKSUM 8
 #define AT_SEQUENCE 12
 #define AT_PROFILE 16
 #define AT_CONTENT 20
 #define AT_SCENE 52
 #define AT_LABEL 68
 #define AT_NAME 100
-#define AT_POSITION 132   /* position[i] at 132 + 8 i */
+#define AT_POSITION 132   /* position[i] at 132 + 8 i, angles[i] 4 bytes after it */
+#define AT_ANGLE 136
 #define AT_LEVEL 480
 #define AT_HEALTH_MAX 688
 #define AT_HEALTH 692
@@ -50,16 +52,26 @@ int AW_SaveHeadRead(const unsigned char *data,int bytes,int ended,aw_save_head_t
     if(memcmp(data,"AWS",3) || data[3]<'1' || data[3]>'4')return 0;
     length=u32(data+AT_LENGTH);
     if(length>AW_SAVE_HEAD_FILE_MAX || (ended?length!=(uint32_t)bytes:length<=(uint32_t)bytes))return 0;
-    h->bytes=(long)length;
+    h->bytes=(long)length;h->checksum=u32(data+AT_CHECKSUM);
     h->sequence=u32(data+AT_SEQUENCE);h->profile=u32(data+AT_PROFILE);
     if(!h->sequence || !h->profile)return 0;
     memcpy(h->content,data+AT_CONTENT,32);
     if(!text(data+AT_SCENE,16,h->scene) || !text(data+AT_LABEL,32,h->label) || !text(data+AT_NAME,32,h->name) ||
        !h->scene[0] || !h->name[0])return 0;
-    for(i=0;i<3;i++){h->position[i]=f32(data+AT_POSITION+8*i);if(!isfinite(h->position[i]))return 0;}
+    /* the codec's own ranges (aw_save_codec.c fields(): the place within AW_SAVE_PLACE_MAX, the view angles within
+     * -360..360): a value it refuses is never drawn; a NaN fails every comparison */
+    for(i=0;i<3;i++){
+        float angle=f32(data+AT_ANGLE+8*i);
+        h->position[i]=f32(data+AT_POSITION+8*i);
+        if(!(h->position[i]>=-AW_SAVE_HEAD_PLACE_MAX && h->position[i]<=AW_SAVE_HEAD_PLACE_MAX) ||
+           !(angle>=-360 && angle<=360))return 0;
+    }
     h->level=(int)(int32_t)u32(data+AT_LEVEL);
     if(h->level<1)return 0;
+    /* any finite health, a current above its maximum included (the codec's AW_SAVE_FLOAT_ANY); never a NaN or an
+     * infinity, which the row would turn into a whole number */
     h->health_max=f32(data+AT_HEALTH_MAX);h->health=f32(data+AT_HEALTH);
+    if(!isfinite(h->health) || !isfinite(h->health_max))return 0;
     count=(int)(int32_t)u32(data+AT_VALUES);
     if(count<0 || count>AW_SAVE_HEAD_VALUES || AT_VALUES+4+count*68>bytes)return 0;
     for(i=0;i<count;i++){
@@ -70,19 +82,31 @@ int AW_SaveHeadRead(const unsigned char *data,int bytes,int ended,aw_save_head_t
         else if(!strcmp(id,"amiwind:clock:days")){days=value;have_days=1;}
         else if(!strcmp(id,"amiwind:clock:ms")){ms=value;have_ms=1;}
     }
-    /* the clock's time when it has started (aw_clock.c), as the console's save lines read it (aw_savecmd.c) */
-    if(ready==1 && have_days && have_ms && days>=0 && ms>=0 && ms<DAY_MS){h->has_time=1;h->days=days;h->ms=ms;}
+    AW_SaveHeadClock(h,ready,have_days,days,have_ms,ms);
     return 1;
 }
-int AW_SaveTitleIsDefault(const char *label)
+int AW_SaveHeadClock(aw_save_head_t *h,int32_t ready,int have_days,int32_t days,int have_ms,int32_t ms)
 {
-    char slot_label[16];int slot;
+    /* the clock's time when it has started (aw_clock.c), as the console's save lines read it (aw_savecmd.c), on a day
+     * the clock itself keeps (AW_ClockEnsure takes no other: a day past it is a damaged head, and the date's sums
+     * would overflow near the largest number) */
+    h->has_time=0;h->days=h->ms=0;
+    if(ready!=1 || !have_days || !have_ms || days<0 || days>AW_SAVE_HEAD_DAYS_MAX || ms<0 || ms>=DAY_MS)return 0;
+    h->has_time=1;h->days=days;h->ms=ms;
+    return 1;
+}
+int AW_SaveTitleIsDefault(const char *label,int slot)
+{
+    char slot_label[16];
     if(!label || !label[0])return 1;
-    for(slot=0;slot<AW_SAVE_SLOTS;slot++){
-        AW_SaveSlotLabel(slot,slot_label,sizeof(slot_label));
-        if(!strcmp(label,slot_label))return 1;
-    }
-    return 0;
+    /* the slot's own name only: another slot's ("Quicksave" typed as Manual 2's title) is a title like any other */
+    AW_SaveSlotLabel(slot,slot_label,sizeof(slot_label));
+    return slot_label[0] && !strcmp(label,slot_label);
+}
+int AW_SaveTitleReserved(const char *title,int slot)
+{
+    char clean[AW_SAVE_TITLE_BYTES];
+    return AW_SaveTitleClean(title,clean,sizeof(clean)) && AW_SaveTitleIsDefault(clean,slot);
 }
 int AW_SaveTitleClean(const char *in,char *out,int size)
 {

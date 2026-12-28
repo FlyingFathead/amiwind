@@ -980,6 +980,21 @@ static void blow_row(const char *who,const char *whom,int attack,int own,const a
     else snprintf(row+n,sizeof row-n,",,,,");
     aw_combat_table(row);
 }
+/* ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: what took the player's health last, and when (sv.time): a fighter's blow or shot,
+ * a spell's damage effect (its second's total so far), the world's damage; said by a walk that ends with him dead
+ * (aw_interact.c died_words, whose hook it fills; "" before anything on this map hurt him: AW_CombatServerReset and
+ * AW_CombatSceneSpawn forget it). Kept whether or not the combat readout prints. */
+static struct {char words[64];double at;} hurt_last_seen;
+static void hurt_last(const char *who,const char *what,float health) {
+    if(who)Q_snprintf(hurt_last_seen.words,sizeof(hurt_last_seen.words),"%s's %s, %.1f health",who,what,(double)health);
+    else Q_snprintf(hurt_last_seen.words,sizeof(hurt_last_seen.words),"%s, %.1f health",what,(double)health);
+    hurt_last_seen.at=sv.time;
+}
+static const char *hurt_last_words(float *ago) {
+    if(!hurt_last_seen.words[0] || sv.time<hurt_last_seen.at)return "";   /* none, or before this map's clock */
+    if(ago)*ago=(float)(sv.time-hurt_last_seen.at);
+    return hurt_last_seen.words;
+}
 /* HAND-TO-HAND-NO-HIT-64: LEFT (NULL: none) is the victim's sheet after the blow; a blow that landed then ends with what
  * the victim has left, fatigue and health of their maxima, and whether it is down or out. The fists take fatigue from a
  * standing victim and health only from one that is down (OpenMW 0.51 combat.cpp getHandToHandDamage 478-514), and the
@@ -2220,6 +2235,7 @@ static void npc_strike(slot_t *s,edict_t *p) {
             if(!you.dead)voice(p,AW_VOICE_HIT);}
         else{totals.taken_fatigue+=out.damage;if(!mapped)sound(SND_PUNCH);}
     }
+    if(out.outcome==AW_HIT_HEALTH && out.damage>0)hurt_last(s->f.name,"blow",out.damage);
     print_swing(s->f.name,"you",s->attack,s->f.creature==1,&out);
     /* the hit recovery: a blow that did damage and did not knock the player down (not in god mode: no damage) */
     if(out.outcome!=AW_HIT_BLOCKED && out.outcome!=AW_HIT_MISS && out.damage>0 && !out.knockdown && !you.knocked){
@@ -2364,6 +2380,7 @@ int AW_CombatHurtPlayer(float damage,const char *cause) {
     /* DBG-VANISH-72: the vanished player takes no world damage either, as in god mode */
     if(AW_Vanished(p) && AW_CombatGodWorldDamage(1,damage,&world_god_damage)){world_god_held++;return 0;}
     if(AW_CombatGodWorldDamage((int)p->v.flags&FL_GODMODE,damage,&world_god_damage)){world_god_held++;return 0;}
+    hurt_last(NULL,cause?cause:"the world",damage);   /* ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77 */
     h=p->v.health-damage;if(h<0)h=0;
     p->v.health=h;
     if(you_valid)you.health=h;
@@ -3258,6 +3275,7 @@ static void effect_hurt(int effect,float health) {
     for(i=0;i<HURT_KINDS-1 && hurt_effect[i]!=effect;i++);
     hurt.health[i]+=health;
     if(!hurt.on){hurt.on=1;hurt.from=sv.time;}
+    hurt_last(NULL,hurt_words[i],hurt.health[i]);   /* ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: this second's so far */
 }
 static void hurt_say(void) {
     edict_t *p;int i;
@@ -3881,6 +3899,7 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
             if(!you.dead)voice(p,AW_VOICE_HIT);}
         else if(out.outcome==AW_HIT_FATIGUE)totals.taken_fatigue+=out.damage;
     }
+    if(out.outcome==AW_HIT_HEALTH && out.damage>0)hurt_last(s->f.name,"shot",out.damage);
     print_swing(s->f.name,"you",0,s->f.creature==1,&out);
     if(out.knockdown && you.knocked==1)totals.player_down_until=sv.time+knock_seconds;
     you_store(p);
@@ -5642,6 +5661,9 @@ void AW_CombatServerReset(void) {
     player_tried=0;   /* the action loop (v0.0.74): the player's hit attempt actor named an edict of the old server */
     memset(sheathes,0,sizeof(sheathes));   /* the old edicts are gone with the server (never freed again here) */
     memset(bodies,0,sizeof(bodies));       /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: the bodies' sets too */
+    /* ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: and what hurt him last, the old map's: the new map's clock starts again and
+     * passes its time (up to 30e2c3b714 a death there named the old map's hurt) */
+    memset(&hurt_last_seen,0,sizeof(hurt_last_seen));
 }
 /* ACTOR-HEALTH-STATES-74 H2: every fight's sheet onto its record. Before a place unloads (aw_save.c AW_SaveLeave: the
  * slots are emptied after it with no release, AW_CombatServerReset, AW_CombatSceneSpawn) and before a save copies the
@@ -5658,6 +5680,7 @@ void AW_CombatSceneSpawn(void) {
     sounds_warmed=0;            /* the new area's first sheet looks at the fight's sounds again */
     memset(&start_now,0,sizeof(start_now));memset(&start_worst,0,sizeof(start_worst));think_from=0;
     enemy=NULL;you_valid=0;memset(&retry,0,sizeof(retry));shots_clear();
+    memset(&hurt_last_seen,0,sizeof(hurt_last_seen));   /* ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: as the server reset */
     if(battle){battle=0;AW_MusicCombat(0);}
 }
 
@@ -6084,6 +6107,7 @@ void AW_CombatInit(void) {
     {extern float (*aw_worldui_armor_rating)(void);aw_worldui_armor_rating=AW_CombatPlayerArmorRating;}
     {extern void (*aw_defaults_migrate)(int level);aw_defaults_migrate=AW_CombatDefaultsMigrate;}
     aw_effects_player_hurt=effect_hurt;   /* FIGHTALL-ALLY-IN-LINE-STALL-74: a spell's damage on the player is taken */
+    {extern const char *(*aw_combat_last_hurt)(float *ago);aw_combat_last_hurt=hurt_last_words;}   /* aw_interact.c */
     aw_items_spares=spares_of;   /* ARENA-RANGED-NO-AMMO-69: the melee weapons a ranged fighter may take up, loaded at its spawn */
 }
 /* BEST-ATTACK-OPTION-62: run once for a saved configuration of defaults level LEVEL (aw_fog.c horizon_migrate, after

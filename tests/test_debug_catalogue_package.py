@@ -63,7 +63,7 @@ class DebugCatalogueHeadroomTests(unittest.TestCase):
             root = Path(tmp)
             (root/'config').mkdir()
             for name in ('debug-commands.txt', 'shroompicker.txt', 'camera-marks.txt', 'teleport-names.txt',
-                         'mwconsole-help.txt', 'mwconsole-functions.txt', 'gym-kits.txt', 'amiwind-credits.txt'):
+                         'mwconsole-help.txt', 'mwconsole-functions.txt', 'gym-kits.txt', 'amiwind-credits.txt', 'hors-super.aws'):
                 shutil.copyfile(build_aga.ROOT/'config'/name, root/'config'/name)
             raw = CATALOGUE.read_bytes()
             filler = b'#' + b'.' * 254 + b'\n'
@@ -90,7 +90,7 @@ class DebugCataloguePackageTests(unittest.TestCase):
             receipt = build_aga.stage_debug_catalogues(target, debug_luma=True)
             self.assertEqual(set(receipt), {'debug-commands.txt', 'shroompicker.txt', 'camera-marks.txt',
                                             'teleport-names.txt', 'mwconsole-help.txt', 'mwconsole-functions.txt',
-                                            'gym-kits.txt', 'amiwind-credits.txt'})
+                                            'gym-kits.txt', 'amiwind-credits.txt', 'hors-super.aws'})
             for name, record in receipt.items():
                 self.assertEqual((target/name).read_bytes(),
                                  (build_aga.ROOT/'config'/name).read_bytes())

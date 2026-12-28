@@ -30,6 +30,25 @@ class Rules(unittest.TestCase):
     def test_place_line_names_folders_and_segments(self):
         native.NativeSourceTests().compile_run('aga_shotlog_test.c', [SRC / 'aw_shotlog.c'], cflags=UBSAN)
 
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'requires the Linux linker wrapper')
+    def test_export_disk_changed_after_readback(self):
+        # EDITOR-DISK-SWAP-WRONG-DISK-77: 1 another scratch file on the second disk, 2 and the destination's name,
+        # 3 a scratch file with the first disk's bytes (the same name and bytes, another file); each with the first
+        # disk back as it was left, and with its left scratch file rewritten in place before the retry; 4 another file
+        # put in the scratch file's place as the export closes it
+        for mode in (1, 2, 3):
+            for retry in (0, 1):
+                with self.subTest(second_disk=('other scratch', 'destination exists', 'same bytes')[mode - 1],
+                                  left_file=('as left', 'rewritten in place')[retry]):
+                    native.NativeSourceTests().compile_run(
+                        'aga_shotlog_test.c', [SRC / 'aw_shotlog.c'],
+                        cflags=UBSAN + ['-DAW_EXPORT_SWAP=%d' % mode, '-DAW_EXPORT_RETRY=%d' % retry,
+                                        '-Wl,--wrap=fclose'])
+        with self.subTest(second_disk='replaced at the close'):
+            native.NativeSourceTests().compile_run(
+                'aga_shotlog_test.c', [SRC / 'aw_shotlog.c'],
+                cflags=UBSAN + ['-DAW_EXPORT_SWAP=4', '-Wl,--wrap=fclose,--wrap=close'])
+
 
 class Wiring(unittest.TestCase):
     def test_off_costs_one_test_a_print_and_one_a_frame(self):

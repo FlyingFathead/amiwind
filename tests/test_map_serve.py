@@ -115,6 +115,27 @@ class Save(Base):
         self.assertEqual(self.get('/map-paths/file/..%2Fx.awpoint')[0], 404)
         self.assertEqual(self.get('/map-paths/file/index.txt')[0], 404)
 
+    def test_a_changed_end_alone_is_a_new_file(self):
+        """A titled path saved with From Balmora, then with only its From changed to Seyda Neen (the file leaves its
+        ends out, its index line holds them): a new file whose line replaces the first one's, with the new From, and
+        the answer says the ends that line holds; the same path with the same ends again writes nothing, and a To
+        taken out alone is a new file too."""
+        saved = self.inbox / 'saved'
+        status, d = self.post('/map-paths/save', {'path': path_doc(), 'from': 'Balmora', 'to': 'Pelagiad'})
+        self.assertEqual((status, d['how'], d['id'], d['from'], d['to']), (200, 'new', 'r001', 'Balmora', 'Pelagiad'))
+        status, d = self.post('/map-paths/save', {'path': path_doc(), 'from': 'Balmora', 'to': 'Pelagiad'})
+        self.assertEqual((d['how'], d['id'], d['from'], d['to']), ('unchanged', 'r001', 'Balmora', 'Pelagiad'))
+        status, d = self.post('/map-paths/save', {'path': path_doc(), 'from': 'Seyda Neen', 'to': 'Pelagiad'})
+        self.assertEqual((status, d['how'], d['id'], d['replaces'], d['from'], d['to']),
+                         (200, 'revision', 'r002', 'r001', 'Seyda Neen', 'Pelagiad'))
+        self.assertEqual(d['file'], 'saved/seyda_neen_to_the_do_2.awpoint')        # beside the first, never over it
+        status, d = self.post('/map-paths/save', {'path': path_doc(), 'from': 'Seyda Neen'})
+        self.assertEqual((d['how'], d['id'], d['replaces'], d['to']), ('revision', 'r003', 'r002', ''))
+        self.assertEqual([(r['id'], r['from'], r['to'], r['replaces']) for r in waypoint_index.read(saved)],
+                         [('r001', 'Balmora', 'Pelagiad', ''), ('r002', 'Seyda Neen', 'Pelagiad', 'r001'),
+                          ('r003', 'Seyda Neen', '', 'r002')])
+        self.assertEqual(waypoint_index.check(saved), [])
+
     def test_a_route_through_ghostgate_gets_its_switch_put_in(self):
         """The maintainer's ask (2026-12-26): a route through Ghostgate presses its button by itself. r014's first leg,
         south to north through the portcullis ex_gg_portcullis_01 (ref 248226, config/route-switches.json, read from
@@ -184,6 +205,24 @@ class Save(Base):
         status, d = self.post('/map-paths/save', {'path': other}, service)
         self.assertEqual((status, d['decks']), (200, []))
         self.assertEqual(self.post('/map-paths/save', {'path': path_doc(name='none-here')})[1]['decks'], [])  # no map
+
+    def test_a_stray_first_point_is_saved_with_a_warning_line(self):
+        """A route whose first point lies far off the rest (MAP-DRAW-STRAY-FIRST-POINT-77: a route round Balmora that
+        starts on Red Mountain): saved all the same, the point named in a '# warning:' line, the answer's strays and
+        the event line, and listed first in the route checks; the same route without it has none."""
+        pts = ((20404, 67723, 12064), (-17404, -14588, 168), (-17233, -15493, 168), (-17288, -15664, 168))
+        status, d = self.post('/map-paths/save', {'path': path_doc('loop-east', points=pts, title='Balmora loop')})
+        self.assertEqual(status, 200)
+        self.assertEqual(d['strays'], ['stray end? point 1 (20404 67723) is 90579 units from point 2; the legs between: '
+                                       '921 at most'])
+        text = (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8')
+        self.assertIn('\n# warning: ' + d['strays'][0] + '\n', text)
+        self.assertEqual(mp.parse_awpoint(text)['points'][0], [20404, 67723, 12064], 'saved as drawn')
+        self.assertIn('with 1 stray end point to look at', self.lines()[-1]['text'])
+        self.assertIn('point 1 stray end (90579 units from point 2)', (self.inbox / 'saved' / 'checks.txt').read_text(encoding='utf-8'))
+        status, d = self.post('/map-paths/save', {'path': path_doc('loop-east', points=pts[1:], title='Balmora loop')})
+        self.assertEqual((status, d['strays']), (200, []))
+        self.assertNotIn('# warning:', (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8'))
 
     def test_a_path_into_a_placed_object_is_saved_with_a_warning(self):
         gm = self.dir / 'game-map'
@@ -327,6 +366,56 @@ class Save(Base):
         status, d = self.post('/map-paths/save', {'path': path_doc(title='To Molag Maar', name='third')}, service)
         self.assertEqual(d['names'], ['title: "Molag Maar" names no place; the nearest: Molag Mar'])
 
+    def test_a_picked_place_is_kept_and_never_said(self):
+        # MAP-SAVE-PICKED-PLACES-77 and MAP-PLACE-CHECK-FLAGS-LANDMARKS-77 (his r231 "Another Dagoth Ur north path", To
+        # "Vemynal (towards)"): the title's first word is no place, a name with a note of his own in brackets is that
+        # place, and a place picked from the suggestions is kept in the file's rows and never said
+        gm = self.dir / 'game-map'
+        root = gm / 'maps' / 'pl1'
+        root.mkdir(parents=True)
+        (root / 'place-index.json').write_text(json.dumps({'format': mp.PLACE_INDEX_FORMAT, 'places': [
+            ['Dagoth Ur', 'place', 'Red Mountain Region', 2, 8, 19000, 71000, 13000, False, None],
+            ['Rotheran', 'place', 'Sheogorad', 6, 18, 53248, 151552, 300, False, None],
+            ['Rotheran, Arena', 'interior', 'Sheogorad', 6, 18, 53300, 151600, 310, True, None],
+            ['Vemynal', 'place', 'Red Mountain Region', 2, 8, 20480, 69632, 13000, False, None],
+            ['Vemynal', 'place', 'Red Mountain Region', 2, 9, 20600, 74000, 12000, False, None]]}), encoding='utf-8')
+        (gm / 'index.json').write_text(json.dumps({'id': 'pl1', 'root': 'maps/pl1',
+                                                   'layers': {'place_index': 'place-index.json'}}), encoding='utf-8')
+        service = self.make({'inbox': self.inbox, 'notify': self.events, 'game_map': gm})
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='Another Dagoth Ur north path', name='r231'),
+                                                  'to': 'Vemynal (towards)'}, service)
+        self.assertEqual((status, d['names']), (200, []))
+        # the second Vemynal of the two picked for To, a misspelt From still said; the file keeps the pick's row
+        picked = {'field': 'to', 'name': 'Vemynal', 'kind': 'place', 'region': 'Red Mountain Region', 'cell': [2, 9],
+                  'at': [20600, 74000, 12000], 'interior': False, 'through': None}
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='Another Dagoth Ur north path', name='r231',
+                                                                   to='Vemynal (towards)', places=[picked]),
+                                                  'from': 'Dagoth Urr', 'to': 'Vemynal (towards)'}, service)
+        self.assertEqual((status, d['how'], d['names']), (200, 'revision',
+                                                          ['from: "Dagoth Urr" names no place; the nearest: Dagoth Ur']))
+        text = (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8')
+        self.assertIn('\n# to place: Vemynal; cell 2 9; at 20600 74000; kind place; region Red Mountain Region\n', text)
+        got = mp.parse_awpoint(text)
+        self.assertEqual(got['places'], [dict(picked, at=[20600, 74000])])
+        self.assertEqual(waypoint_index.read(self.inbox / 'saved')[-1]['to'], 'Vemynal (towards)')
+        # the same path with its pick again: nothing new; a To edited away from it: the row goes
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='Another Dagoth Ur north path', name='r231',
+                                                                   places=[picked]),
+                                                  'from': 'Dagoth Urr', 'to': 'Vemynal (towards)'}, service)
+        self.assertEqual(d['how'], 'unchanged')
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='Another Dagoth Ur north path', name='r231',
+                                                                   places=[picked]), 'to': 'Rotheran'}, service)
+        self.assertEqual(d['how'], 'revision')
+        self.assertNotIn('# to place:', (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8'))
+        # a picked name the save's own index does not know is never said either
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='To Vemynel', name='other', places=[
+            dict(picked, name='Vemynel'), dict(picked, field='title', name='Vemynel')]), 'to': 'Vemynel'}, service)
+        self.assertEqual(d['names'], [])
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='To Vemynel', name='third'), 'to': 'Vemynel'},
+                              service)
+        self.assertEqual(d['names'], ['title: "Vemynel" names no place; the nearest: Vemynal, Vemynal',
+                                      'to: "Vemynel" names no place; the nearest: Vemynal, Vemynal'])
+
     def test_no_title_named_from_its_ends_and_described(self):
         saved = self.inbox / 'saved'
         status, d = self.post('/map-paths/save', {'path': path_doc(title=None), 'from': 'Seyda Neen', 'to': 'Balmora',
@@ -340,6 +429,11 @@ class Save(Base):
         self.assertEqual((row['from'], row['to']), ('Seyda Neen', 'Balmora'))
         d = self.post('/map-paths/save', {'path': path_doc(title=None, name='loop'), 'from': 'Seyda Neen', 'to': 'Seyda Neen'})[1]
         self.assertEqual((d['title'], d['file']), ('Around Seyda Neen', 'saved/around_seyda_neen.awpoint'))
+        # a loop (MAP-SAME-START-END-REFUSED-77), read back as saved: its index line from and to one place, its points
+        row = next(r for r in waypoint_index.read(saved) if r['id'] == d['id'])
+        self.assertEqual((row['from'], row['to'], row['title']), ('Seyda Neen', 'Seyda Neen', 'Around Seyda Neen'))
+        self.assertEqual(mp.parse_awpoint((saved / 'around_seyda_neen.awpoint').read_text(encoding='utf-8'))['points'],
+                         [[100, 200, 55], [300, 200, 0]])
         d = self.post('/map-paths/save', {'path': path_doc(title=None, name='half'), 'to': 'Pelagiad'})[1]
         self.assertEqual(d['title'], 'To Pelagiad')
         d = self.post('/map-paths/save', {'path': path_doc(title=None, name='nowhere-much')})[1]
@@ -414,6 +508,20 @@ class Save(Base):
 
 
 class Inbox(Base):
+    def test_a_loop_example_is_saved_with_a_warning(self):
+        # MAP-SAME-START-END-REFUSED-77: a loop out from the Ghostgate and back (From and To one place) is saved as the
+        # example around-ghostgate with one warning line in its head and said in the answer, never refused
+        t = mp.awpoint_text([[20769, 38483, 1183], [21500, 39000, 1300], [20800, 38500, 1190]], 'drawn')
+        status, d = self.post('/map-inbox/example', {'awpoint': t, 'start': 'Ghostgate', 'end': 'Ghostgate'})
+        self.assertEqual((status, d['file'], d['warnings']),
+                         (200, 'examples/around-ghostgate.awpoint', ['the start and the end are the same place']))
+        text = (self.inbox / d['file']).read_text(encoding='utf-8')
+        self.assertEqual(text.count('\n# warning: the start and the end are the same place\n'), 1)
+        got = mp.parse_awpoint(text)
+        self.assertEqual((got['title'], got['head']['from'], got['head']['to'], len(got['points'])),
+                         ('Around Ghostgate', 'Ghostgate', 'Ghostgate', 3))
+        self.assertTrue(self.lines()[-1]['text'].startswith('map inbox: example route '))
+
     def test_commit_example_comment_and_place(self):
         t = mp.awpoint_text([[1, 2, 3], [40, 50, 60]], 'drawn', find={'kind': 'door', 'ref': 113864})
         status, d = self.post('/map-inbox/path', {'awpoint': t, 'note': 'finish this one,\nthe dock end is wrong'})
@@ -422,7 +530,7 @@ class Inbox(Base):
         self.assertEqual(got['note'], 'finish this one,\nthe dock end is wrong')
         self.assertEqual(got['find'], {'kind': 'door', 'ref': 113864})
         status, d = self.post('/map-inbox/example', {'awpoint': t, 'start': 'Seyda Neen', 'end': 'Pelagiad'})
-        self.assertEqual((status, d['file']), (200, 'examples/seyda-neen-to-pelagiad.awpoint'))
+        self.assertEqual((status, d['file'], d['warnings']), (200, 'examples/seyda-neen-to-pelagiad.awpoint', []))
         self.assertEqual(self.post('/map-inbox/example', {'awpoint': 'not a waypoint file', 'start': 'A', 'end': 'B'})[0], 400)
         self.assertEqual(self.post('/map-inbox/example', {'awpoint': t, 'start': 'A', 'end': 'B'},
                                    Origin='http://example.invalid')[0], 403)
@@ -445,6 +553,134 @@ class Inbox(Base):
         items = self.get('/map-inbox/list.json')[1]['items']
         self.assertIn('saved', [i['kind'] for i in items])
         self.assertTrue(all(i['state'] == 'waiting' for i in items if i['kind'] != 'places'))
+
+
+class Retire(Base):
+    """POST /map-paths/retire and /map-paths/put-back (MAP-PATH-PICK-AND-RETIRE-77): a drawn path taken off the map
+    is moved, byte for byte, into retired/ beside it, never removed; Put back brings it home."""
+
+    def test_a_saved_path_is_retired_as_it_is_and_put_back(self):
+        """The saved route round Balmora whose first point lies on Red Mountain, retired: its file moved into
+        saved/retired/, its index line kept with a '# retired' line after it and the index in order, RETIRED.txt and
+        the event line saying when, who and why, the list and the route checks saying it is retired with nothing to
+        look at; Put back brings the same bytes home under its name; a second Put back is refused."""
+        saved = self.inbox / 'saved'
+        pts = ((20404, 67723, 12064), (-17404, -14588, 168), (-17233, -15493, 168), (-17288, -15664, 168))
+        name = self.post('/map-paths/save', {'path': path_doc('loop-east', points=pts, title='Balmora loop')})[1]['file'][6:]
+        self.post('/map-paths/save', {'path': path_doc()})
+        raw, index = (saved / name).read_bytes(), (saved / 'index.txt').read_text(encoding='ascii')
+        status, d = self.post('/map-paths/retire', {'kind': 'saved', 'file': name, 'why': 'a stray first point'})
+        self.assertEqual((status, d['id'], d['moved'], d['title'], d['why']),
+                         (200, 'r001', 'saved/retired/' + name, 'Balmora loop', 'a stray first point'))
+        self.assertFalse((saved / name).exists())
+        self.assertEqual((saved / 'retired' / name).read_bytes(), raw, 'moved as it was')
+        text = (saved / 'index.txt').read_text(encoding='ascii')
+        self.assertEqual(text, index + '\t'.join(['# retired', 'r001', name, 'retired/' + name, d['at'], 'the maintainer',
+                                                  'a stray first point']) + '\n', 'the index lines stay, one line added')
+        self.assertEqual(waypoint_index.check(saved), [])
+        self.assertEqual((saved / 'retired' / ms.RETIRED_LOG).read_text(encoding='utf-8').splitlines(),
+                         [ms.RETIRED_HEADER, '\t'.join(['retired', d['at'], 'the maintainer', 'saved', name, name, 'r001',
+                                                        'a stray first point'])])
+        self.assertTrue(self.lines()[-1]['text'].startswith('map inbox: retired path r001 '))
+        self.assertTrue(self.lines()[-1]['text'].endswith(' - a stray first point'))
+        listed = {r['id']: r for r in self.get('/map-paths/list.json')[1]['paths']}
+        self.assertEqual((listed['r001']['file'], listed['r001']['retired'], listed['r002']['retired']),
+                         (name, {'moved': 'retired/' + name, 'at': d['at'], 'why': 'a stray first point'}, None))
+        self.assertEqual((listed['r001']['check']['map_check'], listed['r001']['check']['look']),
+                         ('retired (retired/%s): a stray first point' % name, []))
+        self.assertNotIn('stray end', (saved / 'checks.txt').read_text(encoding='utf-8'))
+        self.assertEqual(self.get('/map-paths/file/' + name)[0], 404)
+        self.assertEqual(self.post('/map-paths/retire', {'kind': 'saved', 'file': name, 'why': 'again'})[0], 404)
+        status, b = self.post('/map-paths/put-back', {'kind': 'saved', 'file': name})
+        self.assertEqual((status, b['file'], b['id']), (200, 'saved/' + name, 'r001'))
+        self.assertEqual((saved / name).read_bytes(), raw, 'home as it was')
+        self.assertFalse((saved / 'retired' / name).exists())
+        self.assertTrue((saved / 'index.txt').read_text(encoding='ascii').endswith(
+            '\t'.join(['# put back', 'r001', name, b['at'], 'the maintainer']) + '\n'))
+        self.assertEqual((waypoint_index.retired(saved), waypoint_index.check(saved)), ({}, []))
+        self.assertIn('point 1 stray end', (saved / 'checks.txt').read_text(encoding='utf-8'))
+        self.assertIsNone({r['id']: r for r in self.get('/map-paths/list.json')[1]['paths']}['r001']['retired'])
+        self.assertEqual(len((saved / 'retired' / ms.RETIRED_LOG).read_text(encoding='utf-8').splitlines()), 3)
+        self.assertEqual(self.post('/map-paths/put-back', {'kind': 'saved', 'file': name})[0], 404)
+
+    def test_a_committed_path_goes_with_its_record_and_nothing_is_written_over(self):
+        """A committed path with its finishing record beside it, retired while retired/ holds another file of its
+        name: both moved under NAME-2, the other file untouched; the inbox lists it as retired, not as waiting; Put
+        back is refused while a file of its name is in the folder again, and then brings both home."""
+        paths = self.inbox / 'paths'
+        t = mp.awpoint_text([[1, 2, 3], [40, 50, 60]], 'drawn')
+        name = self.post('/map-inbox/path', {'awpoint': t, 'note': 'drawn twice'})[1]['file'][6:]
+        stem = name[:-len('.awpoint')]
+        done = paths / (stem + '.done.json')
+        done.write_text('{"format": "aw-map-inbox-done-1"}\n', encoding='utf-8')
+        raw, raw_done = (paths / name).read_bytes(), done.read_bytes()
+        (paths / 'retired').mkdir()
+        (paths / 'retired' / name).write_text('another file of that name', encoding='utf-8')
+        status, d = self.post('/map-paths/retire', {'kind': 'paths', 'file': name, 'why': 'drawn twice'})
+        self.assertEqual((status, d['moved'], d['id']), (200, 'paths/retired/%s-2.awpoint' % stem, None))
+        self.assertEqual((paths / 'retired' / name).read_text(encoding='utf-8'), 'another file of that name')
+        self.assertEqual(((paths / 'retired' / (stem + '-2.awpoint')).read_bytes(),
+                          (paths / 'retired' / (stem + '-2.done.json')).read_bytes()), (raw, raw_done))
+        self.assertFalse((paths / name).exists() or done.exists())
+        listed = self.get('/map-inbox/list.json')[1]
+        self.assertNotIn(name, [i['file'] for i in listed['items']])
+        self.assertEqual([(r['kind'], r['file'], r['moved'], r['why']) for r in listed['retired']],
+                         [('paths', name, stem + '-2.awpoint', 'drawn twice')])
+        (paths / name).write_text('a new one', encoding='utf-8')
+        self.assertEqual(self.post('/map-paths/put-back', {'kind': 'paths', 'file': name})[0], 409)
+        self.assertTrue((paths / 'retired' / (stem + '-2.awpoint')).is_file(), 'nothing moved')
+        (paths / name).rename(paths / 'aside.txt')
+        status, b = self.post('/map-paths/put-back', {'kind': 'paths', 'file': name})
+        self.assertEqual((status, b['file']), (200, 'paths/' + name))
+        self.assertEqual(((paths / name).read_bytes(), done.read_bytes()), (raw, raw_done))
+        self.assertEqual(self.get('/map-inbox/list.json')[1]['retired'], [])
+
+    def test_refusals(self):
+        """No reason, a kind that holds no drawn paths, a name that is no route file of that folder, a reason over
+        200 characters, a file that is not there, a page of another origin: refused, nothing moved."""
+        self.post('/map-paths/save', {'path': path_doc()})
+        name, saved = 'seyda_neen_to_the_dock.awpoint', self.inbox / 'saved'
+        for body in ({'kind': 'saved', 'file': name}, {'kind': 'saved', 'file': name, 'why': ' \t '},
+                     {'kind': 'comments', 'file': name, 'why': 'x'}, {'kind': 'saved', 'file': '../index.awpoint', 'why': 'x'},
+                     {'kind': 'saved', 'file': 'index.txt', 'why': 'x'}, {'kind': 'saved', 'file': name, 'why': 'x' * 201},
+                     {'kind': 'saved', 'file': name, 'why': 7}, []):
+            self.assertEqual(self.post('/map-paths/retire', body)[0], 400, body)
+        self.assertEqual(self.post('/map-paths/retire', {'kind': 'saved', 'file': 'not_here.awpoint', 'why': 'x'})[0], 404)
+        self.assertEqual(self.post('/map-paths/retire', {'kind': 'saved', 'file': name, 'why': 'x'},
+                                   Origin='http://example.invalid')[0], 403)
+        self.assertEqual(self.post('/map-paths/put-back', {'kind': 'saved', 'file': name})[0], 404)
+        self.assertTrue((saved / name).is_file())
+        self.assertFalse((saved / 'retired').exists())
+
+    def test_a_saved_file_without_an_index_line(self):
+        """A file in saved/ that the index has no line for: retired and put back by RETIRED.txt alone, listed with the
+        inbox's retired ones meanwhile, the index left as it was."""
+        saved = self.inbox / 'saved'
+        self.post('/map-paths/save', {'path': path_doc()})
+        (saved / 'loose_one.awpoint').write_text(mp.awpoint_text([[1, 2, 3], [40, 50, 60]], 'loose'), encoding='utf-8')
+        index = (saved / 'index.txt').read_text(encoding='ascii')
+        status, d = self.post('/map-paths/retire', {'kind': 'saved', 'file': 'loose_one.awpoint', 'why': 'no line'})
+        self.assertEqual((status, d['id'], d['moved']), (200, None, 'saved/retired/loose_one.awpoint'))
+        self.assertEqual([(r['kind'], r['file']) for r in self.get('/map-inbox/list.json')[1]['retired']],
+                         [('saved', 'loose_one.awpoint')])
+        self.assertNotIn('loose_one.awpoint', [p['file'] for p in self.get('/map-paths/list.json')[1]['paths']])
+        self.assertEqual(self.post('/map-paths/put-back', {'kind': 'saved', 'file': 'loose_one.awpoint'})[0], 200)
+        self.assertTrue((saved / 'loose_one.awpoint').is_file())
+        self.assertEqual((saved / 'index.txt').read_text(encoding='ascii'), index)
+        self.assertEqual(self.get('/map-inbox/list.json')[1]['retired'], [])
+
+    def test_a_path_of_its_title_saved_again_is_a_new_route(self):
+        """A path saved again with the title of a retired one is a new route, not one that replaces it; the retired
+        one's name is not taken, so Put back still brings it home under it."""
+        saved = self.inbox / 'saved'
+        self.post('/map-paths/save', {'path': path_doc()})
+        self.post('/map-paths/retire', {'kind': 'saved', 'file': 'seyda_neen_to_the_dock.awpoint', 'why': 'redrawn'})
+        status, d = self.post('/map-paths/save', {'path': path_doc()})
+        self.assertEqual((status, d['how'], d['id'], d['replaces'], d['file']),
+                         (200, 'new', 'r002', '', 'saved/seyda_neen_to_the_do_2.awpoint'))
+        self.assertEqual(waypoint_index.check(saved), [])
+        self.assertEqual(self.post('/map-paths/put-back', {'kind': 'saved', 'file': 'seyda_neen_to_the_dock.awpoint'})[0], 200)
+        self.assertEqual(waypoint_index.check(saved), [])
 
 
 class Overlay(Base):

@@ -57,7 +57,11 @@ class Rules(unittest.TestCase):
 class NamedFile(unittest.TestCase):
     """dbg savegame file NAME / dbg loadgame file NAME through aw_save.c's own writer and reader (tests/
     aga_save_file_test.c, the legacy disk of tests/aga_chim_save_test.c): the name check, the file in saves/files, the
-    round trip (the place, a global and the gold back), and the refusals with the current game kept."""
+    round trip (the place, a global and the gold back), and the refusals with the current game kept. With them the save
+    on a drive the player names (SAVEGAME-ANY-DRIVE-77): write and fclose are wrapped to fill the disk and to change it
+    during the write and after the readback, link, linkat, unlink and unlinkat to change it at the rename, between the
+    rename's two steps and at the clean-up, for another disk and for a byte-identical copy of the same one; the drive
+    files are made in the work folder and removed by the test."""
 
     def test_the_name_check_and_the_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -66,16 +70,18 @@ class NamedFile(unittest.TestCase):
             binary = work / 'save-file'
             build = subprocess.run(
                 ['cc', '-std=gnu99', '-O1', '-g', '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                 '-Wl,--wrap=write', '-Wl,--wrap=fclose', '-Wl,--wrap=link', '-Wl,--wrap=linkat',
+                 '-Wl,--wrap=unlink', '-Wl,--wrap=unlinkat',
                  '-Wall', '-Werror', '-Wno-unused-function', '-Wno-unused-variable', '-Wno-pointer-sign',
                  '-Wno-format-truncation', '-Wno-stringop-truncation',
                  '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-I' + str(SRC),
-                 str(ROOT / 'tests/aga_save_file_test.c'),
+                 str(ROOT / 'tests/aga_save_file_test.c'), str(SRC / 'aw_savemenu.c'), str(SRC / 'aw_savelist_rules.c'),
                  *(str(SRC / n) for n in ('aw_character.c', 'aw_state.c', 'aw_save_codec.c',
                                           'aw_debuguse.c', 'aw_ledger.c', 'aw_jhist.c',
                                           'aw_region.c', 'aw_format.c', 'aw_world.c', 'aw_mappath.c')),
                  '-lm', '-o', str(binary)], capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
-            run = subprocess.run([str(binary), str(work)], capture_output=True, text=True,
+            run = subprocess.run([str(binary), str(work)], cwd=work, capture_output=True, text=True,
                                  env={'ASAN_OPTIONS': 'detect_leaks=0'})
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertIn('save file ok', run.stdout)
@@ -130,8 +136,15 @@ class Wiring(unittest.TestCase):
         self.assertIn('AW_SaveSlotLabel(slot,label,sizeof(label));', write)
         # the file the line names is the generation this save wrote
         self.assertIn('last_written_slot=slot;last_written_generation=side;', write)
-        self.assertLess(write.index('side=newest_info(world.profile,slot,&check);side=side==0?1:0;'),
-                        write.index('last_written_slot=slot;'))
+        # (the file the save writes: write_side, never one that could not be read; SAVE-SLOT-TITLES-SHOWN-77; and the
+        # save numbered above the slot's other file before it is encoded, round 4, apart from the game's number until
+        # the file is written, round 5)
+        self.assertLess(write.index('if((side=write_side(world.profile,slot,&check,&top))==-1){'),
+                        write.index('if(top>next)next=top;'))
+        self.assertLess(write.index('if(top>next)next=top;'),
+                        write.index('if(!(raw=encode_world(label,1,&n))){world.sequence=kept;return 0;}'))
+        self.assertLess(write.index('if(world.sequence<=top){'), write.index('f=fopen(filename,"wb");'))
+        self.assertLess(write.index('f=fopen(filename,"wb");'), write.index('last_written_slot=slot;'))
         slot = (SRC / 'aw_saveslot.h').read_text(encoding='latin-1')
         self.assertIn('"saves/p%08lx/%c%02ld%c.aws"', slot)
 

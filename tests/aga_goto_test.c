@@ -33,6 +33,9 @@
 #include "aw_aimpoint.h"
 #include "aw_pathfind.h"
 #include "aw_move.h"
+#include "aw_combat.h"   /* before aw_fight.h (PLAYTHROUGH-HEALTH-CHECK-REST-77: dbg autorest's rules beside the walk's) */
+#include "aw_fight.h"
+#include "aw_rest.h"
 
 static int near(float a,float b,float e){return fabs(a-b)<=e;}
 
@@ -1544,7 +1547,7 @@ static void change_checks(void){
     assert(!AW_InteractFightBackDue(1,1,1,1,900,0,0,1));                    /* kept: not fought again on this walk */
     assert(!AW_InteractFightBackDue(0,1,1,1,900,0,0,0) && !AW_InteractFightBackDue(1,0,1,1,900,0,0,0));
     assert(!AW_InteractFightBackDue(1,1,0,1,900,0,0,0) && !AW_InteractFightBackDue(1,1,1,0,900,0,0,0));
-    assert(AW_IX_REST_WAIT>=30.0 && AW_IX_FIGHT_KEPT>=4);
+    assert(AW_IX_REST_WAIT>=300.0 && AW_IX_FIGHT_KEPT>=4);
     assert(AW_InteractHash("seyda-chim")==AW_InteractHash("seyda-chim") && AW_InteractHash("a")!=AW_InteractHash("b"));
     /* nothing changed */
     n=b;assert(!AW_InteractChanges(&b,&n) && !AW_InteractMain(0) && !strcmp(AW_InteractOutcome(0),"nothing happened"));
@@ -1560,6 +1563,14 @@ static void change_checks(void){
     n=b;n.screen=AW_IX_SCREEN_MESSAGEBOX;bits=AW_InteractChanges(&b,&n);
     assert(bits==AW_IX_MESSAGE && !strcmp(AW_InteractOutcome(bits),"message box") && AW_InteractFinal(bits));
     n=b;n.screen=AW_IX_SCREEN_OTHER;assert(!AW_InteractChanges(&b,&n));            /* the console, a menu */
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77 round 4: a bed's use opens the rest window: its outcome, a window that ends the
+     * watch at once, told before a notice or an effect seen with it. Up to 0bb5cda68e "rest" read as OTHER: nothing
+     * happened */
+    assert(AW_InteractScreen("rest")==AW_IX_SCREEN_REST && AW_InteractScreen("wait")==AW_IX_SCREEN_OTHER);
+    n=b;n.screen=AW_IX_SCREEN_REST;bits=AW_InteractChanges(&b,&n);
+    assert(bits==AW_IX_REST && !strcmp(AW_InteractOutcome(bits),"rest window opened") && AW_InteractFinal(bits));
+    n.notices=b.notices+1;bits=AW_InteractChanges(&b,&n);
+    assert(bits==(AW_IX_REST|AW_IX_NOTICE) && AW_InteractMain(bits)==AW_IX_REST && !(AW_IX_REST&AW_IX_QUIET));
     n=b;n.movers=1;bits=AW_InteractChanges(&b,&n);
     assert(bits==AW_IX_LEVER && !strcmp(AW_InteractOutcome(bits),"lever moved") && !AW_InteractFinal(bits));
     /* an item: one more carried, or its placement taken */
@@ -2734,7 +2745,394 @@ static void held_checks(void){
     assert(AW_InteractHeldWords("delmene helas",0,482631,at,3,small,0)==0);
 }
 
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 round 2 (the review of ec750c5199): a walk attacked, then held for dbg autorest's
+ * recovery, NEVER travels on hurt after a recovery that cannot heal him. The two rules run as the engine runs them, a
+ * frame at a time (FB_DT seconds): dbg autorest's (aw_fight_rules.c AW_AutorestStep, End, Asked, Outcome, as aw_fight.c
+ * autorest_frame and ar_ask call them) before the walk's hold (aw_interact_rules.c AW_InteractFightBackStep, as
+ * aw_interact.c fb_hold calls it); the rest's hours by the rest window's own rules (aw_rest_rules.c AW_RestUntilHealed,
+ * AW_RestRestore). PROGRESS counts the frames the walk's own frame went on (the walk's keys moved him). Fails on
+ * ec750c5199, whose hold released after a refused, given-up or expired rest with the player hurt (AW_AutorestOwed 0),
+ * and whose rest counted as healed with every hour passed (Endurance 0: 60 of 100 health "healed"). */
+#define FB_DT 0.125
+typedef struct {
+    /* the game */
+    float health,health_max,magicka,magicka_max,endurance;
+    int answer;               /* what the rest window answers an ask with no enemy near (AW_REST_HEALED_*) */
+    double near_until;        /* enemies near (the window refuses: ENEMIES) until then */
+    double fight_until;       /* the fight runs until then (the walk's fight back and autorest's fight) */
+    int rest_frames;          /* frames a rest's hours take */
+    double box_until;         /* the level-up box after a full rest stays up until then (0 none) */
+    float level_up;           /* the new maximum's rise after a full rest (the level-up) */
+    int autorest_on;
+    /* dbg autorest (aw_fight.c ar) */
+    int ar_state,ar_end,ar_tries,ar_fighting,resting_left,all_hours,acts[16];
+    double quiet_from,waiting_from;float health_at_ask;unsigned long owe;
+    int failed;               /* round 3: a walk gave up on the recovery (aw_fight.c ar.failed) */
+    /* the walk (aw_interact.c fb) */
+    int walk_on,hold,why,stops,releases,rests_held;double rest_from,box_from;unsigned long owed;long progress;
+    double now;
+} fb_sim_t;
+static void fb_sim_start(fb_sim_t *s,float health,float endurance,int answer){
+    memset(s,0,sizeof(*s));
+    s->health=health;s->health_max=100;s->magicka=s->magicka_max=80;s->endurance=endurance;s->answer=answer;
+    s->rest_frames=8;s->autorest_on=1;s->walk_on=1;s->hold=AW_IX_FB_OFF;s->fight_until=1.0;s->now=0;
+}
+static int fb_sim_rest_may(const fb_sim_t *s){return !s->walk_on || s->hold==AW_IX_FB_REST;}   /* AW_InteractRestMay */
+static void fb_sim_ask(fb_sim_t *s){   /* aw_fight.c ar_ask, the rest window answering as aw_wait.c does */
+    int r=s->now<s->near_until?AW_REST_HEALED_ENEMIES:
+          s->health>=s->health_max && s->magicka>=s->magicka_max?AW_REST_HEALED_FULL:s->answer;
+    s->ar_state=AW_AutorestAsked(r,&s->ar_end);
+    if(r==AW_REST_HEALED_STARTED){s->ar_tries++;s->health_at_ask=s->health;s->resting_left=s->rest_frames;s->all_hours=0;}
+    if(r==AW_REST_HEALED_ENEMIES && !s->waiting_from)s->waiting_from=s->now;
+}
+static void fb_sim_autorest(fb_sim_t *s){   /* aw_fight.c autorest_frame */
+    aw_autorest_view_t v;int act;
+    if(!s->autorest_on){s->failed=0;return;}   /* off: its state zeroed (aw_fight.c autorest_command) */
+    if(s->resting_left>0 && !--s->resting_left){   /* the rest's hours end: restored by the rules, the level-up */
+        aw_rest_settings_t rs;aw_rest_body_t b;int hours;
+        memset(&rs,0,sizeof(rs));rs.rest_magic=.15f;rs.enc_str=5;memset(&b,0,sizeof(b));
+        b.health=s->health;b.health_max=s->health_max;b.magicka=s->magicka;b.magicka_max=s->magicka_max;
+        b.endurance=s->endurance;b.intelligence=40;b.strength=50;
+        hours=AW_RestUntilHealed(&rs,&b);assert(hours>=1);
+        AW_RestRestore(&rs,&b,(float)hours,1);
+        s->health=b.health;s->magicka=b.magicka;s->all_hours=1;
+        if(s->level_up>0){s->health_max+=s->level_up;s->level_up=0;s->box_until=s->now+2.0;}
+    }
+    memset(&v,0,sizeof(v));
+    v.fighting=s->now<s->fight_until;s->ar_fighting=v.fighting;
+    if(v.fighting || !s->quiet_from)s->quiet_from=s->now;
+    v.quiet=(float)(s->now-s->quiet_from);
+    v.keys=!(s->now<s->box_until);v.ready=v.keys && fb_sim_rest_may(s);
+    v.resting=s->resting_left>0;v.full=s->all_hours;v.tries=s->ar_tries;
+    v.injured=s->health<s->health_max;v.health_now=s->health;v.health_at_ask=s->health_at_ask;v.end=s->ar_end;
+    if(s->ar_state==AW_AUTOREST_WAITING){v.near=s->now<s->near_until;v.waited=(float)(s->now-s->waiting_from);}
+    s->ar_state=AW_AutorestStep(s->ar_state,&v,&act);
+    s->ar_end=AW_AutorestEnd(s->ar_end,act);
+    s->failed=AW_AutorestFailedKept(s->failed,act,v.injured);   /* round 3 */
+    if(act>=0 && act<16)s->acts[act]++;
+    switch(act){
+    case AW_AUTOREST_FOUGHT:s->owe++;s->ar_tries=0;s->waiting_from=0;break;
+    case AW_AUTOREST_OVER:case AW_AUTOREST_AGAIN:if(v.ready)fb_sim_ask(s);break;
+    case AW_AUTOREST_ASK:fb_sim_ask(s);break;
+    }
+}
+static void fb_sim_walk(fb_sim_t *s){   /* aw_interact.c fb_hold, then the walk's own frame */
+    aw_ix_fb_view_t v;int act,why=-1;unsigned long request;
+    if(!s->walk_on)return;
+    memset(&v,0,sizeof(v));
+    v.hold=s->hold;
+    v.fight_running=s->hold==AW_IX_FB_FIGHT && s->now<s->fight_until;
+    v.attacker=s->hold!=AW_IX_FB_FIGHT && s->now<s->fight_until;
+    v.walking=v.travels=1;
+    v.recovery=AW_AutorestOutcome(s->autorest_on,s->ar_state,s->ar_fighting,s->ar_end);
+    request=s->autorest_on?(s->owe?s->owe:1):0;v.new_request=request && request!=s->owed;
+    v.injured=s->health<s->health_max;
+    v.failed=s->autorest_on && s->failed;   /* aw_fight.c AW_AutorestFailed */
+    if(s->hold==AW_IX_FB_REST){
+        v.held=s->now-s->rest_from;v.box=s->now<s->box_until;
+        if(!v.box)s->box_from=0;else{if(!s->box_from)s->box_from=s->now;v.box_held=s->now-s->box_from;}
+    }
+    act=AW_InteractFightBackStep(&v,&why);
+    switch(act){
+    case AW_IX_FB_START_FIGHT:s->hold=AW_IX_FB_FIGHT;break;
+    case AW_IX_FB_START_REST:s->hold=AW_IX_FB_REST;s->rest_from=s->now;s->box_from=0;s->owed=request;s->rests_held++;break;
+    case AW_IX_FB_RELEASE:s->hold=AW_IX_FB_OFF;s->releases++;break;
+    case AW_IX_FB_STOP:   /* fail("interrupted", ...): the run ends, its done line's outcome */
+        /* round 3, aw_interact.c fb_stop: an EXPIRED or HURT stop gives the recovery up (AW_AutorestWalkFailed) */
+        if((why==AW_IX_FB_WHY_EXPIRED || why==AW_IX_FB_WHY_HURT) && s->autorest_on)s->failed=1;
+        s->hold=AW_IX_FB_OFF;s->stops++;s->why=why;s->walk_on=0;
+        assert(!AW_InteractNextLeg(3,1,1,"failed: interrupted"));   /* no point or leg after it */
+        break;
+    }
+    if(act==AW_IX_FB_WALK)s->progress++;   /* the walk's own frame: his keys move him on */
+    else assert(!AW_InteractFightBackMoves(act) || act==AW_IX_FB_FIGHTING);
+}
+/* SECONDS of frames, autorest's frame before the walk's; 1 when the walk stopped */
+static int fb_sim_run(fb_sim_t *s,double seconds){
+    double end=s->now+seconds;
+    while(s->now<end-1e-9){fb_sim_autorest(s);fb_sim_walk(s);s->now+=FB_DT;}
+    return !s->walk_on;
+}
+static void fightback_recovery_checks(void){
+    aw_ix_fb_view_t v;int why;fb_sim_t s;long before;
+    /* the rule alone. Walking: no recovery, or one under way with nothing new and him not hurt: the walk goes on */
+    memset(&v,0,sizeof(v));v.walking=v.travels=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK && why==AW_IX_FB_WHY_NONE);
+    v.attacker=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_FIGHT);
+    v.attacker=0;v.recovery=AW_IX_RECOVERY_PENDING;v.new_request=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_REST);
+    v.new_request=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* held for already, not hurt */
+    v.injured=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_REST);   /* hurt: held for again */
+    v.walking=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* flying: the rest is asked on the ground */
+    /* round 4: a way about to set out (the set-out view: a run, a leg, the teleport, a flight, his own Levitate) holds for
+     * a recovery still pending before anything of it is sent, hurt or for a fight not held for yet; not hurt and held
+     * for already, it goes */
+    v.sets_out=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_REST);
+    v.injured=0;v.new_request=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_REST);
+    v.new_request=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);
+    /* round 5: about to set out with a fight on (FIGHTING): an attacker not kept is fought back first, hurt or not; none
+     * to fight back now and not every fighter at him kept: held for as the rest is (hurt, or a fight not held for yet);
+     * every fighter at him kept: it goes, the one exception; a walk under way reads its attackers every frame */
+    v.recovery=AW_IX_RECOVERY_FIGHTING;v.injured=1;v.fighting_kept=0;v.attacker=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_FIGHT);
+    v.injured=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_FIGHT);
+    v.attacker=0;v.injured=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_REST && why==AW_IX_FB_WHY_NONE);
+    v.injured=0;v.new_request=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_REST);
+    v.new_request=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* held for already, not hurt */
+    v.injured=1;v.fighting_kept=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* every one kept */
+    v.fighting_kept=0;v.sets_out=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);
+    v.recovery=AW_IX_RECOVERY_PENDING;
+    v.injured=1;v.sets_out=0;
+    /* walking or about to set out hurt after a recovery that cannot heal: STOP, never a step */
+    v.recovery=AW_IX_RECOVERY_BLOCKED;v.injured=1;v.walking=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_BLOCKED);
+    v.walking=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP);   /* the flight, the jump, the teleport too */
+    v.travels=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* the use's watch, the map's load */
+    v.travels=1;v.injured=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* healed otherwise: walks */
+    v.recovery=AW_IX_RECOVERY_NONE;v.injured=1;   /* dbg autorest off: nothing asked of the walk, as before */
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);
+    /* the fight back: its keys while it runs; over: held for a recovery under way, else released, never hurt after a
+     * recovery that cannot heal */
+    memset(&v,0,sizeof(v));v.hold=AW_IX_FB_FIGHT;v.fight_running=1;v.walking=v.travels=1;v.attacker=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_FIGHTING && AW_InteractFightBackMoves(AW_IX_FB_FIGHTING));
+    v.fight_running=0;v.attacker=0;v.dead=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_DIED);
+    v.dead=0;v.recovery=AW_IX_RECOVERY_PENDING;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_REST);
+    v.recovery=AW_IX_RECOVERY_BLOCKED;v.injured=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_BLOCKED);
+    v.recovery=AW_IX_RECOVERY_HEALED;v.injured=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_RELEASE);
+    v.recovery=AW_IX_RECOVERY_FIGHTING;v.injured=1;   /* one kept still at him: the walk goes on, as before */
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_RELEASE);
+    /* the hold for the rest: held while it comes and passes, AW_IX_REST_WAIT at most; past it hurt: STOP */
+    memset(&v,0,sizeof(v));v.hold=AW_IX_FB_REST;v.walking=v.travels=1;v.recovery=AW_IX_RECOVERY_PENDING;v.injured=1;
+    v.held=AW_IX_REST_WAIT-.01;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_HOLD);
+    v.held=AW_IX_REST_WAIT;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_EXPIRED);
+    v.injured=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_RELEASE);   /* the rest for magicka alone */
+    v.held=10;v.recovery=AW_IX_RECOVERY_HEALED;v.injured=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_RELEASE);
+    v.injured=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_HURT);
+    v.recovery=AW_IX_RECOVERY_BLOCKED;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_BLOCKED);
+    v.recovery=AW_IX_RECOVERY_NONE;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_RELEASE);   /* turned off */
+    /* round 4: a fight on while the rest hold holds (one it cannot fight back now: a window over the game, the run not
+     * walking) is a recovery under way unless every fighter at him is a kept one; then he goes on, as at the fight
+     * back's end */
+    v.recovery=AW_IX_RECOVERY_FIGHTING;v.injured=1;v.fighting_kept=0;v.held=10;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_HOLD);
+    v.held=AW_IX_REST_WAIT;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_EXPIRED);
+    v.held=10;v.fighting_kept=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_RELEASE);
+    v.fighting_kept=0;v.held=10;
+    v.recovery=AW_IX_RECOVERY_PENDING;v.attacker=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_FIGHT);
+    v.attacker=0;v.box=1;v.box_held=AW_IX_BOX_WAIT-1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_HOLD);
+    v.box_held=AW_IX_BOX_WAIT;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_BOX);
+    v.dead=1;v.box=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_DIED);
+    {int a;for(a=AW_IX_FB_WALK;a<=AW_IX_FB_STOP;a++)
+        assert(AW_InteractFightBackMoves(a)==(a==AW_IX_FB_WALK || a==AW_IX_FB_FIGHTING));}
+    /* the point after: only when the run reached its point and one follows */
+    assert(AW_InteractNextLeg(3,1,0,"reached") && AW_InteractNextLeg(3,3,1,"reached") && !AW_InteractNextLeg(3,3,0,"reached"));
+    assert(!AW_InteractNextLeg(3,1,1,"failed: interrupted") && !AW_InteractNextLeg(0,0,1,"reached"));
+    assert(!AW_InteractNextLeg(3,1,1,NULL));
+    assert(AW_IX_REST_WAIT>AW_AUTOREST_WAIT+10 && AW_IX_FIGHT_KEPT>=4);   /* past autorest's own wait for enemies */
+    assert(AW_IX_RECOVERY_BLOCKED==AW_AUTOREST_RECOVERY_BLOCKED && AW_IX_RECOVERY_PENDING==AW_AUTOREST_RECOVERY_PENDING &&
+           AW_IX_RECOVERY_HEALED==AW_AUTOREST_RECOVERY_HEALED && AW_IX_RECOVERY_FIGHTING==AW_AUTOREST_RECOVERY_FIGHTING);
+
+    /* FRAMES. 1: a cell where the rest window offers only Wait, 60 of 100 health after the fight: the rest refused, the
+     * walk stops where the fight left him, never a step on; a walk set out again hurt stops at its first frame; healed
+     * by his own means (a potion), the walk goes on */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_WAIT_ONLY);
+    assert(fb_sim_run(&s,10));
+    assert(s.why==AW_IX_FB_WHY_BLOCKED && s.progress==0 && s.releases==0 && s.health==60);
+    assert(s.ar_end==AW_AUTOREST_END_BLOCKED && s.acts[AW_AUTOREST_HEALED]==0);
+    s.walk_on=1;s.hold=AW_IX_FB_OFF;assert(fb_sim_run(&s,FB_DT) && s.progress==0 && s.why==AW_IX_FB_WHY_BLOCKED);
+    s.walk_on=1;s.health=100;   /* a potion: health at its maximum */
+    assert(!fb_sim_run(&s,2) && s.progress>0 && s.acts[AW_AUTOREST_RECOVERED]==1 && s.ar_end==AW_AUTOREST_END_HEALED);
+    /* ... or dbg autorest turned off: nothing asked of the walk */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_WAIT_ONLY);assert(fb_sim_run(&s,10) && s.progress==0);
+    s.walk_on=1;s.autorest_on=0;assert(!fb_sim_run(&s,2) && s.progress>0);
+    /* 2: an enemy near who does not fight (the window refuses while it is near): held while autorest waits, its 300 s;
+     * then given up with him hurt: the walk stops there, before its own 360 s, never a step on */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);s.near_until=1e9;
+    assert(!fb_sim_run(&s,AW_AUTOREST_WAIT-5) && s.hold==AW_IX_FB_REST && s.progress==0);
+    assert(fb_sim_run(&s,20) && s.why==AW_IX_FB_WHY_BLOCKED && s.progress==0 && s.acts[AW_AUTOREST_GIVE_UP]==1);
+    assert(s.now<AW_IX_REST_WAIT && s.health==60);
+    /* ... the enemy gone after 100 s: asked again, the rest's hours (8 at 5 an hour), healed: released, walks on */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);s.near_until=100;
+    assert(!fb_sim_run(&s,99) && s.hold==AW_IX_FB_REST && s.progress==0);
+    assert(!fb_sim_run(&s,10) && s.health==100 && s.acts[AW_AUTOREST_HEALED]==1 && s.releases==1 && s.progress>0);
+    /* 3: a modified Endurance of 0: its one hour restores no health: no progress, never healed, the walk stops */
+    fb_sim_start(&s,60,0,AW_REST_HEALED_STARTED);
+    assert(fb_sim_run(&s,20) && s.why==AW_IX_FB_WHY_BLOCKED && s.progress==0 && s.health==60);
+    assert(s.acts[AW_AUTOREST_HEALED]==0 && s.acts[AW_AUTOREST_NO_PROGRESS]==1 && s.ar_tries==1);
+    /* 4: the rest never ends in time (its hours held past AW_IX_REST_WAIT): him hurt, the walk stops EXPIRED */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);s.rest_frames=(int)((AW_IX_REST_WAIT+100)/FB_DT);
+    assert(!fb_sim_run(&s,AW_IX_REST_WAIT-1) && s.progress==0);
+    assert(fb_sim_run(&s,5) && s.why==AW_IX_FB_WHY_EXPIRED && s.progress==0);
+    /* 5: a full rest with a level-up: its box held for, the new maximum read after it, rested again, healed, walks */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);s.level_up=10;
+    before=0;assert(!fb_sim_run(&s,20) && s.health==110 && s.health_max==110 && s.ar_tries==2);
+    assert(s.acts[AW_AUTOREST_AGAIN]==1 && s.acts[AW_AUTOREST_HEALED]==1 && s.releases==1 && s.progress>before);
+    /* 6: a rest that heals at once: released after it, as in round 1 */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);
+    assert(!fb_sim_run(&s,10) && s.releases==1 && s.progress>0 && s.health==100);
+    printf("aga_goto_test: the walk attacked: held for dbg autorest's recovery; refused (only Wait), given up (enemies "
+           "near), no progress (Endurance 0) or expired: stopped, never a step on hurt; healed or turned off: walks\n");
+}
+
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 round 3 (the review of 3a3bbe3544, aw_interact.h "ROUND 3"). (2) A RECOVERY A WALK
+ * GAVE UP ON STAYS GIVEN UP across a walk started again at once with the same request: up to 3a3bbe3544 a walk stopped
+ * EXPIRED held anew for a fresh AW_IX_REST_WAIT, and one stopped HURT walked on hurt (HEALED, hurt, no hold: WALK).
+ * (3) A FIGHTER THE WALK CANNOT KEEP ENDS THE WALK: nine persistent fighters it cannot reach, one at a time; up to
+ * 3a3bbe3544 the ninth was left out of the kept list and fought again at once, again and again. And the one deliberate
+ * exception to "never on hurt": a kept fighter still at him releases the walk hurt. */
+static void fb_sim_restart(fb_sim_t *s){s->walk_on=1;s->hold=AW_IX_FB_OFF;s->owed=0;}   /* a walk of its own: fb.w zeroed */
+#define KS_FIGHTERS 9
+typedef struct {
+    int hold,walk_on,why,starts,stops,releases,joined,old_way;long progress,hurt_steps;double now,fight_end;
+    aw_ix_kept_t k;unsigned long over;
+} ks_sim_t;
+static unsigned long ks_ref(int i){return 9001ul+(unsigned long)i;}
+static float ks_distance(int i){return 600.0f+40.0f*(float)i;}
+/* the walk's frame with fighters at him (aw_interact.c fb_hold, fb_attacker, fb_fight, fb_fight_over, fb_keep), dbg
+ * autorest on and him hurt (60 of 100): each fight back ends after 2 s with its foe alive (out of reach); OLD_WAY the
+ * kept list as up to 3a3bbe3544 (one more left out, said nothing), for the contrast */
+static void ks_frame(ks_sim_t *s){
+    aw_ix_fb_view_t v;int act,why=0,i,best=-1;
+    if(!s->walk_on)return;
+    memset(&v,0,sizeof(v));
+    v.hold=s->hold;v.walking=v.travels=1;v.injured=1;
+    v.fight_running=s->hold==AW_IX_FB_FIGHT && s->now<s->fight_end;
+    if(!(s->hold==AW_IX_FB_FIGHT && v.fight_running)){
+        if(s->hold!=AW_IX_FB_FIGHT)
+            for(i=0;i<s->joined;i++)   /* fb_attacker: the nearest one not kept */
+                if(AW_InteractFightBackDue(1,1,1,1,ks_distance(i),0,0,AW_InteractFightKept(&s->k,ks_ref(i))) &&
+                   (best<0 || ks_distance(i)<ks_distance(best)))best=i;
+        v.attacker=best>=0;
+        v.recovery=s->joined?AW_IX_RECOVERY_FIGHTING:AW_IX_RECOVERY_NONE;   /* fighters at him: a fight runs */
+    }
+    act=AW_InteractFightBackStep(&v,&why);
+    if(act==AW_IX_FB_START_FIGHT){s->hold=AW_IX_FB_FIGHT;s->fight_end=s->now+2.0;s->starts++;return;}
+    if(s->hold==AW_IX_FB_FIGHT && act!=AW_IX_FB_FIGHTING){   /* fb_fight_over: every one still at him kept */
+        int full=0;
+        for(i=0;i<s->joined;i++){
+            if(AW_InteractFightKept(&s->k,ks_ref(i)))continue;
+            if(s->old_way){if(s->k.n<AW_IX_FIGHT_KEPT)s->k.kept[s->k.n++]=ks_ref(i);continue;}
+            if(!AW_InteractFightKeep(&s->k,ks_ref(i)) && !full){full=1;s->over=ks_ref(i);}
+        }
+        if(full){act=AW_IX_FB_STOP;why=AW_IX_FB_WHY_KEPT;}
+    }
+    if(act==AW_IX_FB_STOP){s->hold=AW_IX_FB_OFF;s->walk_on=0;s->stops++;s->why=why;return;}
+    if(act==AW_IX_FB_RELEASE){s->hold=AW_IX_FB_OFF;s->releases++;return;}
+    if(act==AW_IX_FB_WALK){s->progress++;s->hurt_steps+=v.injured;}
+}
+/* SECONDS of frames; fighter I joins at 5 I s (each after the fight back before it and some walking) */
+static void ks_run(ks_sim_t *s,double seconds){
+    double end=s->now+seconds;
+    while(s->now<end-1e-9){
+        while(s->joined<KS_FIGHTERS && s->now>=5.0*s->joined)s->joined++;
+        ks_frame(s);s->now+=FB_DT;
+    }
+}
+static void fightback_round3_checks(void){
+    aw_ix_fb_view_t v;int why;fb_sim_t s;ks_sim_t ks;long before;int rests,i;
+    /* THE RULE ALONE. Given up on by a walk, him hurt: no way sets out (STOP FAILED), never held for again; the use
+     * where he stands goes on (no travel: the face at a bed, a shrine) */
+    memset(&v,0,sizeof(v));v.walking=v.travels=1;v.recovery=AW_IX_RECOVERY_PENDING;v.injured=1;v.new_request=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_START_REST);   /* not given up: held for, as before */
+    v.failed=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_FAILED);
+    v.travels=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* the face: no hold, no stop */
+    v.walking=0;v.travels=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_FAILED);
+    v.recovery=AW_IX_RECOVERY_HEALED;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_FAILED);
+    v.failed=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* HEALED, hurt, never given up: as before */
+    v.recovery=AW_IX_RECOVERY_BLOCKED;v.failed=1;   /* blocked: its own words first */
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_STOP && why==AW_IX_FB_WHY_BLOCKED);
+    v.travels=0;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* blocked, the use where he stands: goes on */
+    v.travels=1;v.injured=0;v.recovery=AW_IX_RECOVERY_HEALED;   /* healed: the given-up flag means nothing */
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);
+    v.injured=1;v.dead=1;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);   /* off and dead: nothing (no hold) */
+    /* the controller's side of it (aw_fight_rules.c AW_AutorestFailedKept): kept while hurt; let go when healed, at a
+     * new fight, at his death; never set by a frame */
+    assert(AW_AutorestFailedKept(1,AW_AUTOREST_NONE,1) && AW_AutorestFailedKept(1,AW_AUTOREST_ASK,1));
+    assert(AW_AutorestFailedKept(1,AW_AUTOREST_GIVE_UP,1) && AW_AutorestFailedKept(1,AW_AUTOREST_AGAIN,1));
+    assert(!AW_AutorestFailedKept(1,AW_AUTOREST_NONE,0) && !AW_AutorestFailedKept(1,AW_AUTOREST_HEALED,0));
+    assert(!AW_AutorestFailedKept(1,AW_AUTOREST_FOUGHT,1) && !AW_AutorestFailedKept(1,AW_AUTOREST_DIED,1));
+    assert(!AW_AutorestFailedKept(0,AW_AUTOREST_NONE,1));
+    /* the kept list: AW_IX_FIGHT_KEPT references, then full; unnamed ones share one flag */
+    {aw_ix_kept_t k;memset(&k,0,sizeof(k));
+     for(i=0;i<AW_IX_FIGHT_KEPT;i++)assert(AW_InteractFightKeep(&k,ks_ref(i)) && k.n==i+1 && AW_InteractFightKept(&k,ks_ref(i)));
+     assert(AW_InteractFightKeep(&k,ks_ref(0)) && k.n==AW_IX_FIGHT_KEPT);   /* kept already */
+     assert(!AW_InteractFightKeep(&k,ks_ref(AW_IX_FIGHT_KEPT)) && k.n==AW_IX_FIGHT_KEPT);   /* the ninth: no room */
+     assert(!AW_InteractFightKept(&k,ks_ref(AW_IX_FIGHT_KEPT)));
+     assert(!AW_InteractFightKept(&k,0) && AW_InteractFightKeep(&k,0) && k.unnamed && AW_InteractFightKept(&k,0));
+     assert(!AW_InteractFightKeep(NULL,1) && !AW_InteractFightKept(NULL,1));}
+
+    /* (2) FRAMES, EXPIRED: the rest never ends in AW_IX_REST_WAIT, him 60 of 100: the walk stops EXPIRED and gives the
+     * recovery up. Started again at once, the same request still under way and him still hurt: it stops at its first
+     * frame (FAILED), no new hold and no new wait, as often as it is started */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);s.rest_frames=(int)((AW_IX_REST_WAIT+1000)/FB_DT);
+    assert(fb_sim_run(&s,AW_IX_REST_WAIT+5) && s.why==AW_IX_FB_WHY_EXPIRED && s.failed && s.rests_held==1);
+    assert(AW_AutorestOutcome(1,s.ar_state,s.ar_fighting,s.ar_end)==AW_IX_RECOVERY_PENDING && s.owe==1);
+    before=s.progress;rests=s.rests_held;
+    for(i=0;i<2;i++){
+        fb_sim_restart(&s);
+        assert(fb_sim_run(&s,FB_DT) && s.why==AW_IX_FB_WHY_FAILED && s.rests_held==rests && s.progress==before);
+        assert(s.owe==1 && s.health==60);   /* the same request, nothing changed */
+    }
+    /* ... healed by a potion (his health at its maximum; the rest window closed): let go, the walk goes on */
+    s.health=100;s.resting_left=0;fb_sim_restart(&s);
+    assert(!fb_sim_run(&s,2) && !s.failed && s.progress>before && s.rests_held==rests);
+    /* ... or dbg autorest turned off: nothing asked of the walk */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);s.rest_frames=(int)((AW_IX_REST_WAIT+1000)/FB_DT);
+    assert(fb_sim_run(&s,AW_IX_REST_WAIT+5) && s.why==AW_IX_FB_WHY_EXPIRED && s.failed);
+    fb_sim_restart(&s);assert(fb_sim_run(&s,FB_DT) && s.why==AW_IX_FB_WHY_FAILED);
+    before=s.progress;s.autorest_on=0;fb_sim_restart(&s);assert(!fb_sim_run(&s,2) && s.progress>before && !s.failed);
+    /* (2) FRAMES, HURT: the rest heals him (HEALED), he is hurt again (a fall, 90 of 100) before the walk's next frame:
+     * the walk stops HURT and gives the recovery up. Started again at once, HEALED and hurt with no hold: it stops at
+     * its first frame (up to 3a3bbe3544 it walked on hurt) */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);
+    while(!(s.hold==AW_IX_FB_REST && s.resting_left==1) && s.now<60){fb_sim_autorest(&s);fb_sim_walk(&s);s.now+=FB_DT;}
+    assert(s.hold==AW_IX_FB_REST && s.resting_left==1);
+    fb_sim_autorest(&s);assert(s.health==100 && s.ar_end==AW_AUTOREST_END_HEALED);
+    s.health=90;fb_sim_walk(&s);s.now+=FB_DT;
+    assert(!s.walk_on && s.why==AW_IX_FB_WHY_HURT && s.failed);
+    before=s.progress;rests=s.rests_held;
+    for(i=0;i<2;i++){
+        fb_sim_restart(&s);
+        assert(fb_sim_run(&s,FB_DT) && s.why==AW_IX_FB_WHY_FAILED && s.progress==before && s.rests_held==rests);
+    }
+    s.health=100;fb_sim_restart(&s);assert(!fb_sim_run(&s,2) && !s.failed && s.progress>before);   /* a potion */
+    s.health=90;fb_sim_restart(&s);assert(!fb_sim_run(&s,2));   /* hurt again after it: no recovery given up, as before */
+    fb_sim_start(&s,60,50,AW_REST_HEALED_STARTED);   /* ... and dbg autorest off after the HURT stop */
+    while(!(s.hold==AW_IX_FB_REST && s.resting_left==1) && s.now<60){fb_sim_autorest(&s);fb_sim_walk(&s);s.now+=FB_DT;}
+    fb_sim_autorest(&s);s.health=90;fb_sim_walk(&s);s.now+=FB_DT;assert(s.why==AW_IX_FB_WHY_HURT && s.failed);
+    before=s.progress;s.autorest_on=0;fb_sim_restart(&s);assert(!fb_sim_run(&s,2) && s.progress>before && !s.failed);
+
+    /* (3) FRAMES: nine fighters he cannot reach, one at a time, each alive after its fight back; dbg autorest on, him
+     * hurt. Eight are kept (not fought again); the ninth finds the list full: the walk ends KEPT, naming it. Advanced
+     * past it twice over (two more fight backs' time and the walking between): no fight back again, no step */
+    memset(&ks,0,sizeof(ks));ks.walk_on=1;
+    ks_run(&ks,5.0*(KS_FIGHTERS-1)+3.0);
+    assert(!ks.walk_on && ks.stops==1 && ks.why==AW_IX_FB_WHY_KEPT && ks.over==ks_ref(KS_FIGHTERS-1));
+    assert(ks.starts==KS_FIGHTERS && ks.k.n==AW_IX_FIGHT_KEPT && ks.releases==KS_FIGHTERS-1);
+    /* THE ONE DELIBERATE EXCEPTION (aw_interact.h round 3): between the fights, the kept ones still at him (the recovery
+     * FIGHTING: no rest with an enemy near), the walk went on hurt, away from what it cannot reach */
+    assert(ks.progress>0 && ks.hurt_steps==ks.progress);
+    before=ks.progress;
+    ks_run(&ks,2*5.0);
+    assert(ks.starts==KS_FIGHTERS && ks.stops==1 && ks.progress==before && !ks.walk_on);   /* bounded: nothing after it */
+    /* ... the same nine the old way (one more left out unsaid, as up to 3a3bbe3544): the ninth fought again and again */
+    memset(&ks,0,sizeof(ks));ks.walk_on=1;ks.old_way=1;
+    ks_run(&ks,5.0*(KS_FIGHTERS-1)+3.0+2*5.0);
+    assert(ks.walk_on && ks.stops==0 && ks.starts>=KS_FIGHTERS+4);
+    /* the exception, the rule alone: over, a kept one still at him, hurt: released; walking on with it: WALK */
+    memset(&v,0,sizeof(v));v.hold=AW_IX_FB_FIGHT;v.walking=v.travels=1;v.recovery=AW_IX_RECOVERY_FIGHTING;v.injured=1;
+    assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_RELEASE && why==AW_IX_FB_WHY_NONE);
+    v.hold=AW_IX_FB_OFF;assert(AW_InteractFightBackStep(&v,&why)==AW_IX_FB_WALK);
+    printf("aga_goto_test: round 3: a recovery a walk gave up on (expired, hurt) stops every walk started again at once "
+           "until healed or off; the ninth fighter it cannot keep ends the walk, never fought again; the kept-fighter "
+           "release hurt is the one deliberate exception\n");
+}
+
 int main(void){
+    fightback_round3_checks();
+    fightback_recovery_checks();
     proof_checks();
     held_checks();
     words_checks();

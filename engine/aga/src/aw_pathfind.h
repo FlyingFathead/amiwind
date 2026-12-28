@@ -437,8 +437,21 @@ int AW_PathfindWayAhead(struct edict_s *p,const float to[3],float ahead,int *blo
  * and its landing in FROM and TO. GOTO-WAYPOINT-BELOW-NO-DROP-77: AW_PathfindFloorUnder: the floor at X Y as the plans'
  * floor probe reads it (P's box dropped from TOP to BOTTOM, people and creatures passed through): its kind
  * (aw_localroute.h AW_LR_OPEN, AW_LR_SOLID, AW_LR_DROP none in range, AW_LR_WATER, AW_LR_UNLOADED), on AW_LR_OPEN the
- * box's middle standing there in *Z and the floor's normal's upright part in *NZ; nothing kept */
+ * box's middle standing there in *Z and the floor's normal's upright part in *NZ; nothing kept.
+ * ROUTE-WALK-SWIM-POINT-NO-WAY-77: AW_PathfindLocalSwim: every plan begun from now swims (ON; 0: none, as before), the
+ * water's surface at SURFACE (the box's middle's units: aw_localroute.h SWIMS; the water as the engine's SV_CheckWater
+ * reads it, water or slime). ROUTE-WALK-DETOUR-LEAVES-LINE-77: AW_PathfindLocalCorridor: the search of every plan begun
+ * from now is constrained to HALF either side of the line from A to B (level, local units; its points only, not where
+ * the walk carries him; NULL or HALF 0: none, as before; aw_localroute.h THE CORRIDOR). AW_PathfindLocalWall: what
+ * closed the last plan's step from its point nearest the goal most toward it (aw_localroute.h WALL): its kind
+ * (AW_LR_OPEN: none), *AT the step's far end (local), NAME the object met: in a CHIM frame the placement a ray along that
+ * step hits (its model's name, reference and model id), always with *CANDIDATE 1 (no probe of the plan names a
+ * placement: it collides as the map); else the entity the closing probe met, by name; else "the map"; "" for the kinds
+ * of ground */
 unsigned long AW_PathfindLocalBytes(void);
+void AW_PathfindLocalSwim(int on,float surface);
+void AW_PathfindLocalCorridor(const float *a,const float *b,float half);
+int AW_PathfindLocalWall(float at[3],char *name,int size,int *candidate);
 int AW_PathfindLocalBegin(struct edict_s *p,const float goal[3],int goal_level,float reach,int k,const float *from);
 void AW_PathfindLocalDrops(float most,float look,float land_lo,float land_hi);
 int AW_PathfindLocalDrop(float from[3],float to[3]);

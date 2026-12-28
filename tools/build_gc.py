@@ -30,11 +30,12 @@ kept free the most when retired one after another, and the lines of the caches' 
 (older than the grace and not of a named run).
 
 Dry run by default: the collector prints the list (path, kind, owner, reason, bytes freed) and
-writes it as JSON with --json (and every expired path, one per line, beside it in FILE.expired-paths.txt). Only
---delete removes anything, and only items whose decision is "expire" (never pinned, active or unregistered items).
---item PATH limits deletion to the listed items (the maintainer approves a list; the collector deletes exactly that
-list); --items-file FILE adds one PATH per line (for long lists, such as the pool objects of a clean-out archived first:
-an --item each would pass the argument limit). A listed path is an item of the plan or one expired unit entry.
+writes it as JSON with --json (and every expired path, one per line, beside it in FILE.expired-paths.txt). The plan,
+its JSON and that list are reports of one moment and authorise no deletion, by hand included: a path they name can
+hold a new run by the time it is read (CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77). Only the plan runs in this release:
+--delete, with or without --item PATH or --items-file FILE, is CLOSED (DELETE_CLOSED) and
+refused before the plan (exit 2, nothing deleted), and a call of delete() or _remove from another tool raises Closed
+before anything is looked at or changed.
 
 Registry (--registry FILE, JSON): {"items": [{"path": "...", "owner": "job", "purpose": "...",
 "state": "active"|"done", "expires": "with-job"|"never"}]}; paths absolute or relative to the root
@@ -44,7 +45,7 @@ they are under. Pins (WORKSPACE/cache/pins.json, or --pins FILE): {"pins": [{"pa
 Commands:
   build_gc.py plan ROOT... [--workspace W ...] [--registry FILE] [--pins FILE] [--work-pool ROOT] [--pool DIR]
                            [--grace-days N] [--jobs N] [--json FILE]
-  build_gc.py plan ... --delete [--item PATH ...] [--items-file FILE]
+  build_gc.py plan ... --delete [--item PATH ...] [--items-file FILE]       (refused: closed in this release)
   build_gc.py pin WORKSPACE RUN --kind owner --reason TEXT
   build_gc.py unpin WORKSPACE RUN
 """
@@ -1120,7 +1121,8 @@ def human(value):
 
 def report(result, out=print):
     totals = result['totals']
-    out(f"Garbage collector (dry run unless --delete): {totals['expire']['items']} items expire, "
+    out(f"Garbage collector (a dry run: a report that authorises no deletion): {totals['expire']['items']} items "
+        f"expire, "
         f"{human(totals['expire']['freed'])} freed; {totals['unregistered']['items']} unregistered "
         f"({human(totals['unregistered']['bytes'])}, reported only); {totals['keep']['items']} kept "
         f"({human(totals['keep']['bytes'])}).")
@@ -1167,7 +1169,22 @@ def _writable(function, path, _):
     function(path)
 
 
+# The deletion is closed in this release (CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77): it removed each path by its path
+# after the plan, so a run folder replaced at that path in the meantime (a new run, building) was deleted in place of
+# the one planned. delete() and _remove refuse before anything is looked at or changed; plan --delete is refused
+# before the plan.
+DELETE_CLOSED = ('the deletion is closed in this release: it removed each path by its path after the plan, so what '
+                 'came to that path since (a new run, building) could be deleted in place of what was planned; nothing '
+                 'was deleted. The plan (a dry run) is unchanged')
+
+
+class Closed(Exception):
+    """A deletion called while the deletion is closed (DELETE_CLOSED)."""
+
+
 def _remove(path):
+    """Closed in this release: Closed, before anything is looked at or changed (DELETE_CLOSED)."""
+    raise Closed(DELETE_CLOSED)
     if path.is_symlink() or path.is_file():
         path.unlink()
     elif path.is_dir():
@@ -1179,7 +1196,9 @@ def _remove(path):
 
 def delete(result, only=None, out=print):
     """Delete the expired items (only those listed in ONLY when given: an item's path, or one expired unit entry of
-    an item). Returns the deleted paths."""
+    an item). Returns the deleted paths. Closed in this release: Closed, before anything is looked at or changed
+    (DELETE_CLOSED)."""
+    raise Closed(DELETE_CLOSED)
     wanted = {os.path.normpath(str(p)) for p in only} if only else None
     deleted, matched = [], set()
     for row in result['items']:
@@ -1258,9 +1277,9 @@ def main(argv=None):
                         'them; 0 = no ageing (the caches kept whole)')
     p.add_argument('--jobs', type=int, help='processes for the use logs and the cache walks (default: the build '
                                             'job count, AMIWIND_BUILD_JOBS)')
-    p.add_argument('--delete', action='store_true', help='really delete the expired items (default: report only)')
-    p.add_argument('--item', action='append', type=Path, help='with --delete: delete only these expired items')
-    p.add_argument('--items-file', type=Path, help='with --delete: more --item paths, one per line')
+    p.add_argument('--delete', action='store_true', help='closed in this release: refused, nothing deleted')
+    p.add_argument('--item', action='append', type=Path, help='with --delete (closed in this release): refused')
+    p.add_argument('--items-file', type=Path, help='with --delete (closed in this release): refused')
     for name in ('pin', 'unpin'):
         p = sub.add_parser(name)
         p.add_argument('workspace', type=Path)
@@ -1274,6 +1293,9 @@ def main(argv=None):
                  remove=args.action == 'unpin')
         print(f'{args.action}ned {args.run}')
         return 0
+    if args.delete:                                  # closed: refused before the plan, nothing read or changed
+        print('REFUSED: ' + DELETE_CLOSED, file=sys.stderr)
+        return 2
     registry = load_json(args.registry, {}).get('items', []) if args.registry else []
     roots = list(args.roots)
     if args.work_pool:
@@ -1300,7 +1322,8 @@ def main(argv=None):
         listing.parent.mkdir(parents=True, exist_ok=True)
         listing.write_text(''.join(p + '\n' for p in paths), encoding='utf-8', newline='\n')
         write_json(args.json, dict(public(result), expired_paths_file=str(listing), expired_paths_count=len(paths)))
-        print(f'Plan: {args.json}; expired paths ({len(paths)}): {listing}')
+        print(f'Plan: {args.json}; expired paths ({len(paths)}): {listing} (a report: it authorises no deletion, by '
+              f'hand included)')
     if args.delete:
         delete(result, items or None)
     return 0

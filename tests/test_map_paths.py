@@ -201,8 +201,29 @@ class Saves(unittest.TestCase):
                                        'saved': '2026-12-26 10:00:00 UTC'})
         self.assertEqual(got['title'], 'Seyda Neen to Pelagiad')                     # its own, else START to END
         self.assertEqual(got['find'], {'kind': 'npc', 'record': 'fargoth'})
-        with self.assertRaises(ValueError):
-            mp.example_awpoint(t, 'Seyda Neen', 'seyda neen', '2026-12-26 10:00:00 UTC')
+        # MAP-SAME-START-END-REFUSED-77: a start and an end at one place is a loop, road like any other route: its
+        # example is around-PLACE, titled "Around PLACE" without a title of its own, with one warning line in its head,
+        # never refused
+        name, out = mp.example_awpoint(t, 'Seyda Neen', 'seyda neen', '2026-12-26 10:00:00 UTC')
+        self.assertEqual(name, 'around-seyda-neen.awpoint')
+        got = mp.parse_awpoint(out)
+        self.assertEqual(got['head'], {'from': 'Seyda Neen', 'to': 'seyda neen', 'drawn by': 'the maintainer',
+                                       'saved': '2026-12-26 10:00:00 UTC'})
+        self.assertEqual(out.count('\n# warning: the start and the end are the same place\n'), 1)
+        self.assertEqual((got['title'], got['points']), ('Around Seyda Neen', [[1, 2, 3], [4, 5, 6]]))
+        # made again from its own file (a loop saved, then sent again): still one warning line
+        self.assertEqual(mp.example_awpoint(out, 'Seyda Neen', 'Seyda Neen', '2026-12-26 10:00:00 UTC')[1]
+                         .count('# warning:'), 1)
+        self.assertEqual(mp.example_awpoint(t, 'Seyda Neen', 'Pelagiad', '2026-12-26 10:00:00 UTC')[1].count('# warning'),
+                         0)
+        self.assertEqual(mp.example_name('Ghostgate', 'GHOSTGATE'), 'around-ghostgate')
+        self.assertTrue(mp.same_place('Ghostgate', 'ghostgate'))
+        self.assertFalse(mp.same_place('Ghostgate', 'Ghostgate, Tower of Dawn'))
+        long_loop = 'Solstheim, Bloodskal Barrow, the long way'
+        # (a place name is cut to 40 characters by whole words, example_place: "... the long"; then its last words)
+        self.assertEqual(mp.example_name(long_loop, long_loop), 'around-bloodskal-barrow-the-long-%04x'
+                         % (mp._fnv1a32('around-solstheim-bloodskal-barrow-the-long') & 0xffff))
+        self.assertTrue(mp.NAME.match(mp.example_name(long_loop, long_loop)))
         # MAP-EXAMPLE-NAME-TOO-LONG-77: a FROM-to-TO over the engine's 39 is shortened by whole words, never refused;
         # the place names stay word for word in the file (his "Road or path" to "Solstheim, Bloodskal Barrow" was
         # refused at 42 characters)

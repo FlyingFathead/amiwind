@@ -1,6 +1,6 @@
 # Waypoint paths
 
-_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -145,6 +145,41 @@ surface the player moves on.
   In a room whose cell has water, it is the room's own level from its cell record, as the room's scripts may have moved
   it. Such a point is walked to at the surface, its label and `dbg goto status` say `swim`, and arriving swimming is a
   pass. The swim holds the depth it starts at, so from the shore that is the surface.
+- **Swimming legs.** The walk's own way round things (its local route) swims too. To a point on the water, or while
+  the player is in the water, it plans through the water as well as over the land: the player swims level, one unit
+  under the surface (the depth the game needs to count him as swimming), or at the bed's height where the bed rises
+  above that, up a bank and out onto a beach by a step. A place counts as swum only where the game itself would count
+  him swimming: the point at his feet and the middle of his body both in water or slime. The planner's position is
+  the middle of the player's box, which is as tall above it as below, so one unit under the surface both are wet in
+  water deeper than the player; a layer of water over a dry gap, with his feet in the gap, is not swum. The same holds
+  between two planned points: where the planner checks the ground halfway along a swimmer's step and finds a liquid,
+  that liquid carries the step only where he would swim there. From a dock or a ledge over the water he steps off its
+  edge and drops in: one way only, since a dock with no ladder is not climbed back onto, and a landing in water costs
+  no health. A swum step is planned at one and a half times its length (the game moves a swimmer at 0.7 of the walking
+  speed), so the land is still taken first where it is not the longer way. Lava is never swum. A leg on land plans as
+  before. Up to v0.0.77-dev5 a point on the open water was planned over the land only, and a walk from a dock to the
+  sea stopped at the dock's edge with no way found.
+- **The leg's corridor.** The planner's search for a way round something on a leg is constrained to a band either
+  side of the line drawn from the point before to the next one: 64 units (256 of the original's) each side. The band
+  bounds the points the plan is made of (the middle of the player's box at each), not where the walk carries the
+  player between them. The width comes from the planner's lattices and the player's size: it is four times the
+  widest lattice's spacing, so beside anything up to 97 units (390 of the original's) across that stands on the line,
+  a row of lattice points still lies inside the band with the player's box clear of it: a tree, a rock, a cart, the
+  corner of a hut. A plan that starts outside the band walks back into it. When no way exists inside it, the walk
+  ends blocked and its line names first what is in the way at the point nearest the target: the object by its model
+  name, reference and place, or the kind of ground (a slope too steep, a step too high, a drop, water), then where
+  that step ended and the band. In the game's exteriors a placed model collides as part of the map, so the step's
+  own check never says which one stopped it; the first placed model a ray along the failed step meets is named, and
+  always as a candidate: it may lie behind what actually stopped him. The walk never goes on a wide way round instead. The walk's first point has no band (there is no line drawn to
+  it), and neither do a path grid's legs or the recovery's way to a validated stretch. Up to v0.0.77-dev5 a way round
+  went as far as the planner's lattices reached, up to about 500 units off the leg, and one such walk up Red Mountain
+  left its leg by 520 units and died there.
+
+The blocked line then reads (with `in the way (a candidate):` for a candidate):
+
+```text
+goto: done: failed: blocked: point X Y Z (waypoint N of M) in the way: MODEL (reference R, model M) at local X Y Z, the step closed at local X Y Z (global X Y Z); the local route searched only within 64 of the leg's drawn line (from local X Y to X Y), N steps closed at that edge; no way to TARGET within the local route's lattices (the widest ...): ...
+```
 
 A crossing, land, water and land again:
 
@@ -274,18 +309,59 @@ A walk (`dbg goto` to a record, a reference, a point, a route or a waypoint file
 is attacked holds: when an actor fights the player within the actors processing range (7168 of the original's units,
 a creature of the water only while the player is in it), the walk's keys let go and the player fights back as `dbg
 fightallhostiles once` fights, with his own keys, view and swings. With `dbg autorest on`
-([Resting after a fight](RESTING.md#resting-after-a-fight)) the walk then holds for the rest until healed (60 s at
-most for it to come and pass, then the level-up box after it as a message box). Then the walk goes on from where the
-player stands, its clocks and the step executor's moved on by the time it held, so no stall or step timeout runs out
-because of the fight. An actor still fighting the player after its fight back (out of reach, or set aside by the fight)
-is not fought again on that walk; the points of one route share that. Before v0.0.77 the walk walked on while the
-player was hit. Each step is one line:
+([Resting after a fight](RESTING.md#resting-after-a-fight)) the walk then holds for the rest until healed (360 s at
+most for it to come and pass: past the rest's own 300 s wait for enemies near to go, its hours and the level-up box
+after it, held for as a message box). Then the walk goes on from where the player stands, its clocks moved on by the
+time it held, and the step executor's clocks held while it holds, so no stall, step timeout or batch timeout runs out
+because of the fight: a waitfor with 2 s left still has its 2 s after the hold.
+
+The walk never travels on with the player hurt after a rest that could not heal him. When the rest is refused (only
+Wait offered, the water, the air), given up (enemies near for 300 s, three rests, or a rest whose hours restored no
+health) or has not come and passed in 360 s, and his health is below its maximum, the walk ends `failed: interrupted`
+where it stands, with dbg autorest's reason and his numbers, and no point or leg after it is walked. A point reached
+with a leg after it ends the same way. Every way a walk sets out is asked before anything of it is sent: the walk, the
+run key, the way over the map borders, the flight and its Levitate, the teleport of the assisted lane or of `auto`; a
+way refused ends the run with one failed done line (`goto: the teleport does not set out: ...`), and no teleport
+command or key reaches the game. His own Levitate for a target out of reach is asked the same way before it is cast or
+drunk (`interact: his own Levitate does not set out: ...`): nothing of his is used. A recovery still to come (dbg
+autorest's settle after the fight, its rest asked or under way) is waited for before any way is sent: the run holds
+(`goto: the teleport waits: dbg autorest's recovery after the fight is still pending ...`), then chooses its way again
+from where he stands and asks again, so it either ends with the one failed done line or sends its way once. A flight
+already in the air goes on; its rest is asked on the ground. A use where the player stands goes on (a target in reach:
+facing it, the strafe and the ring round it, the jump): a bed, a shrine or a healer in reach is used, and its done line
+names what it did (`interact: done: rest window opened: ...` for a bed). A door is not: its use takes him into another
+scene or opens his way on, so it is asked first (`interact: the door's use does not set out: ...`) and refused hurt
+after a rest that cannot heal him.
+What a script does on the use of anything else cannot be known before the use; every way he takes after it is asked
+again. A walk started again stops at its first frame while that holds. A rest that has not come and passed in 360 s,
+or that healed him and he was hurt again before the walk went on, is given up for that fight: no walk holds for it
+again, and every walk started again
+ends at once (`a walk gave up on dbg autorest's recovery`) until he is healed (a potion, a spell, a bed, `dbg rest
+healed`; `dbg autorest: the recovery a walk gave up on is let go`), a new fight starts, or `dbg autorest off`. Then
+`dbg goto resume` walks a waypoint file on from the point it owed. An actor still fighting the player after its fight
+back (out of reach, or set aside by the fight) is not fought again on that walk; the points of one route share that.
+The walk keeps eight of them; a ninth still at him ends the walk `failed: interrupted`, named with its reference and
+how far away it is, so no fighter is fought over and over. The one exception to the rule above: while every fighter at
+him is one the walk keeps, the walk goes on hurt between the fights, away from what it cannot reach, since no rest is
+allowed with an enemy near. Any other fight on while the walk holds for the rest (one it cannot fight back then: a
+window over the game) is held for as the rest is, 360 s at most, and then ends the walk if he is still hurt. A walk
+typed while an actor fights the player keeps no fighter yet, so its way waits (`goto: the teleport waits: ACTOR
+(reference R) fights the player ...`): the fight back comes first, and then the way is chosen again and asked again,
+as after any fight (a fight on that it cannot fight back then is held for as the rest is). So a walk goes on hurt
+only away from the fighters it keeps; otherwise healed, or with no rest owed. Before v0.0.77 the walk
+walked on while the player was hit. Each step is one line:
 
 ```text
 goto: attacked while walking the route: Cliff Racer (reference R) fights the player 900 units away (the original's units): the walk holds, the player fights back (dbg fightallhostiles once); at PLACE
 goto: the fight back is over after 12.4 s: 1 enemy met, 1 killed, 0 failed; at PLACE
-goto: the walk holds for dbg autorest's rest until healed (the rest window's Until Healed; 60 s at most); at PLACE
+goto: the walk holds for dbg autorest's rest until healed (the rest window's Until Healed; 360 s at most; it goes on with the player's health at its maximum or no rest owed, or hurt only away from the fighters it keeps); at PLACE
 goto: walk resumed after 14.1 s held (the fight and the rest): walking the route goes on from where he stands; at PLACE
+```
+
+Or, when the rest cannot heal him:
+
+```text
+goto: done: failed: interrupted: TARGET the player is hurt and dbg autorest's recovery after the fight cannot heal him (no rest: only Wait offered (...); now health 60/100, magicka 80/80, fatigue 200/200): the walk does not travel on hurt; heal him (a potion, a spell, a bed, dbg rest healed) or turn dbg autorest off, then walk on (resume); at PLACE; ...
 ```
 
 The done line counts them (`, 1 fight fought back (1 killed, 0 failed), 1 rest until healed held for (dbg
@@ -499,7 +575,48 @@ A route drawn on the Toolkit's map goes through four states, each written by a t
    A walk read in part or in reverse records nothing. A failed walk that stopped on a bridge stretch, or on the leg
    onto it, of the very file it walked says so first: "at the bridge KIND ref N RECORD: stopped on its deck (its
    straight leg, points A-B)" or "stopped before its deck (the leg onto it, point N)", a failure at that bridge,
-   never a way round below it. Then `checks.txt` and every finishing record are written again:
+   never a way round below it. A walk that ended with the player dead names what killed him, read from that run's
+   console, and only on a line's evidence: the game's own killing line (the blow or the shot just before it by the
+   attacker it names, else the world's damage it names, such as a fall); else the last change of his health before
+   the death when that change, by its own values, took him from some health to none (a blow or a shot from the
+   health the lines last read, a spell's landing by its own "health A -> B", one damage effect's second); else one
+   damage effect's second printed just after the death that left him none. It says who, which attack or spell, the
+   damage and over what time, his health before it, and the hostiles whose fights on him had started and not ended,
+   newest last: "killed by ash_slave's Spark: shock damage 10.2 in 1.0 s, health 10.2 before; attacking:
+   corprus_stalker, cliff racer, rat_blighted, ash_slave". A shot is said as a shot ("killed by archer's shot: 5.0
+   health"). A later reading of his health never makes an earlier hit the kill, and a reading that disagrees with the
+   health kept (a change the console did not print) drops the hit before it: one on the other side of none, however
+   close (alive at 0.1 after a hit that left him none), is judged so before any allowance for the lines' rounding,
+   and a landing's own "0.1 -> 0.0" is a change from some health to none. The game prints the damage effects of a
+   second together, one line each in a fixed order and each with the same health left; when two or more of them left
+   him none they are named together ("fire damage 1.0, shock damage 4.0 in 1.0 s, health 0.0 left"), and which of
+   them ended him and his health just before it are said unconfirmed. With no evidence at all (the combat readout
+   off prints none of these lines) the killing event is said unconfirmed. In both cases the record keeps what hurt
+   him last by the engine's own word from the done line ("his last hurt by the engine: archer's shot, 5.0 health,
+   0.0 s before"), else the last hurt the console printed, said as not shown to end him; a hurt printed before the
+   readout went off is never named the kill. Only the last life counts: the death is the walk's own, between its
+   start line and the next walk's (a console that ends at the done line has none after it: the done line stands for
+   it); an earlier death clears the fights, the health, and the spells cast and landed before it, and a damage second
+   printed just after it (the dead body's, with no health left, before the next walk starts) stays with that death,
+   never the next life's kill. Two walks of one route that print the same done line (the file changed between them)
+   are each read at their own done line's place in the console. A death in a walk with god mode declared says so as
+   a fault of its own. The record's 400 characters hold whole items only, never one cut in two. Reserved first: the
+   kill's shortest words with his last hurt, and that fault; the debug help item beside them, said in fewer whole
+   entries when it must be, god mode named and the count of the rest given ("... "dbg god on" (god), "dbg maxstats"
+   (set-stats) and 4 more"). Then, as room runs short, the kill's wording is said shorter, the attackers go (to
+   none), the done line's own words are cut after a whole word to its first clauses, the measured-height note and
+   the bridge stop are said shorter ("at bridge ref 77 ex_t_bridge_07: on its deck, points 2-3", "measured Z at
+   points 2-3"), the kill shortest ("the kill unconfirmed: fire 1.0, shock 4.0 together in 1.0 s") with the engine's
+   last hurt said shorter but whole, and only then the done line's words, other notes, the note and the bridge stop
+   are left out. The kill, his last hurt and that fault are never left out or cut. The engine's done line also says
+   what hurt him last ("the player died (last hurt 0.4 s before: cliff racer's blow, 2.7 health)"), on a death
+   in `dbg autorest`'s fight back or while the walk holds for its rest too; what hurt him on an earlier map is
+   forgotten at a new map. Up to v0.0.77-dev5 both said only that the player died. A session that ended before its walk began (its script runs the walk's `dbg goto waypoint` step, but its
+   console has no start line of that walk: the map did not settle after the setup teleport, the game stopped) is
+   recorded **not walked**, with the session's own reason (its report's result, cut to the first clause: "the map did
+   not load and settle in 120 s"), the map it last loaded and the setup position; up to v0.0.77-dev5 such a run wrote
+   nothing and the route read as never walked. It says nothing of the path: the route's verdict stays its newest
+   walk's, with the session said after it. Then `checks.txt` and every finishing record are written again:
    a route is VERIFIED when its newest walk passed on the bytes its file holds now, and the records of the routes and
    items it stands for say so.
 
@@ -532,11 +649,12 @@ actor that fights the player within 2048 units. `walks-batch.txt` says whether i
 `route_walks.py walked` reads the help from the session the run ran (its `script.txt`), never from an option typed
 when the walk is read back: the head's line, and any debug help set up before the walk that the head does not declare
 (a step the macro checker counts as a shortcut, the start's teleport apart, or a fight played for the player), each
-such step named. The walk record carries it in its why field (the walk record format is unchanged), as one item:
-`walked with debug help: WORDS: it verifies the path, never the play`. A walk with it that passes makes the route
-VERIFIED as a path, and `checks.txt`, the finishing records and the Map say "passed with debug help" and name it; a
-failed or intervened walk names it beside its reason. It never verifies the play: the main quest's played runs use
-no debug help of any kind.
+such step named, within 200 characters by whole entries (the count of those left out given: "and 3 more"), an entry
+naming god mode kept to the last. The walk record carries it in its why field (the walk record format is unchanged),
+as one item: `walked with debug help: WORDS: it verifies the path, never the play`. A walk with it that passes makes
+the route VERIFIED as a path, and `checks.txt`, the finishing records and the Map say "passed with debug help" and
+name it; a failed or intervened walk names it beside its reason (in fewer whole entries when the record must keep
+its death's words beside it). It never verifies the play: the main quest's played runs use no debug help of any kind.
 
 Whether `dbg fightallhostiles` takes the walker off its route: it does not. Both write the player's movement each
 frame, the fight first (the keys it holds, its view turned toward its target) and the walk after it (the command it

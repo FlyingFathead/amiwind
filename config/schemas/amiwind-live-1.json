@@ -57,6 +57,7 @@
     "commit": {"type": "string", "description": "The commit of that build."},
     "build": {"type": "string", "description": "The build it plays."},
     "started": {"type": "number", "description": "When it started: seconds since 1970 (UTC)."},
+    "start_id": {"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "The start's own id (64 random bits, drawn by each start): with the run id and the start time, the run's identity, which a stall report or an end from another writer names (start --print-run)."},
     "updated": {"type": "number", "description": "The time of the last update of this file."},
     "ended": {"type": ["number", "null"], "description": "When it ended (passed or failed); null while it runs."},
     "stall_after_s": {"type": "number", "exclusiveMinimum": 0, "description": "Seconds without an update after which a reader shows a running session as stalled (default 60)."},

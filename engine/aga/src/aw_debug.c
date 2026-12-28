@@ -523,6 +523,7 @@ void AW_DebugInit(void) {
     {extern void AW_ExecInit(void);AW_ExecInit();}   /* dbg batch, aw_batch: the step executor (CONSOLE-HOST-CHANNEL-FAST-73) */
     {extern void AW_ScriptInit(void);AW_ScriptInit();}   /* dbgscript, dbg script: steps on the executor (DBG-SCRIPT-LOADFILE-73) */
     {extern void AW_ScriptMenuInit(void);AW_ScriptMenuInit();}   /* dbg scriptmenu: the script browser (DBG-SCRIPT-MENU-PLAYTHROUGH-76) */
+    {extern void AW_ScriptEditorInit(void);AW_ScriptEditorInit();}
     AW_ShotLogInit();   /* dbg screenshot, dbg logtofile (MACRO-SHOT-AND-DONE-NOTIFY-74, DBG-LOGTOFILE-SEGMENTS-74) */
     {extern void AW_SaveCmdInit(void);AW_SaveCmdInit();}   /* dbg quicksave, quickload, savegame, loadgame (DBG-SAVE-LOAD-CONSOLE-75) */
     {extern void AW_ReaderInit(void);AW_ReaderInit();}   /* dbg reader: the reader's Take and Close (DBGSCRIPT-READER-CLOSE-TAKE-75) */

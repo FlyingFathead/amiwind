@@ -6,6 +6,7 @@ still; a stair's axis and the objects' rows. No game data: every record and text
 RealStairs, which reads two of Balmora's stairs from the player's own master when it is there and skips otherwise."""
 import io
 import json
+import math
 import os
 from pathlib import Path
 import struct
@@ -478,7 +479,10 @@ class RealPlaceIndex(unittest.TestCase):
         masters = [m for m in ('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm') if (data / m).is_file()]
         cls.bloodmoon = 'Bloodmoon.esm' in masters
         raw = master_path(data, masters, merged_dir=Path(cls.tmp.name) / 'merged-masters').read_bytes()
-        places = game_map.place_markers(game_map.read_master(raw))
+        import world_mechanisms
+        world = game_map.read_master(raw)
+        world['switches'] = world_mechanisms.switches(raw)              # as make reads them (the places' switches)
+        cls.places = places = game_map.place_markers(world)
         cls.rows = game_map.place_index(poi_checklist.build(raw, set()), places)
         cls.index = map_paths.PlaceIndex(map_paths.place_index_rows({'format': map_paths.PLACE_INDEX_FORMAT,
                                                                        'places': cls.rows}))
@@ -515,6 +519,21 @@ class RealPlaceIndex(unittest.TestCase):
         self.assertEqual(title('Molag Mar to Suran')['parts'][1]['how'], 'same')
         for name in ('Rotheran', 'Dagon Fel', 'Ald Redaynia'):
             self.assertEqual(self.index.check(name)['how'], 'same', name)
+
+    def test_landmarks_regions_and_islands(self):
+        """MAP-PLACE-CHECK-FLAGS-LANDMARKS-77 on the game's own names: the save check reads the index with
+        map_paths.place_extras of the same map's place markers, as map_paths.place_index_of does."""
+        index = map_paths.PlaceIndex(map_paths.with_place_extras(self.index.rows, self.places))
+        for name in ('West Gash', 'Bitter Coast', 'Ashlands', 'Vvardenfell'):
+            self.assertEqual(index.check(name)['how'], 'same', name)
+        self.assertIn('title: "Vvardenfall" names no place; the nearest: Vvardenfell',
+                      index.lines('North Vvardenfall Coast Pathway'))
+        self.assertFalse([t for t in index.lines('Another route to Tin-Ahhe, from North') if '"Another"' in t])
+        if self.bloodmoon:
+            for name in ('Wind Stone', 'Beast Stone', 'Solstheim', 'Brodir Grove'):
+                self.assertEqual(index.check(name)['how'], 'same', name)
+            self.assertEqual(index.lines('', 'Wind Stone (Solstheim)', 'Wind Stone, Solstheim'), [])
+            self.assertEqual(index.lines('', 'Windstone'), ['from: "Windstone" is "Wind Stone" in the game'])
 
 
 class RealLavaPools(unittest.TestCase):
@@ -988,6 +1007,14 @@ class Pieces(unittest.TestCase):
         self.assertIsNone(game_map.collision_field(ref, dict(post, source='visual', outline=None), drawn))
         self.assertIsNone(game_map.collision_field(ref, dict(none, source='unread'), drawn))
         self.assertIsNone(game_map.collision_field(ref, None, drawn))
+        # a diamond inside a square: the same box, another shape (its corners 200 outside the diamond); with the drawn
+        # outline given the shapes are compared, and the near square still is the drawn one
+        square = [[800, 1800], [1200, 1800], [1200, 2200], [800, 2200]]
+        diamond = dict(post, outline=[[0, -200], [200, 0], [0, 200], [-200, 0]])
+        self.assertIsNone(game_map.collision_field(ref, diamond, drawn), 'by its box alone')
+        self.assertEqual(sorted(zip(*[iter(game_map.collision_field(ref, diamond, drawn, square))] * 2)),
+                         [(800, 2000), (1000, 1800), (1000, 2200), (1200, 2000)])
+        self.assertIsNone(game_map.collision_field(ref, near, drawn, square))
 
     def test_a_deck_is_walked_on_its_collision(self):
         """collision_shape with the drawn faces: the walking surface (walk_samples) of the collision triangles the game
@@ -1057,6 +1084,316 @@ class Pieces(unittest.TestCase):
         self.assertIn('tools/game_map.py', listed)
         for name in listed:
             self.assertFalse(name.endswith(('.f32', '.u16')) or '/maps/' in name and name.endswith('.webp'), name)
+
+
+def box_mesh(x0, y0, z0, x1, y1, z1):
+    """A closed box's points and triangles, each face counter-clockwise seen from outside."""
+    v = [[x, y, z] for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    return v, [(4, 5, 6), (4, 6, 7), (0, 2, 1), (0, 3, 2), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7),
+               (2, 7, 6), (3, 0, 4), (3, 4, 7)]
+
+
+def pyramid_mesh(half, z0, z1):
+    """A closed pyramid: a square base HALF units out each way at Z0, its tip at Z1 over the middle."""
+    return ([[-half, -half, z0], [half, -half, z0], [half, half, z0], [-half, half, z0], [0, 0, z1]],
+            [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 2, 1), (0, 3, 2)])
+
+
+def joined(*parts):
+    """Several closed parts (box_mesh, pyramid_mesh) as one model's points and triangles."""
+    v, f = [], []
+    for pv, pf in parts:
+        f += [tuple(i + len(v) for i in t) for t in pf]
+        v += pv
+    return v, f
+
+
+def rock_model(mesh, triangles=True):
+    """A rock model's entry of object_layers' OUTLINES (its collision the drawn triangles, as collision_shape gives
+    it) from MESH (points, triangles); without TRIANGLES, its collision points only, as a map made before
+    TOOL_VERSION 9 kept them."""
+    np = game_map.np
+    v = np.array(mesh[0], dtype=np.float64)
+    zmin, zmax = float(v[:, 2].min()), float(v[:, 2].max())
+    collision = {'source': 'visual', 'reason': 'drawn triangles', 'outline': None, 'zmin': zmin, 'zmax': zmax,
+                 'points': game_map.collision_points(v)}
+    if triangles:
+        collision['triangles'] = game_map.collision_triangles(v, mesh[1])
+    return game_map.hull(np.round(v[:, :2]).astype(np.int64).tolist()), zmin, zmax, None, None, collision
+
+
+class SeaRocks(unittest.TestCase):
+    """A rock standing in the water is drawn and checked by its part at the water line (sea_band): from a swimmer's
+    depth under the surface (map_paths.SWIM_DEPTH) to the top of his box; its base down to the seabed goes to the
+    seabed layer, drawn only; a rock on the land is read as before."""
+
+    def layers(self, meshes, places, land, water=None):
+        """(rows, seabed, counts, crossing) for rocks of MESHES {record: (points, triangles)} placed at PLACES
+        [(number, record, x, y, z)] over LAND(x, y) with each cell's WATER {(cx, cy): level}; CROSSING(points) the
+        crossing check's [(ref, why, inside)] on the rows."""
+        cells = {}
+        for n, ident, x, y, z in places:
+            cells.setdefault((math.floor(x / game_map.CELL), math.floor(y / game_map.CELL)), {'refs': []})['refs'].append(
+                {'number': n, 'id': ident, 'position': [float(x), float(y), float(z)],
+                 'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0})
+        for key, level in (water or {}).items():
+            cells.setdefault(key, {'refs': []})['water'] = level
+        world = {'cells': cells, 'objects': {k: {'type': 'STAT', 'organic': False, 'model': 'f\\%s.nif' % k, 'name': ''}
+                                             for k in meshes}}
+        outlines = {'f\\%s.nif' % k: rock_model(m) for k, m in meshes.items()}
+        seabed = []
+        rows, _, counts = game_map.object_layers(world, outlines, land, None, seabed)
+        objects = map_paths.object_rows({'format': map_paths.OBJECTS_FORMAT, 'objects': rows})
+        return rows, seabed, counts, lambda points: [(h['ref'], h['why'], h['inside'])
+                                                     for h in map_paths.crossings(points, objects)]
+
+    @staticmethod
+    def box(row):
+        xs, ys = row[5][::2], row[5][1::2]
+        return [min(xs), min(ys), max(xs), max(ys)]
+
+    def test_the_swimming_depth_is_an_estimate_from_the_engines_rule(self):
+        """The map takes a swimmer at the surface to float with the middle of his box at the water line (SWIM_DEPTH
+        66.5, half his height): an estimate. The engine's lines say when the player swims (the middle of his box in the
+        water, engine/aga/src/sv_phys.c SV_CheckWater) and that a swimmer has no gravity (aw_walk.c AW_WalkPlayer);
+        they do not fix how deep he floats, which is not measured here."""
+        self.assertEqual((map_paths.SWIM_DEPTH, map_paths.WALKER_HEIGHT), (66.5, 133.0))
+        phys = (ROOT / 'engine' / 'aga' / 'src' / 'sv_phys.c').read_text(encoding='utf-8', errors='replace')
+        walk = (ROOT / 'engine' / 'aga' / 'src' / 'aw_walk.c').read_text(encoding='utf-8', errors='replace')
+        self.assertIn('point[2] = ent->v.origin[2] + (ent->v.mins[2] + ent->v.maxs[2])*0.5;', phys)
+        self.assertIn('return ent->v.waterlevel > 1;', phys)
+        self.assertIn('swimming=SV_CheckWater(p);', walk)
+        self.assertIn('if(!air && !swimming && !waterjump) {', walk)          # gravity only when not swimming
+        self.assertGreaterEqual(game_map.TOOL_VERSION, 9)
+
+    def test_a_sea_stack_is_cut_at_the_water_line(self):
+        """A pyramid 400 wide at -200, its tip at 200, on a seabed at -500: at the water line it is about 233 wide
+        (116.25 each way at the swimmer's lowest reach plus a step, -32.5; its squares, each held where a face passes
+        through it, 880 to 1120 by 1872 to 2128), so a swim leg 150 off its middle passes it and one through it does
+        not; its outline before was its base (exposed_outline: every point over the seabed). A stack 800 wide at -2000
+        tapering to 200 is cut the same way: a swim leg 100 off its narrow top passes."""
+        land = lambda x, y: -500.0                                                          # noqa: E731
+        meshes = {'terrain_rock_t_stack': pyramid_mesh(200, -200, 200),
+                  'terrain_rock_t_spire': pyramid_mesh(400, -2000, 200)}
+        rows, seabed, counts, crossing = self.layers(meshes, [(1, 'terrain_rock_t_stack', 1000, 2000, 0),
+                                                              (2, 'terrain_rock_t_spire', 10000, 2000, 0)],
+                                                     lambda x, y: -500.0 if x < 5000 else -2100.0)
+        self.assertEqual((counts['rock_sea'], counts.get('rock_under_water', 0), counts['seabed']), (2, 0, 2))
+        stack, spire = rows
+        self.assertEqual(self.box(stack), [880, 1872, 1120, 2128], 'its squares at the water line')
+        self.assertEqual(self.box(spire), [9952, 1952, 10048, 2048])
+        self.assertEqual(stack[14][:5], [784, 1792, 16, 27, 26],
+                         'the grid (its base\'s west side on the line at 800: a square past it, as past its east side)')
+        self.assertEqual({stack[14][k] for k in range(8, len(stack[14]), 4)}, {0.0}, 'each run\'s water: the sea')
+        self.assertEqual((stack[4], spire[4]), (200, 200), 'its own top')
+        ref = {'position': [1000.0, 2000.0, 0.0], 'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0}
+        old = game_map.exposed_outline(ref, meshes['terrain_rock_t_stack'][0], land)[0]
+        self.assertEqual(sorted(map(tuple, old)), [(800, 1800), (800, 2200), (1200, 1800), (1200, 2200)],
+                         'the rule before: its base on the seabed')
+        self.assertEqual([r[0] for r in seabed], ['seabed', 'seabed'])
+        self.assertEqual((seabed[0][4], seabed[0][5], seabed[0][6], seabed[0][7]),
+                         (200, [v for p in old for v in p], 1, -200), 'the base kept for the seabed layer only')
+        self.assertEqual(crossing([[600, 2150, 0], [1400, 2150, 0]]), [], 'swum 150 off its middle: past it')
+        self.assertEqual(crossing([[600, 2000, 0], [1400, 2000, 0]]), [(1, 'runs into', 240)])
+        self.assertEqual(crossing([[600, 2110, 0], [1400, 2110, 0]]), [(1, 'runs into', 240)])
+        self.assertEqual(crossing([[9500, 2100, 0], [10500, 2100, 0]]), [], 'swum 100 off the narrow top: past it')
+        self.assertEqual(crossing([[9500, 2000, 0], [10500, 2000, 0]]), [(2, 'runs into', 96)])
+
+    def test_a_rock_under_the_water_is_not_in_the_way(self):
+        """A rock wholly deeper than a swimmer reaches (its top at -100) is left out of the objects, counted
+        rock_under_water as a buried rock is counted rock_buried, and drawn only in the seabed layer."""
+        rows, seabed, counts, crossing = self.layers({'terrain_rock_t_reef': box_mesh(-200, -200, -300, 200, 200, -100)},
+                                                     [(1, 'terrain_rock_t_reef', 1000, 2000, 0)], lambda x, y: -500.0)
+        self.assertEqual((rows, counts['rock_under_water'], counts.get('rock_buried', 0)), ([], 1, 0))
+        self.assertEqual([(r[0], r[4], r[6]) for r in seabed], [('seabed', -100, 1)])
+        self.assertEqual(crossing([[600, 2000, 0], [1400, 2000, 0]]), [])
+
+    def test_a_tip_at_the_surface_is_in_the_way(self):
+        """A rock whose tip breaks the surface (20 over it, 25 wide at the swimmer's reach) is kept however small, and
+        a swim leg through it is in the way: the swimmer floats 66.5 deep and steps up 34 at most. Before, its top was
+        within a step of the leg and it was passed."""
+        rows, seabed, counts, crossing = self.layers({'terrain_rock_t_tip': pyramid_mesh(100, -400, 20)},
+                                                     [(1, 'terrain_rock_t_tip', 1000, 2000, 0)], lambda x, y: -500.0)
+        self.assertEqual(len(rows), 1)
+        x0, y0, x1, y1 = self.box(rows[0])
+        self.assertEqual([x0, y0, x1, y1], [976, 1984, 1024, 2016], 'the squares 12.5 each way of its middle reach')
+        self.assertLess((x1 - x0) * (y1 - y0), game_map.MIN_AREA, 'smaller than an object the map keeps on the land')
+        self.assertEqual(crossing([[600, 1995, 0], [1400, 1995, 0]]), [(1, 'runs into', 48)])
+        self.assertEqual(crossing([[600, 2000, 0], [1400, 2000, 0]]), [(1, 'runs into', 48)],
+                         'a leg on the line between two rows of squares: counted once')
+
+    def test_a_rock_on_the_land_is_as_before(self):
+        """A rock with no point over water (the land at the water's level counts as dry) keeps today's row exactly:
+        its part more than a step over the land, no squares; nothing in the seabed layer."""
+        world = {'cells': {(0, 0): {'refs': [{'number': 1, 'id': 'terrain_rock_t_land', 'position': [1000.0, 2000.0, 0.0],
+                                              'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0}]}},
+                 'objects': {'terrain_rock_t_land': {'type': 'STAT', 'organic': False,
+                                                     'model': 'f\\terrain_rock_t_land.nif', 'name': ''}}}
+        mesh = box_mesh(-200, -200, -100, 200, 200, 300)
+        outlines = {'f\\terrain_rock_t_land.nif': rock_model(mesh, triangles=False)}
+        today = ['rock', 'terrain_rock_t_land', 0, 0, 300, [800, 1800, 1200, 1800, 1200, 2200, 800, 2200], 1, -100, None]
+        for level in (0.0, 100.0):
+            rows, _, counts = game_map.object_layers(world, outlines, lambda x, y: level)
+            self.assertEqual(rows, [today], level)
+            self.assertEqual(rows[0][5], [v for p in game_map.exposed_outline(world['cells'][(0, 0)]['refs'][0],
+                                                                                mesh[0], lambda x, y: level)[0]
+                                          for v in p])
+
+    def test_a_rock_on_the_land_with_its_triangles_is_as_before(self):
+        """The same rock with its collision triangles read (TOOL_VERSION 9): the same row, nothing in the seabed
+        layer, no squares."""
+        rows, seabed, counts, _ = self.layers({'terrain_rock_t_land': box_mesh(-200, -200, -100, 200, 200, 300)},
+                                              [(1, 'terrain_rock_t_land', 1000, 2000, 0)], lambda x, y: 0.0)
+        self.assertEqual((rows, seabed, counts.get('rock_sea', 0)),
+                         ([['rock', 'terrain_rock_t_land', 0, 0, 300, [800, 1800, 1200, 1800, 1200, 2200, 800, 2200], 1,
+                            -100, None]], [], 0))
+
+    def test_a_lake_rock_is_cut_at_its_cells_water(self):
+        """The water level is the cell's own (CELL WHGT, world 'cells' 'water'): a pyramid on the land at 0, its tip at
+        400, stands in a lake at 150 and is cut there (141.25 each way at 117.5, its squares 848 to 1152); the same rock
+        in a cell with no water of its own (the sea at 0) stands on dry land, its part above the land only its tip:
+        buried, as before."""
+        mesh = {'terrain_rock_t_lake': pyramid_mesh(200, 0, 400)}
+        rows, seabed, counts, crossing = self.layers(mesh, [(1, 'terrain_rock_t_lake', 1000, 2000, 0),
+                                                            (2, 'terrain_rock_t_lake', 9192, 2000, 0)],
+                                                     lambda x, y: 0.0, water={(0, 0): 150.0})
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0][6], self.box(rows[0]), {rows[0][14][k] for k in range(8, len(rows[0][14]), 4)}),
+                         (1, [848, 1856, 1152, 2144], {150.0}))
+        self.assertEqual((counts['rock_sea'], counts['rock_buried']), (1, 1))
+        self.assertEqual(crossing([[600, 2000, 150], [1400, 2000, 150]]), [(1, 'runs into', 304)])
+        self.assertEqual(crossing([[600, 2000, 0], [1400, 2000, 0]]), [(1, 'runs into', 304)],
+                         'a leg off the water level: its top and bottom against the squares, as any object')
+        self.assertEqual(game_map.CellWater({'cells': {(0, 0): {'water': 150.0}}})(9192, 0), game_map.SEA_LEVEL)
+
+    def test_an_inlet_an_arch_and_two_lobes_stay_open(self):
+        """Its squares keep a rock's gaps: a leg into a U-shaped rock's inlet that stops short of its back is not in
+        the way (its convex outline holds the inlet); a leg under an arch whose lintel is over the swimmer's head
+        passes; a leg between two lobes passes, and one across both is one crossing with the length inside both
+        added up (a leg 10 units into each of two thin lobes: 20, more than INSIDE_MIN, though each alone is not). A
+        square is held where a face passes through it, so a part's squares reach the next line of the grid past its
+        side (the U's back, its side on the line at 2000, holds the row above it too: 116 to its back, not 100)."""
+        meshes = {'terrain_rock_t_u': joined(box_mesh(-300, 0, -300, -100, 600, 200), box_mesh(100, 0, -300, 300, 600, 200),
+                                             box_mesh(-300, -200, -300, 300, 0, 200)),
+                  'terrain_rock_t_arch': joined(box_mesh(-300, -50, -300, -200, 50, 400),
+                                                box_mesh(200, -50, -300, 300, 50, 400),
+                                                box_mesh(-300, -50, 100, 300, 50, 400)),
+                  'terrain_rock_t_lobes': joined(box_mesh(-400, -100, -300, -200, 100, 200),
+                                                 box_mesh(200, -100, -300, 400, 100, 200)),
+                  'terrain_rock_t_thin': joined(box_mesh(-100, -100, -300, -84, 100, 200),
+                                                box_mesh(84, -100, -300, 100, 100, 200))}
+        rows, _, counts, crossing = self.layers(meshes, [(1, 'terrain_rock_t_u', 1000, 2000, 0),
+                                                         (2, 'terrain_rock_t_arch', 10000, 2000, 0),
+                                                         (3, 'terrain_rock_t_lobes', 20004, 2000, 0),
+                                                         (4, 'terrain_rock_t_thin', 30000, 2000, 0)],
+                                                lambda x, y: -500.0)
+        self.assertEqual(counts['rock_sea'], 4)
+        self.assertEqual(crossing([[1000, 3000, 0], [1000, 2100, 0]]), [], 'into the inlet')
+        self.assertEqual(crossing([[1000, 3000, 0], [1000, 1900, 0]]), [(1, 'runs into', 116)], 'to its back')
+        self.assertEqual(crossing([[10000, 1500, 0], [10000, 2500, 0]]), [], 'under the arch')
+        # the pillars' squares 9696 to 9808 and 10192 to 10304
+        self.assertEqual(crossing([[9500, 2000, 0], [10500, 2000, 0]]), [(2, 'runs into', 224)],
+                         'across its two pillars, not under its lintel')
+        self.assertEqual(crossing([[20004, 1000, 0], [20004, 3000, 0]]), [], 'between the lobes')
+        # the lobes' squares 19600 to 19808 and 20192 to 20416
+        self.assertEqual(crossing([[19000, 2000, 0], [21000, 2000, 0]]), [(3, 'runs into', 432)], 'across both')
+        # the thin lobes' squares 29888 to 29920 and 30080 to 30112: 10 units in each, 20 in both
+        self.assertEqual(crossing([[29000, 2000, 0], [31000, 2000, 0]]), [(4, 'runs into', 64)], 'two thin lobes')
+        self.assertEqual(crossing([[29910, 2000, 0], [30090, 2000, 0]]), [(4, 'runs into', 20)], 'in both, added up')
+        self.assertEqual(crossing([[29800, 2000, 0], [29898, 2000, 0]]), [], '10 units in one alone')
+
+    def test_one_thin_lobe_alone(self):
+        """A fin 12 wide, inside one column of squares: drawn as that column, and a leg across it squarely is in the
+        way (16 units: from INSIDE_MIN on, map_paths.BAND_SLACK, not past it as for an outline); a leg 10 units into it
+        is not (under INSIDE_MIN: the tolerance for a leg that only grazes a square)."""
+        rows, _, counts, crossing = self.layers({'terrain_rock_t_fin': box_mesh(-6, -100, -300, 6, 100, 200)},
+                                                [(1, 'terrain_rock_t_fin', 40008, 2000, 0)], lambda x, y: -500.0)
+        self.assertEqual((counts['rock_sea'], self.box(rows[0])[::2]), (1, [40000, 40016]))
+        self.assertEqual(crossing([[39900, 2004, 0], [40100, 2004, 0]]), [(1, 'runs into', 16)], 'across it squarely')
+        self.assertEqual(crossing([[39900, 2004, 0], [40010, 2004, 0]]), [], '10 units into it')
+
+    def test_a_rock_thinner_than_a_square(self):
+        """A box 6 wide (x 0 to 6), 1024 long, from -200 to 100 over a seabed at -500: the line read through its column
+        of squares (8.2 units in) misses it, and every face but its upright sides is outside the swimmer's reach.
+        Before, no face met a line, and the map stopped (an empty list joined) or the rock counted as under the water;
+        now its upright sides hold the squares they pass through, wherever it lies: at x 5 to 11 (the line in it) and 9
+        to 15 one column; at x 0 to 6 its west side lies on the line at 0 and holds the column past it too, as a side on
+        any line of the grid does (its south end on the line at y 0 the row past it, as each placement's south end on
+        a line), so a swim leg across it squarely is in the way for 32 units there and 16 elsewhere. The same box from
+        -400 to -100 (wholly deeper than a swimmer reaches) is under the water: in the seabed layer only."""
+        thin = box_mesh(-3, -512, -200, 3, 512, 100)
+        rows, seabed, counts, crossing = self.layers({'terrain_rock_t_thin': thin,
+                                                      'terrain_rock_t_low': box_mesh(-3, -512, -400, 3, 512, -100)},
+                                                     [(1, 'terrain_rock_t_thin', 3, 512, 0),
+                                                      (2, 'terrain_rock_t_thin', 8, 2512, 0),
+                                                      (3, 'terrain_rock_t_thin', 12, 4512, 0),
+                                                      (4, 'terrain_rock_t_low', 3, 6512, 0)], lambda x, y: -500.0)
+        self.assertEqual((counts['rock_sea'], counts['rock_under_water']), (3, 1))
+        self.assertEqual([(r[6], self.box(r)) for r in rows],
+                         [(1, [-16, -16, 16, 1040]), (2, [0, 1984, 16, 3040]), (3, [0, 3984, 16, 5040])])
+        self.assertEqual([(r[6], r[0]) for r in seabed], [(1, 'seabed'), (2, 'seabed'), (3, 'seabed'), (4, 'seabed')])
+        for ref, y, units in ((1, 500, 32), (2, 2500, 16), (3, 4500, 16)):
+            self.assertEqual(crossing([[-100, y, 0], [100, y, 0]]), [(ref, 'runs into', units)], ref)
+        # the same at the grid's west edge and its east edge: a side on the line holds the square past it both ways
+        rows, _, _, crossing = self.layers({'terrain_rock_t_thin': thin}, [(1, 'terrain_rock_t_thin', 3, 512, 0),
+                                                                           (2, 'terrain_rock_t_thin', 13, 2512, 0)],
+                                           lambda x, y: -500.0)
+        self.assertEqual([self.box(r)[::2] for r in rows], [[-16, 16], [0, 32]], 'x 0 to 6 and 10 to 16')
+        self.assertEqual([crossing([[-100, y, 0], [100, y, 0]]) for y in (500, 2500)],
+                         [[(1, 'runs into', 32)], [(2, 'runs into', 32)]])
+        self.assertEqual(crossing([[-100, 6500, 0], [100, 6500, 0]]), [], 'the box under the water')
+        ref = {'position': [3.0, 512.0, 0.0], 'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0}
+        tri = game_map.collision_triangles(game_map.np.array(thin[0], dtype=float), thin[1])
+        self.assertIsNotNone(game_map.sea_band(ref, tri, lambda x, y: -500.0, 0.0))
+        self.assertEqual(game_map.faces_in_band(game_map.np.zeros((0, 3, 3)), 0, 0, 16, 2, 2,
+                                                game_map.np.zeros(4), game_map.np.ones(4)).tolist(), [False] * 4)
+
+    def test_a_rock_across_two_cells_of_different_water(self):
+        """A box 128 by 256, from -200 to 170, across the line between the cells 0,0 (water 0) and 1,0 (water 150) over
+        a seabed at -500, its reference in the first: each square is read for its own cell's water and each run of
+        squares carries it (a run ends at the line between the cells). A swim at the second cell's surface (150) runs
+        into it both ways: its top (170) is more than a step over the swimmer's feet there (83.5). Before, the whole
+        rock carried its reference's water (0), the leg was not at that surface, and its top within a step of the leg
+        passed it."""
+        rows, _, counts, crossing = self.layers({'terrain_rock_t_box': box_mesh(-64, -128, -200, 64, 128, 170)},
+                                                [(1, 'terrain_rock_t_box', 8180, 1024, 0)], lambda x, y: -500.0,
+                                                water={(0, 0): 0.0, (1, 0): 150.0})
+        band = map_paths.band_field(rows[0][14])
+        self.assertEqual(sorted({(band['x0'] + r[1] * 16 >= 8192, r[3]) for r in band['runs']}),
+                         [(False, 0.0), (True, 150.0)])
+        self.assertTrue(all(band['x0'] + (r[1] + r[2]) * 16 <= 8192 or band['x0'] + r[1] * 16 >= 8192
+                            for r in band['runs']), 'each run within one cell')
+        # its squares 880 to 1168 along y (its south and north sides on the lines at 896 and 1152 hold the rows past
+        # them)
+        self.assertEqual(crossing([[8216, 800, 150], [8216, 1280, 150]]), [(1, 'runs into', 288)])
+        self.assertEqual(crossing([[8216, 1280, 150], [8216, 800, 150]]), [(1, 'runs into', 288)])
+        objects = map_paths.object_rows({'format': map_paths.OBJECTS_FORMAT, 'objects': rows})
+        one = [dict(objects[0], band=dict(objects[0]['band'], runs=[r[:3] + [0.0] for r in objects[0]['band']['runs']]))]
+        self.assertEqual(map_paths.crossings([[8216, 800, 150], [8216, 1280, 150]], one), [],
+                         'by its reference\'s water alone: passed')
+
+    def test_the_squares_and_their_row_field(self):
+        """map_paths.band_field reads the row's band field (each run with its water) and refuses one that is not;
+        band_parts cuts the leg where runs meet, counts a length once and says which waters lie over each piece;
+        band_holds says a point lies in a square, on any of its four sides."""
+        band = map_paths.band_field([0, 0, 16, 4, 2, 0, 0, 2, 0.0, 0, 1, 3, 0.0, 1, 3, 1, 0.0])
+        self.assertEqual(band['runs'], [[0, 0, 2, 0.0], [0, 1, 3, 0.0], [1, 3, 1, 0.0]])
+        self.assertEqual(map_paths.band_parts([-16, 8], [80, 8], band), [[1 / 6, 5 / 6, [0.0]]])
+        self.assertTrue(map_paths.band_holds(band, 60, 20) and not map_paths.band_holds(band, 20, 20))
+        strip = map_paths.band_field([0, 0, 16, 4, 1, 0, 0, 4, 0.0])
+        for x, y in ((32, 16), (32, 0), (0, 8), (64, 8), (64, 16), (0, 0)):
+            self.assertTrue(map_paths.band_holds(strip, x, y), (x, y))
+        for x, y in ((64.5, 8), (32, 16.5), (-0.5, 8)):
+            self.assertFalse(map_paths.band_holds(strip, x, y), (x, y))
+        cells = map_paths.band_field([0, 0, 16, 4, 1, 0, 0, 2, 0.0, 0, 2, 2, 150.0])
+        self.assertEqual(map_paths.band_parts([-16, 8], [80, 8], cells), [[1 / 6, 1 / 2, [0.0]], [1 / 2, 5 / 6, [150.0]]])
+        rows = map_paths.band_field([0, 0, 16, 2, 2, 0, 0, 2, 0.0, 1, 0, 2, 150.0])
+        self.assertEqual(map_paths.band_parts([-8, 16], [40, 16], rows), [[1 / 6, 5 / 6, [0.0, 150.0]]],
+                         'a leg on the line between two rows: once, with both waters')
+        for bad in (None, [0, 0, 16, 4, 2], [0, 0, 16, 4, 2, 0, 3, 2, 0.0], [0, 0, 0, 4, 2, 0, 0, 1, 0.0],
+                    [0, 0, 16, 4, 2, 2, 0, 1, 0.0], [0, 0, 16, 4, 2, 0, 0, True, 0.0], [0, 0, 16, 4, 2, 0, 0, 1],
+                    [0, 0, 16, 4, 2, 0.0, 0, 0, 2]):
+            self.assertIsNone(map_paths.band_field(bad), bad)
 
 
 if __name__ == '__main__':

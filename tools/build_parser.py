@@ -346,9 +346,11 @@ def add_legacy_area_group(p):
     # ENGINE-SURFACE-EXTENT-67): --surface-extent, --surface-route, --surface-density, --repeat-bake
     import surface_extent
     surface_extent.add_options(p)
-    p.add_argument('--engine-experiment', action='append', choices=('widecoord',), metavar='NAME',
-                   help='Engine compile switch of the v0.0.36 spike (docs/EXPERIMENTAL_FLAGS.md): widecoord = wide '
-                        'coordinates, the default since v0.0.36 (--coord-range wide); kept so older commands still run')
+    p.add_argument('--engine-experiment', action='append', choices=('serialdebug', 'widecoord'), metavar='NAME',
+                   help='EXPERIMENTAL engine compile switch, off by default (docs/EXPERIMENTAL_FLAGS.md): serialdebug = '
+                        'the serial debug link compiled in, for a debug image only (it opens only with the -awserial '
+                        'start option, docs/EXPERIMENTAL-SERIAL.md); widecoord = wide coordinates, the default since '
+                        'v0.0.36 (--coord-range wide), kept so older commands still run')
     p.add_argument('--chim-cut-models-over', type=float, metavar='UNITS',
                    help='CHIM builder: cut models wider than UNITS into tiles shared by their placements '
                         '(tools/chim/cut.py); default none')

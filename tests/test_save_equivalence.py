@@ -341,15 +341,26 @@ class Harness(unittest.TestCase):
             self.assertTrue(any(why in e for e in errs), (steps, errs))
 
     def test_the_check_judges_the_executor_s_parts_with_each_variant_in_place(self):
-        """A line wait right after its command, where the reload variant's 14 steps move the executor's cut of 64 steps
-        between the two (aw_script.c fill_part): refused for that form only."""
-        # the reload variant's 14 steps from step 2 put the command at step 64 and its wait at 65; the plain point's
-        # 1 and the straight variant's 8 keep both in the first part
-        steps = ['waitfor loaded timeout 10', 'call mechanics/saves/equiv_point demo'] + \
+        """The executor's cut of 64 steps (aw_script.c fill_part) judged with each variant in place of the point.
+        Since the recorder parts change (302bf84797) the game keeps a line wait with the plain command right before
+        it, so a command and its wait across the cut are one part and pass; a wait after a wait across the cut is a
+        real split, and is refused for the form that puts the cut there only."""
+        # the reload variant's 14 steps from step 2 put the command at step 64 and its wait at 65: fill_part moves the
+        # command into the next part with its wait, as the library's cut does, so nothing is refused
+        kept = ['waitfor loaded timeout 10', 'call mechanics/saves/equiv_point demo'] + \
             ['echo pad %d' % i for i in range(48)] + \
             ['dbg quest A1_1_FindSpymaster', 'waitfor line "stage 1 now" timeout 10'] + \
             ['echo tail %d' % i for i in range(5)]
-        errs = self.library(steps).check()
+        self.assertEqual(self.library(kept).check(), [])
+        # one pad fewer and a second wait: in the reload form the command is step 63, its wait 64 and the next wait 65,
+        # a wait after a wait across the cut; the plain point's 1 step and the straight variant's 8 keep all three in
+        # the first part
+        split = ['waitfor loaded timeout 10', 'call mechanics/saves/equiv_point demo'] + \
+            ['echo pad %d' % i for i in range(47)] + \
+            ['dbg quest A1_1_FindSpymaster', 'waitfor line "quest set" timeout 10',
+             'waitfor line "stage 1 now" timeout 1'] + \
+            ['echo tail %d' % i for i in range(5)]
+        errs = self.library(split).check()
         self.assertTrue(errs)
         self.assertTrue(all('(with --equiv reload, the variants in place of the point)' in e for e in errs), errs)
         self.assertIn('opens a part of its own', errs[0])

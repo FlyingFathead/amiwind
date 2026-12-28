@@ -114,6 +114,9 @@ WEAK int AW_MwscriptSpeakerGold(const char *record,unsigned long reference){(voi
 WEAK int (*aw_crosshair_owned)(void);
 /* The inventory window's armour rating (aw_worldui.c defines it; aw_combat.c sets it, INVENTORY-NO-ARMOR-RATING-61). */
 WEAK float (*aw_worldui_armor_rating)(void);
+/* What took the player's health last (aw_interact.c defines it; aw_combat.c sets it,
+ * ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77). */
+WEAK const char *(*aw_combat_last_hurt)(float *ago);
 /* The inventory picture: still by default (aw_view.c); fixtures time it with a frozen clock. */
 WEAK int AW_ViewInventoryLive(void){return 0;}
 WEAK double Sys_FloatTime(void){return 0;}

@@ -16,10 +16,21 @@ The change, in the engine:
   leaves the move to the fight while it runs, holds for dbg autorest's rest, then goes on from where the player stands
   with its clocks and the step executor's moved on by the time held; dbg stucktest's automatic watch leaves it alone.
 
-The behaviour runs natively: tests/aga_fight_test.c (the switch's words and steps), tests/aga_goto_test.c (the rule that
-starts a fight back), tests/aga_wait_test.c (dbg rest healed and AW_RestHealedBegin). Here the wiring in the source,
-which the native fixtures do not link (aw_fight.c and aw_interact.c are engine-only). Each check fails on the
-v0.0.77-dev4 tree (53894f169), which has none of it."""
+Round 2 (the review of ec750c5199): healed is the live health against its maximum, never the hours passed (an
+Endurance of 0 restores no health an hour: "no progress"); how a fight's recovery ended is kept apart from its number
+(aw_fight.h AW_AutorestRecovery), so a walk never travels on hurt after a rest that was refused, given up or did not
+come in time: it ends failed with the reason, no point or leg after it; the step executor's clocks are held while the
+walk holds, as the time passes (aw_menudelay.h AW_ScriptHold), not credited at the release.
+
+The behaviour runs natively, on frames: tests/aga_goto_test.c fightback_recovery_checks (dbg autorest's rules and the
+walk's hold together, the rest's hours by the rest window's own rules: only Wait offered, enemies near past 300 s,
+Endurance 0, a rest past 360 s, a level-up; no step on hurt after each), tests/aga_exec_test.c part 14 (a waitfor and
+a batch with 2 s left, held 5 s, keep their 2 s; the release-only credit as the control that times out),
+tests/aga_menudelay_test.c (the held clock's hold over frames), tests/aga_fight_test.c (the switch's words and steps),
+tests/aga_wait_test.c (dbg rest healed and AW_RestHealedBegin, NOT healed at Endurance 0). Here only the wiring in the
+source that the native fixtures do not link (aw_fight.c and aw_interact.c are engine-only): that the engine calls those
+rules and does what they return. The first checks fail on the v0.0.77-dev4 tree (53894f169), which has none of it; the
+round-2 ones on ec750c5199."""
 import re
 import unittest
 from pathlib import Path
@@ -84,11 +95,34 @@ class TheRestAfterAFight(unittest.TestCase):
         self.assertIn('Cmd_AddCommand("aw_autorest",autorest_command);', self.fight)
 
     def test_the_fight_back_is_fightallhostiles_once(self):
-        start = function(self.fight, 'int AW_FightBackStart(char *why,int size){')
+        start = function(self.fight, 'int AW_FightBackStart(char *why,int size,unsigned *owned){')
         self.assertIn('char once[]="once"', start)
         self.assertIn('AW_FightArgs(AW_FIGHT_CMD_ALL,1,argv,&a,said,sizeof(said))', start)
         self.assertIn('start(&a);', start)
         self.assertIn('if(fight.on)return 1;', start)   # a fight already running takes the attacker
+        # ... and is never the walk's own (its end on the real glue: tests/test_fightback_glue.py)
+        self.assertLess(start.index('if(owned)*owned=0;'), start.index('if(fight.on)return 1;'))
+        self.assertIn('fight.walk=1;\n    if(owned)*owned=fight.serial;', start)
+
+    def test_healed_is_read_from_the_live_health(self):
+        # round 2: the step is given the live health against the current maximum and the hours apart; the rule that
+        # judges them (no progress at Endurance 0, never healed) is aga_fight_test.c's and aga_goto_test.c's
+        frame = function(self.fight, 'static void autorest_frame(void){')
+        self.assertIn('v.full=AW_RestHealedAllHours();', frame)
+        self.assertIn('v.injured=ar_injured(p);v.health_now=p->v.health;v.health_at_ask=ar.health_at_ask;v.end=ar.end;', frame)
+        self.assertIn('ar.end=AW_AutorestEnd(ar.end,act);', frame)
+        self.assertLess(frame.index('ar.state=AW_AutorestStep(ar.state,&v,&act);'),
+                        frame.index('ar.end=AW_AutorestEnd(ar.end,act);'))
+        self.assertIn('static int ar_injured(edict_t *p){return p->v.health<aw_character.maximum[0];}', self.fight)
+        ask = function(self.fight, 'static void ar_ask(edict_t *p){')
+        self.assertIn('ar.state=AW_AutorestAsked(r,&ar.end);', ask)
+        self.assertNotIn('AW_RestHealedFull', self.fight + self.wait)   # the hours alone never read as healed
+        self.assertNotIn('AW_AutorestOwed', self.fight)                  # the number alone never read as the outcome
+        report = function(self.wait, 'static void debug_report(void)')
+        self.assertIn('if(b.health<b.health_max)', report)
+        # round 4: at its maximum before the level-up box's choices, no verdict (the controller's line is the outcome)
+        self.assertIn('else if(debug_level_up)', report)
+        self.assertLess(report.index('if(b.health<b.health_max)'), report.index('else if(debug_level_up)'))
 
 
 class TheWalkFightsBack(unittest.TestCase):
@@ -101,22 +135,73 @@ class TheWalkFightsBack(unittest.TestCase):
         self.assertLess(frame.index('if(fb_hold(cmd))return;'), frame.index('if(down_hold(cmd))return;'))
         self.assertLess(frame.index('if(fb_hold(cmd))return;'), frame.index('if(box_hold(cmd))return;'))
 
-    def test_the_fight_moves_the_player_while_it_runs(self):
+    def test_each_frame_does_what_the_rule_says(self):
+        # the decision is aw_interact_rules.c AW_InteractFightBackStep, run on frames in aga_goto_test.c; here the glue
+        # feeds it the live recovery and does each act: only WALK lets the walk's own frame go on, a STOP ends the run
         hold = function(self.glue, 'static int fb_hold(usercmd_t *cmd){')
-        self.assertIn('if(AW_FightBackRunning())return 1;', hold)
-        fight = function(self.glue, 'static int fb_fight(edict_t *p,const char *who,float d,unsigned long r,usercmd_t *cmd){')
-        self.assertIn('AW_FightBackStart(why,sizeof(why))', fight)
-        self.assertIn('stop_run_key();', fight)
-        attacker = function(self.glue, 'static const char *fb_attacker(edict_t *p,float *distance,unsigned long *reference){')
+        self.assertIn('v.recovery=AW_AutorestRecovery(&request,&v.injured,NULL,0);', hold)
+        self.assertIn('act=AW_InteractFightBackStep(&v,&why);', hold)
+        self.assertIn('case AW_IX_FB_WALK:return 0;', hold)
+        self.assertIn('fb_stop(why,was,e,k);', hold)
+        self.assertIn('if(!AW_InteractFightBackMoves(act))cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', hold)
+        self.assertLess(hold.index('v.recovery=AW_AutorestRecovery('), hold.index('act=AW_InteractFightBackStep('))
+        stop = function(self.glue, 'static void fb_stop(int why,int was,int e,int k){')
+        self.assertLess(stop.index('fb_off();'), stop.index('fail("interrupted"'))
+        # died (fight, rest), the box, expired, hurt, blocked; round 3: kept (no room), failed (given up before)
+        self.assertEqual(stop.count('fail("interrupted"'), 8)
+        fight = function(self.glue, 'static void fb_fight(edict_t *p,const char *who,float d,unsigned long r,usercmd_t *cmd){')
+        self.assertIn('AW_FightBackStart(why,sizeof(why),&fb.fighter)', fight)
+        self.assertIn('if(was==FB_OFF)fb_begin();', fight)
+        attacker = function(self.glue, 'static const char *fb_attacker(edict_t *p,int setting_out,float *distance,'
+                                       'unsigned long *reference){')
         self.assertIn('AW_InteractFightBackDue(walking,same,alive,keys,d,water,p->v.waterlevel>=1,fb_kept(r))', attacker)
+        self.assertIn('walking=setting_out || fb_walking() ||', attacker)
+        self.assertIn('who=fb_attacker(p,0,&d,&r);', hold)
+        # round 5: a way about to set out reads who fights him as a walking frame does, and fights back first
+        view = function(self.glue, 'static void fb_set_out_view(aw_ix_fb_view_t *v,unsigned long *request,char *why,'
+                                   'int size,fb_foe_t *foe){')
+        self.assertIn('f.who=fb_attacker(p,1,&f.d,&f.r);', view)
+        self.assertIn('v->fighting_kept=fb_all_kept(p);', view)
+        sets = function(self.glue, 'static int fb_sets_out(const char *way){')
+        self.assertIn('if(act==AW_IX_FB_START_FIGHT && p && foe.who){fb_fight_first(p,way,&foe);return 0;}', sets)
+        self.assertLess(sets.index('fb_fight_first('), sets.index('if(act!=AW_IX_FB_STOP)return 1;'))
 
-    def test_resumed_with_every_clock_moved_on(self):
+    def test_no_leg_sets_out_hurt(self):
+        # a point reached with a point, a leg or a FIND after it asks the same rule before the next leg is walked
+        finish = function(self.glue, 'static void finish(const char *outcome,const char *detail){')
+        self.assertIn('if(fb_leg_stops(fb_leg_said+n,(int)sizeof(fb_leg_said)-n)){outcome="failed: interrupted";', finish)
+        self.assertLess(finish.index('fb_leg_stops('),
+                        finish.index('next=AW_InteractNextLeg(rt.r.points,rt.point,wp_more(),outcome);'))
+        legs = function(self.glue, 'static int fb_leg_stops(char *why,int size){')
+        self.assertIn('return AW_InteractFightBackStep(&v,&w)==AW_IX_FB_STOP;', legs)
+
+    def test_the_executor_s_clocks_held_as_the_hold_passes(self):
+        # the held clock's rules and the executor's deadlines over frames are aga_menudelay_test.c and aga_exec_test.c
+        # part 14; here: the hold turned on where it begins, renewed every frame it holds, off wherever it ends, and
+        # never credited again at the release (that would count the same seconds twice)
+        begin = function(self.glue, 'static void fb_begin(void){')
+        self.assertIn('AW_ScriptHold(AW_SH_WALK_FIGHT,1);', begin)
+        off = function(self.glue, 'static void fb_off(void){')
+        self.assertIn('AW_ScriptHold(AW_SH_WALK_FIGHT,0);', off)
+        hold = function(self.glue, 'static int fb_hold(usercmd_t *cmd){')
+        self.assertIn('if(was!=FB_OFF)AW_ScriptHold(AW_SH_WALK_FIGHT,1);', hold)
         release = function(self.glue, 'static void fb_release(edict_t *p,usercmd_t *cmd,const char *what){')
-        for part in ('AW_InteractHold(held);', 'AW_ScriptHeld(held);', 'AW_InteractWalkStart(&ix.walk,realtime);',
+        for part in ('fb_off();', 'if(held>0)AW_InteractHold(held);', 'AW_InteractWalkStart(&ix.walk,realtime);',
                      'stage(IX_FACE);', 'if(fb.run_was)run_key();'):
             self.assertIn(part, release, part)
-        hold = function(self.glue, 'void AW_InteractHold(double seconds){')
-        self.assertIn('if(fb.at!=0)fb.at+=seconds;', hold)
+        self.assertNotIn('AW_ScriptHeld', release)
+        finish = function(self.glue, 'static void finish(const char *outcome,const char *detail){')
+        self.assertIn('ended:\n    ix.stage=IX_OFF;aw_interact_frame=NULL;\n    fb_off();', finish)
+        reset = function(self.glue, 'static void interact_reset(int new_game){')
+        self.assertLess(reset.index('fb_off();'), reset.index('memset(&fb,0,sizeof(fb));'))   # its clock hold off too
+        clocks = function(self.glue, 'void AW_InteractHold(double seconds){')
+        self.assertIn('if(fb.at!=0)fb.at+=seconds;', clocks)
+        menudelay = uncommented(code('aw_menudelay.c'))
+        # round 4: every hold and every read with the host's frame count (a long frame never ends a renewed hold)
+        frame = '(unsigned long)host_framecount'
+        self.assertIn('if(holder>=0 && holder<32)AW_MdHoldAt(&md,1u<<holder,on,realtime,%s);' % frame, menudelay)
+        self.assertIn('static double held_seconds(void){return AW_MdHeldNowAt(&md,realtime,%s);}' % frame, menudelay)
+        self.assertIn('double AW_MenuDelayHeld(void){return AW_MdHeldNowAt(&md,realtime,%s);}' % frame, menudelay)
 
     def test_reset_with_the_run(self):
         reset = function(self.glue, 'static void interact_reset(int new_game){')

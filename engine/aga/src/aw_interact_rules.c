@@ -849,6 +849,7 @@ int AW_InteractScreen(const char *name){
     if(!strcmp(name,"container"))return AW_IX_SCREEN_CONTAINER;
     if(!strcmp(name,"book"))return AW_IX_SCREEN_BOOK;
     if(!strcmp(name,"messagebox"))return AW_IX_SCREEN_MESSAGEBOX;
+    if(!strcmp(name,"rest"))return AW_IX_SCREEN_REST;   /* round 4: a bed's rest window */
     return AW_IX_SCREEN_OTHER;
 }
 /* OPENING-PLAYED-FROM-RESTART-75: the walk holds for a script's message box only (aw_interact.h) */
@@ -861,6 +862,78 @@ int AW_InteractFightBackDue(int walking,int same_scene,int alive,int keys,float 
     if(!walking || !same_scene || !alive || !keys || kept)return 0;
     if(!(distance>=0 && distance<=AW_IX_FIGHT_RANGE))return 0;
     return !pure_water || in_water;
+}
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 round 2 (aw_interact.h): the recovery not under way: the hold ends, never with him
+ * hurt after a recovery that was refused, given up or had healed him (hurt again since). FIGHTING releases him hurt, the
+ * one deliberate exception (aw_interact.h round 3), and only where every fighter at him is a kept one (round 4): at the
+ * fight back's end, whose fighters still at him are kept then (aw_interact.c fb_fight_over; one more than the list
+ * holds ends the walk, WHY KEPT), or in REST with fighting_kept (the REST branch holds for any other fight); round 5:
+ * a way about to set out goes on in a fight only with fighting_kept too (the OFF branch fights back or holds for any
+ * other) */
+static int fb_settled(const aw_ix_fb_view_t *v,int *why){
+    if(v->recovery==AW_IX_RECOVERY_BLOCKED && v->injured){*why=AW_IX_FB_WHY_BLOCKED;return AW_IX_FB_STOP;}
+    if(v->recovery==AW_IX_RECOVERY_HEALED && v->injured){*why=AW_IX_FB_WHY_HURT;return AW_IX_FB_STOP;}
+    return AW_IX_FB_RELEASE;   /* healed, recovered by his own means, no recovery (dbg autorest off), or the kept fight */
+}
+int AW_InteractFightBackStep(const aw_ix_fb_view_t *v,int *why){
+    int w=AW_IX_FB_WHY_NONE,act;
+    if(v->hold==AW_IX_FB_FIGHT && v->fight_running)act=AW_IX_FB_FIGHTING;   /* the fight's keys */
+    else if(v->hold!=AW_IX_FB_OFF && v->dead){act=AW_IX_FB_STOP;w=AW_IX_FB_WHY_DIED;}
+    else if(v->hold!=AW_IX_FB_FIGHT && v->attacker && !v->dead)act=AW_IX_FB_START_FIGHT;   /* walking or resting */
+    else if(v->hold==AW_IX_FB_OFF){
+        act=AW_IX_FB_WALK;
+        if(v->dead){}
+        else if(v->travels && v->recovery==AW_IX_RECOVERY_BLOCKED && v->injured){
+            act=AW_IX_FB_STOP;w=AW_IX_FB_WHY_BLOCKED;   /* no leg sets out hurt after a recovery that cannot heal */
+        }else if(v->failed && v->injured){   /* round 3: given up on by a walk: never held for again, never set out on */
+            if(v->travels){act=AW_IX_FB_STOP;w=AW_IX_FB_WHY_FAILED;}   /* a use where he stands goes on */
+        }else if((v->walking || v->sets_out) && v->recovery==AW_IX_RECOVERY_PENDING && (v->new_request || v->injured))
+            act=AW_IX_FB_START_REST;   /* a rest owed for a fight the walk did not fight back (kept, or before it); round
+                                        * 4: a way about to set out, the teleport and the flight too: held for, never
+                                        * sent before it settles (aw_interact.c fb_sets_out); a flight in the air
+                                        * goes on (the rest is asked on the ground) */
+        else if(v->sets_out && v->recovery==AW_IX_RECOVERY_FIGHTING && !v->fighting_kept &&
+                (v->new_request || v->injured))
+            act=AW_IX_FB_START_REST;   /* round 5: a way about to set out with a fight on that is not the kept fighters'
+                                        * alone and no attacker to fight back now (one is: START_FIGHT above): held
+                                        * for as the rest is (the REST branch: AW_IX_REST_WAIT at most), never sent
+                                        * into it; every fighter at him kept: it goes, the one exception */
+    }else if(v->hold==AW_IX_FB_FIGHT)   /* the fight back is over: the recovery under way is held for */
+        act=v->recovery==AW_IX_RECOVERY_PENDING?AW_IX_FB_START_REST:fb_settled(v,&w);
+    else if(v->box){   /* REST: the level-up box after the rest, held for as a message box, then the walk ends */
+        if(v->box_held<AW_IX_BOX_WAIT)act=AW_IX_FB_HOLD;
+        else{act=AW_IX_FB_STOP;w=AW_IX_FB_WHY_BOX;}
+    }
+    /* REST: held while it comes and passes, AW_IX_REST_WAIT at most; round 4: so is a fight on that is not the kept
+     * fighters' alone (one the hold cannot fight back now: a window over the game, the run not walking) */
+    else if(v->recovery==AW_IX_RECOVERY_PENDING || (v->recovery==AW_IX_RECOVERY_FIGHTING && !v->fighting_kept)){
+        if(v->held<AW_IX_REST_WAIT)act=AW_IX_FB_HOLD;
+        else if(v->injured){act=AW_IX_FB_STOP;w=AW_IX_FB_WHY_EXPIRED;}
+        else act=AW_IX_FB_RELEASE;   /* not hurt: the rest left for magicka alone never holds the walk past it */
+    }
+    else act=fb_settled(v,&w);
+    if(why)*why=w;
+    return act;
+}
+int AW_InteractFightBackMoves(int act){return act==AW_IX_FB_WALK || act==AW_IX_FB_FIGHTING;}
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 round 3 (aw_interact.h): the kept fighters */
+int AW_InteractFightKept(const aw_ix_kept_t *k,unsigned long r){
+    int i;
+    if(!k)return 0;
+    if(!r)return k->unnamed;
+    for(i=0;i<k->n && i<AW_IX_FIGHT_KEPT;i++)if(k->kept[i]==r)return 1;
+    return 0;
+}
+int AW_InteractFightKeep(aw_ix_kept_t *k,unsigned long r){
+    if(!k)return 0;
+    if(AW_InteractFightKept(k,r))return 1;
+    if(!r){k->unnamed=1;return 1;}
+    if(k->n<0 || k->n>=AW_IX_FIGHT_KEPT)return 0;   /* full: the walk ends with R named, never fights R again and again */
+    k->kept[k->n++]=r;
+    return 1;
+}
+int AW_InteractNextLeg(int points,int point,int more,const char *outcome){
+    return points && (point<points || more) && outcome && !strcmp(outcome,"reached");
 }
 unsigned long AW_InteractHash(const char *text){
     unsigned long h=2166136261ul;
@@ -878,6 +951,7 @@ unsigned AW_InteractChanges(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
         if(n->screen==AW_IX_SCREEN_CONTAINER)bits|=AW_IX_CONTAINER;
         if(n->screen==AW_IX_SCREEN_BOOK)bits|=AW_IX_BOOK;
         if(n->screen==AW_IX_SCREEN_MESSAGEBOX)bits|=AW_IX_MESSAGE;
+        if(n->screen==AW_IX_SCREEN_REST)bits|=AW_IX_REST;
     }
     /* DBG-INTERACT-FIND-LADDER-75: the gym's box opens with no strip; its count of opens tells it */
     if(b->gym && n->gym && n->gym_opens!=b->gym_opens)bits|=AW_IX_CONTAINER;
@@ -970,7 +1044,8 @@ int AW_InteractNoticeWords(const char *text,char *out,int size){
     return k;
 }
 static const char *const outcomes[AW_IX_OUTCOMES]={"door used","dialogue opened","container opened","book opened",
-    "item taken","lever moved","door opened","door closed","message box","notice","magic effect on the player"};
+    "item taken","lever moved","door opened","door closed","message box","rest window opened",
+    "notice","magic effect on the player"};
 unsigned AW_InteractMain(unsigned bits){
     int k;
     for(k=0;k<AW_IX_OUTCOMES;k++)if(bits&(1u<<k))return 1u<<k;
@@ -982,7 +1057,7 @@ const char *AW_InteractOutcome(unsigned bit){
     return "nothing happened";
 }
 int AW_InteractFinal(unsigned bits){
-    return (bits&(AW_IX_DOOR_USED|AW_IX_DIALOGUE|AW_IX_CONTAINER|AW_IX_BOOK|AW_IX_MESSAGE))!=0;
+    return (bits&(AW_IX_DOOR_USED|AW_IX_DIALOGUE|AW_IX_CONTAINER|AW_IX_BOOK|AW_IX_MESSAGE|AW_IX_REST))!=0;
 }
 double AW_InteractWatchStep(double seconds){
     return seconds>AW_IX_FRAME_CAP?AW_IX_FRAME_CAP:seconds>0?seconds:0;

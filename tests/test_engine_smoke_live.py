@@ -266,6 +266,50 @@ class DryRun(unittest.TestCase):
         self.assertIn('PASS every step done', json.dumps(end))
         self.assertTrue(grabbed.startswith(b'\xff\xd8') and grabbed.endswith(b'\xff\xd9'))   # a whole JPEG
         self.assertTrue(final.startswith(b'\x89PNG'))
+        # the stall report and the end named this run (its id and start time, as its start printed them)
+        self.assertEqual((end['run'], end['started']), (steps['run'], steps['started']))
+
+    def test_a_start_that_is_not_written_sends_nothing_more(self):
+        """The stall report and the end name the run by what its start printed, and each live_feed.py call binds to the
+        run the folder holds when it first reads it: so a session whose start was not written (here its session folder
+        cannot be made; the same when it cannot be locked) sends nothing more: no step, no stall, no picture, no end,
+        no capture loop. The run itself goes on (exit 0) and says it once in logs/live-errors.txt."""
+        with tempfile.TemporaryDirectory() as tmp:
+            r, live = Path(tmp, 'out'), Path(tmp, 'live')
+            (r / 'logs').mkdir(parents=True)
+            (r / 'shots').mkdir()
+            live.mkdir()
+            (live / 'dry-1').write_bytes(b'not a folder')         # the session's folder cannot be made
+            shutil.copyfile(ROOT / 'tools' / 'live_feed.py', r / 'live_feed.py')
+            (r / 'script.txt').write_text('cmd dbg pos\nwait 1\n', encoding='utf-8')
+            sh = '\n'.join([
+                'R=%s; N=99' % r,
+                'log(){ echo "$(date -u +%T) $*" >> $R/logs/steps.log; }',
+                'st(){ case "$1" in angles) echo "-5.0 90.0";; *) echo;; esac; }',
+                engine_smoke.LIVE_HEAD,
+                'line="cmd dbg pos"',
+                engine_smoke.LIVE_STEP.rstrip('\n'),
+                'LIVE_N=1',
+                engine_smoke.LIVE_RESULT.rstrip('\n'),
+                'S="STALL test"',
+                engine_smoke.LIVE_STALLED.rstrip('\n'),
+                'ffmpeg -loglevel error -y -f lavfi -i testsrc=size=64x48 -frames:v 1 $R/shots/final.png',
+                'set -- "PASS every step done"',
+                engine_smoke.LIVE_FINISH.rstrip('\n'),
+                'echo "LIVE_ID=[$LIVE_ID] LGP=[$LGP] LIVE_EXPECT=[$LIVE_EXPECT]"',
+            ]) + '\n'
+            (r / 'dry.sh').write_text(sh, encoding='utf-8', newline='\n')
+            env = dict(os.environ, LIVE_ID='dry-1', LIVE_DIR=str(live), LIVE_MACRO='dry', LIVE_WHO='test',
+                       LIVE_EVERY='0.5', LIVE_STALL='300', LIVE_TESTSRC='testsrc=size=320x240:rate=2', REMOTE='0')
+            done = subprocess.run(['sh', str(r / 'dry.sh')], env=env, capture_output=True, text=True, timeout=120)
+            errors = (r / 'logs' / 'live-errors.txt').read_text(encoding='utf-8')
+            left = sorted(p.name for p in live.iterdir())
+            folder = (live / 'dry-1').read_bytes()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('LIVE_ID=[] LGP=[] LIVE_EXPECT=[]', done.stdout)     # no later call, no capture loop
+        self.assertIn('the start was not written: this run sends nothing more to it', errors)
+        self.assertEqual(errors.count('live_feed:'), 1, errors)           # the start's line alone: nothing later ran
+        self.assertEqual((left, folder), (['dry-1'], b'not a folder'))
 
     def test_the_hud_s_facing_from_the_engine_s_yaw(self):
         """aw_hud.c compass_heading: anglemod(90 - yaw + 360), 0 north and clockwise; the tilt is the pitch (P:)."""

@@ -79,6 +79,14 @@ FAST_RAM_PRESETS = (
     (1536, 'the most the emulators give'),
 )
 SETTINGS_OPTIONAL = {'fast_ram_mib': FAST_RAM_DEFAULT_MIB}
+# The game's hard disk image starts ahead of any floppy: DF0: has boot priority 5, a disk left in it would start
+# first (HDF-BOOT-NO-FLOPPY-SCAN-77). The same value as tools/boot_order.py HDF_BOOT_PRIORITY: this launcher runs
+# without the source tree, and tests/test_hdf_boot_order.py keeps the two equal. The floppy drives stay connected
+# and empty (configured_text), so an exchange disk can still be inserted during play.
+HDF_BOOT_PRIORITY = 6
+# FS-UAE puts the model's Workbench disk into DF0: when workbench_disk = 1, before it reads the floppy drives;
+# an HDF start keeps it off, whatever an older configuration said (configured_text).
+HDF_PROFILE_VALUES = {'workbench_disk': '0'}
 
 
 def fast_ram_label(mib):
@@ -228,6 +236,8 @@ zorro_iii_memory = 32768
 kickstart_file = {rom}
 hard_drive_0 = {image}
 hard_drive_0_type = hdf
+hard_drive_0_priority = {priority}
+workbench_disk = 0
 joystick_port_1 = none
 floppy_drive_volume = 0
 fullscreen = 0
@@ -453,7 +463,8 @@ def configured_text(text, image, rom, fast_ram_mib=FAST_RAM_DEFAULT_MIB):
     # A second Zorro III board exists only for sizes above 1 GiB; a stale one is removed.
     dropped = set() if 'uae_z3mem2_size' in values else {'uae_z3mem2_size'}
     values.update({'kickstart_file': str(rom), 'hard_drive_0': str(image),
-                   'hard_drive_0_type': 'hdf'})
+                   'hard_drive_0_type': 'hdf', 'hard_drive_0_priority': str(HDF_BOOT_PRIORITY)})
+    values.update(HDF_PROFILE_VALUES)
     disks = image_disks(image)
     managed_layout = (Path(image).parent / 'build.json').is_file()
     for i, disk in enumerate(disks):
@@ -481,6 +492,23 @@ def configured_text(text, image, rom, fast_ram_mib=FAST_RAM_DEFAULT_MIB):
         match = re.match(r'^\s*([^#;\s][^=]*?)\s*=\s*(.*?)\s*$', line.rstrip('\r\n')) if inside else None
         if match:
             key = match.group(1).lower()
+            # FS-UAE reads a key in lower case with '-' as '_' and keeps the FIRST value it reads for it
+            # (libfsemu conf.c process_key_value): another spelling of a managed key (hard-drive-0-priority) would
+            # win over the managed line, so it is dropped and the managed line is the one setting
+            # (HDF-BOOT-NO-FLOPPY-SCAN-77)
+            canon = key.replace('-', '_')
+            if canon != key and (canon in values or canon in dropped or canon == 'uae_address_space_24' or
+                                 (managed_layout and re.fullmatch(r'hard_drive_[0-9]+(?:_.*)?', canon))):
+                if '\n' in parser[sections[0]].get(key, ''):
+                    raise ValueError('Managed configuration entries must use a single line: ' + key)
+                continue
+            # HDF boot starts without inserted disks. Preserve the user's
+            # drive count (including zero), drive types and F12 swap list.
+            if re.fullmatch(r'(?:floppy_drive_[0-3]|df[0-3]|(?:uae_)?floppy[0-3])',
+                            key.replace('-', '_')):
+                if '\n' in parser[sections[0]].get(key, ''):
+                    raise ValueError('Floppy paths must use a single line: ' + key)
+                continue
             if managed_layout and re.fullmatch(r'hard_drive_[0-9]+(?:_.*)?', key) and key not in values:
                 continue  # Remove stale drives/settings from the previous verified layout.
             if key in dropped or key == 'uae_address_space_24':
@@ -560,7 +588,7 @@ def write_config(root, version, image, rom, fast_ram_mib=FAST_RAM_DEFAULT_MIB):
     else:
         template = root / 'resources' / 'emulators' / path.name
         original = template.read_text(encoding='utf-8-sig') if template.is_file() else PRESET.format(
-            version=version, rom=rom, image=image)
+            version=version, rom=rom, image=image, priority=HDF_BOOT_PRIORITY)
     output = configured_text(original, image, rom, fast_ram_mib).encode('utf-8')
     # Keep byte-identical configuration files completely untouched on reruns.
     if before == output:

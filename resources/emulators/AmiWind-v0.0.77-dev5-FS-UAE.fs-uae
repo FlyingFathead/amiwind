@@ -15,6 +15,7 @@ zorro_iii_memory = 32768
 kickstart_file = /path/to/your/kickstart-3.1-a1200.rom
 hard_drive_0 = /path/to/your/AmiWind-v0.0.77-dev5.hdf
 hard_drive_0_type = hdf
+hard_drive_0_priority = 6
 joystick_port_1 = none
 # Send middle-click to the game; use F12+G to release input.
 middle_click_ungrab = 0
@@ -25,6 +26,8 @@ keyboard_key_pagedown = action_key_69
 keyboard_key_home = action_key_6a
 keyboard_key_end = action_key_6c
 floppy_drive_volume = 0
+# The game starts from its hard disk image: no Workbench disk is put into DF0.
+workbench_disk = 0
 fullscreen = 0
 # Show only the drawn 320x200 picture (exactly 16:10), not the PAL screen's empty border: fills a widescreen monitor,
 # no cost to the game. "zoom = full" brings the border back.

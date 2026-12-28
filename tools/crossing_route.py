@@ -41,6 +41,8 @@ import sys
 import time
 from pathlib import Path
 
+from boot_order import HDF_BOOT_PRIORITY
+
 CELL = 8192
 ROUTE_VERSION = 2
 REPEATS = 3
@@ -545,7 +547,7 @@ class Session:
         cfg = ['[config]', 'amiga_model = A1200', 'cpu = 68040-NOMMU', 'fpu = 68040',
                'uae_cpu_24bit_addressing = false', 'chip_memory = 2048', 'slow_memory = 0', 'fast_memory = 0',
                'zorro_iii_memory = %d' % (a.fast_mb * 1024), 'kickstart_file = %s' % a.kickstart,
-               'hard_drive_0 = %s' % a.hdf, 'hard_drive_0_type = hdf',
+               'hard_drive_0 = %s' % a.hdf, 'hard_drive_0_type = hdf', 'hard_drive_0_priority = %d' % HDF_BOOT_PRIORITY,
                'hard_drive_1 = %s' % self.awctl, 'hard_drive_1_label = AWCTL', 'hard_drive_1_priority = -128',
                'joystick_port_1 = none', 'middle_click_ungrab = 0', 'floppy_drive_volume = 0', 'fullscreen = 0',
                'window_width = 800', 'window_height = 600', 'initial_input_grab = 0', 'automatic_input_grab = 0',

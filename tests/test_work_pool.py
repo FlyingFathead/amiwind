@@ -1,5 +1,6 @@
 """Work pool: leases with owner, purpose, quota and expiry; admission by capacity; quota from unique bytes;
-over-quota leases paused one by one; returned and expired leases collected by the garbage collector."""
+over-quota leases paused one by one; returned and expired leases planned to expire by the garbage collector (its
+deletion is closed in this release)."""
 import contextlib
 from datetime import timedelta
 import io
@@ -106,9 +107,11 @@ class WorkPoolTest(unittest.TestCase):
         self.assertTrue(Path(done['path']).exists())  # dry run
         items = self.pool.registry_items()
         result = build_gc.plan([self.root / 'work'], registry_items=items)
-        with contextlib.redirect_stdout(io.StringIO()):
+        # the collector's deletion is closed in this release (CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77): refused, and
+        # the returned lease's workspace stays; the plan is a report and authorises no deletion, by hand included
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(getattr(build_gc, 'Closed', ())):
             build_gc.delete(result)
-        self.assertFalse(Path(done['path']).exists())
+        self.assertTrue(Path(done['path']).exists())
         self.assertTrue(Path(live['path']).exists())
 
     def test_cli(self):
