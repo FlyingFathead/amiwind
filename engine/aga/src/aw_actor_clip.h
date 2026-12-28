@@ -55,8 +55,8 @@ void AW_CreatureBoxLoad(void);
  * nearest within LIMIT along the ground, low or high within ANGLE_Z (fCombatAngleZ / 90) of the view, less than REACH
  * above his head or below his feet, in sight (aw_activate.h AW_MeleeColumn); the eye DROP lower (sneaking). An actor for
  * which DEAD (may be NULL) says 1 is passed by, a body as in the original's hit contact. *NEAR_HIT: where the column
- * enters its box, along the ground from the eye; -1 and NULL for none. */
+ * enters its box, along the ground from the eye; -1 and NULL for none. LARGE selects the small creature fallback. */
 edict_t *AW_NPCMeleeTarget(edict_t *p, float drop, float limit, float reach, float angle_z, int (*dead)(edict_t *e),
-                           float *near_hit);
+                           float *near_hit,int large);
 
 #endif

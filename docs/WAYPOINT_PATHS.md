@@ -1,6 +1,6 @@
 # Waypoint paths
 
-_Last updated with AmiWind v0.0.77-dev3 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -11,6 +11,7 @@ _Last updated with AmiWind v0.0.77-dev3 (27 December 2026)._
 - [Switches on the way (USE)](#switches-on-the-way-use)
 - [The FIND at the end](#the-find-at-the-end)
 - [What the walk prints](#what-the-walk-prints)
+  - [Attacked on the way (v0.0.77)](#attacked-on-the-way-v0077)
 - [Names and the index](#names-and-the-index)
 - [Where the routes are](#where-the-routes-are)
 - [The validated stretches](#the-validated-stretches)
@@ -266,6 +267,30 @@ goto: use: REFUSED: ref 296005: reference 296005 (ID) is a KIND, not an activato
 goto: use: FAILED: ref 296005: OUTCOME LABEL DETAIL; at PLACE
 goto: done: failed: WHY: use ref 296005 before point 2 of 2: LABEL DETAIL; at PLACE; KIND; route ..., from 2 or resume walks on from there
 ```
+
+### Attacked on the way (v0.0.77)
+
+A walk (`dbg goto` to a record, a reference, a point, a route or a waypoint file, and the walk of `dbg interact`) that
+is attacked holds: when an actor fights the player within the actors processing range (7168 of the original's units,
+a creature of the water only while the player is in it), the walk's keys let go and the player fights back as `dbg
+fightallhostiles once` fights, with his own keys, view and swings. With `dbg autorest on`
+([Resting after a fight](RESTING.md#resting-after-a-fight)) the walk then holds for the rest until healed (60 s at
+most for it to come and pass, then the level-up box after it as a message box). Then the walk goes on from where the
+player stands, its clocks and the step executor's moved on by the time it held, so no stall or step timeout runs out
+because of the fight. An actor still fighting the player after its fight back (out of reach, or set aside by the fight)
+is not fought again on that walk; the points of one route share that. Before v0.0.77 the walk walked on while the
+player was hit. Each step is one line:
+
+```text
+goto: attacked while walking the route: Cliff Racer (reference R) fights the player 900 units away (the original's units): the walk holds, the player fights back (dbg fightallhostiles once); at PLACE
+goto: the fight back is over after 12.4 s: 1 enemy met, 1 killed, 0 failed; at PLACE
+goto: the walk holds for dbg autorest's rest until healed (the rest window's Until Healed; 60 s at most); at PLACE
+goto: walk resumed after 14.1 s held (the fight and the rest): walking the route goes on from where he stands; at PLACE
+```
+
+The done line counts them (`, 1 fight fought back (1 killed, 0 failed), 1 rest until healed held for (dbg
+autorest)`), and `dbg goto status` says whether the walk holds now. A player killed in the fight ends the walk
+`failed: interrupted`. dbg stucktest's automatic watch leaves the frames of the fight alone.
 
 ## Names and the index
 

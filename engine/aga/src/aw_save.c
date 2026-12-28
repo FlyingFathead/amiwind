@@ -13,6 +13,7 @@
 #include "aw_vanish.h"	/* dbg vanish is never saved (DBG-VANISH-72) */
 #include "aw_saveslot.h"	/* a slot's file and label (DBG-SAVE-LOAD-CONSOLE-75) */
 #include "aw_debuguse.h"	/* the debug-use mark every save carries (SAVE-ANCESTRY-75) */
+#include "aw_savelist.h"	/* a slot's head for the save list, a manual save's title (SAVE-SLOT-TITLES-SHOWN-77) */
 /* CELL-CHANGES-59 slice 7: 1 while a save of other game data is loaded (aw_mwhost.c leaves out what names another
  * build's table rows: the known-topic bits by row); the hooks (aw_mwhost.c binds them; NULL: a save of other game
  * data is refused as before, nothing is migrated) */
@@ -58,6 +59,9 @@ static int rows_refused;
 int (*aw_save_busy)(void);
 void (*aw_save_busy_clear)(void);   /* SAVE-AUTOSAVE-REGRESSED-67 (aw_save.h) */
 static int queued_slot=-1;
+/* SAVE-SLOT-TITLES-SHOWN-77: the title the next AW_SaveWrite writes as the save's label (AW_SaveWriteTitled; "" the
+ * slot's own name), and the one a queued save was asked with */
+static char write_title[AW_SAVE_TITLE_BYTES],queued_title[AW_SAVE_TITLE_BYTES];
 static int busy(void){return aw_save_busy && aw_save_busy();}
 /* SAVE-AUTOSAVE-REGRESSED-67: the last save's outcome this session (written, or why not), for dbg save status */
 static char last_save[112];
@@ -438,7 +442,7 @@ void AW_SaveReset(void){
     AW_SaveActorsFree(&world);AW_SaveActorsFree(&pending);AW_SaveChangesFree(&pending_changes);
     memset(&world,0,sizeof(world));loading=scheduled=0;last_auto=realtime;AW_LedgerClear(&aw_ledger);AW_JHistClear(&aw_jhist);
     /* SAVE-AUTOSAVE-REGRESSED-67: a save the last game queued is not written into this one; the status starts empty */
-    queued_slot=-1;last_save[0]=0;last_entries=0;
+    queued_slot=-1;queued_title[0]=0;last_save[0]=0;last_entries=0;
     AW_DebugUseReset();   /* SAVE-ANCESTRY-75: a new game starts with no debug-use mark */
     if(aw_save_markers_reset)aw_save_markers_reset();   /* MAP-MULTI-MARKERS-66: no marker in a new game */
     if(aw_save_new_game)aw_save_new_game();}
@@ -726,9 +730,19 @@ static byte *encode_world(const char *label,int bump,int *size)
     last_entries=entries;
     *size=n;return raw;
 }
+/* SAVE-SLOT-TITLES-SHOWN-77 (aw_save.h): a manual slot's save with its TITLE as the label; another slot, or no title
+ * left after AW_SaveTitleClean, writes the slot's own name as before */
+int AW_SaveWriteTitled(int slot,const char *title)
+{
+    int r;
+    if(slot<AW_SAVE_MANUAL_FIRST || slot>AW_SAVE_MANUAL_LAST || !AW_SaveTitleClean(title,write_title,sizeof(write_title)))
+        write_title[0]=0;
+    r=AW_SaveWrite(slot);write_title[0]=0;
+    return r;
+}
 int AW_SaveWrite(int slot)
 {
-    byte *raw;aw_save_t check;char filename[384],label[32];
+    byte *raw;aw_save_t check;char filename[384],label[32],name[32];
     FILE *f;int n,side,ok,i;const char *why;
     /* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: each refusal names its own cause, in this order (the conditions first,
      * then the slot, the image's save content and the save folder); the folder is named only when it is the cause */
@@ -749,9 +763,12 @@ int AW_SaveWrite(int slot)
     AW_SaveSlotLabel(slot,label,sizeof(label));   /* "Quicksave", "Manual N", "Autosave N" (aw_saveslot.h) */
     /* SAVE-INSIDE-SCRIPT-STEP-66: asked for inside a script step, the save waits for the settled frame (AW_SaveTick) */
     if(busy()){
-        queued_slot=slot;
+        queued_slot=slot;strcpy(queued_title,write_title);
         Con_Printf("Save queued: %s is written when the running script step ends.\n",label);return 2;
     }
+    /* SAVE-SLOT-TITLES-SHOWN-77: the file's label is the title (aw_savelist.h); every line below names the slot */
+    strcpy(name,label);
+    if(write_title[0])strcpy(label,write_title);
     if(!(raw=encode_world(label,1,&n)))return 0;
     side=newest_info(world.profile,slot,&check);side=side==0?1:0;
     if(!path(filename,sizeof(filename),world.profile,slot,side)){free(raw);return 0;}
@@ -759,7 +776,7 @@ int AW_SaveWrite(int slot)
     if(!f){   /* RECORDER-PLAYBACK-SAVE-NO-FOLDER-61: said, never a silent refusal */
         free(raw);Con_Printf("Save refused: the save file %s could not be opened for writing; previous saves retained.\n",
                              filename);
-        snprintf(last_save,sizeof(last_save),"%s: the save file could not be opened for writing",label);return 0;
+        snprintf(last_save,sizeof(last_save),"%s: the save file could not be opened for writing",name);return 0;
     }
     ok=fwrite(raw,1,n,f)==(size_t)n;free(raw);
     if(fflush(f))ok=0;
@@ -768,7 +785,7 @@ int AW_SaveWrite(int slot)
     else ok=0;
     if(!ok){
         Con_Printf("Save write/readback failed; previous generation retained.\n");
-        snprintf(last_save,sizeof(last_save),"%s: the write or its read-back failed",label);return 0;
+        snprintf(last_save,sizeof(last_save),"%s: the write or its read-back failed",name);return 0;
     }
     /* Retention reduction only follows a successful new autosave. Manual and
      * other character files are never pruned by the autosave quota. */
@@ -776,8 +793,8 @@ int AW_SaveWrite(int slot)
         if(path(filename,sizeof(filename),world.profile,i,0))remove(filename);
         if(path(filename,sizeof(filename),world.profile,i,1))remove(filename);
     }
-    Con_Printf("Saved %s (%ld bytes, generation %lu).\n",label,(long)n,(unsigned long)world.sequence);
-    snprintf(last_save,sizeof(last_save),"%s written (%ld bytes, generation %lu)",label,(long)n,(unsigned long)world.sequence);
+    Con_Printf("Saved %s (%ld bytes, generation %lu).\n",name,(long)n,(unsigned long)world.sequence);
+    snprintf(last_save,sizeof(last_save),"%s written (%ld bytes, generation %lu)",name,(long)n,(unsigned long)world.sequence);
     last_written_slot=slot;last_written_generation=side;   /* the file the console's save line names */
     if(rows_refused){   /* said when it happened; said again with the save it concerns */
         Con_Printf("Saved actor rows: %d captures since the last save could not keep their actors' rows (not enough free memory).\n",
@@ -940,7 +957,9 @@ void AW_SaveTick(void)
      * waiting; it is the player's own save, so the autosave's ground rules below do not hold it */
     if(queued_slot>=0 && !busy() && !loading){
         slot=queued_slot;queued_slot=-1;
-        if(AW_SaveWrite(slot)!=1)AW_UISubtitle("","Queued save failed. Previous saves retained.",6);
+        strcpy(write_title,queued_title);queued_title[0]=0;   /* SAVE-SLOT-TITLES-SHOWN-77: the title it was asked with */
+        n=AW_SaveWrite(slot);write_title[0]=0;
+        if(n!=1)AW_UISubtitle("","Queued save failed. Previous saves retained.",6);
     }
     if(!AW_AutosaveCount())return;
     if(!scheduled && realtime-last_auto<300)return;
@@ -989,6 +1008,42 @@ int AW_SaveSlotState(uint32_t profile,int slot)
         if(state>best)best=state;
     }
     free(info);return best;
+}
+/* SAVE-SLOT-TITLES-SHOWN-77: the head of a slot's GENERATION into H from its first AW_SAVE_HEAD_BYTES (BUFFER, that
+ * size) only: -1 no file, 0 not a save's head of this character's folder or of a place of this game (the decoder's
+ * refusals of these fields, so AW_SaveSlotState's unreadable), 1 read */
+static int read_head(uint32_t profile,int slot,int generation,unsigned char *buffer,aw_save_head_t *h)
+{
+    char filename[384];FILE *f;int n,ended,failed;
+    if(!path(filename,sizeof(filename),profile,slot,generation) || !(f=fopen(filename,"rb")))return -1;
+    n=(int)fread(buffer,1,AW_SAVE_HEAD_BYTES,f);
+    ended=n<AW_SAVE_HEAD_BYTES || fgetc(f)==EOF;   /* one byte more says whether the file goes on (no seek) */
+    failed=ferror(f);fclose(f);
+    return !failed && AW_SaveHeadRead(buffer,n,ended,h) && h->profile==profile && AW_MapId(h->scene)>=0;
+}
+/* The slot's newest save as the save list shows it (aw_save.h): its head and its state, from each generation's first
+ * bytes only; the newer generation of the best state. Before, the list decoded both generations of all 21 slots whole
+ * (every item, the world change list, the actor block) each time it opened, to show "name / map / level". */
+int AW_SaveSlotSummary(uint32_t profile,int slot,aw_save_head_t *out)
+{
+    unsigned char *buffer;aw_save_head_t h;int generation,r,state,best=AW_SLOT_EMPTY;
+    memset(out,0,sizeof(*out));
+    if(!profile || slot<0 || slot>=AW_SAVE_SLOTS)return AW_SLOT_EMPTY;
+    if(!(buffer=(unsigned char *)AW_TryMalloc(AW_SAVE_HEAD_BYTES)))return AW_SLOT_UNREADABLE;
+    for(generation=0;generation<2;generation++){
+        if((r=read_head(profile,slot,generation,buffer,&h))<0)continue;
+        if(!r)state=AW_SLOT_UNREADABLE;
+        else{
+            /* as other_content_ok: this build's content, or another's that loads migrated (slice 7) */
+            h.other=!content() || memcmp(h.content,content_id,32);
+            state=content() && (!h.other || (aw_save_other_ok && aw_save_other_ok()))?AW_SLOT_OK:AW_SLOT_OTHER_DATA;
+        }
+        if(state>best || (state==best && r>0 && h.sequence>out->sequence)){
+            if(r>0)*out=h;else memset(out,0,sizeof(*out));
+            best=state;
+        }
+    }
+    free(buffer);return best;
 }
 static int profile_entry(const char *directory,const char *entry,uint32_t *id,char name[32])
 {

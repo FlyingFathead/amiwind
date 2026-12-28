@@ -123,6 +123,7 @@ src/aw_debug.c hands health 1 | the player
 src/aw_facetrack.c start health 1 | the player
 src/aw_fall.c landed slotdead 1 | a fight's body takes no fall damage; the record's death is read two lines on (AWL_DEAD)
 src/aw_fall.c scan slotdead 1 | a fight's body is tracked as it lies (LANDED), the slot's pose
+src/aw_fight.c ar_body health 1 | the player (dbg autorest's before and after line)
 src/aw_fight.c cast_end health 1 | the player
 src/aw_fight.c drink health 1 | the player
 src/aw_fight.c heal_command health 1 | the player

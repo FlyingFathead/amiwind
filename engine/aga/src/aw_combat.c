@@ -411,9 +411,10 @@ static cvar_t block_cvar={"aw_combat_block","0",true};
  *   original's vertical tolerance of the view (aw_scene.c AW_NPCMeleeTarget), else the one the view's ray meets (the
  *   earlier test), else the nearest fighter in the original's hit cone (contact_target, AW_RULE_CONTACT);
  * aw_combat_melee 1 = Morrowind cone: the original's hit contact, the nearest actor in reach inside the cone around the
- *   facing, fighting or not (cone_target). */
+ *   facing, fighting or not (cone_target).
+ * aw_combat_melee 2 = Larger hitboxes: Exact first, then a wider aim at small creatures. */
 static cvar_t melee_cvar={"aw_combat_melee","0",true};
-static unsigned long melee_column,melee_ray,melee_cone;   /* dbg combat: the blows each rule found their target by */
+static unsigned long melee_column,melee_ray,melee_cone,melee_large;   /* dbg combat: the blows each rule found their target by */
 #define SNEAK_EYE_DROP .25f   /* the drawn eye's drop while sneaking, of its height over the feet (view.c SNEAK_DROP) */
 /* Flee by the Flee rating (OpenMW aicombataction.cpp makeFleeDecision; docs/COMBAT.md "Combat playground"):
  * 0 (default) = a fighter flees only when it cannot reach the player (the earlier rule); 1 = also when its flee
@@ -2752,19 +2753,19 @@ static int melee_body(edict_t *e){
  * distance to the reach: the blow lands when *GAP is not over REACH. In the exact mode the gap is the nearer of the
  * body's near side along the crosshair's column less the player's own half width and the distance between the two
  * collision boxes (gap_to, the measure before: nothing struck before is out of reach now). */
-static const char *const blow_ways[5]={"","the Morrowind cone","the crosshair's column","the crosshair's ray",
-                                       "the hit cone"};
-/* the pick alone, no count and no line (WAY: 1 to 4, blow_ways; 0 none): the blow's (melee_target) and the automated
+static const char *const blow_ways[6]={"","the Morrowind cone","the crosshair's column","the crosshair's ray",
+                                       "the hit cone","larger hitboxes"};
+/* the pick alone, no count and no line (WAY: 1 to 5, blow_ways; 0 none): the blow's (melee_target) and the automated
  * fight's question before it swings (AW_CombatBlowTarget), one rule */
 static edict_t *blow_target(edict_t *p,float reach,float *gap,int *way){
     edict_t *t;float near,g,dz,half=p->v.maxs[0]>8?p->v.maxs[0]:7.32f,   /* the player's half width, as gap_to's */
           drop=AW_MoveSneaking()?SNEAK_EYE_DROP*(p->v.view_ofs[2]-p->v.mins[2]):0;
     *gap=0;*way=0;
-    if(melee_cvar.value){
+    if(melee_cvar.value && melee_cvar.value!=2){
         if(!(t=cone_target(p,reach,gap)))return NULL;
         *way=1;return t;
     }
-    if((t=AW_NPCMeleeTarget(p,drop,reach+16,reach,aw_combat_settings.fCombatAngleZ/90.0f,melee_body,&near))!=NULL){
+    if((t=AW_NPCMeleeTarget(p,drop,reach+16,reach,aw_combat_settings.fCombatAngleZ/90.0f,melee_body,&near,0))!=NULL){
         g=gap_to(p,t,&dz);*gap=near-half<g?near-half:g;
         *way=2;return t;
     }
@@ -2775,6 +2776,12 @@ static edict_t *blow_target(edict_t *p,float reach,float *gap,int *way){
                                                                    * still actors that cannot fight (HEART-TAKES-NO-BLOW-75) */
         *gap=gap_to(p,t,&dz);*way=4;return t;
     }
+    /* A direct target always wins. Only look for extra contact if all Exact picks missed. */
+    if(melee_cvar.value==2 &&
+       (t=AW_NPCMeleeTarget(p,drop,reach+16,reach,aw_combat_settings.fCombatAngleZ/90.0f,melee_body,&near,1))!=NULL){
+        g=gap_to(p,t,&dz);*gap=near-half<g?near-half:g;
+        *way=5;return t;
+    }
     return NULL;
 }
 static edict_t *melee_target(edict_t *p,float reach,float *gap){
@@ -2782,6 +2789,7 @@ static edict_t *melee_target(edict_t *p,float reach,float *gap){
     if(!t)return NULL;
     if(way==1)melee_cone++;
     else if(way==2)melee_column++;
+    else if(way==5)melee_large++;
     else if(way==3)melee_ray++;
     if(readout.value)Con_Printf("Combat: your blow finds %s by %s (gap %ld, reach %ld)\n",
                                 t->v.netname?pr_strings+t->v.netname:"an actor",blow_ways[way],(long)*gap,(long)reach);
@@ -5699,10 +5707,11 @@ static void report(void) {
     Con_Printf("Best attack: %s; hit contact: %s (swings found by the cone %ld)\n",best_cvar.value?"on":"off",
         contact_on?"cone when the crosshair misses":"crosshair only",(long)totals.player_contacts);
     /* PLAYER-MELEE-MISSES-LOW-CREATURE-73 */
-    Con_Printf("Melee hits: %s; blows found by the crosshair's column %lu, by its ray %lu, by the Morrowind cone %lu\n",
+    Con_Printf("Melee hits: %s; blows found by the crosshair's column %lu, by its ray %lu, by the Morrowind cone %lu, by larger hitboxes %lu\n",
+        melee_cvar.value==2?"Larger hitboxes (extra aim tolerance for small creatures)":
         melee_cvar.value?"Morrowind cone (the nearest actor in reach in the original's cone; dbg combat melee exact)":
         "exact (the crosshair's column, the original's vertical tolerance; dbg combat melee cone)",melee_column,melee_ray,
-        melee_cone);
+        melee_cone,melee_large);
     Con_Printf("Spells: %s; spell choices %lu, casts %lu, failed %lu (ratings %lu; all actors' casts %lu; spell reads %lu, at the fight's start only)\n",
         spells_on?"fighters cast the spells they know (dbg combat spells off: weapons only)":"weapons only",
         totals.npc_spell_choices,totals.npc_casts,totals.npc_cast_fails,spell_ratings,AW_CastActorCasts(),totals.npc_spell_reads);
@@ -5983,11 +5992,13 @@ static void command(void) {
         Con_Printf("Always use best attack: %s (Options > Prefs shows the same setting).\n",on?"on (the weapon's strongest attack)":"off (the attack follows your movement)");return;}
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"contact") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){AW_CombatRule(AW_RULE_CONTACT,on);
         Con_Printf("Hit contact: %s.\n",on?"the original's hit cone when the crosshair misses (OpenMW getHitContact)":"the crosshair's ray only (the earlier rule)");return;}
-    /* dbg combat melee exact/cone (PLAYER-MELEE-MISSES-LOW-CREATURE-73): the saved hit mode, Options > Controls "Melee hits" */
+    /* dbg combat melee exact/cone/large (PLAYER-MELEE-MISSES-LOW-CREATURE-73): the saved hit mode, Options > Controls "Melee hits" */
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"melee")){
-        if(!Q_strcasecmp(Cmd_Argv(2),"exact"))on=0;else if(!Q_strcasecmp(Cmd_Argv(2),"cone"))on=1;else on=-1;
+        if(!Q_strcasecmp(Cmd_Argv(2),"exact"))on=0;else if(!Q_strcasecmp(Cmd_Argv(2),"cone"))on=1;
+        else if(!Q_strcasecmp(Cmd_Argv(2),"large"))on=2;else on=-1;
         if(on>=0){Cvar_SetValue(melee_cvar.name,(float)on);
-            Con_Printf("Melee hits: %s (Options > Controls shows the same setting).\n",on?"Morrowind cone (the nearest actor "
+            Con_Printf("Melee hits: %s (Options > Controls shows the same setting).\n",
+                       on==2?"Larger hitboxes":on?"Morrowind cone (the nearest actor "
                        "in reach inside the original's cone around the facing)":"exact (the actor the crosshair's vertical "
                        "line is on, low or high within the original's vertical tolerance)");return;}
     }
@@ -6057,7 +6068,7 @@ static void command(void) {
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_DebugUse(AW_DEBUG_USE_WORLD);AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music [on/off | hold N] | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | bodytilt on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music [on/off | hold N] | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone/large | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | bodytilt on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);

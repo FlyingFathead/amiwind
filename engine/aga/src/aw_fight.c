@@ -13,7 +13,10 @@
  *
  * Off (the default): no frame hook, nothing allocated. On: one pass a frame over the fight slots and the player's
  * numbers; the potion list is read from the inventory only when a heal is due, and again only when the carried items
- * change. New Game ends every run (AW_ResetRegister). */
+ * change. New Game ends every run (AW_ResetRegister).
+ * dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77) is here too: after a fight of the player's, the rest window's own
+ * Until Healed (aw_wait.c AW_RestHealedBegin); and the fight back of an attacked dbg goto walk (aw_interact.c) starts
+ * dbg fightallhostiles once from here (AW_FightBackStart). */
 #include <stdlib.h>
 #include <string.h>
 #include "quakedef.h"
@@ -41,6 +44,7 @@
 #include "aw_winkeys.h"   /* the potion drunk with the inventory window's own keys (dbg inventory use) */
 #include "aw_statswin.h"  /* the count box over the body's window (npcloot count N ITEM) */
 #include "aw_activate.h"  /* the frame's one focus, by kind (the body's search, DBG-NPCLOOT-BODY-NOT-OPENED-76) */
+#include "aw_rest.h"      /* dbg autorest: the rest window's Until Healed (PLAYTHROUGH-HEALTH-CHECK-REST-77) */
 
 /* declared where they are used, not in aw_combat.h (the CHIM world stage keys that header) */
 int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
@@ -535,7 +539,8 @@ static const char *button_owner;   /* the name it holds the button by, NULL when
 static void owner_now(void){
     AW_InspectAttackSwap(&button_owner,fight.on?command_names[fight.a.command]:heal.busy?heal_owner:NULL);
 }
-static void arm(void){owner_now();aw_fight_frame=fight.on || heal.on || stance.on?frame:NULL;}
+static int autorest_on(void);   /* dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77), below */
+static void arm(void){owner_now();aw_fight_frame=fight.on || heal.on || stance.on || autorest_on()?frame:NULL;}
 static void target_set(edict_t *t){
     fight.target=t;fight.ref=ref_of(t);Q_strcpy_bounded(fight.name,name_of(t),sizeof(fight.name));
     fight.target_from=realtime;fight.swings=0;fight.swing_end=-100;fight.best_gap=1e9f;fight.stalled=0;fight.flee_from=0;
@@ -1476,6 +1481,181 @@ static void heal_frame(void){
     }
 }
 
+/* ---- dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77; aw_fight.h) ----
+ * After the player's fight, the rest window's Until Healed, its own code (aw_wait.c AW_RestHealedBegin), never a stat
+ * restored here. The state's step is the pure rule (aw_fight_rules.c AW_AutorestStep); here what the frame reads and
+ * the lines. Off (the default): nothing (the frame hook as before). On: one pass over the fight slots a frame
+ * (AW_PlayerInCombat), and once a second while it waits for enemies near to go, the rest window's own enemies-near test */
+#define AR_LOOK 1.0   /* seconds between two enemies-near tests while it waits */
+int AW_RestEnemiesNear(edict_t *p,char *first,int size);   /* aw_wait.c (not in aw_rest.h, which host.c reads) */
+const char *AW_CombatPlayerFighter(int n,float *distance,int *pure_water,unsigned long *reference);   /* aw_combat.c */
+static struct {
+    int on,state,tries,fighting,near;
+    unsigned long fights,rests,healed,refused;   /* since it was turned on: fights seen, rests made, healed, no rest */
+    unsigned long owe;                           /* a walk's hold asked for: a new number each fight, and each time
+                                                  * the enemies near have gone while it waits (AW_AutorestOwed) */
+    double quiet_from,waiting_from,near_at;
+    char last[200];                              /* how the last rest after a fight ended */
+} ar;
+static int autorest_on(void){return ar.on;}
+/* a fight of the player's now: an actor alive and fighting him within the actors processing range (7168 of the
+ * original's units, as the rest window's enemies test and the walk's fight back count it; a pure water creature only
+ * while he is in the water, which the rest refuses for no such creature), or a fight of the controller's running */
+#define AR_RANGE 7168.0f
+static int ar_fighting(edict_t *p){
+    float d;int n,water;
+    if(fight.on && fight.stage!=ST_IDLE)return 1;
+    for(n=0;AW_CombatPlayerFighter(n,&d,&water,NULL)!=NULL;n++)
+        if(d<=AR_RANGE && (!water || p->v.waterlevel>=1))return 1;
+    return 0;
+}
+static void ar_body(edict_t *p,char *out,int size){
+    float fmax=0,f=AW_CombatPlayerFatigue(&fmax);
+    Q_snprintf(out,size,"health %.0f/%.0f, magicka %.0f/%.0f, fatigue %.0f/%.0f",p->v.health,aw_character.maximum[0],
+               aw_character.current[1],aw_character.maximum[1],f,fmax);
+}
+/* the nearest fighter of the player's, for the fight's first line */
+static void ar_fighter(char *out,int size){
+    const char *name,*best=NULL;float d,bd=0;unsigned long r,br=0;int n;
+    for(n=0;(name=AW_CombatPlayerFighter(n,&d,NULL,&r))!=NULL;n++)if(!best || d<bd){best=name;bd=d;br=r;}
+    if(best)Q_snprintf(out,size,"%s (reference %lu) fights the player %.0f units away (the original's units)",best,br,
+                       (double)bd);
+    else Q_snprintf(out,size,"dbg %s fights",command_words[fight.a.command]);
+}
+/* the rest asked now: the rest window opened from code, its Until Healed begun, or its refusal said */
+static void ar_ask(edict_t *p){
+    char why[200],body[120];int r=AW_RestHealedBegin(why,sizeof(why));
+    switch(r){
+    case AW_REST_HEALED_STARTED:
+        ar.state=AW_AUTOREST_RESTING;ar.tries++;ar.rests++;   /* its line is the rest's own ("dbg autorest: resting ...") */
+        return;
+    case AW_REST_HEALED_FULL:
+        ar_body(p,body,sizeof(body));
+        Con_Printf("dbg autorest: nothing to heal: %s (%s); no rest\n",why,body);
+        Q_snprintf(ar.last,sizeof(ar.last),"nothing to heal (%s)",body);
+        break;
+    case AW_REST_HEALED_ENEMIES:
+        ar.state=AW_AUTOREST_WAITING;ar.waiting_from=ar.near_at=realtime;ar.near=1;
+        Con_Printf("dbg autorest: rest refused: %s: asked again once no enemy is near (out of the actors processing range "
+                   "or dead), %.0f s at most\n",why,(double)AW_AUTOREST_WAIT);
+        return;
+    case AW_REST_HEALED_WAIT_ONLY:
+        ar.refused++;
+        Con_Printf("dbg autorest: no rest here: %s (the window offers only Wait here; no wait stands in for the rest)\n",
+                   why);
+        Q_snprintf(ar.last,sizeof(ar.last),"no rest: only Wait offered (%s)",why);
+        break;
+    default:
+        ar.refused++;
+        Con_Printf("dbg autorest: no rest: %s\n",why);
+        Q_snprintf(ar.last,sizeof(ar.last),"no rest: %s",why);
+        break;
+    }
+    ar.state=AW_AUTOREST_IDLE;
+}
+static void autorest_frame(void){
+    edict_t *p=player();aw_autorest_view_t v;int act;char body[120],who[160];
+    if(!p)return;
+    memset(&v,0,sizeof(v));
+    v.dead=AW_PlayerDead();
+    v.fighting=!v.dead && ar_fighting(p);
+    ar.fighting=v.fighting;
+    if(v.fighting || !ar.quiet_from)ar.quiet_from=realtime;
+    v.quiet=(float)(realtime-ar.quiet_from);
+    /* as a player presses T: in the game with the keys, no autoheal cast under way, and no walk going on that does not
+     * hold for the rest (aw_interact.h AW_InteractRestMay) */
+    v.ready=!sv.paused && key_dest==key_game && !AW_ModalWorldFrozen() && !heal.busy && AW_InteractRestMay();
+    v.resting=AW_RestHealedBusy();
+    v.full=AW_RestHealedFull();
+    v.tries=ar.tries;
+    if(ar.state==AW_AUTOREST_WAITING){
+        if(realtime-ar.near_at>=AR_LOOK){
+            int near=AW_RestEnemiesNear(p,NULL,0)>0;
+            if(ar.near && !near)ar.owe++;   /* gone: a walk holds for the rest again */
+            ar.near_at=realtime;ar.near=near;
+        }
+        v.near=ar.near;v.waited=(float)(realtime-ar.waiting_from);
+    }
+    ar.state=AW_AutorestStep(ar.state,&v,&act);
+    switch(act){
+    case AW_AUTOREST_FOUGHT:
+        ar.fights++;ar.owe++;ar.tries=0;
+        ar_fighter(who,sizeof(who));
+        Con_Printf("dbg autorest: a fight: %s; the rest waits till it is over\n",who);
+        break;
+    case AW_AUTOREST_OVER:
+        ar_body(p,body,sizeof(body));
+        Con_Printf("dbg autorest: the fight is over: %s: rest until healed (the rest window's Until Healed) once the game "
+                   "has the keys\n",body);
+        place_line("autorest",p,NULL);
+        if(v.ready)ar_ask(p);
+        break;
+    case AW_AUTOREST_ASK:ar_ask(p);break;
+    case AW_AUTOREST_AGAIN:
+        ar_body(p,body,sizeof(body));
+        Con_Printf("dbg autorest: the rest ended short (%s): rest again, %d of %d after the fight\n",body,ar.tries+1,
+                   AW_AUTOREST_TRIES);
+        if(v.ready)ar_ask(p);
+        break;
+    case AW_AUTOREST_HEALED:
+        ar.healed++;
+        ar_body(p,body,sizeof(body));
+        Con_Printf("dbg autorest: healed: %s, after %d rest%s since the fight\n",body,ar.tries,ar.tries==1?"":"s");
+        place_line("autorest",p,NULL);
+        Q_snprintf(ar.last,sizeof(ar.last),"healed (%s)",body);
+        break;
+    case AW_AUTOREST_GIVE_UP:
+        ar.refused++;
+        ar_body(p,body,sizeof(body));
+        if(v.waited>AW_AUTOREST_WAIT)
+            Con_Printf("dbg autorest: no rest: enemies stayed near for %.0f s (%s)\n",(double)AW_AUTOREST_WAIT,body);
+        else Con_Printf("dbg autorest: no rest: %d rests after the fight ended short (%s)\n",AW_AUTOREST_TRIES,body);
+        Q_snprintf(ar.last,sizeof(ar.last),"no rest: given up (%s)",body);
+        break;
+    case AW_AUTOREST_DIED:
+        Con_Printf("dbg autorest: the player is dead: no rest\n");
+        Q_snprintf(ar.last,sizeof(ar.last),"no rest: the player died");
+        break;
+    }
+}
+/* the walk's side (aw_fight.h): a rest owed now, for a walk to hold for once (its number: the walk holds once for
+ * each); none while a fight goes on, nor while enemies near refuse the rest */
+unsigned long AW_AutorestOwed(void){
+    if(!ar.on)return 0;
+    if(ar.state==AW_AUTOREST_DUE || ar.state==AW_AUTOREST_RESTING || (ar.state==AW_AUTOREST_FIGHT && !ar.fighting) ||
+       (ar.state==AW_AUTOREST_WAITING && !ar.near))
+        return ar.owe?ar.owe:1;
+    return 0;
+}
+int AW_FightBackStart(char *why,int size){
+    char once[]="once",said[96];char *argv[1];aw_fight_args_t a;
+    if(why && size>0)why[0]=0;
+    if(fight.on)return 1;   /* a fight of the controller's runs already (fightallhostiles on takes the foe) */
+    argv[0]=once;
+    if(!AW_FightArgs(AW_FIGHT_CMD_ALL,1,argv,&a,said,sizeof(said))){
+        if(why && size>0)Q_snprintf(why,size,"dbg fightallhostiles once: %s",said);
+        return 0;
+    }
+    start(&a);
+    if(!fight.on){
+        if(why && size>0)Q_snprintf(why,size,"dbg fightallhostiles once did not start (no game, or the player is dead)");
+        return 0;
+    }
+    return 1;
+}
+int AW_FightBackRunning(void){
+    edict_t *p=player();
+    if(!fight.on)return 0;
+    if(fight.a.command!=AW_FIGHT_CMD_ALL || fight.a.mode!=AW_FIGHT_ALL_ON)return 1;
+    /* fightallhostiles on keeps running: its fight is on while it has an enemy, or one it takes at its next look */
+    return fight.stage!=ST_IDLE || (p && nearest_hostile(p,fight.a.radius)!=NULL);
+}
+void AW_FightBackCounts(int *enemies,int *kills,int *fails){
+    if(enemies)*enemies=fight.enemies;
+    if(kills)*kills=fight.kills;
+    if(fails)*fails=fight.fails;
+}
+
 /* ---- every frame while something is on ---- */
 static void fight_frame(void){
     edict_t *p=player();
@@ -1511,6 +1691,7 @@ static void frame(void){
     if(stance.on)stance_frame();
     if(heal.on)heal_frame();
     if(fight.on)fight_frame();
+    if(ar.on)autorest_frame();   /* after the fight's frame: a fight that ended in it is seen ended */
     arm();
 }
 
@@ -1587,6 +1768,37 @@ static void heal_command(void){
                "carried Restore Health potion":how==AW_HEAL_SPELL?"known Restore Health spell":
                "carried Restore Health potion, else a known Restore Health spell");
 }
+/* dbg autorest on / off / status (PLAYTHROUGH-HEALTH-CHECK-REST-77) */
+static void autorest_status(void){
+    edict_t *p=player();char body[120];
+    if(!ar.on){Con_Printf("dbg autorest: off\n");return;}
+    if(p)ar_body(p,body,sizeof(body));else Q_strcpy_bounded(body,"no game",sizeof(body));
+    Con_Printf("dbg autorest: on: %s; %s; since it was turned on: %lu fight%s, %lu rest%s until healed asked, %lu "
+               "healed, %lu without a rest; last: %s\n",AW_AutorestStateWord(ar.state),body,ar.fights,
+               ar.fights==1?"":"s",ar.rests,ar.rests==1?"":"s",ar.healed,ar.refused,ar.last[0]?ar.last:"none");
+}
+static void autorest_command(void){
+    char *argv[4],why[96];int argc=words(argv,4),r;edict_t *p;
+    r=AW_AutorestArgs(argc,argv,why,sizeof(why));
+    if(r<0){Con_Printf("dbg autorest: REFUSED: %s\nUsage: dbg autorest on / off / status\n",why);return;}
+    if(r==AW_AUTOREST_CMD_STATUS){autorest_status();return;}
+    if(r==AW_AUTOREST_CMD_OFF){
+        Con_Printf("dbg autorest: off (%lu rest%s until healed asked, %lu healed)%s\n",ar.rests,ar.rests==1?"":"s",
+                   ar.healed,AW_RestHealedBusy()?"; the rest under way ends as the window's own does":"");
+        memset(&ar,0,sizeof(ar));arm();return;
+    }
+    if(ar.on){autorest_status();return;}
+    memset(&ar,0,sizeof(ar));ar.on=1;ar.quiet_from=realtime;
+    p=player();
+    if(p && !AW_PlayerDead() && ar_fighting(p)){
+        ar.state=AW_AUTOREST_FIGHT;ar.fights=ar.owe=1;ar.fighting=1;
+    }
+    arm();
+    Con_Printf("dbg autorest: on: after each fight of the player's, a rest until healed by the rest window's own Until "
+               "Healed (its refusals, its wilderness interruption and its level-up kept; enemies near: asked again once "
+               "none is near, %.0f s at most); nothing restored by it%s\n",(double)AW_AUTOREST_WAIT,
+               ar.state==AW_AUTOREST_FIGHT?"; a fight runs now: the rest follows its end":"");
+}
 
 /* ---- dbg ready, dbg readycombat, dbg readymagic (DBG-READY-STANCE-73) ---- */
 /* the stance now, as a stance line says it, and the request going */
@@ -1636,13 +1848,14 @@ static void fight_reset(int new_game){
     fight_hold(0);
     memset(&fight,0,sizeof(fight));memset(&heal,0,sizeof(heal));
     memset(&stance,0,sizeof(stance));
+    memset(&ar,0,sizeof(ar));   /* dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77): off again */
     AW_InspectAttackSwap(&button_owner,NULL);   /* its own name only: the gym lets go of the ring's */
     aw_fight_frame=NULL;
 }
 static unsigned long fight_digest(void){
-    unsigned char s[6];
+    unsigned char s[7];
     s[0]=(unsigned char)fight.on;s[1]=(unsigned char)heal.on;s[2]=(unsigned char)heal.percent;s[3]=(unsigned char)heal.how;
-    s[4]=(unsigned char)stance.on;s[5]=(unsigned char)stance.lines;
+    s[4]=(unsigned char)stance.on;s[5]=(unsigned char)stance.lines;s[6]=(unsigned char)ar.on;
     return AW_ResetHash(AW_RESET_SEED,s,sizeof(s));
 }
 void AW_FightInit(void){
@@ -1650,6 +1863,7 @@ void AW_FightInit(void){
     Cmd_AddCommand("aw_npcloot",loot_command);               /* dbg npcloot */
     Cmd_AddCommand("aw_fightallhostiles",all_command);       /* dbg fightallhostiles (DBG-FIGHTALLHOSTILES-73) */
     Cmd_AddCommand("aw_autoheal",heal_command);              /* dbg autoheal (DBG-AUTOHEAL-73) */
+    Cmd_AddCommand("aw_autorest",autorest_command);          /* dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77) */
     Cmd_AddCommand("aw_ready",ready_command);                /* dbg ready (DBG-READY-STANCE-73) */
     Cmd_AddCommand("aw_readycombat",readycombat_command);    /* dbg readycombat */
     Cmd_AddCommand("aw_readymagic",readymagic_command);      /* dbg readymagic */

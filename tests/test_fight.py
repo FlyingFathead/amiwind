@@ -68,8 +68,9 @@ class Wiring(unittest.TestCase):
         engine = ''.join(uncommented(f.read_text(encoding='latin-1')) for f in sorted(SRC.glob('*.c')))
         self.assertEqual(len(re.findall(r'^void \(\*aw_fight_frame\)\(void\);', engine, flags=re.M)), 1)
         fight = uncommented(code('aw_fight.c'))
-        # the hook is set only while a fight, autoheal or a stance request is on, and New Game takes it away
-        self.assertIn('aw_fight_frame=fight.on || heal.on || stance.on?frame:NULL;', fight)
+        # the hook is set only while a fight, autoheal, a stance request or dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77)
+        # is on, and New Game takes it away
+        self.assertIn('aw_fight_frame=fight.on || heal.on || stance.on || autorest_on()?frame:NULL;', fight)
         self.assertIn('aw_fight_frame=NULL;', function(fight, 'fight_reset'))
         # the host frame and the combat header (both keyed by build stages) are not touched
         for keyed in ('host.c', 'aw_combat.h', 'quakedef.h'):

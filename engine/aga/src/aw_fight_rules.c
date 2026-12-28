@@ -167,6 +167,53 @@ int AW_SmiteArgs(int argc,char **argv,float *radius,char *why,int size){
 int AW_SmiteDue(int state,int fights,float gap,float radius){
     return state==1 && fights && gap<=radius;
 }
+/* dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77; aw_fight.h): on / off / status */
+int AW_AutorestArgs(int argc,char **argv,char *why,int size){
+    say(why,size,"");
+    if(argc<1)return AW_AUTOREST_CMD_STATUS;
+    if(argc>1){say(why,size,"one word: on, off or status");return -1;}
+    if(same(argv[0],"on"))return AW_AUTOREST_CMD_ON;
+    if(same(argv[0],"off"))return AW_AUTOREST_CMD_OFF;
+    if(same(argv[0],"status"))return AW_AUTOREST_CMD_STATUS;
+    if(why && size>0)snprintf(why,(size_t)size,"%s: expected on, off or status",argv[0]);
+    return -1;
+}
+/* a fight now leads to FIGHT from every state but a rest whose hours run (the rest window holds the world); the player's
+ * death ends everything; a rest that ended is judged by its fight first (the wilderness roll's creature), then by its
+ * hours (all of them: healed by the window's own measure), then by the tries */
+int AW_AutorestStep(int state,const aw_autorest_view_t *v,int *act){
+    *act=AW_AUTOREST_NONE;
+    if(v->dead){
+        if(state!=AW_AUTOREST_IDLE)*act=AW_AUTOREST_DIED;
+        return AW_AUTOREST_IDLE;
+    }
+    if(state==AW_AUTOREST_RESTING){
+        if(v->resting)return state;
+        if(v->fighting){*act=AW_AUTOREST_FOUGHT;return AW_AUTOREST_FIGHT;}
+        if(v->full){*act=AW_AUTOREST_HEALED;return AW_AUTOREST_IDLE;}
+        if(v->tries>=AW_AUTOREST_TRIES){*act=AW_AUTOREST_GIVE_UP;return AW_AUTOREST_IDLE;}
+        *act=AW_AUTOREST_AGAIN;return AW_AUTOREST_DUE;
+    }
+    if(state==AW_AUTOREST_FIGHT){
+        if(v->fighting || v->quiet<AW_AUTOREST_SETTLE)return state;
+        *act=AW_AUTOREST_OVER;return AW_AUTOREST_DUE;
+    }
+    if(v->fighting){*act=AW_AUTOREST_FOUGHT;return AW_AUTOREST_FIGHT;}
+    if(state==AW_AUTOREST_DUE){
+        if(v->ready)*act=AW_AUTOREST_ASK;
+        return state;
+    }
+    if(state==AW_AUTOREST_WAITING){
+        if(v->waited>AW_AUTOREST_WAIT){*act=AW_AUTOREST_GIVE_UP;return AW_AUTOREST_IDLE;}
+        if(!v->near && v->ready)*act=AW_AUTOREST_ASK;
+        return state;
+    }
+    return AW_AUTOREST_IDLE;
+}
+const char *AW_AutorestStateWord(int state){
+    static const char *const words[5]={"idle","fighting","rest due","resting","waiting for the enemies near to go"};
+    return state>=0 && state<5?words[state]:"idle";
+}
 float AW_FightHealTotal(int magnitude_min,int magnitude_max,int duration){
     float mid=(float)(magnitude_min+magnitude_max)*.5f;
     return mid*(float)(duration<1?1:duration);

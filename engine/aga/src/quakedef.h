@@ -415,13 +415,15 @@ void AW_NoclipDebugVelocity(vec3_t view,usercmd_t *cmd,float maximum,
 int AW_DebugOverlaysEnabled(void);
 void AW_FpsCorner(void);	/* aw_hud.c: the FPS counter, bottom-left corner of the screen */
 void AW_FpsDraw(void);		/* aw_hud.c: dbg fps, every view (HUD-FPS-NEEDS-DBG-HUD-56) */
-/* The gameplay recorder (aw_recorder.c, GAME-RECORDER-61, docs/GAME_RECORDER.md): dbg recorder arms it, Ctrl+R records
- * from a save taken at the start, dbg recorder play FILE replays. Off: one test per hook and frame. */
+/* The gameplay recorder (aw_recorder.c, GAME-RECORDER-61, docs/GAME_RECORDER.md): dbg recorder arms it, its key (F7 by
+ * default, aw_recorder_key) records from a save taken at the start, dbg recorder play FILE replays. Off: one test per
+ * hook and frame. */
 void AW_RecorderInit(void);
 int AW_RecorderActive(void);		/* recording or playing back (starting included) */
 void AW_RecorderFrame(void);		/* host.c, after Host_FilterTime: the frame's length (kept or replayed) */
 void AW_RecorderInput(void);		/* host.c, after the input and the remote poll: a replay's keys and lines */
-int AW_RecorderKey(int key,int down);	/* keys.c Key_Event first: 1 = taken (Ctrl+R, a replay's live keys) */
+int AW_RecorderKey(int key,int down);	/* keys.c Key_Event first: 1 = taken (the recorder's keys, a replay's live keys) */
+int AW_RecorderWaits(void);		/* aw_remote.c: 1 while a long recording's next part loads (a command file waits) */
 void AW_RecorderLine(const char *text);	/* aw_remote.c: a remote command file's text, kept with its frame */
 void AW_RecorderTyped(const char *line);	/* keys.c, the console's Enter: a macro recording keeps the command as a step */
 int AW_RecorderHolds(void);		/* aw_ui.c: 1 while the recorder holds the world (a macro's console, a run's steps) */

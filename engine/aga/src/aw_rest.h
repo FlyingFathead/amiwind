@@ -100,6 +100,19 @@ int AW_RestWatching(void);
 void AW_RestPlaced(const char *what,const char *who,const char *verb);
 void AW_RestTick(void);                         /* every frame (host.c), the world held or not: the hours passing */
 int AW_RestStart(int count);                    /* COUNT hours: the open window's Enter from code (dbg dbattack) */
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77: dbg autorest's rest after a fight (aw_fight.c), the player's T and its Until Healed
+ * (the H key): the window opened with its own refusals (AW_RestOpen), its Until Healed hours begun as its H key begins
+ * them (the wilderness roll kept), reported one frame after the end as dbg rest reports ("dbg autorest: after: ...",
+ * "dbg autorest: OK (kind: full gameplay: ...)"). Nothing restored here: the hours restore by the rules. Returns
+ * STARTED (the hours run; AW_RestHealedBusy 1 until the report), FULL (health and magicka full: no Until Healed, the
+ * window closed), ENEMIES (refused: enemies near, sNotifyMessage2), WAIT_ONLY (the window offers only Wait here: closed,
+ * nothing passed), REFUSED (another refusal: water, the air, no game, a window up); WHY the window's line or the reason.
+ * AW_RestHealedFull: the last such rest passed all its hours (no wilderness cut, no WakeUpPC, not closed by other code). */
+enum {AW_REST_HEALED_REFUSED=-3,AW_REST_HEALED_WAIT_ONLY=-2,AW_REST_HEALED_ENEMIES=-1,AW_REST_HEALED_FULL=0,
+      AW_REST_HEALED_STARTED=1};
+int AW_RestHealedBegin(char *why,int size);
+int AW_RestHealedBusy(void);
+int AW_RestHealedFull(void);
 /* A refused bed (the trespass crime, CRIME-59; NULL until it lands): the bed's reference and its owner or faction. */
 extern void (*aw_rest_bed_refused)(unsigned long reference,const char *owner);
 /* v0.0.62 (CRIME-59; OpenMW sleepInBed): someone else's bed is a crime when seen; the hook (aw_crime.c) commits it and

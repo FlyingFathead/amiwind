@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1985,9 +1985,11 @@ the harness's `face X Y Z` turns to a fixed point. The check refuses the attack 
 ### From a recording
 
 Play is recorded as a macro in the game ([docs/GAME_RECORDER.md](../../docs/GAME_RECORDER.md), "Macros: record,
-save, repeat"): `dbg recorder macro [TYPE/]NAME [feature KEY] [what TEXT]`, Ctrl+R, play (console commands typed
-during it become steps where they were typed), Ctrl+R. The stop writes `awdbg/TYPE/NAME.awdbg` and
-`awdbg/TYPE/NAME.awr` in the game folder. Then:
+save, repeat"): `dbg recorder macro [TYPE/]NAME [feature KEY] [what TEXT]`, F7 (the recorder's key,
+`aw_recorder_key`), play (console commands typed during it become steps where they were typed), F7. The stop writes
+`awdbg/TYPE/NAME.awdbg` and `awdbg/TYPE/NAME.awr` in the game folder. A long recording goes on by itself in parts
+(`NAME-002`, `NAME-003`, ...; each part's script ends with `dbg recorder next NAME NEXT`, so a run of the first
+replays them all in order; the page's "A long recording in parts"); each part is imported on its own. Then:
 
 ```
 python3 tools/macro_library.py import GAME/awdbg/TYPE/NAME.awdbg [--type T] [--name NAME] [--feature KEY] [--replace]

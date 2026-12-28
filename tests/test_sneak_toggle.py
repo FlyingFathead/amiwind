@@ -71,7 +71,7 @@ class SneakKey(unittest.TestCase):
     def test_the_options_page_and_the_console_show_one_value(self):
         menu = code('aw_menu.c')
         self.assertIn('Cvar_SetValue("aw_sneak_toggle",Cvar_VariableValue("aw_sneak_toggle")?0:1);',
-                      body(menu, 'static void combat_toggle(int row)'))
+                      body(menu, 'static void combat_toggle(int row,int direction)'))
         self.assertIn('"Sneak key: Toggle":"Sneak key: Hold"', body(menu, 'static void combat_line(int row,char *line)'))
 
     def test_the_key_stays_ctrl(self):

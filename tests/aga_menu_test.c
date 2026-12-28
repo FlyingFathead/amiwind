@@ -45,7 +45,7 @@ static float combat_miss=1,combat_dice=1,combat_block=0;   /* the shipped defaul
 static float fp_sway=1;
 /* Controls > Sneak key (aw_sneak_toggle, PLAYER-SNEAK-NOT-HELD-69: 1 Toggle, the default; 0 Hold). */
 static float sneak_toggle=1;
-/* Controls > Melee hits (aw_combat_melee, PLAYER-MELEE-MISSES-LOW-CREATURE-73: 0 Exact, the default; 1 Morrowind cone). */
+/* Controls > Melee hits (aw_combat_melee, PLAYER-MELEE-MISSES-LOW-CREATURE-73: 0 Exact, the default; 1 Morrowind cone; 2 Larger hitboxes). */
 static float combat_melee;static char melee_label[48];
 /* Video > Far detail (aw_cull, aw_fog.c; the engine default 4 = Strong). */
 static float far_detail=4;static int far_sets;
@@ -116,6 +116,7 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     if(!strcmp(name,"aw_fp_sway")){assert(value==1 || value==2);fp_sway=value;return;}
     if(!strcmp(name,"aw_fog_distance_interior")){assert(value>=100 && value<=4*1024);fog_indoors=value;return;}
     if(!strcmp(name,"aw_difficulty")){assert(value>=-100 && value<=100 && value==(float)(int)value);difficulty=value;return;}
+    if(!strcmp(name,"aw_combat_melee")){assert(value==0 || value==1 || value==2);combat_melee=value;return;}
     assert(value>=0 && value<=1);
     if(!strcmp(name,"aw_fog_large_rooms")){fog_large_rooms=value;return;}
     if(!strcmp(name,"aw_fog_rows")){fog_rows=value;fog_rows_sets++;return;}
@@ -125,7 +126,6 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     if(!strcmp(name,"aw_combat_dice")){combat_dice=value;return;}
     if(!strcmp(name,"aw_combat_block")){combat_block=value;return;}
     if(!strcmp(name,"aw_sneak_toggle")){sneak_toggle=value;return;}
-    if(!strcmp(name,"aw_combat_melee")){combat_melee=value;return;}
     if(!strcmp(name,"aw_combat_best_attack")){best_attack=value;return;}
     if(!strcmp(name,"aw_plant_pick")){plant_pick=value;return;}
     if(!strcmp(name,"aw_alchemy_layout")){alchemy_layout=value;return;}
@@ -461,10 +461,13 @@ static void check_controls(void){
  up(1);assert(highlight_y==150 && scroll_total==34 && scroll_top==27); /* Reset to defaults is the last row (Stats, Magic and Sneak rows, the Sneak key and Melee hits options included) */
  M_Keydown(K_ENTER);assert(!strcmp(queued,"exec keymaps-default.cfg\n"));changes--;
  /* Melee hits above it (PLAYER-MELEE-MISSES-LOW-CREATURE-73): Exact by default; Enter and the arrows switch Exact /
-  * Morrowind cone, the one saved value of dbg combat melee */
+  * Morrowind cone / Larger hitboxes, the one saved value of dbg combat melee */
  M_Keydown(K_UPARROW);M_Draw();assert(combat_melee==0 && !strcmp(melee_label,"Melee hits: Exact"));
  M_Keydown(K_ENTER);M_Draw();assert(combat_melee==1 && !strcmp(melee_label,"Melee hits: Morrowind cone"));
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(combat_melee==2 && !strcmp(melee_label,"Melee hits: Larger hitboxes"));
  M_Keydown(K_RIGHTARROW);M_Draw();assert(combat_melee==0 && !strcmp(melee_label,"Melee hits: Exact"));
+ M_Keydown(K_LEFTARROW);M_Draw();assert(combat_melee==2 && !strcmp(melee_label,"Melee hits: Larger hitboxes"));
+ M_Keydown(K_ENTER);M_Draw();assert(combat_melee==0);
  /* Sneak key above it (PLAYER-SNEAK-NOT-HELD-69): Toggle by default; Enter and the arrows switch Toggle / Hold */
  M_Keydown(K_UPARROW);M_Keydown(K_ENTER);assert(sneak_toggle==0);M_Draw();M_Keydown(K_RIGHTARROW);assert(sneak_toggle==1);
  /* Weapon sway above it (FP-WEAPON-SWAY-61): Enter and the arrows switch AmiWind groove / Morrowind stiff */

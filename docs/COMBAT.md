@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.77-dev3 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -238,7 +238,7 @@ your own master file when the image is built.
   since v0.0.63).
 - Reaching the target: how your melee swing finds its target is a saved
   setting, Melee hits under Options > Controls (the console's
-  `dbg combat melee exact` and `dbg combat melee cone` set the same value).
+  `dbg combat melee exact`, `dbg combat melee cone` and `dbg combat melee large` set the same value).
   Exact (the default) strikes the actor on the crosshair's vertical line: a
   low creature in front of you (a mudcrab, a rat, a kwama forager, a scrib) is
   struck looked at level as well as looked down at, as the original allows,
@@ -264,13 +264,18 @@ your own master file when the image is built.
   of its model's Bounding Box node (since v0.0.70; before, every actor had
   the person box's 33.25 units, under the cliff racer's body), see
   [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) and `dbg creaturebox`.
+  Larger hitboxes uses Exact first. If that finds nobody, you get up to
+  3 units of aim tolerance on either side and 10 above a creature with its
+  own box up to 22 units tall below eye level. A dagger reaches 32 units.
+  The real body must still be visible and in reach. Your hit chance,
+  damage, walking collision and ranged attacks stay the same.
   A swing that reaches nobody is not a miss of the dice: it only costs fatigue.
   Console: `dbg combat contact on/off` (on by default; off = the crosshair
   alone, the earlier rule); `dbg combat` counts the swings the cone found and
   the blows each Melee hits rule found its target by. With
   `dbg combat readout on` every blow that finds a target prints a line such as
   `Combat: your blow finds Mudcrab by the crosshair's column (gap 12, reach 32)`
-  (by the crosshair's column, its ray, the hit cone or the Morrowind cone).
+  (by the crosshair's column, its ray, the hit cone, the Morrowind cone or larger hitboxes).
   Reference: OpenMW `combat.cpp` getHitContact, isInMeleeReach and
   getDistanceToBounds.
 - Weapons: short and long blades, blunt weapons, axes and spears, one- and
@@ -1406,6 +1411,22 @@ a fight's result line says `assisted: smite` while it is on, and the main quest'
 the route walks' declared debug help ([From a drawn route to a verified one](WAYPOINT_PATHS.md#from-a-drawn-route-to-a-verified-one)): a walk run
 with it verifies that the path can be walked, never the play along it. Added in v0.0.77 and checked by the engine's own
 tests (its words and who it kills, `tests/aga_fight_test.c`); not yet seen in a running game.
+
+**A rest after each fight (v0.0.77).** `dbg autorest on` rests until healed after each fight of the player's, by the
+rest window's own Until Healed and its rules, never by setting health or magicka
+([Resting after a fight](RESTING.md#resting-after-a-fight)). A fight is the combat layer's own state (an actor alive
+and fighting the player within the actors processing range, as the rest window counts it) or a fight of the controller
+running; it is over once neither has held for a second. A rest cut by the wilderness roll's creature is a fight again,
+then the rest is asked again. One line a step (`dbg autorest: a fight: ...`, `the fight is over: ...`, `resting N
+hours ...`, `healed: ...`), `dbg autorest status` and `off`; off by default and after New Game. The macro checker counts
+it as the game's own rules run without the window, as `dbg rest`, so a run that uses it is still played.
+
+**Fighting back on a walk (v0.0.77).** A `dbg goto` or `dbg interact` walk that is attacked holds and starts `dbg
+fightallhostiles once` itself (the same fight, the same lines and result), then with `dbg autorest on` the rest, then
+goes on from where the player stands ([Attacked on the way](WAYPOINT_PATHS.md#attacked-on-the-way-v0077)). A
+fightallhostiles or another fight already running takes the attacker; the walk waits for it to end. Checked by the
+engine's own tests (the rule that starts it, `tests/aga_goto_test.c`; the switch's steps, `tests/aga_fight_test.c`;
+the rest, `tests/aga_wait_test.c`); not yet seen in a running game.
 
 **Spells on the player.** While the combat readout is on, a fighter's cast says how it went (`Combat: NAME's SPELL
 is cast (roll R, chance C %)`, `... fails (...)` or `... is cast but leaves for no one`), a touch spell out of reach

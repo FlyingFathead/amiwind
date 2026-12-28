@@ -225,6 +225,13 @@ static void run_line(const char *line)
             Con_Printf("RECORDER RESULT differs at checkpoint 1/1 (0:00, frame 4, in seyda): health 30, recorded 40; macro %s\n",
                        argv_[3]);
         else if(!strcmp(argv_[2],"end"))Con_Printf("Recorder: %s end: match.\n",argv_[3]);
+        else if(!strcmp(argv_[2],"next") && argc_==5){   /* RECORDER-150-COMMAND-PARTS-77: as aw_recorder.c run_next */
+            snprintf(text,sizeof text,"%s.awdbg",argv_[4]);
+            if(AW_ScriptGoOn(text))Con_Printf("Recorder: %s goes on with its next part %s.\n",argv_[3],argv_[4]);
+            else{Con_Printf("RECORDER RESULT macro %s: its next part %s is not in the script folders (awdbg/%s.awdbg) or "
+                            "no script runs it\n",argv_[3],argv_[4],argv_[4]);
+                 AW_ScriptStop();}
+        }
         return;}
     AW_ExecUnknown(argv_[0]);
     Con_Printf("Unknown command \"%s\"\n",argv_[0]);
@@ -549,6 +556,26 @@ static void recorded_write(const char *path,const char *name)
     *o=0;assert(o<text+sizeof text);
     write_text(path,text);
 }
+/* RECORDER-150-COMMAND-PARTS-77: part NAME of a long recording as the recorder's writer makes it (aw_macro_rules.c
+ * AW_MacroWrite): COUNT console commands "echo long-N" from FIRST on, each after a stretch of one frame, then its end
+ * and, when NEXT is given, its last step naming the next part */
+static void part_write(const char *path,const char *name,int first,int count,const char *next)
+{
+    static const char head[]="#% macro 1\n#% what: A part of a long recording\n#% register: none\n#% kind: recorded\n"
+        "#% recording: x.awr\n#% level: B\n#% shortcuts: none\n#% start: in-play\n#% place: anywhere\n"
+        "#% expect: in-play\n#% budget: 300\n#% last-pass: unrecorded\n#% end\n";
+    static char text[32768];char *o=text;int i;
+    memcpy(o,head,sizeof head-1);o+=sizeof head-1;
+    o+=sprintf(o,"# Part of the recording; %s.\n",next?"it goes on":"its last");
+    o+=sprintf(o,"dbg recorder begin %s\nwaitfor line Recorder: %s begins timeout 300\n",name,name);
+    for(i=0;i<count;i++)
+        o+=sprintf(o,"dbg recorder frames %s %d %d\nwaitfor line Recorder: %s frames %d-%d done timeout 61\necho long-%d\n",
+                   name,i,i+1,name,i,i+1,first+i);
+    o+=sprintf(o,"dbg recorder end %s\nwaitfor line Recorder: %s end: match timeout 60\n",name,name);
+    if(next)o+=sprintf(o,"dbg recorder next %s %s\n",name,next);
+    assert(o<text+sizeof text);
+    write_text(path,text);
+}
 /* DBGSCRIPT-SAYS-WHICH-SCRIPT-75: the console holds each of PARTS (NULL-ended), each after the one before */
 static int in_turn(const char *const *parts)
 {
@@ -751,6 +778,53 @@ static void scripts(void)
     /* the reply line itself: a step the run did not reach is still listed with its waited text ("... begins") */
     assert(!contains(console,"Recorder: mechanics/tooling/recorded_next begins from its save") &&
            !contains(console,"\nnever-chain\n"));
+    /* RECORDER-150-COMMAND-PARTS-77: a long recording's parts, each a recorded macro whose last step (after its end
+     * matched) names the next: one run of the first part replays them all in order, one script with one done line and
+     * one result file under the first part's name; the first part holds more steps than one batch of 64 (215: four
+     * batches; the third would end between a stretch and its wait, which the part never does: the wait reads the
+     * stretch's line), so the next part follows a part that ended mid-file; a next part that is not there, or that its
+     * check refuses, ends the run there */
+    mkdir(DIR "awdbg/routes",0777);
+    part_write(DIR "awdbg/routes/long.awdbg","routes/long",0,70,"routes/long-002");
+    part_write(DIR "awdbg/routes/long-002.awdbg","routes/long-002",70,3,"routes/long-003");
+    part_write(DIR "awdbg/routes/long-003.awdbg","routes/long-003",73,2,NULL);
+    console[0]=0;
+    type_line("dbgscript run routes/long");
+    run_until_text("dbgscript routes/long.awdbg done: ",600);
+    assert(contains(console,"dbgscript routes/long.awdbg started: 215 steps"));
+    assert(contains(console,"dbgscript routes/long.awdbg goes on with routes/long-002.awdbg: 14 steps from "));
+    assert(contains(console,"dbgscript routes/long.awdbg goes on with routes/long-003.awdbg: 10 steps from "));
+    assert(contains(console,"dbgscript routes/long.awdbg done: completed (239 of 239 steps ended, 0 not completed)"));
+    {static char want[76][24];static const char *order[80];int k=0,i;   /* every command, in the order recorded */
+     for(i=0;i<75;i++){
+         snprintf(want[i],sizeof want[i],"\nlong-%d\n",i);order[k++]=want[i];
+         if(i==69)order[k++]="Recorder: routes/long goes on with its next part routes/long-002.\n";
+         if(i==72)order[k++]="Recorder: routes/long-002 goes on with its next part routes/long-003.\n";
+     }
+     order[k++]="Recorder: routes/long-003 end: match.";order[k++]="dbgscript routes/long.awdbg done: completed";
+     order[k]=NULL;
+     assert(in_turn(order));}
+    assert(!contains(console,"dbgscript routes/long-002.awdbg done") && !contains(console,"dbgscript routes/long-003.awdbg"
+                                                                                  " started"));
+    r=read_file(DIR "routes-long.awdbg.result");
+    assert(contains(r,"goes on with routes/long-002.awdbg") && contains(r,"goes on with routes/long-003.awdbg") &&
+           contains(r,"dbgscript routes/long.awdbg done: completed (239 of 239"));
+    part_write(DIR "awdbg/routes/gap.awdbg","routes/gap",0,1,"routes/gap-002");   /* its next part was never saved */
+    console[0]=0;
+    type_line("dbgscript run routes/gap");
+    run_until_text("dbgscript routes/gap.awdbg done: ",60);
+    assert(contains(console,"RECORDER RESULT macro routes/gap: its next part routes/gap-002 is not in the script folders") &&
+           !contains(console,"dbgscript routes/gap.awdbg done: completed") && !contains(console,"goes on with"));
+    part_write(DIR "awdbg/routes/bad.awdbg","routes/bad",0,1,"routes/bad-002");
+    write_text(DIR "awdbg/routes/bad-002.awdbg","if loaded\necho never-bad\n");   /* its check refuses it */
+    console[0]=0;
+    type_line("dbgscript run routes/bad");
+    run_until_text("dbgscript routes/bad.awdbg done: ",60);
+    assert(contains(console,"dbgscript routes/bad.awdbg done: failed") &&
+           contains(console,"its next file routes/bad-002.awdbg refused: line 1: an if without its end") &&
+           !contains(console,"\nnever-bad\n"));
+    /* no script runs: the next step is refused (a part run by hand from the console ends with itself) */
+    assert(!AW_ScriptGoOn("routes/long-002.awdbg"));
     /* refused before anything runs: a word the call does not give, a macro that calls itself, the script itself, a
      * block left open, an end of its caller's block, a macro not there; and call outside a script file */
     write_text(DIR "awdbg/t9.awdbg","echo never-v\ncall m-greet only\n");

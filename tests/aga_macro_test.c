@@ -337,8 +337,8 @@ static void repeat_lines(void)
     SAME(line,"RECORDER RESULT repeat gym/lap: no target after 100 passes (100 match): Athletics 30");
     AW_MacroResultRepeat(line,sizeof(line),"m/x",AW_MACRO_REPEAT_DIFFERS,2,3,1,"pass 2/3 differs at checkpoint 4/7");
     SAME(line,"RECORDER RESULT repeat m/x: stopped at pass 2 of 3: pass 2/3 differs at checkpoint 4/7");
-    AW_MacroResultRepeat(line,sizeof(line),"m/x",AW_MACRO_REPEAT_STOPPED,2,3,1,"Ctrl+R");
-    SAME(line,"RECORDER RESULT repeat m/x: stopped by Ctrl+R at pass 2 of 3 (1 passes matched)");
+    AW_MacroResultRepeat(line,sizeof(line),"m/x",AW_MACRO_REPEAT_STOPPED,2,3,1,"F7");   /* the recorder's key's name */
+    SAME(line,"RECORDER RESULT repeat m/x: stopped by F7 at pass 2 of 3 (1 passes matched)");
     AW_MacroResultRepeat(line,sizeof(line),"m/x",AW_MACRO_REPEAT_ENDED,1,3,0,"");
     SAME(line,"RECORDER RESULT repeat m/x: the macro ended without its end step at pass 1 of 3: -");
     AW_MacroResultRepeat(line,sizeof(line),"m/x",AW_MACRO_REPEAT_UNREADABLE,1,100,1,"no character yet");
@@ -373,6 +373,191 @@ static void macro_names(void)
     memset(long_name,'a',57);long_name[57]=0;memcpy(long_name,"gym/",4);
     CHECK(AW_MacroName(long_name,out,sizeof(out)));
     long_name[57]='a';long_name[58]=0;CHECK(!AW_MacroName(long_name,out,sizeof(out)));
+}
+
+/* RECORDER-CTRL-R-TOGGLES-SNEAK-77: the recorder's keys (aw_macro_rules.h AW_MacroKeyAction). keys.h's numbers */
+#define K_TAB 9
+#define K_ENTER 13
+#define K_ESCAPE 27
+#define K_BACKSPACE 127
+#define K_ALT 132
+#define K_CTRL 133
+#define K_SHIFT 134
+#define K_F3 137
+#define K_F7 141
+#define K_F9 143
+#define K_F12 146
+static void keys(void)
+{
+    int t=0,s;
+    /* armed: F7 starts; its repeats while held and its release are taken, never acted on */
+    CHECK(AW_MacroKeyAction(K_F7,1,K_F7,K_F3,AW_MACRO_KEYS_ARMED,&t)==AW_MACRO_KEY_TOGGLE && t==1);
+    CHECK(AW_MacroKeyAction(K_F7,1,K_F7,K_F3,AW_MACRO_KEYS_RECORDING,&t)==AW_MACRO_KEY_TAKE);   /* a repeat */
+    CHECK(AW_MacroKeyAction(K_F7,0,K_F7,K_F3,AW_MACRO_KEYS_RECORDING,&t)==AW_MACRO_KEY_TAKE && t==0);
+    CHECK(AW_MacroKeyAction(K_F7,1,K_F7,K_F3,AW_MACRO_KEYS_RECORDING,&t)==AW_MACRO_KEY_TOGGLE);  /* stops */
+    CHECK(AW_MacroKeyAction(K_F7,0,K_F7,K_F3,AW_MACRO_KEYS_ARMED,&t)==AW_MACRO_KEY_TAKE && t==0);
+    CHECK(AW_MacroKeyAction(K_F7,0,K_F7,K_F3,AW_MACRO_KEYS_ARMED,&t)==AW_MACRO_KEY_PASS);  /* a release it did not take */
+    /* the old chords are the game's: Ctrl (sneak) and Alt pass in every state but a playback, and so do R and B
+     * with them held (the rule reads no modifier); Ctrl reaches the game while a recording runs */
+    for(s=AW_MACRO_KEYS_ARMED;s<=AW_MACRO_KEYS_RECORDING;s++){
+        CHECK(AW_MacroKeyAction(K_CTRL,1,K_F7,K_F3,s,&t)==AW_MACRO_KEY_PASS);
+        CHECK(AW_MacroKeyAction('r',1,K_F7,K_F3,s,&t)==AW_MACRO_KEY_PASS);
+        CHECK(AW_MacroKeyAction('r',0,K_F7,K_F3,s,&t)==AW_MACRO_KEY_PASS);
+        CHECK(AW_MacroKeyAction(K_CTRL,0,K_F7,K_F3,s,&t)==AW_MACRO_KEY_PASS);
+        CHECK(AW_MacroKeyAction(K_ALT,1,K_F7,K_F3,s,&t)==AW_MACRO_KEY_PASS);
+        CHECK(AW_MacroKeyAction('r',1,K_F7,K_F3,s,&t)==AW_MACRO_KEY_PASS);
+        CHECK(AW_MacroKeyAction('b',1,K_F7,K_F3,s,&t)==AW_MACRO_KEY_PASS);
+        CHECK(AW_MacroKeyAction(K_ALT,0,K_F7,K_F3,s,&t)==AW_MACRO_KEY_PASS && t==0);
+    }
+    /* F3 marks a segment while a recording runs; armed it is the game's */
+    CHECK(AW_MacroKeyAction(K_F3,1,K_F7,K_F3,AW_MACRO_KEYS_ARMED,&t)==AW_MACRO_KEY_PASS && t==0);
+    CHECK(AW_MacroKeyAction(K_F3,1,K_F7,K_F3,AW_MACRO_KEYS_RECORDING,&t)==AW_MACRO_KEY_MARK && t==2);
+    CHECK(AW_MacroKeyAction(K_F3,1,K_F7,K_F3,AW_MACRO_KEYS_RECORDING,&t)==AW_MACRO_KEY_TAKE);    /* a repeat */
+    CHECK(AW_MacroKeyAction(K_F3,0,K_F7,K_F3,AW_MACRO_KEYS_ARMED,&t)==AW_MACRO_KEY_TAKE && t==0);
+    /* a playback or a run: every live key is taken, Ctrl included; F7 stops it */
+    CHECK(AW_MacroKeyAction('w',1,K_F7,K_F3,AW_MACRO_KEYS_PLAYING,&t)==AW_MACRO_KEY_TAKE);
+    CHECK(AW_MacroKeyAction(K_CTRL,1,K_F7,K_F3,AW_MACRO_KEYS_PLAYING,&t)==AW_MACRO_KEY_TAKE);
+    CHECK(AW_MacroKeyAction(K_F3,1,K_F7,K_F3,AW_MACRO_KEYS_PLAYING,&t)==AW_MACRO_KEY_TAKE && t==0);
+    CHECK(AW_MacroKeyAction(K_F7,1,K_F7,K_F3,AW_MACRO_KEYS_PLAYING,&t)==AW_MACRO_KEY_TOGGLE);
+    CHECK(AW_MacroKeyAction(K_F7,0,K_F7,K_F3,AW_MACRO_KEYS_ARMED,&t)==AW_MACRO_KEY_TAKE && t==0);
+    /* a changed setting moves the key: F9 starts and stops, F7 is the game's again */
+    CHECK(AW_MacroKeyAction(K_F7,1,K_F9,K_F3,AW_MACRO_KEYS_ARMED,&t)==AW_MACRO_KEY_PASS && t==0);
+    CHECK(AW_MacroKeyAction(K_F9,1,K_F9,K_F3,AW_MACRO_KEYS_ARMED,&t)==AW_MACRO_KEY_TOGGLE);
+    CHECK(AW_MacroKeyAction(K_F9,0,K_F9,K_F3,AW_MACRO_KEYS_RECORDING,&t)==AW_MACRO_KEY_TAKE && t==0);
+    CHECK(AW_MacroKeyAction(K_F12,1,K_F9,K_F12,AW_MACRO_KEYS_RECORDING,&t)==AW_MACRO_KEY_MARK);
+    CHECK(AW_MacroKeyAction(K_F12,0,K_F9,K_F12,AW_MACRO_KEYS_RECORDING,&t)==AW_MACRO_KEY_TAKE && t==0);
+    /* the keys a setting may name: one that types no character and is no modifier */
+    CHECK(AW_MacroKeyUsable(K_F7) && AW_MacroKeyUsable(K_F3) && AW_MacroKeyUsable(K_F9) && AW_MacroKeyUsable(K_F12));
+    CHECK(!AW_MacroKeyUsable('r') && !AW_MacroKeyUsable('R') && !AW_MacroKeyUsable(' ') && !AW_MacroKeyUsable('~'));
+    CHECK(!AW_MacroKeyUsable(K_ENTER) && !AW_MacroKeyUsable(K_TAB) && !AW_MacroKeyUsable(K_ESCAPE) &&
+          !AW_MacroKeyUsable(K_BACKSPACE));
+    CHECK(!AW_MacroKeyUsable(K_CTRL) && !AW_MacroKeyUsable(K_ALT) && !AW_MacroKeyUsable(K_SHIFT));
+    CHECK(!AW_MacroKeyUsable(0) && !AW_MacroKeyUsable(-1) && !AW_MacroKeyUsable(256));
+}
+
+/* RECORDER-150-COMMAND-PARTS-77: a long recording's parts. The script of the longest fields stays within the fixed
+ * bound, a part kept by the recorder's rule always fits a script file, and a recording past 150 commands keeps every
+ * command across its parts, each part but the last ending with the step that names the next */
+static unsigned char big[1<<20];static unsigned long big_used;
+static void big_frame(void)
+{
+    aw_macro_record_t r;int n;
+    memset(&r,0,sizeof(r));r.dt=1000;r.flags=AW_MACRO_F_MOVE;
+    n=AW_MacroFramePut(big+big_used,(int)(sizeof(big)-big_used),&r);CHECK(n>0);big_used+=n;
+}
+static int big_step(const char *text)
+{
+    int n=AW_MacroStepPut(big+big_used,(int)(sizeof(big)-big_used),text);CHECK(n>0);big_used+=n;return n>0;
+}
+static void parts(void)
+{
+    static char out[AW_MACRO_TEXT_MAX];char name[AW_MACRO_NAME],first[AW_MACRO_NAME],next[AW_MACRO_NAME],
+         norm[AW_MACRO_NAME],what[AW_MACRO_WHAT],feature[AW_MACRO_FEATURE],note[64],why[120],cmd[AW_MACRO_STEP_TEXT+1];
+    aw_macro_place_t p=exterior();aw_macro_info_t in;int n,left,part,i,k,commands,seen,kept_all;long cost,c;
+    const char *full;char *at,*e;
+    /* the names: the first part the recording's own, then -002 .. -999, each a macro name; one past 57 characters
+     * or past the 999th: none */
+    CHECK(AW_MacroPartName("routes/walk",1,name,sizeof(name)));SAME(name,"routes/walk");
+    CHECK(AW_MacroPartName("routes/walk",2,name,sizeof(name)));SAME(name,"routes/walk-002");
+    CHECK(AW_MacroName(name,norm,sizeof(norm)));SAME(norm,"routes/walk-002");
+    CHECK(AW_MacroPartName("routes/walk",999,name,sizeof(name)));SAME(name,"routes/walk-999");
+    CHECK(!AW_MacroPartName("routes/walk",1000,name,sizeof(name)) && !AW_MacroPartName("routes/walk",0,name,sizeof(name)));
+    memset(first,'a',53);first[53]=0;memcpy(first,"gym/",4);          /* 53 characters: its parts have 57 */
+    CHECK(AW_MacroPartName(first,2,name,sizeof(name)) && strlen(name)==57 && AW_MacroName(name,norm,sizeof(norm)));
+    first[53]='a';first[54]=0;                                         /* 54: its second part would have 58 */
+    CHECK(AW_MacroPartName(first,1,name,sizeof(name)) && !AW_MacroPartName(first,2,name,sizeof(name)));
+    /* when a part is full */
+    SAME(AW_MacroPartFull(149,0,0,0),"");
+    SAME(AW_MacroPartFull(150,0,0,0),"its 150 console commands are kept");
+    SAME(AW_MacroPartFull(10,AW_MACRO_SCRIPT_FULL,0,0),"");
+    SAME(AW_MacroPartFull(10,AW_MACRO_SCRIPT_FULL+1,0,0),"its script is near the 64 KiB a script file holds");
+    SAME(AW_MacroPartFull(10,0,AW_MACRO_SECONDS_MAX-0.01,0),"");
+    SAME(AW_MacroPartFull(10,0,AW_MACRO_SECONDS_MAX,0),"its 40 minutes are up");
+    /* the recording's text: full 128 KiB before the library's 1 MB (the bytes whose text is the last one under it) */
+    {unsigned long b=0,step;
+     for(step=1UL<<20;step;step>>=1)if(AW_MacroTextSize(b+step)<=AW_MACRO_AWR_TEXT_FULL)b+=step;
+     SAME(AW_MacroPartFull(10,0,0,b),"");
+     SAME(AW_MacroPartFull(10,0,0,b+1),"its recording nears the 1 MB of text the macro library takes");
+     CHECK(AW_MacroTextSize(b)<=AW_MACRO_AWR_TEXT_FULL && AW_MacroTextSize(b+1)>AW_MACRO_AWR_TEXT_FULL);
+     printf("macro rules: a part is full past %lu bytes of recording (%lu of text; the library takes %lu)\n",b,
+            AW_MacroTextSize(b),AW_MACRO_AWR_TEXT_MAX);}
+    CHECK(AW_MacroTextSize(0)==7 && AW_MacroTextSize(1)==7+5 && AW_MacroTextSize(57)==8+77 && AW_MacroTextSize(58)==8+77+5);
+    /* a command's cost: its lines (or notes) and the stretch before it */
+    CHECK(AW_MacroStepCost("echo x",11)==2*11+114+7);
+    CHECK(AW_MacroStepCost("echo a; echo b",11)==2*11+114+7+7);
+    CHECK(AW_MacroStepCost("sleep 2",11)==2*11+114+12+(long)strlen("its first word is one of the step language's own")+3+7+1);
+    /* the longest fields: a 57-character name and next part, a 200-character what, the longest place row, part 999 */
+    memset(name,'n',57);name[57]=0;memcpy(name,"routes/",7);
+    memset(next,'x',57);next[57]=0;memcpy(next,"routes/",7);
+    memset(what,'w',200);what[200]=0;memset(feature,'f',48);feature[48]=0;memset(note,'o',63);note[63]=0;
+    strcpy(p.map,"ri0123456789abc");p.has_global=1;memset(p.cell,'c',95);p.cell[95]=0;memset(p.region,'r',63);
+    p.region[63]=0;
+    for(i=0;i<3;i++){p.global[i]=-123456789;p.local[i]=-123456789;}
+    memset(&in,0,sizeof(in));
+    in.name=name;in.recording="nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.awr";in.what=what;in.feature=feature;
+    in.version="0.0.77-dev4-a-long-version-text";in.note=note;in.place=&p;in.part=999;in.first=name;in.next=next;
+    n=AW_MacroWrite(&in,big,0,out,sizeof(out),&left,why,sizeof(why));
+    /* the counts in the notes as long as a part's can be (frames, game time, commands, left out: 64 characters) and
+     * the last stretch: within the bound */
+    CHECK(n>0 && n+(2*57+114)+64<=AW_MACRO_SCRIPT_FIXED);
+    printf("macro rules: the longest fixed part of a part's script: %d bytes, bound %d\n",n+(2*57+114)+64,
+           AW_MACRO_SCRIPT_FIXED);
+    CHECK(strstr(out,"# Part 999 of the recording routes/nnnn")!=NULL && strstr(out,"; it goes on in routes/xxxx")!=NULL);
+    CHECK((e=strstr(out,"\ndbg recorder next "))!=NULL && !strchr(e+1,'\n')[1]);   /* its last line */
+    /* the worst commands, kept by the recorder's rule (aw_recorder.c keep_step and the part's end), always fit a
+     * script file: 255 characters each, refused with the longest note, or kept whole */
+    for(k=0;k<2;k++){
+        memset(cmd,'c',255);cmd[255]=0;memcpy(cmd,k?"echo ":"dbgscript ",k?5:10);
+        big_used=0;cost=0;commands=0;
+        for(;;){
+            big_frame();
+            if(*AW_MacroPartFull(commands,cost,commands,0))break;
+            c=AW_MacroStepCost(cmd,57);
+            if(cost+c>AW_MACRO_TEXT_MAX-AW_MACRO_SCRIPT_FIXED)break;
+            big_step(cmd);cost+=c;commands++;
+        }
+        n=AW_MacroWrite(&in,big,big_used,out,sizeof(out),&left,why,sizeof(why));
+        CHECK(n>0 && n<AW_MACRO_TEXT_MAX && commands<150 && n<=AW_MACRO_SCRIPT_FIXED+cost);
+        printf("macro rules: %d commands of 255 characters (%s) in one part: %d bytes of script\n",commands,
+               k?"kept":"left out",n);
+    }
+    /* 400 commands, one a frame: three parts (150, 150, 100) and every command once, in order, across them */
+    in.what="";in.feature="";in.note="";in.version="0.0.77";in.place=NULL;in.first="routes/walk";
+    seen=0;kept_all=1;i=0;
+    for(part=1;i<400;part++){
+        CHECK(AW_MacroPartName("routes/walk",part,name,sizeof(name)));
+        big_used=0;cost=0;commands=0;
+        while(i<400){
+            big_frame();
+            if(*(full=AW_MacroPartFull(commands,cost,commands,big_used)))break;
+            snprintf(cmd,sizeof(cmd),"echo walk %d",i);
+            c=AW_MacroStepCost(cmd,(int)strlen(name));
+            big_step(cmd);cost+=c;commands++;i++;
+        }
+        CHECK(AW_MacroPartName("routes/walk",part+1,next,sizeof(next)));
+        in.name=name;in.recording="walk.awr";in.part=part;in.next=i<400?next:NULL;
+        n=AW_MacroWrite(&in,big,big_used,out,sizeof(out),&left,why,sizeof(why));
+        CHECK(n>0 && !left);
+        for(at=out;(e=strstr(at,"\necho walk "))!=NULL;at=e+1){   /* the commands of this part */
+            if(atoi(e+11)!=seen)kept_all=0;
+            seen++;
+        }
+        if(i<400){
+            char last[400];
+            snprintf(last,sizeof(last),"\ndbg recorder end %s\nwaitfor line Recorder: %s end: match timeout 60\n"
+                     "dbg recorder next %s %s\n",name,name,name,next);
+            CHECK((e=strstr(out,last))!=NULL && !e[strlen(last)]);
+            CHECK(commands==150);
+        }else{
+            CHECK(!strstr(out,"dbg recorder next ") && strstr(out,"# Part 3 of the recording routes/walk, its last.\n"));
+            CHECK(commands==100);
+        }
+    }
+    CHECK(part==4 && seen==400 && kept_all);
+    /* a recording in one part: no note and no next step (what it always wrote) */
+    in.part=0;in.next=NULL;in.name="routes/walk";
+    n=AW_MacroWrite(&in,big,big_used,out,sizeof(out),&left,why,sizeof(why));
+    CHECK(n>0 && !strstr(out,"# Part ") && !strstr(out,"dbg recorder next"));
 }
 
 /* THE LIBRARY'S SAMPLE: five frames (a step forward with W held, then still) and one console command between them,
@@ -418,6 +603,7 @@ static int sample(int argc,char **argv)
     }
     {static unsigned char back[16384];memcpy(back,file,k);
      CHECK(AW_MacroTextRead(back,(unsigned long)k)==(long)bytes && !memcmp(back,rec,bytes));}
+    CHECK(AW_MacroTextSize(bytes)==(unsigned long)k);   /* the part rule's length is the written text's */
     if(argc>=4 && !strcmp(argv[1],"write")){
         if(!(f=fopen(argv[2],"wb")) || fwrite(text,1,strlen(text),f)!=strlen(text) || fclose(f)){
             printf("FAILED: %s not written\n",argv[2]);return 1;}
@@ -446,7 +632,7 @@ static int sample(int argc,char **argv)
 int main(int argc,char **argv)
 {
     if(argc>=2 && !strcmp(argv[1],"write"))return sample(argc,argv);
-    records();places();checkpoints();text_form();writer();compare();repeat_lines();here();macro_names();
+    records();places();checkpoints();text_form();writer();compare();repeat_lines();here();macro_names();keys();parts();
     if(sample(argc,argv))return 1;
     if(failures){printf("%d checks failed\n",failures);return 1;}
     printf("macro rules: every check passed\n");

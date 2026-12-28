@@ -17,6 +17,11 @@ int AW_ScriptStepLine(char *line);
 int AW_ScriptRunning(void);
 int AW_ScriptFindFile(const char *name,char *path,int size);
 void AW_ScriptStop(void);
+/* RECORDER-150-COMMAND-PARTS-77: the running script goes on with the script file NAME ("routes/walk-002.awdbg", in
+ * the script folders) once its own file ends: NAME checked whole first, as a script is, its steps added to the run's,
+ * its parts after the file's own; one run, one result file and one done line, under the first file's name (a
+ * recorded macro's next part: aw_recorder.c, dbg recorder next). 1 taken; 0 no script runs, or NAME is not there */
+int AW_ScriptGoOn(const char *name);
 /* DBG-SCRIPT-MENU-PLAYTHROUGH-76: the script files of the script folders' top level (the remote folder's awdbg/ while
  * the remote console is on, then the game's): EACH with 1 for the remote folder and the file's name; their count. A
  * script's title row ("#% title: ..." in its header) into TITLE: 1 when it has one. */

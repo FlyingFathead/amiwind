@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The recorder's benchmark segments (GAME-RECORDER-61 slice 2; docs/GAME_RECORDER.md "Recordings as benchmarks").
 
-Natively (tests/aga_segment_test.c over engine/aga/src/aw_segment_rules.c alone): Ctrl+B's marks begin and end a
-segment, the stop ends an open one, the limits, the recording file's block written and read back and the damaged ones
-refused, a playback's measures per segment and its RECORDER SEGMENT lines. Here too: the engine's half (aw_recorder.c)
-takes Ctrl+B only while a recording runs, never records it, writes the block after the checkpoints only when a segment
+Natively (tests/aga_segment_test.c over engine/aga/src/aw_segment_rules.c alone): the mark key's marks (F3 by default,
+the setting aw_recorder_mark_key) begin and end a segment, the stop ends an open one, the limits, the recording file's
+block written and read back and the damaged ones refused, a playback's measures per segment and its RECORDER SEGMENT
+lines. Here too: the engine's half (aw_recorder.c) takes the mark key only while a recording runs (which key in which
+state: tests/aga_macro_test.c keys), never records it, writes the block after the checkpoints only when a segment
 was marked (a recording without one is the file it was), reads it back at a playback and prints one line a segment at
 its end; the build, release, catalogue, page and cost lists name it."""
 import json
@@ -59,13 +60,17 @@ class Engine(unittest.TestCase):
     def setUp(self):
         self.rec = uncommented(code('aw_recorder.c'))
 
-    def test_ctrl_b_only_while_recording_and_never_recorded(self):
+    def test_mark_key_only_while_recording_and_never_recorded(self):
         key = function(self.rec, 'int AW_RecorderKey(int key,int down)')
-        b = "if(down && (key=='b' || key=='B') && real_ctrl && (mode==REC_START || mode==RECORDING)){taken_b=1;mark();return 1;}"
+        # the mark is the rules' MARK, which they give only while a recording runs (AW_MACRO_KEYS_RECORDING: REC_START
+        # and RECORDING); its repeats and release taken, never kept
+        b = 'if(act==AW_MACRO_KEY_MARK){mark();return 1;}'
         self.assertIn(b, key)
-        self.assertIn("if(!down && taken_b && (key=='b' || key=='B')){taken_b=0;return 1;}", key)
+        self.assertIn('mode==REC_START || mode==RECORDING?AW_MACRO_KEYS_RECORDING:AW_MACRO_KEYS_ARMED;', key)
+        self.assertIn('if(act==AW_MACRO_KEY_TAKE)return 1;', key)
+        self.assertIn('{"aw_recorder_mark_key","F3",true}', self.rec)
         # after the off test (normal play: nothing), before the frame's keys are kept
-        self.assertLess(key.index('if(!armed && mode==IDLE)return 0;'), key.index(b))
+        self.assertLess(key.index('if(!armed && mode==IDLE){keys_taken=0;return 0;}'), key.index(b))
         self.assertLess(key.index(b), key.index('cur.key[cur.keys][0]=(unsigned char)key;'))
         mark = function(self.rec, 'static void mark(void)')
         self.assertIn('if(mode!=RECORDING || !cur_open)', mark)
@@ -80,7 +85,7 @@ class Engine(unittest.TestCase):
         self.assertIn('mark_bytes=AW_SegBlockPut(marks,sizeof(marks),&seg);', write)
         self.assertIn('(!mark_bytes || fwrite(marks,1,(size_t)mark_bytes,f)==(size_t)mark_bytes)', write)
         self.assertLess(write.index('fwrite(checks,'), write.index('fwrite(marks,'))
-        stop = function(self.rec, 'static void record_stop(const char *why)')
+        stop = function(self.rec, 'static int record_end(const char *why,const char *next)')
         # the stop ends an open one before the file is written
         self.assertLess(stop.index('AW_SegClose(&seg,(uint32_t)frames);'), stop.index('write_file(shown,sizeof(shown))'))
         release = function(self.rec, 'static void release(void)')
@@ -118,10 +123,11 @@ class Engine(unittest.TestCase):
                if line.startswith('PLAYTESTING|recorder|')]
         self.assertEqual(len(row), 1)
         self.assertIn('mark', row[0])
-        self.assertIn('Ctrl+B', row[0])
+        self.assertIn('F3', row[0])
+        self.assertNotIn('Ctrl+B', row[0])
         page = (ROOT / 'docs' / 'GAME_RECORDER.md').read_text(encoding='utf-8')
         self.assertIn('RECORDER SEGMENT', page)
-        self.assertIn('Ctrl+B', page)
+        self.assertIn('aw_recorder_mark_key', page)
         cost = (ROOT / 'docs' / 'performance' / 'DEBUG_COST.md').read_text(encoding='utf-8')
         self.assertIn('Recorder benchmark segments', cost)
 

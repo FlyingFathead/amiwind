@@ -157,5 +157,8 @@ typedef struct {
  * point its line of sight is checked to, AIM[0] along the ground from the eye (just inside the box), AIM[1] its height
  * (the view's own height there, kept in the box's middle half). Either may be NULL. */
 int AW_MeleeColumn(const aw_melee_aim_t *a,const float mins[3],const float maxs[3],float *near_hit,float aim[2]);
+/* Extra aim tolerance for small creatures after an ordinary melee miss. POINT is inside the real box in local
+ * coordinates. NEAR_HIT measures to that box, so aim assistance cannot shorten the distance to the target. */
+int AW_LargeMeleeColumn(const aw_melee_aim_t *a,const float mins[3],const float maxs[3],float *near_hit,float point[3]);
 
 #endif

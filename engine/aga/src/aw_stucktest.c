@@ -34,6 +34,7 @@ const char *AW_InteractRefusal(void);                     /* aw_interact.c: the 
 int AW_InteractStuck(const char *detail);   /* aw_interact.c: the walk under way ends "failed: stuck" (0), or 1: it
                                             * took the assisted lane's teleport (MSQ-ASSISTED-LANE-75) */
 void AW_ExecStuck(const char *line);                      /* aw_exec.c: the running step fails, the batch stops */
+int AW_InteractFightBack(void);   /* aw_interact.c: 1 while the walk holds for its fight back or a rest (aw_interact.h) */
 
 #define WHY 96
 static struct {
@@ -203,6 +204,9 @@ static void sent(const usercmd_t *cmd){
     /* DBG-STUCK-TEST-75: auto watches the automated walk only (dbg goto / interact), never a script's own held keys,
      * which a collision test presses into a wall on purpose, nor the player's own hands; on watches those too */
     if(st.mode==AW_ST_OFF || (st.mode==AW_ST_AUTO && !aw_interact_frame) || !(p=player())){st.watch.held=0;return;}
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77: nor while the walk holds for its fight back or a rest (aw_interact.h
+     * AW_InteractFightBack): the fight's keys press against a foe, which is no stuck walk */
+    if(st.mode==AW_ST_AUTO && AW_InteractFightBack()){st.watch.held=0;st.watch_last=realtime;return;}
     d=realtime-st.watch_last;st.watch_last=realtime;
     if(strcmp(st.watch_scene,sv.name)){Q_snprintf(st.watch_scene,sizeof(st.watch_scene),"%s",sv.name);st.watch.held=0;}
     if(AW_StuckWatch(&st.watch,held,p->v.origin,d,st.min)){

@@ -958,6 +958,56 @@ class RecordedMacroTests(unittest.TestCase):
         edited = text.replace('echo recorded sample\n', 'echo recorded sample\necho one more\n')
         self.assertEqual(self.sample(edited).check(), [])
 
+    def test_a_long_recordings_part_names_its_next_part(self):
+        """RECORDER-150-COMMAND-PARTS-77: a part of a long recording ends with dbg recorder next NAME NEXT after its
+        end step (aw_macro_rules.c AW_MacroWrite); the checker takes it there only, naming this macro and another."""
+        text = SAMPLE.read_text(encoding='utf-8')
+        name = SAMPLE_NAME
+        nxt = 'dbg recorder next %s %s-002\n' % (name, name)
+        part = text + nxt
+        self.assertEqual(self.sample(part).check(), [])
+        self.assertRefused(self.sample(text.replace('dbg recorder end %s\n' % name, nxt + 'dbg recorder end %s\n'
+                                                    % name)).check(), 'a next step before its end step')
+        self.assertRefused(self.sample(part + 'echo after\n').check(), 'a step after its next step')
+        self.assertRefused(self.sample(text + 'dbg recorder next gym/other %s-002\n' % name).check(),
+                           'dbg recorder next gym/other names another macro')
+        self.assertRefused(self.sample(text + 'dbg recorder next %s %s\n' % (name, name)).check(),
+                           'the next part is another macro\'s name')
+        self.assertRefused(self.sample(text + 'dbg recorder next %s Routes/x\n' % name).check(),
+                           'the next part is another macro\'s name')
+
+    def test_import_renames_a_parts_next_part(self):
+        f = Fixture(self).add('smoke/ok.awdbg', GOOD)
+        source = self.game_folder()
+        text = source.read_text(encoding='utf-8')
+        text = text.replace('(docs/GAME_RECORDER.md, macros).\n', '(docs/GAME_RECORDER.md, macros).\n# Part 1 of the '
+                            'recording mechanics/census-door; it goes on in mechanics/census-door-002.\n')
+        source.write_text(text + 'dbg recorder next mechanics/census-door mechanics/census-door-002\n',
+                          encoding='utf-8', newline='\n')
+        ml.import_recorded(ml.Library(ROOT, library=f.dir), source, feature='doors-travel')
+        out = (f.dir / 'mechanics/doors-travel/census-door.awdbg').read_text(encoding='utf-8')
+        self.assertIn('# Part 1 of the recording mechanics/doors-travel/census-door; it goes on in '
+                      'mechanics/doors-travel/census-door-002.\n', out)
+        self.assertTrue(out.endswith('dbg recorder next mechanics/doors-travel/census-door '
+                                     'mechanics/doors-travel/census-door-002\n'), out[-200:])
+        self.assertNotIn('mechanics/census-door', out)
+        self.assertEqual(ml.Library(ROOT, library=f.dir).check(), [])
+        # its second part: renamed as the first, its own next part too
+        second = source.with_name('census-door-002.awdbg')
+        body = text.replace('mechanics/census-door', 'mechanics/census-door-002').replace(
+            'census-door.awr', 'census-door-002.awr').replace(
+            '# Part 1 of the recording mechanics/census-door-002; it goes on in mechanics/census-door-002-002.',
+            '# Part 2 of the recording mechanics/census-door; it goes on in mechanics/census-door-003.')
+        second.write_text(body + 'dbg recorder next mechanics/census-door-002 mechanics/census-door-003\n',
+                          encoding='utf-8', newline='\n')
+        second.with_suffix('.awr').write_bytes(SAMPLE_AWR.read_bytes())
+        ml.import_recorded(ml.Library(ROOT, library=f.dir), second, feature='doors-travel')
+        out = (f.dir / 'mechanics/doors-travel/census-door-002.awdbg').read_text(encoding='utf-8')
+        self.assertIn('# Part 2 of the recording mechanics/doors-travel/census-door; it goes on in '
+                      'mechanics/doors-travel/census-door-003.\n', out)
+        self.assertTrue(out.endswith('dbg recorder next mechanics/doors-travel/census-door-002 '
+                                     'mechanics/doors-travel/census-door-003\n'), out[-200:])
+
     def game_folder(self, steps=(), feature=True):
         """A session's game folder with the sample as the game writes it: awdbg/mechanics/census-door.awdbg and .awr."""
         game = Path(tempfile.mkdtemp(prefix='macro-game-'))

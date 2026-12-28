@@ -562,7 +562,7 @@ int AW_SceneActorAimMiddle(edict_t *e,float *out) {
  * Each actor near enough is tested in its own box frame (AW_MeleeColumn), the nearest entry taken when the line from
  * the eye to its point in the body meets no wall, closed door or ground (the world without the actors). */
 edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
-                           float *near_hit) {
+                           float *near_hit,int large) {
     edict_t *e,*best=NULL;model_t *m;int i,j,index;float near,aim[2],best_near=0,o,flat;aw_melee_aim_t a;trace_t tr;
     vec3_t eye,angles,forward,right,up,delta,local,lright,lup,mins,maxs,at;
     if(near_hit)*near_hit=-1;
@@ -580,8 +580,9 @@ edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float a
         VectorSubtract(eye,e->v.origin,delta);
         /* the distance precheck along the ground, as AW_NPCTargetReach's: the box lies within its largest extents */
         for(o=0,j=0;j<3;j++)o+=fabs(m->mins[j])>fabs(m->maxs[j])?fabs(m->mins[j]):fabs(m->maxs[j]);
-        if(AW_CreatureOwnBox(e,mins,maxs))
+        if(AW_CreatureOwnBox(e,mins,maxs)){
             for(j=0;j<3;j++)o+=fabs(mins[j])>fabs(maxs[j])?fabs(mins[j]):fabs(maxs[j]);
+        }else if(large)continue;
         if(delta[0]*delta[0]+delta[1]*delta[1]>(limit+o)*(limit+o))continue;
         if(dead && dead(e))continue;                    /* a body: the blow passes it by */
         actor_aim_box(e,m,mins,maxs);
@@ -590,10 +591,15 @@ edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float a
         a.dir[0]=DotProduct(forward,local);a.dir[1]=-DotProduct(forward,lright);a.dir[2]=DotProduct(forward,lup);
         a.feet=p->v.origin[2]+p->v.mins[2]-e->v.origin[2];a.top=p->v.origin[2]+p->v.maxs[2]-e->v.origin[2];
         a.limit=limit;a.reach=reach;a.angle_z=angle_z;
-        if(!AW_MeleeColumn(&a,mins,maxs,&near,aim) || (best && near>=best_near))continue;
-        /* in sight: the eye to the column's point in the body (an upright actor: its frame's ground is the world's) */
-        at[0]=eye[0];at[1]=eye[1];at[2]=e->v.origin[2]+aim[1];
-        if(flat>.001f){at[0]+=forward[0]/flat*aim[0];at[1]+=forward[1]/flat*aim[0];}
+        if(large){
+            float point[3];
+            if(!AW_LargeMeleeColumn(&a,mins,maxs,&near,point) || (best && near>=best_near))continue;
+            for(j=0;j<3;j++)at[j]=e->v.origin[j]+local[j]*point[0]-lright[j]*point[1]+lup[j]*point[2];
+        }else{
+            if(!AW_MeleeColumn(&a,mins,maxs,&near,aim) || (best && near>=best_near))continue;
+            at[0]=eye[0];at[1]=eye[1];at[2]=e->v.origin[2]+aim[1];
+            if(flat>.001f){at[0]+=forward[0]/flat*aim[0];at[1]+=forward[1]/flat*aim[0];}
+        }
         tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
         if(tr.fraction<1 || tr.startsolid || tr.allsolid)continue;
         best=e;best_near=near;

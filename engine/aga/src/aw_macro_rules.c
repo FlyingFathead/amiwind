@@ -585,6 +585,11 @@ int AW_MacroWrite(const aw_macro_info_t *in,const unsigned char *stream,unsigned
     if(s.left)put(&w,", %d left out",s.left);
     put(&w,". The stretches of play replay the frames of\n# %s beside it; each console command runs where it was typed "
         "(docs/GAME_RECORDER.md, macros).\n",in->recording);
+    if(in->part>0){   /* a long recording's part (RECORDER-150-COMMAND-PARTS-77) */
+        if(in->next && *in->next)put(&w,"# Part %d of the recording %s; it goes on in %s.\n",in->part,
+                                     in->first?in->first:in->name,in->next);
+        else put(&w,"# Part %d of the recording %s, its last.\n",in->part,in->first?in->first:in->name);
+    }
     put(&w,"dbg recorder begin %s\nwaitfor line Recorder: %s begins timeout 300\n",in->name,in->name);
     s.w=&w;s.kept=s.left=0;
     for(at=0;at<bytes;at+=n){   /* each command: the stretch of frames played before it, then the command */
@@ -595,7 +600,71 @@ int AW_MacroWrite(const aw_macro_info_t *in,const unsigned char *stream,unsigned
     }
     if(cut)stretch(&w,in->name,played,played+cut,cut_seconds);
     put(&w,"dbg recorder end %s\nwaitfor line Recorder: %s end: match timeout 60\n",in->name,in->name);
+    if(in->part>0 && in->next && *in->next)put(&w,"dbg recorder next %s %s\n",in->name,in->next);   /* the next part */
     if(left)*left=s.left;
     if(w.full){if(why)snprintf(why,wsize,"the macro is longer than %d bytes",size-1);return -2;}
     return w.len;
+}
+
+/* ---- the parts of a long recording (RECORDER-150-COMMAND-PARTS-77) ---- */
+int AW_MacroPartName(const char *base,int part,char *out,int size)
+{
+    int n;
+    if(!base || !*base || part<1 || part>AW_MACRO_PARTS_MAX || size<1)return 0;
+    n=part==1?snprintf(out,size,"%s",base):snprintf(out,size,"%s-%03d",base,part);
+    if(n<1 || n>=size || n>AW_MACRO_NAME-1){out[0]=0;return 0;}
+    return 1;
+}
+typedef struct {long cost;} cost_t;
+static void cost_piece(void *ctx,const char *piece)
+{
+    cost_t *c=(cost_t *)ctx;const char *why=refusal(piece);long n=(long)strlen(piece);
+    if(*why)c->cost+=12+(long)strlen(why)+3+(n<150?n:150)+1;   /* "# left out (WHY): PIECE\n", the piece cut at 150 */
+    else c->cost+=n+1;
+}
+long AW_MacroStepCost(const char *text,int name_len)
+{
+    cost_t c;
+    /* the stretch before it (stretch(): two lines, frame numbers of at most 10 digits, a wait of at most 3600 s) */
+    c.cost=2L*name_len+114;
+    if(text)pieces(text,cost_piece,&c);
+    return c.cost;
+}
+unsigned long AW_MacroTextSize(unsigned long bytes)
+{
+    unsigned long head=6,n=bytes,r=bytes%AW_MACRO_TEXT_BYTES;   /* "AWR2 " and '\n', then the digits */
+    do{head++;n/=10;}while(n);
+    return head+bytes/AW_MACRO_TEXT_BYTES*(AW_MACRO_TEXT_BYTES/3*4+1)+(r?(r+2)/3*4+1:0);
+}
+const char *AW_MacroPartFull(int commands,long cost,double seconds,unsigned long bytes)
+{
+    if(commands>=AW_MACRO_STEPS_MAX)return "its 150 console commands are kept";
+    if(cost>AW_MACRO_SCRIPT_FULL)return "its script is near the 64 KiB a script file holds";
+    if(AW_MacroTextSize(bytes)>AW_MACRO_AWR_TEXT_FULL)return "its recording nears the 1 MB of text the macro library takes";
+    if(seconds>=AW_MACRO_SECONDS_MAX)return "its 40 minutes are up";
+    return "";
+}
+
+/* ---- the recorder's keys (RECORDER-CTRL-R-TOGGLES-SNEAK-77) ---- */
+int AW_MacroKeyAction(int key,int down,int record_key,int mark_key,int state,int *taken)
+{
+    if(key==record_key){
+        if(down){
+            if(*taken&1)return AW_MACRO_KEY_TAKE;   /* a repeat while it is held */
+            *taken|=1;return AW_MACRO_KEY_TOGGLE;
+        }
+        if(*taken&1){*taken&=~1;return AW_MACRO_KEY_TAKE;}
+    }else if(key==mark_key){
+        if(down && state==AW_MACRO_KEYS_RECORDING){
+            if(*taken&2)return AW_MACRO_KEY_TAKE;
+            *taken|=2;return AW_MACRO_KEY_MARK;
+        }
+        if(!down && (*taken&2)){*taken&=~2;return AW_MACRO_KEY_TAKE;}
+    }
+    return state==AW_MACRO_KEYS_PLAYING?AW_MACRO_KEY_TAKE:AW_MACRO_KEY_PASS;
+}
+int AW_MacroKeyUsable(int key)
+{
+    if(key<=0 || key>255 || (key>=32 && key<=126))return 0;
+    return key!=13 && key!=9 && key!=27 && key!=127 && key!=132 && key!=133 && key!=134;
 }

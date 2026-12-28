@@ -89,8 +89,9 @@ class SaveRefusalTests(unittest.TestCase):
         queues the slot and returns 2 there; AW_SaveTick writes the queued save first when not busy and no load waits;
         the save menu and the recorder say so."""
         save = (ROOT / 'engine/aga/src/aw_save.c').read_text(encoding='utf-8')
-        self.assertIn('if(busy()){\n        queued_slot=slot;\n        Con_Printf("Save queued: %s is written when the running '
-                      'script step ends.\\n",label);return 2;\n    }', save)
+        # SAVE-SLOT-TITLES-SHOWN-77: the queued save keeps the title it was asked with
+        self.assertIn('if(busy()){\n        queued_slot=slot;strcpy(queued_title,write_title);\n        Con_Printf("Save '
+                      'queued: %s is written when the running script step ends.\\n",label);return 2;\n    }', save)
         self.assertIn('if(AW_RecorderActive())return;\n    /* SAVE-INSIDE-SCRIPT-STEP-66', save)   # no save during a recording
         self.assertIn('if(queued_slot>=0 && !busy() && !loading){', save)
         self.assertIn('if(busy()){Con_Printf("Recorder: the game is inside a script step; start the recording from a settled '
@@ -101,8 +102,10 @@ class SaveRefusalTests(unittest.TestCase):
         self.assertIn('script_depth++;ran=AW_MwvmRunDialogue(chosen,(uint32_t)reference,row_speaker);script_depth--;', host)
         self.assertIn('aw_save_busy=save_busy;', host)
         menu = (ROOT / 'engine/aga/src/aw_savemenu.c').read_text(encoding='utf-8')
-        self.assertEqual(menu.count('if(ok==2){strcpy(notice,QUEUED);active=0;}') +
-                         menu.count('if(!load_mode && ok==2){strcpy(notice,QUEUED);active=0;}'), 2)
+        # SAVE-SLOT-TITLES-SHOWN-77: every save of the menu goes through its one writer (save_row), which says so
+        self.assertEqual(menu.count('if(ok==2){strcpy(notice,QUEUED);active=0;}'), 1)
+        self.assertEqual(menu.count('AW_SaveWriteTitled('), 1)
+        self.assertNotIn('AW_SaveWrite(', menu)
 
     def test_every_part_of_the_actor_block_names_itself(self):
         """aw_mwhost.c actors_export: every export in the block goes through ACTOR_PART with its name, and the block's

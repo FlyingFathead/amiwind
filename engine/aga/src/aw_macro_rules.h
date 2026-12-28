@@ -60,6 +60,26 @@ long AW_MacroTextRead(unsigned char *text,unsigned long size);
 #define AW_MACRO_SECONDS_MAX 2400  /* a macro holds at most 40 minutes of game time (one script part's timeout) */
 #define AW_MACRO_STEPS_MAX 150     /* ... and at most 150 console commands */
 #define AW_MACRO_TEXT_MAX 65536    /* the script file's limit (aw_script.c SCRIPT_FILE_MAX) */
+/* A LONG RECORDING GOES ON IN PARTS (RECORDER-150-COMMAND-PARTS-77; docs/GAME_RECORDER.md "A long recording in
+ * parts"). A part is full at its 150th console command, at 40 minutes of game time, when its script could pass the
+ * 64 KiB a script file holds, or when its recording's text nears the 1 MB the macro library takes for one (a source
+ * text file's limit); the recorder then saves it, at the next frame in play, and goes on in the next part from
+ * a fresh save of the game as it is: NAME, NAME-002, NAME-003 ... NAME-999, each a macro of its own (its save, its
+ * frames, its checkpoints). The commands that come before that frame (the rest of a command file, a console still
+ * open) stay in the full part. A part's script ends with "dbg recorder next NAME NEXT" after its end step: the script
+ * that runs it goes on with NEXT's script (aw_script.h AW_ScriptGoOn), so one run replays the parts in order. */
+#define AW_MACRO_PARTS_MAX 999
+/* a script's bytes besides its commands and the stretches before them, at most: the header, the notes, the begin,
+ * end and next steps and the last stretch (AW_MacroWrite; tests/aga_macro_test.c writes the longest of each) */
+#define AW_MACRO_SCRIPT_FIXED 2560
+/* the commands and stretches of a part past this many bytes (AW_MacroStepCost summed): the part is full; one that
+ * would pass AW_MACRO_TEXT_MAX - AW_MACRO_SCRIPT_FIXED is not kept (it is counted with the lines that did not fit) */
+#define AW_MACRO_SCRIPT_FULL (AW_MACRO_TEXT_MAX-8192)
+/* a recording's text (its "AWR2 BYTES" line and the base64 lines, as the recorder writes NAME.awr) at most this long
+ * in the macro library (tools/release.py TEXT_LIMIT, tools/macro_library.py RECORDING_MAX); a part is full 128 KiB
+ * before it, which leaves room for the frames until it ends at the next frame in play (a window open over the game) */
+#define AW_MACRO_AWR_TEXT_MAX 1048576UL
+#define AW_MACRO_AWR_TEXT_FULL (AW_MACRO_AWR_TEXT_MAX-131072UL)
 #define AW_MACRO_HERE_REACH 32.0f  /* a "here" pass starts where the player stands within this many map units of the
                                     * recording's start on its map; farther, it goes there first */
 /* THE TOLERANCES (ours, not the original's: docs/GAME_RECORDER.md "Macros: record, save, repeat"). A run from the
@@ -171,10 +191,44 @@ typedef struct {
     const char *version;               /* the build */
     const char *note;                  /* the game's day and time at the start ("" none) */
     const aw_macro_place_t *place;     /* NULL: not known */
+    int part;                          /* a long recording's part (1..AW_MACRO_PARTS_MAX); 0: a recording in one part */
+    const char *first;                 /* that recording's first part (its name) */
+    const char *next;                  /* the part after this one; NULL or "": the last */
 } aw_macro_info_t;
 /* The file into OUT (SIZE bytes, 0-terminated): its length; -1 the stream is damaged, -2 it does not fit (WHY says
  * which). LEFT: the console commands left out (each with its comment line in the file: a line the step language reads
- * as its own word, or with a character it reserves). */
+ * as its own word, or with a character it reserves). A part (PART 1 or more) says so in a note, and a part with a
+ * NEXT ends with the step "dbg recorder next NAME NEXT". */
 int AW_MacroWrite(const aw_macro_info_t *in,const unsigned char *stream,unsigned long bytes,char *out,int size,
                   int *left,char *why,int wsize);
+
+/* THE PARTS: part PART (1..AW_MACRO_PARTS_MAX) of the recording BASE into OUT: BASE itself, then BASE-002, BASE-003;
+ * 1 set, 0 when it would be longer than a macro's name (57 characters) */
+int AW_MacroPartName(const char *base,int part,char *out,int size);
+/* the most script bytes the console command TEXT (a step record's, AW_MacroStepPut) adds to a macro named with
+ * NAME_LEN characters: its lines, or their "# left out" notes, and a stretch's two steps before it */
+long AW_MacroStepCost(const char *text,int name_len);
+/* the length of a recording of BYTES bytes as text: its head line and its base64 lines (AW_MacroTextHead,
+ * AW_MacroTextLine) */
+unsigned long AW_MacroTextSize(unsigned long bytes);
+/* why a part is full: its COMMANDS kept, COST (their AW_MacroStepCost summed), SECONDS of game time and the BYTES of
+ * its recording (the head, the place, the save, the frames and the checkpoints); "" not yet */
+const char *AW_MacroPartFull(int commands,long cost,double seconds,unsigned long bytes);
+
+/* THE RECORDER'S KEYS (RECORDER-CTRL-R-TOGGLES-SNEAK-77; docs/GAME_RECORDER.md "The keys"). Two keys of their own,
+ * each a setting (aw_recorder_key, F7 by default: start and stop; aw_recorder_mark_key, F3: a benchmark segment's
+ * mark while a recording runs), with no modifier: Ctrl stays the game's (sneak) and no chord with Alt or Ctrl types or
+ * swallows a character in a text field. What the recorder does with the live key event KEY (DOWN 1 pressed, 0
+ * released): RECORD_KEY and MARK_KEY the two keys; STATE what runs (AW_MACRO_KEYS_*); TAKEN the keys whose press it
+ * took (bit 1 the record key, bit 2 the mark key): a repeat of a held key and its release are taken too, never acted
+ * on. In no state does it look at the key destination: a window, a text field or the console under it never gets the
+ * record key. AW_MACRO_KEY_PASS: the game's key (a recording keeps it); TAKE: no one's; TOGGLE: start or stop; MARK:
+ * a segment's mark. While a playback or a macro's run plays, every live key but the record key is taken. */
+enum {AW_MACRO_KEY_PASS,AW_MACRO_KEY_TAKE,AW_MACRO_KEY_TOGGLE,AW_MACRO_KEY_MARK};
+enum {AW_MACRO_KEYS_ARMED,AW_MACRO_KEYS_RECORDING,AW_MACRO_KEYS_PLAYING};
+int AW_MacroKeyAction(int key,int down,int record_key,int mark_key,int state,int *taken);
+/* a key the recorder can take as one of its two (KEY a keys.h number): not one that types a character (32..126),
+ * Enter, Tab, Escape, Backspace, Shift, Ctrl or Alt (keys.h K_ENTER 13, K_TAB 9, K_ESCAPE 27, K_BACKSPACE 127, K_ALT
+ * 132, K_CTRL 133, K_SHIFT 134) */
+int AW_MacroKeyUsable(int key);
 #endif

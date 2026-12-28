@@ -533,11 +533,14 @@ int AW_CrimeWerewolfRefuse(const char *what);
  * one, else what stopped it); "" when it opened */
 static char rest_refused[200];
 static int rest_refuse(const char *why){snprintf(rest_refused,sizeof(rest_refused),"%s",why);return 0;}
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77: what refused it by the window's own rule (AW_REST_WATER, AIR, ENEMIES; 0 another
+ * reason), so dbg autorest tells the enemies near, which it waits out, from a refusal it cannot */
+static int rest_refused_kind;
 /* T or a bed: the refusals, then the window in rest or wait mode. BED_REFERENCE: the bed used (0 for T). */
 int AW_RestOpen(unsigned long bed_reference)
 {
     edict_t *p;int refusal;long cx,cy;static char id[64];char line[200],enemy[160];const char *region;aw_rest_body_t b;
-    rest_refused[0]=0;
+    rest_refused[0]=0;rest_refused_kind=0;
     if(modal || gallery_active)return rest_refuse("another window is open");
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict) || cls.state!=ca_connected ||
        (AW_StoryRestricted() && !(AW_StoryMenus()&AW_MENU_REST)) || AW_CharacterActive() || AW_ReaderActive() ||
@@ -571,6 +574,7 @@ int AW_RestOpen(unsigned long bed_reference)
             strncat(line,more,sizeof(line)-strlen(line)-1);
         }
         AW_UISubtitle("",line,5);
+        rest_refused_kind=refusal;   /* PLAYTHROUGH-HEALTH-CHECK-REST-77: dbg autorest asks again for enemies only */
         /* the console names who, on its own line (a session's log reads it beside dbg rest's REFUSED line, which keeps
          * the window's line as it was): the nearest fighter of the player's with its distance, else the nearest actor
          * who would attack him with his Fight term and distance */
@@ -648,7 +652,7 @@ int AW_RestStart(int count)
     rest_run(count);
     return rest_running;
 }
-/* --- dbg rest HOURS [bed REF] and dbg wait HOURS (DBG-REST-73): the rest window's own path, without the window ---
+/* --- dbg rest HOURS / healed [bed REF] and dbg wait HOURS (DBG-REST-73): the rest window's own path, without the window ---
  * T's window opened from code (AW_RestOpen: the same refusals with the window's lines: water or the air, enemies near,
  * someone else's bed, rest not unlocked yet), then its Enter (rest_run: the wilderness interruption's roll; the hours
  * over the frames with GetPCSleep 1 while resting; rest_finish: the restoration by the rules, health and magicka only
@@ -656,7 +660,9 @@ int AW_RestStart(int count)
  * mwgui/waitdialog.cpp setCanRest: the window rests where the player may sleep and only waits elsewhere, so dbg rest
  * where it offers only Wait (a no-sleep cell, the werewolf form) is refused with the window's own line (sRestIllegal,
  * sWerewolfRestMessage) and changes nothing; dbg wait where it offers Rest waits (fatigue only, no roll, no level-up):
- * a debug intervention the window does not offer, said so in its result. HOURS 1 to 24, the window's own range. The
+ * a debug intervention the window does not offer, said so in its result. HOURS 1 to 24, the window's own range, or
+ * healed: the window's Until Healed, its H key's hours (PLAYTHROUGH-HEALTH-CHECK-REST-77; none with health and magicka
+ * full: OK, nothing passed). The
  * numbers before and after, the hours, the frames that saw the sleep, how it ended and the sleep scripts' outcome
  * (aw_rest_debug_scripts, set by aw_mwhost.c) go to the console log one frame after the end, once the scripts a wake
  * ran have finished; the last line says OK or REFUSED, so a scripted run reads it (a refusal stops the run). Nothing is
@@ -679,10 +685,14 @@ static int debug_hours(const char *s)
 }
 static void debug_start(int sleeping)
 {
-    const char *name=sleeping?"dbg rest":"dbg wait";int count,args=Cmd_Argc();unsigned long bed=0;
+    const char *name=sleeping?"dbg rest":"dbg wait";int count=0,args=Cmd_Argc(),healed;unsigned long bed=0;
     char before[160],date[80];FILE *f=NULL;int have;
-    if(!(args==2 || (sleeping && args==4 && !Q_strcasecmp(Cmd_Argv(2),"bed"))) || (count=debug_hours(Cmd_Argv(1)))<0){
-        Con_Printf("%s: REFUSED: usage: %s\n",name,sleeping?"dbg rest HOURS (1 to 24) [bed REFERENCE]":"dbg wait HOURS (1 to 24)");
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77: dbg rest healed [bed REF], the window's Until Healed (its H key) for HOURS */
+    healed=sleeping && args>=2 && !Q_strcasecmp(Cmd_Argv(1),"healed");
+    if(!(args==2 || (sleeping && args==4 && !Q_strcasecmp(Cmd_Argv(2),"bed"))) ||
+       (!healed && (count=debug_hours(Cmd_Argv(1)))<0)){
+        Con_Printf("%s: REFUSED: usage: %s\n",name,sleeping?"dbg rest HOURS (1 to 24) / healed [bed REFERENCE]":
+                   "dbg wait HOURS (1 to 24)");
         return;
     }
     if(args==4){
@@ -710,6 +720,17 @@ static void debug_start(int sleeping)
         close_modal();
         Con_Printf("%s: REFUSED: %s (the window offers only Wait here: dbg wait waits)\n",name,why);return;
     }
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77: Until Healed's hours are the window's own (rest_until, AW_RestUntilHealed, which
+     * its H key rests); with health and magicka full the window offers no Until Healed, so nothing passes */
+    if(healed){
+        if(rest_until<1){
+            close_modal();
+            Con_Printf("%s: OK: nothing to heal: health and magicka are full (the window offers no Until Healed), no hours "
+                       "passed; %s\n",name,before);
+            return;
+        }
+        count=rest_until;
+    }
     debug_intervention=!sleeping && rest_sleeping;
     if(debug_intervention){   /* a wait: no sleep, so no roll and no level-up; the window's button reads Wait */
         rest_sleeping=0;rest_list[0]=0;rest_text("sWait","Wait",rest_line[3],sizeof(rest_line[3]));
@@ -719,13 +740,59 @@ static void debug_start(int sleeping)
     if(!rest_running){close_modal();Con_Printf("%s: REFUSED: the hours did not start\n",name);return;}
     debug_rest=sleeping?1:2;debug_due=debug_frames=debug_asleep=debug_level_up=0;debug_end[0]=0;rest_after=1;
     date_now(AW_DATE_REST,date,sizeof(date));
-    Con_Printf("%s %d: %s %d hour%s%s from %s; before: %s\n",name,count,sleeping?"resting":"waiting",count,count==1?"":"s",
-               bed?" in the bed":"",date,before);
+    if(healed)Con_Printf("%s healed: resting %d hour%s until healed (the window's Until Healed)%s from %s; before: %s\n",
+                         name,count,count==1?"":"s",bed?" in the bed":"",date,before);
+    else Con_Printf("%s %d: %s %d hour%s%s from %s; before: %s\n",name,count,sleeping?"resting":"waiting",count,
+                    count==1?"":"s",bed?" in the bed":"",date,before);
     if(aw_rest_debug_scripts)aw_rest_debug_scripts(0);
 }
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 (aw_rest.h AW_RestHealedBegin): dbg autorest's rest after a fight, the player's own
+ * T and its Until Healed: the window opened from code with its refusals and their lines (AW_RestOpen: the water or the
+ * air, enemies near, rest not unlocked yet), the H key's hours (rest_until, AW_RestUntilHealed) begun as the H key
+ * begins them (rest_run: the wilderness roll planned), then reported as dbg rest reports (debug_report, the frame after
+ * the end) under dbg autorest's name. Where the window offers only Wait (a no-sleep cell, the werewolf form) it closes
+ * again and nothing passes: no wait stands in for the rest. Nothing is restored here: the hours pass over the frames and
+ * rest_finish restores by the rules (AW_RestRestore), as for the window's own Rest. */
+static int healed_full;   /* the last such rest passed all its hours (no cut, no WakeUpPC, not closed by other code) */
+int AW_RestHealedBegin(char *why,int size)
+{
+    char before[160],date[80],none[2];FILE *f=NULL;int have;
+    if(!why || size<1){why=none;size=(int)sizeof(none);}
+    why[0]=0;
+    if(debug_rest || rest_running || modal){snprintf(why,(size_t)size,"a rest, a wait or a window is already up");
+                                            return AW_REST_HEALED_REFUSED;}
+    if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict){
+        snprintf(why,(size_t)size,"no game");return AW_REST_HEALED_REFUSED;}
+    have=COM_FOpenFile("levelup/rest.txt",&f)>=0 && f;if(f)fclose(f);
+    if(!have){snprintf(why,(size_t)size,"this image has no rest rules (levelup/rest.txt)");return AW_REST_HEALED_REFUSED;}
+    debug_body(before,sizeof(before));
+    if(!AW_RestOpen(0)){
+        snprintf(why,(size_t)size,"%s",rest_refused[0]?rest_refused:"the rest window does not open here");
+        return rest_refused_kind&AW_REST_ENEMIES?AW_REST_HEALED_ENEMIES:AW_REST_HEALED_REFUSED;
+    }
+    if(!rest_sleeping){snprintf(why,(size_t)size,"%s",rest_line[1]);close_modal();return AW_REST_HEALED_WAIT_ONLY;}
+    if(rest_until<1){
+        close_modal();
+        snprintf(why,(size_t)size,"health and magicka are full (the window offers no Until Healed)");
+        return AW_REST_HEALED_FULL;
+    }
+    hours=rest_until;   /* the window's own hour count, as its H key sets it */
+    rest_run(rest_until);
+    if(!rest_running){close_modal();snprintf(why,(size_t)size,"the hours did not start");return AW_REST_HEALED_REFUSED;}
+    debug_rest=3;debug_due=debug_frames=debug_asleep=debug_level_up=debug_intervention=0;debug_end[0]=0;rest_after=1;
+    healed_full=0;
+    date_now(AW_DATE_REST,date,sizeof(date));
+    Con_Printf("dbg autorest: resting %d hour%s until healed (the rest window's Until Healed) from %s; before: %s\n",
+               rest_wanted,rest_wanted==1?"":"s",date,before);
+    if(aw_rest_debug_scripts)aw_rest_debug_scripts(0);
+    return AW_REST_HEALED_STARTED;
+}
+int AW_RestHealedBusy(void){return debug_rest==3;}
+int AW_RestHealedFull(void){return healed_full;}
 static void debug_report(void)
 {
-    const char *name=debug_rest==1?"dbg rest":"dbg wait";char after[160],date[80];
+    static const char *const names[4]={"dbg rest","dbg rest","dbg wait","dbg autorest"};
+    const char *name=names[debug_rest>0 && debug_rest<4?debug_rest:0];char after[160],date[80];
     debug_due=0;
     if(!sv.active || !svs.clients || !svs.clients[0].edict){if(aw_rest_debug_scripts)aw_rest_debug_scripts(2);debug_rest=0;return;}
     debug_body(after,sizeof(after));date_now(AW_DATE_REST,date,sizeof(date));
@@ -733,6 +800,7 @@ static void debug_report(void)
                debug_frames,debug_frames==1?"":"s",debug_asleep,debug_level_up?"; the level-up box opened":"");
     if(aw_rest_debug_scripts)aw_rest_debug_scripts(1);
     Con_Printf("%s: OK (kind: %s)\n",name,debug_intervention?"debug intervention: a wait where the window offers Rest":
+               debug_rest==3?"full gameplay: the rest window's own code and its Until Healed, its clicks skipped":
                "full gameplay: the rest window's own code, its clicks skipped");
     debug_rest=0;
 }
@@ -836,6 +904,7 @@ static void rest_finish(int woken)
     if(woken==1)snprintf(rest_end.waker,sizeof(rest_end.waker),"%s",rest_waker[0]?rest_waker:"an unnamed caller");
     if(debug_rest){   /* DBG-REST-73: how it ended, reported the next frame */
         debug_due=1;
+        if(debug_rest==3)healed_full=full;   /* PLAYTHROUGH-HEALTH-CHECK-REST-77: dbg autorest rests again after a cut */
         snprintf(debug_end,sizeof(debug_end),woken==1?"woken after %ld of %ld hours (a script's WakeUpPC)":
                  woken?"stopped after %ld of %ld hours (the window closed by other code)":
                  interrupted?"interrupted after %ld of %ld hours (the wilderness roll)":

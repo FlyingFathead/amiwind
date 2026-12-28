@@ -381,6 +381,23 @@ static const char *verb(void){return ix.use?"interact":"goto";}
  * never a copy of them with auto written in */
 static int lane;
 int AW_InteractLaneAssisted(void){return lane==AW_IX_LANE_ASSISTED;}
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 (aw_interact.h AW_InteractFightBackDue): the walk's fight back and its hold for dbg
+ * autorest's rest. The hold of the point walked now (FB_OFF none, FB_FIGHT the fight back runs, FB_REST the walk waits
+ * for the rest), zeroed with every run; the counts and the fighters kept for the whole walk (a route's points and a
+ * waypoint file's share them; zeroed when a walk of its own starts). Kept apart from ix, whose every clock
+ * AW_InteractHold moves (tests/test_watchpace.py): these move there too. About 120 bytes, nothing allocated */
+enum {FB_OFF,FB_FIGHT,FB_REST};
+static struct {
+    int state,run_was,fought;                 /* the hold; the run key was held when it began; a fight in it */
+    double at,rest_from;                      /* the hold began; the hold for the rest began */
+    int e0,k0,f0;                             /* the fight's counts when it began (fightallhostiles on goes on) */
+    struct {                                  /* the whole walk's (a route's points share it) */
+        unsigned long owed;                   /* the dbg autorest fight it held for last (aw_fight.h AW_AutorestOwed) */
+        unsigned long kept[AW_IX_FIGHT_KEPT];int nkept,unnamed;   /* left fighting after a fight back: not fought
+                                                                   * again (unnamed: one with no reference, all such) */
+        int fights,kills,fails,rests;         /* fights fought back, foes killed and failed, rests held for */
+    } w;
+} fb;
 /* what the run goes to, for the lane's rule: a record, a point outdoors (global units) or a point in a room */
 static int target_kind(void){return !ix.spot?AW_IX_TO_RECORD:ix.map[0]?AW_IX_TO_ROOM_POINT:AW_IX_TO_POINT;}
 /* the run takes the teleport where its walk or flight cannot go on: auto's, or in the assisted lane a walk's, a run's,
@@ -521,6 +538,11 @@ static void route_words(char *out,int size){
     /* OPENING-PLAYED-FROM-RESTART-75: the scripts' message boxes the walk waited for */
     if(ix.boxes)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d message box%s waited for",ix.boxes,
                            ix.boxes==1?"":"es");
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77: the fights fought back on the walk so far, and the rests held for */
+    if(fb.w.fights)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d fight%s fought back (%d killed, %d failed)",
+                              fb.w.fights,fb.w.fights==1?"":"s",fb.w.kills,fb.w.fails);
+    if(fb.w.rests)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d rest%s until healed held for (dbg autorest)",
+                             fb.w.rests,fb.w.rests==1?"":"s");
     /* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: the hinged doors opened on the way by the use key */
     if(ix.doors)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d door%s opened on the way",ix.doors,
                            ix.doors==1?"":"s");
@@ -4982,6 +5004,156 @@ static void used_frame(edict_t *p){
     Q_snprintf(outcome,sizeof(outcome),"%s%s%s",AW_InteractOutcome(main),*words?": ":"",words);
     finish(outcome,detail);
 }
+/* ---- PLAYTHROUGH-HEALTH-CHECK-REST-77: attacked on the way (aw_interact.h AW_InteractFightBackDue) ----
+ * Seen on the Pi (v0.0.77-dev4): a cliff racer attacked the player during a dbg goto route walk on Molag Amur (cell
+ * 0,-2, global 1417 -12689 2196) and the walk went on without fighting back. Now the walk holds, the player fights
+ * back as dbg fightallhostiles once fights (aw_fight.c, his own keys: while it runs the walk leaves the move alone), then
+ * with dbg autorest on waits for its rest until healed, then goes on. Asked first in every frame of a run (before the
+ * knock-down's and the box's holds: a knock-down in a fight is the fight's); one pass over the fight slots a frame */
+void AW_ScriptHeld(double seconds);   /* aw_menudelay.c (aw_menudelay.h): the step executor's clocks stand still */
+/* aw_fight.c (aw_fight.h, which wants aw_combat.h before it): the fight back and dbg autorest's rest owed */
+unsigned long AW_AutorestOwed(void);
+int AW_FightBackStart(char *why,int size);
+int AW_FightBackRunning(void);
+void AW_FightBackCounts(int *enemies,int *kills,int *fails);
+static int fb_walking(void){
+    return ix.stage==IX_WALK || ix.stage==IX_ROUTE || ix.stage==IX_FACE || ix.stage==IX_ORBIT || ix.stage==IX_FAR ||
+           ix.stage==IX_DOOR || ix.stage==IX_LOCAL || ix.stage==IX_SIDE || ix.stage==IX_RECOVER;
+}
+static int fb_kept(unsigned long r){
+    int k;
+    if(!r)return fb.w.unnamed;
+    for(k=0;k<fb.w.nkept;k++)if(fb.w.kept[k]==r)return 1;
+    return 0;
+}
+/* the nearest fighter of the player's the walk stops for and fights back now (its name; NULL none) */
+static const char *fb_attacker(edict_t *p,float *distance,unsigned long *reference){
+    const char *name,*best=NULL;float d;int n,water,walking=fb_walking(),same=!strcmp(sv.name,ix.scene),
+                                        alive=!AW_PlayerDead(),keys;unsigned long r;
+    if(!walking || !same || !alive)return NULL;   /* the cheap tests first */
+    keys=game_has_keys();
+    for(n=0;(name=AW_CombatPlayerFighter(n,&d,&water,&r))!=NULL;n++){
+        if(!AW_InteractFightBackDue(walking,same,alive,keys,d,water,p->v.waterlevel>=1,fb_kept(r)))continue;
+        if(!best || d<*distance){best=name;*distance=d;*reference=r;}
+    }
+    return best;
+}
+/* the fighters still fighting the player after a fight back: kept, not fought again on this walk; how many new */
+static int fb_keep(void){
+    float d;unsigned long r;int n,added=0;
+    for(n=0;AW_CombatPlayerFighter(n,&d,NULL,&r)!=NULL;n++){
+        if(d>AW_IX_FIGHT_RANGE || fb_kept(r))continue;
+        if(!r){fb.w.unnamed=1;added++;continue;}
+        if(fb.w.nkept<AW_IX_FIGHT_KEPT){fb.w.kept[fb.w.nkept++]=r;added++;}
+    }
+    return added;
+}
+/* the hold ends: the clocks of the walk and of the step executor moved on by it, the stage judged afresh from where he
+ * stands (as after a knock-down and a message box), the run key as it was */
+static void fb_release(edict_t *p,usercmd_t *cmd,const char *what){
+    double held=realtime-fb.at;char place[256];
+    fb.state=FB_OFF;fb.fought=0;fb.at=fb.rest_from=0;
+    if(held>0){AW_InteractHold(held);AW_ScriptHeld(held);}
+    ix.frames=0;ix.prev_ok=0;   /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: no move segment spans the hold */
+    if(ix.stage==IX_DOOR)ix.door_at=realtime;
+    AW_InteractWalkStart(&ix.walk,realtime);
+    if(ix.stage==IX_ORBIT){ix.orb_at=realtime;ix.orb_settled=0;}
+    if(ix.stage==IX_SIDE)ix.side_at=realtime;
+    if(ix.stage==IX_LOCAL)ix.lr_best_at=realtime;
+    if(ix.stage==IX_RECOVER && rv)rv->best_at=realtime;
+    if(ix.stage==IX_FACE){   /* the aim points again, from where he stands now */
+        if(ix.hinge_try){if(!ix.measured)here(ix.aim);ix.hinge_try=0;}
+        ix.npc_at=ix.npc_tried=0;ix.aim_try=0;stage(IX_FACE);
+    }
+    if(fb.run_was)run_key();
+    place_words(p,place,sizeof(place));
+    say("%s: walk resumed after %.1f s held (%s): %s goes on from where he stands; at %s",verb(),held,what,
+        stage_words[ix.stage],place);
+    cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
+}
+/* the walk holds for dbg autorest's rest (aw_fight.h AW_AutorestOwed): its keys let go, the rest asked by dbg autorest */
+static void fb_rest(edict_t *p,unsigned long owed){
+    char place[256];
+    fb.state=FB_REST;fb.rest_from=realtime;fb.w.owed=owed;fb.w.rests++;
+    place_words(p,place,sizeof(place));
+    say("%s: the walk holds for dbg autorest's rest until healed (the rest window's Until Healed; %.0f s at most); at %s",
+        verb(),AW_IX_REST_WAIT,place);
+}
+/* WHO fights the player D units away (reference R): the fight back starts, the walk holds (1); or it cannot, said (0) */
+static int fb_fight(edict_t *p,const char *who,float d,unsigned long r,usercmd_t *cmd){
+    char place[256],why[160];
+    if(fb.state==FB_OFF){fb.at=realtime;fb.run_was=ix.run_held;stop_run_key();}
+    place_words(p,place,sizeof(place));
+    say("%s: attacked while %s: %s (reference %lu) fights the player %.0f units away (the original's units): the walk "
+        "holds, the player fights back (dbg fightallhostiles once); at %s",verb(),stage_words[ix.stage],who,r,(double)d,
+        place);
+    if(!AW_FightBackStart(why,sizeof(why))){
+        if(r){if(fb.w.nkept<AW_IX_FIGHT_KEPT)fb.w.kept[fb.w.nkept++]=r;}else fb.w.unnamed=1;
+        say("%s: the fight back did not start: %s",verb(),why);
+        fb_release(p,cmd,"no fight back");
+        return 1;
+    }
+    fb.state=FB_FIGHT;fb.fought=1;fb.w.fights++;
+    AW_FightBackCounts(&fb.e0,&fb.k0,&fb.f0);
+    return 1;
+}
+static int fb_hold(usercmd_t *cmd){
+    edict_t *p=player();const char *who;float d=0;unsigned long r=0,owed;int e=0,k=0,f=0,kept;
+    char place[256],left[96];
+    if(!p)return 0;
+    if(fb.state==FB_OFF){
+        if((who=fb_attacker(p,&d,&r))!=NULL)return fb_fight(p,who,d,r,cmd);
+        /* a rest dbg autorest owes for a fight the walk did not fight back (one kept, or before the walk): once */
+        if(!fb_walking() || !game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead())return 0;
+        owed=AW_AutorestOwed();
+        if(!owed || owed==fb.w.owed)return 0;
+        fb.at=realtime;fb.run_was=ix.run_held;stop_run_key();
+        fb_rest(p,owed);
+        cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
+        return 1;
+    }
+    if(fb.state==FB_FIGHT){
+        if(AW_FightBackRunning())return 1;   /* the fight's own keys and view make the move: the walk leaves it alone */
+        AW_FightBackCounts(&e,&k,&f);
+        e-=fb.e0;k-=fb.k0;f-=fb.f0;fb.w.kills+=k;fb.w.fails+=f;
+        if(AW_PlayerDead()){
+            fb.state=FB_OFF;fb.at=0;
+            fail("interrupted","the player died in the fight back (%d enem%s met, %d killed) while %s",e,e==1?"y":"ies",k,
+                 stage_words[ix.stage]);
+            return 1;
+        }
+        kept=fb_keep();
+        place_words(p,place,sizeof(place));
+        if(kept)Q_snprintf(left,sizeof(left),"; %d still fighting the player, kept (not fought again on this walk)",kept);
+        else left[0]=0;
+        say("%s: the fight back is over after %.1f s: %d enem%s met, %d killed, %d failed%s; at %s",verb(),
+            realtime-fb.at,e,e==1?"y":"ies",k,f,left,place);
+        owed=AW_AutorestOwed();
+        if(owed && owed!=fb.w.owed){fb_rest(p,owed);cmd->forwardmove=cmd->sidemove=cmd->upmove=0;return 1;}
+        fb_release(p,cmd,"the fight");
+        return 1;
+    }
+    /* FB_REST: a new attacker after the rest is fought back in the same hold */
+    if((who=fb_attacker(p,&d,&r))!=NULL)return fb_fight(p,who,d,r,cmd);
+    if(AW_PlayerDead()){fb.state=FB_OFF;fb.at=0;fail("interrupted","the player died while the walk held for the rest");
+                        return 1;}
+    owed=AW_AutorestOwed();
+    if(owed==fb.w.owed && realtime<fb.rest_from+AW_IX_REST_WAIT){cmd->forwardmove=cmd->sidemove=cmd->upmove=0;return 1;}
+    if(!strcmp(AW_RemoteScreen(),"levelup")){   /* the level-up box a full rest opens: held for as a message box */
+        if(realtime<fb.rest_from+AW_IX_REST_WAIT+AW_IX_BOX_WAIT){cmd->forwardmove=cmd->sidemove=cmd->upmove=0;return 1;}
+        fb.state=FB_OFF;fb.at=0;
+        fail("interrupted","the level-up box after dbg autorest's rest stayed up %.0f s while %s",AW_IX_BOX_WAIT,
+             stage_words[ix.stage]);
+        return 1;
+    }
+    if(owed==fb.w.owed)say("%s: dbg autorest's rest did not come and pass in %.0f s (dbg autorest status says why); the walk "
+                         "does not hold for it again",verb(),AW_IX_REST_WAIT);
+    fb_release(p,cmd,fb.fought?"the fight and the rest":"the rest");
+    return 1;
+}
+/* aw_interact.h: the hold for dbg stucktest's watch, and when dbg autorest may ask its rest during a walk */
+int AW_InteractFightBack(void){return aw_interact_frame && ix.stage!=IX_OFF && fb.state!=FB_OFF;}
+int AW_InteractRestMay(void){return !aw_interact_frame || ix.stage==IX_OFF || fb.state==FB_REST;}
 /* DBG-TP-DOOR-REACH-MISMATCH-74: the player down (player_down) while the run walks, faces or goes round: the stage holds,
  * nothing judged and no aim point tried from the eye near the floor, until he is up (IX_DOWN_WAIT at most); then the
  * stage judges afresh: the walk's and the strafe's stall timers, the face's aim points from the first. 1 while it holds. */
@@ -5051,6 +5223,7 @@ static int box_hold(usercmd_t *cmd){
 static void ix_frame(usercmd_t *cmd){
     edict_t *p=player();
     if(!p){if(ix.stage)fail("interrupted","the game ended");return;}
+    if(fb_hold(cmd))return;   /* PLAYTHROUGH-HEALTH-CHECK-REST-77: attacked: the fight back, then dbg autorest's rest */
     if(down_hold(cmd))return;
     if(box_hold(cmd))return;
     /* WALK-WEDGED-BALMORA-CAIUS-77: his trail, the places he stood on while the run walked (a back-out's way back);
@@ -5171,6 +5344,11 @@ static void usage(int use){
                "also Feather, Jump): active (the default) only what runs on him already; any whatever he has, a quarter "
                "of his magicka and the last scroll or potion of a kind kept; NAME only that spell, item, scroll or potion, "
                "again for up to %d",AW_OM_NAMES);
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77 */
+    say("       attacked on the way: the walk holds and the player fights back as dbg fightallhostiles once fights (a "
+        "fighter within %.0f of the original's units); with dbg autorest on, then its rest until healed; then the walk "
+        "goes on from where he stands. A fighter still fighting after its fight back is not fought again on that walk",
+        (double)AW_IX_FIGHT_RANGE);
     if(!use)say("       dbg goto point X Y Z [walk|run] [path]: a place, no object (outdoors the original's global units, "
                 "the debug HUD's global; in a room its local), walked to from where the player stands, never a "
                 "teleport; path: over the path grid and the local route round what is in the way");
@@ -5228,6 +5406,12 @@ static void status(void){
                              "%ld of %ld s",verb(),ix.side_right,ix.side_left,ix.side_tries,ix.side_tries==1?"":"s",
                              (long)(realtime-ix.side_began),(long)AW_IX_SIDE_SECONDS);
     if(ix.stage==IX_FLY){edict_t *p=player();if(p)fly_say(p,"status");}
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77 */
+    if(fb.state || fb.w.fights || fb.w.rests)
+        say("%s: attacked on the way: %s; %d fight%s fought back (%d killed, %d failed), %d rest%s held for, %d fighter%s "
+            "kept",verb(),fb.state==FB_FIGHT?"holding: the player fights back":fb.state==FB_REST?
+            "holding for dbg autorest's rest":"walking",fb.w.fights,fb.w.fights==1?"":"s",fb.w.kills,fb.w.fails,
+            fb.w.rests,fb.w.rests==1?"":"s",fb.w.nkept,fb.w.nkept==1?"":"s");
 }
 /* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: reference A->reference, which the id table does not hold (WHY, its words), among
  * the map in play's own placements (aw_tpplaces.c AW_TpMapRow: a live person or creature of the scene with it, else the
@@ -5342,6 +5526,9 @@ static void command(int use){
         wp.use_said=1;
         return;
     }
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77: no hold outlives its run; a walk of its own starts its counts and keeps none */
+    fb.state=FB_OFF;fb.run_was=fb.fought=0;fb.at=fb.rest_from=0;fb.e0=fb.k0=fb.f0=0;
+    if(!next)memset(&fb.w,0,sizeof(fb.w));
     memset(&ix,0,sizeof(ix));
     AW_PathfindLeaveOutClear();
     rv_reset();   /* GOTO-VALIDATED-ROUTE-RECOVERY-77: a new run owes a new point: no tries yet */
@@ -5908,6 +6095,7 @@ static void interact_reset(int new_game){
     AW_PathfindTrailClear();    /* WALK-WEDGED-BALMORA-CAIUS-77: ... and his trail */
     rv_reset();                 /* GOTO-VALIDATED-ROUTE-RECOVERY-77: ... and a recovery's block and tries */
     memset(&rt,0,sizeof(rt));   /* ... and no route goes on */
+    memset(&fb,0,sizeof(fb));   /* PLAYTHROUGH-HEALTH-CHECK-REST-77: ... nor a fight back's hold, counts or kept */
     memset(&wp,0,sizeof(wp));memset(&wp_failed,0,sizeof(wp_failed));   /* DBG-READMAP-ROUTE-77: nor a waypoint walk */
 }
 static unsigned long interact_digest(void){return AW_ResetHash(AW_RESET_SEED,&ix.stage,sizeof(ix.stage));}
@@ -5928,6 +6116,9 @@ void AW_InteractHold(double seconds){
     /* GOTO-VALIDATED-ROUTE-RECOVERY-77: the recovery's clocks too (its follow's way made, a fight's hold) */
     if(rv && rv->best_at!=0)rv->best_at+=seconds;
     if(rvs.fight_from!=0)rvs.fight_from+=seconds;
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77: a fight back's hold too (its end moves the others by its whole length) */
+    if(fb.at!=0)fb.at+=seconds;
+    if(fb.rest_from!=0)fb.rest_from+=seconds;
 }
 
 /* ---- LOOK: what the use key would take now (DBG-INTERACT-FIND-LADDER-75, DBG-USE-WHEN-FOCUS-75) ----

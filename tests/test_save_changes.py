@@ -135,16 +135,19 @@ class WiringTests(unittest.TestCase):
 
     def test_load_menu_says_why_a_slot_cannot_load(self):
         # AW25-06: absent, unreadable and other-data saves were all "(empty)"; the slot state is read once at the
-        # menu's refresh (not every frame) and only for a slot without a loadable save
+        # menu's refresh (not every frame). SAVE-SLOT-TITLES-SHOWN-77: with each slot's head (AW_SaveSlotSummary, the
+        # state as AW_SaveSlotState names it), an empty slot reads "Empty" (tests/test_save_titles.py)
         menu = (SRC / 'aw_savemenu.c').read_text(encoding='utf-8')
         save = (SRC / 'aw_save.c').read_text(encoding='utf-8')
         self.assertIn('int AW_SaveSlotState(uint32_t profile,int slot)', save)
-        for reason in ('" (unreadable)"', '" (other game data or build)"', '" (empty)"'):
+        self.assertIn('int AW_SaveSlotSummary(uint32_t profile,int slot,aw_save_head_t *out)', save)
+        for reason in ('" (unreadable)"', '" (other game data or build)"', '"%s: Empty"'):
             self.assertIn(reason, menu)
         refresh = menu[menu.index('static void refresh(void)'):menu.index('static const char *slot_reason')]
-        self.assertIn('AW_SaveSlotState(', refresh)
+        self.assertIn('AW_SaveSlotSummary(', refresh)
         draw = menu[menu.index('void AW_SaveMenuDraw(void)'):]
         self.assertNotIn('AW_SaveSlotState(', draw)
+        self.assertNotIn('AW_SaveSlotSummary(', draw)
 
 
 if __name__ == '__main__':

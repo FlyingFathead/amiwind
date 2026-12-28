@@ -136,6 +136,34 @@ int main(void){
     box_at(&creatures[0],0,0,mins,maxs);mins[0]=-20;aim_setup(&a,EYE,0,90);
     assert(AW_MeleeColumn(&a,mins,maxs,&gap,NULL) && gap==0);
     mins[0]=1;assert(!AW_MeleeColumn(&a,mins,maxs,NULL,NULL));
+    /* Extra contact at very close range where even the standing Exact column passes over a forager. */
+    {float point[3],near;
+     box_at(&creatures[2],1,0,mins,maxs);aim_setup(&a,EYE,0,0);
+     assert(!AW_MeleeColumn(&a,mins,maxs,NULL,NULL));
+     assert(AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+     for(c=0;c<4;c++)for(side=0;side<2;side++)for(g=0;g<6;g++)for(stance=0;stance<2;stance++){
+         int j;
+         box_at(&creatures[c],side,gaps[g],mins,maxs);aim_setup(&a,stance?EYE-DROP:EYE,0,0);
+         assert(AW_MeleeColumn(&a,mins,maxs,NULL,NULL) || AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+         if(AW_LargeMeleeColumn(&a,mins,maxs,&near,point))
+             for(j=0;j<3;j++)assert(point[j]>=mins[j]-.001f && point[j]<=maxs[j]+.001f);
+     }
+     box_at(&creatures[1],0,16,mins,maxs);
+     for(side=-1;side<=1;side+=2){
+         aim_setup(&a,EYE,0,0);a.eye[1]=side*8.5f;
+         assert(!AW_MeleeColumn(&a,mins,maxs,NULL,NULL));
+         assert(AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+         assert(near>mins[0] && point[1]>=mins[1] && point[1]<=maxs[1] && point[2]<maxs[2]);
+         a.eye[1]=side*8.51f;assert(!AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+     }
+     aim_setup(&a,EYE,180,0);assert(!AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+     aim_setup(&a,EYE,0,-80);assert(!AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+     aim_setup(&a,EYE,0,0);maxs[2]=28;assert(!AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+     box_at(&creatures[2],1,37,mins,maxs);assert(!AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+     box_at(&creatures[2],1,36,mins,maxs);assert(AW_LargeMeleeColumn(&a,mins,maxs,&near,point));
+     assert(near-HALF>REACH);
+     aim_setup(&a,EYE,0,60);mins[2]=-44;maxs[2]=-32;
+     assert(!AW_LargeMeleeColumn(&a,mins,maxs,&near,point));}
     puts("ok");
     return 0;
 }

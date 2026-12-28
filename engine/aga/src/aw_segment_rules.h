@@ -2,7 +2,8 @@
  * The recorder's benchmark segments (GAME-RECORDER-61, slice 2: the segment marks; docs/GAME_RECORDER.md "Recordings
  * as benchmarks"), the rules alone, host-tested by tests/aga_segment_test.c (tests/test_recorder_segments.py).
  *
- * While a recording runs, Ctrl+B marks a segment: the first press begins it at the frame being recorded, the second ends
+ * While a recording runs, the mark key (F3 by default, aw_recorder_mark_key) marks a segment: the first press begins it
+ * at the frame being recorded, the second ends
  * it there (the segment holds the frames from its begin up to, not including, its end); the stop ends an open one. At
  * most AW_SEG_MAX segments a recording, one after another, never overlapping. The recording file keeps them after its
  * checkpoints as one block: "AWS1", u32 count, then each segment's u32 first frame and u32 end frame (little-endian);
@@ -33,7 +34,7 @@ typedef struct {
 } aw_seg_t;
 
 void AW_SegClear(aw_seg_t *s);
-/* Ctrl+B at the frame being recorded: 1 a segment begins, 2 the open one ends; 0 refused: AW_SEG_MAX segments already,
+/* the mark at the frame being recorded: 1 a segment begins, 2 the open one ends; 0 refused: AW_SEG_MAX segments already,
  * or an end at its own first frame (a segment of no frame) */
 int AW_SegMark(aw_seg_t *s,uint32_t frame);
 /* the stop after FRAMES frames: an open segment ends there; one of no frame is dropped */

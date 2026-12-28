@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
+_Last updated with AmiWind v0.0.77-dev5 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.77-dev5: fifth snapshot of v0.0.77, 27 December 2026](#v0077-dev5-fifth-snapshot-of-v0077-27-december-2026)
 - [v0.0.77-dev4: fourth snapshot of v0.0.77, 27 December 2026](#v0077-dev4-fourth-snapshot-of-v0077-27-december-2026)
 - [v0.0.77-dev3: third snapshot of v0.0.77, 26 December 2026](#v0077-dev3-third-snapshot-of-v0077-26-december-2026)
 - [v0.0.77-dev2: second snapshot of v0.0.77, 26 December 2026](#v0077-dev2-second-snapshot-of-v0077-26-december-2026)
@@ -302,6 +303,25 @@ _Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.77-dev5: fifth snapshot of v0.0.77, 27 December 2026
+
+The fifth development snapshot of v0.0.77 ([release notes](releases/notes/RELEASE-v0.0.77-dev5.md)). Emulator presets:
+`AmiWind-v0.0.77-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev5-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **The save and load lists:** each row shows the slot's title (or Empty), the character and level, the place and the
+  game time; a save to a manual slot asks for its title. The title is kept in the save's existing label, so the save
+  format is not changed.
+- **The gameplay recorder:** a recording that fills a part goes on in the next numbered part, and the parts replay in
+  order as one script; a command is no longer cut from the wait after it; the keys are the settings `aw_recorder_key`
+  (F7) and `aw_recorder_mark_key` (F3), so the recorder no longer uses a Ctrl combination, which was read as sneak.
+- **Rest after a fight (debug automation):** `dbg autorest on / off / status` rests until healed after each fight,
+  `dbg rest healed` does it by hand, and a `dbg goto` or `dbg interact` walk that is attacked fights back, holds for the
+  rest and goes on. A run that uses them is a path check, never a played run.
+- **Melee hits:** an optional larger hit area for very small creatures (Options, Controls, Melee hits; `dbg combat melee
+  large`), off by default; the two existing modes are kept.
+- **The register:** the pages of the findings filed during v0.0.77-dev4 are drawn again.
 
 ## v0.0.77-dev4: fourth snapshot of v0.0.77, 27 December 2026
 

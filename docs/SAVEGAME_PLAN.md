@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.77 (25 December 2026)._
+_Last updated with AmiWind v0.0.77 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -37,6 +37,7 @@ _Last updated with AmiWind v0.0.77 (25 December 2026)._
 - [The debug-use mark (v0.0.76)](#the-debug-use-mark-v0076)
 - [Saves of another actor table (v0.0.76)](#saves-of-another-actor-table-v0076)
 - [The selected spell, the powers used, the breath and a stored copy's own state (v0.0.77)](#the-selected-spell-the-powers-used-the-breath-and-a-stored-copys-own-state-v0077)
+- [The save list and a manual save's title (v0.0.77)](#the-save-list-and-a-manual-saves-title-v0077)
 - [References inspected](#references-inspected)
 
 <!-- contents end -->
@@ -259,14 +260,15 @@ save system, and should be labeled as such during development.
 
 Proposed defaults, to validate in the first implementation:
 
-- Group saves by character. Show name, location, level and play time.
+- Group saves by character. Show name, location, level and play time (since v0.0.77 each row shows its title,
+  the character and level, the place and the game time: see "The save list and a manual save's title").
 - Player-adjustable autosave history: retain the last **X snapshots** per
   character. Proposed initial default 3; expose the count in Load/Save options
   with a measured safe range and an explicit off setting. X means save generations,
   not character levels or visited maps. Rotate only after the new snapshot fully
   validates. Changing retention must not discard the only good recovery copy.
 - One rotating quicksave with a recovery copy.
-  Manual saves are named and deliberately created/overwritten. Never silently
+  Manual saves are named (a title of their own since v0.0.77) and deliberately created/overwritten. Never silently
   delete manual saves or another character's saves to meet a quota.
 - Show the newest useful entries first; allow explicit expansion of older manual
   saves. Small optional thumbnails; avoid embedding large duplicate artwork.
@@ -1172,6 +1174,58 @@ load hooks and the counters). Resident: the
   read back, the last put first out, a refill, damaged entries refused, the guard). The macro
   `mechanics/saves/save_state_parity_round_trip` changes each of them in play and is judged by
   `tools/save_equivalence.py` around a save and its load.
+
+## The save list and a manual save's title (v0.0.77)
+
+Before, the Save game and Load game lists named only the slot ("Quicksave", "Manual 1" to "Manual 4", "Autosave 1" to
+"Autosave 16", with "(empty)" or why a slot cannot load), and only the selected row's facts were shown, under the
+list, as the character's name, the map's id and the level. A manual save asked "Overwrite this manual slot?" and never
+for a title, so after a save nothing in the list showed what it held (SAVE-SLOT-TITLES-SHOWN-77). The titles were never
+there: every version of the menu since v0.0.21 drew the slot's name alone.
+
+- **Each row.** Two lines in the small font: the slot and its title ("Manual 1: Before the talk with Caius"), or
+  "Empty"; then the character and level, the place and the game time ("Hors, level 1, Molag Amur Region, 18 Last Seed
+  5 a.m."). A save without a title of its own (the quicksave, the autosaves, every save before v0.0.77) shows the
+  default title made from its own head: the character, the place and the time. The place is the original's name of
+  the cell there outdoors, else its region's (as the map's title, OpenMW `World::getCellName`); a room, a town or a
+  district by its map's title. The selected row's health and day are on the line under the list. A slot that cannot
+  load still says why: "(unreadable)", or "(other game data or build)" after its title. A text wider than its row is
+  drawn in the console's letters, and cut with "..." only when even they do not fit. The Load game list shows the
+  same rows for the quicksave, the manual saves and the autosaves.
+- **A manual save's title.** Choosing a manual slot in the Save game list opens a title field in its row. It is
+  offered as the slot's own title, else as the default (the game now: "Hors, Seyda Neen, 18 Last Seed 9 a.m."). The
+  first key typed replaces the offer and the first Backspace clears it, as the game's own name fields do; Enter saves,
+  and Esc goes back to the list without saving. A slot that holds a save asks "Write over the save in Manual N?" with
+  the new title shown first. An offer of the default left as it is saves no title, and the list then shows the same
+  default from the save's head. Right after the save the list is read again and the row shows the new title. The
+  quicksave writes at once, as before. A save asked for inside a script step keeps its title until it is written.
+  OpenMW 0.53 (`apps/openmw/mwgui/savegamedialog.cpp`) works the same way: each save's description in the list, the
+  chosen slot's description in the name field, and the cell, level and date in the details.
+- **The title is the label.** A title is kept in the save's 32-byte label, the field that held the slot's name: at
+  most 29 characters, printable, the spaces at its ends taken off (the label's last two bytes are the debug-use mark).
+  No field, section or feature bit is added. A titled save loads in an earlier build, which reads the label and does
+  not show it, and every earlier save loads here; a label that is a slot's own name is no title. A save with a title
+  is exactly as long as one without. The console's lines keep naming the slot ("Saved Manual 1 (...)").
+- **Read from the head only.** The list reads its rows when it opens and after every save, never while it draws:
+  the first 2,936 bytes of each generation's file (the fixed fields and the 32 named values that hold the clock),
+  never the whole save. Before, every slot's two files were read whole and decoded each time the list opened: up to
+  21 slots of up to about a megabyte each in a long game. The clock comes from the named values
+  `amiwind:clock:ready`, `:days` and `:ms`; a save whose clock is not among them shows no time, never a wrong one. A
+  damaged body behind a whole head is found when the save is loaded, and the load then takes the slot's other
+  generation, as before.
+- **Cost.** Measured unit by unit with `m68k-amigaos-size`, the gate's c variant at -O1: code 30,760 to 37,436 bytes
+  (+6,676: `aw_save.c` +1,128, `aw_savemenu.c` +3,824, the new `aw_savelist_rules.c` 1,724), initialised data
+  unchanged, static data 126,980 to 128,588 bytes (+1,608: the list's rows, 21 of 164 bytes, in place of its
+  descriptions, 21 of 96 bytes; the writer's two titles of 30 bytes). Opening the list takes one buffer of 2,936 bytes
+  for the heads, given back before it draws, where it took one of 262,144 bytes for every file it read whole. The save
+  file does not grow.
+- **Tests.** `tests/test_save_titles.py` runs the real menu, writer and reader on real files
+  (`tests/aga_save_list_test.c`): each row's title and facts, the default of a save made before the titles, a region
+  outdoors, a title typed (capitals with Shift; W, A, S and D are letters there), Backspace, the question before
+  writing over a save, Esc, the 29-character limit, a save queued inside a script step, the Load game list, a damaged
+  file, and the bytes asked of the disk when the list opens (at most a head of each file). The rules
+  (`tests/aga_save_titles_test.c`): the head of the codec's own bytes in each format the reader takes, refusals of a
+  head that is not a save's, the title and its default, the facts line and the title field's keys.
 
 ## References inspected
 

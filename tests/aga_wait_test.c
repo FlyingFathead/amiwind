@@ -609,6 +609,78 @@ static void debug_rest_and_wait(void){
     aw_rest_debug_scripts=NULL;cell_kind=1;cell_x=cell_y=5;rest_data=0;aw_character.valid=0;
     puts("dbg rest / dbg wait: the window's refusals, the same 8 h restoration, level-up, wake, wait, beds, report");
 }
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77: dbg rest healed and dbg autorest's rest (aw_rest.h AW_RestHealedBegin) are the
+ * window's Until Healed without its click: its hours (AW_RestUntilHealed: health 40 of 100 at 5 an hour and magicka 20
+ * of 80 at 6 an hour = 12 hours), the same refusals with their lines (enemies near: ENEMIES, so dbg autorest asks again
+ * once none is near), nothing where health and magicka are full, no wait in its place where the window offers only Wait,
+ * the restoration by the hours over the frames (never a stat set), the level-up after it, the report the frame after
+ * under its own name, and whether all the hours passed (AW_RestHealedFull: a WakeUpPC's cut is not). Fails on the
+ * v0.0.77-dev4 code: there was no Until Healed outside the window's H key, no dbg rest healed and no AW_RestHealedBegin */
+static void rest_healed(void){
+    int clock,ups,r;char why[160];
+    AW_StateReset();assert(AW_ClockEnsure());
+    cell_kind=1;cell_x=cell_y=5;cell_region="Quiet Region";host_frametime=1;key_dest=key_game;rest_data=1;hostiles=0;
+    /* the words: healed alone or with a bed; not for dbg wait */
+    debug_command(rest_hours,3,"healed","x",NULL);assert(!strncmp(con_last(),"dbg rest: REFUSED: usage",24));
+    assert(strstr(con_last(),"healed [bed REFERENCE]"));
+    debug_command(wait_hours,2,"healed",NULL,NULL);assert(!strncmp(con_last(),"dbg wait: REFUSED: usage",24));
+    /* health and magicka full: the window offers no Until Healed, so no hours pass, said OK */
+    debug_body_set();player.v.health=100;aw_character.current[1]=80;clock=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
+    debug_command(rest_hours,2,"healed",NULL,NULL);
+    {static const char full_line[]="dbg rest: OK: nothing to heal: health and magicka are full (the window offers no "
+         "Until Healed), no hours passed; health 100/100, magicka 80/80";
+     assert(!strncmp(con_last(),full_line,sizeof(full_line)-1));}
+    assert(key_dest==key_game && !*AW_WaitWindowName() && AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==clock);
+    /* dbg rest healed: the 12 hours of Until Healed, asleep, health and magicka full by the hours, the level-up */
+    debug_body_set();ups=level_ups;
+    debug_command(rest_hours,2,"healed",NULL,NULL);
+    if(!strstr(con_log,"dbg rest healed: resting 12 hours until healed (the window's Until Healed) from ")){
+        printf("dbg rest healed: %s",con_log);assert(0);}
+    assert(AW_RestSleeping() && player.v.health==40 && aw_character.current[1]==20);   /* nothing restored at the start */
+    assert(rest_frames()>=1 && player.v.health==100 && aw_character.current[1]==80 && level_ups==ups+1);
+    assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==(clock+12*3600000)%86400000);
+    AW_RestTick();assert(strstr(con_log,"dbg rest: after: health 100/100, magicka 80/80") && strstr(con_log,"12 of 12 hours"));
+    assert(!strcmp(con_last(),"dbg rest: OK (kind: full gameplay: the rest window's own code, its clicks skipped)\n"));
+    /* AW_RestHealedBegin: no rest rules, enemies near (ENEMIES with the window's line), nothing to heal, a no-sleep cell
+     * (WAIT_ONLY: nothing passes, no wait instead), a window already up; nothing changed by any of them */
+    debug_body_set();clock=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
+    rest_data=0;assert(AW_RestHealedBegin(why,sizeof(why))==AW_REST_HEALED_REFUSED && strstr(why,"no rest rules"));
+    rest_data=1;hostiles=1;subtitle[0]=0;
+    r=AW_RestHealedBegin(why,sizeof(why));
+    assert(r==AW_REST_HEALED_ENEMIES && !strcmp(why,"Test: enemies.") && !strcmp(subtitle,"Test: enemies."));
+    hostiles=0;
+    player.v.waterlevel=1;assert(AW_RestHealedBegin(why,sizeof(why))==AW_REST_HEALED_REFUSED && !strcmp(why,"Test: solid ground."));
+    player.v.waterlevel=0;
+    cell_x=-2;cell_y=-9;
+    assert(AW_RestHealedBegin(why,sizeof(why))==AW_REST_HEALED_WAIT_ONLY && !strcmp(why,"Test: illegal here."));
+    cell_x=cell_y=5;
+    open_wait();assert(AW_RestHealedBegin(why,sizeof(why))==AW_REST_HEALED_REFUSED && strstr(why,"already up"));
+    AW_WaitKey(K_ESCAPE);
+    assert(key_dest==key_game && !*AW_WaitWindowName() && !AW_RestHealedBusy() && player.v.health==40);
+    assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==clock && aw_character.current[1]==20);
+    player.v.health=100;aw_character.current[1]=80;
+    assert(AW_RestHealedBegin(why,sizeof(why))==AW_REST_HEALED_FULL && strstr(why,"full") && !*AW_WaitWindowName());
+    assert(AW_RestHealedBegin(NULL,0)==AW_REST_HEALED_FULL);   /* WHY may be NULL */
+    /* started: its line, busy until its report the frame after its end, all the hours passed */
+    debug_body_set();ups=level_ups;con_clear();
+    assert(AW_RestHealedBegin(why,sizeof(why))==AW_REST_HEALED_STARTED && !why[0] && AW_RestHealedBusy());
+    assert(strstr(con_log,"dbg autorest: resting 12 hours until healed (the rest window's Until Healed) from "));
+    assert(strstr(con_log,"before: health 40/100, magicka 20/80"));
+    assert(AW_RestSleeping() && rest_frames()>=1 && AW_RestHealedBusy());
+    assert(player.v.health==100 && aw_character.current[1]==80 && level_ups==ups+1);
+    AW_RestTick();
+    assert(strstr(con_log,"dbg autorest: after: health 100/100, magicka 80/80") && !AW_RestHealedBusy() && AW_RestHealedFull());
+    assert(!strcmp(con_last(),"dbg autorest: OK (kind: full gameplay: the rest window's own code and its Until Healed, its "
+                   "clicks skipped)\n"));
+    /* a script's WakeUpPC after 3 of its 12 hours: those hours count, not all passed (dbg autorest rests again) */
+    debug_body_set();host_frametime=1.0/60;ups=level_ups;
+    assert(AW_RestHealedBegin(why,sizeof(why))==AW_REST_HEALED_STARTED);
+    AW_RestTick();AW_RestTick();AW_RestTick();assert(AW_RestSleeping() && AW_RestWake());
+    assert(player.v.health==55 && level_ups==ups && AW_RestHealedBusy());
+    AW_RestTick();assert(!AW_RestHealedBusy() && !AW_RestHealedFull() && strstr(con_log,"woken after 3 of 12 hours"));
+    host_frametime=1;cell_kind=1;cell_x=cell_y=5;rest_data=0;aw_character.valid=0;
+    puts("dbg rest healed / dbg autorest's rest: the window's Until Healed, its refusals, nothing full, no wait for it");
+}
 /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what ended each rest, one console line a rest with the player's place, said the
  * frame after the end: a script's WakeUpPC with the script named and what it placed during the hours (and after its
  * wake in the same run), four placements named and the rest counted; a wake nobody named; the level-up box after a
@@ -819,6 +891,7 @@ int main(void){
     cycle->value=1;host_frametime=1;
     rest_and_wait();
     debug_rest_and_wait();
+    rest_healed();
     rest_end_lines();
     tour_camera();night_tour_camera();daynight_hold();
     AW_StateReset();for(i=0;i<31;i++){char name[32];sprintf(name,"full%ld",(long)i);AW_StateSet(&aw_state,AW_GLOBAL,name,i);}

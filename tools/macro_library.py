@@ -215,6 +215,9 @@ AWR_CHECK = 136                  # AW_MACRO_CHECK2_BYTES: one checkpoint
 AWR_LINE = 76                    # base64 characters a line (57 bytes)
 RECORDING_MAX = 1048576          # a source text file's limit (tools/release.py TEXT_LIMIT): a recording ships as source
 RECORDER_STEP = re.compile(r'^dbg recorder (begin|frames|end) (\S+)(?: ([0-9]+) ([0-9]+))?$')
+# a long recording's part (docs/GAME_RECORDER.md "A long recording in parts"): its last step, after its end, names the
+# part the run goes on with (engine/aga/src/aw_macro_rules.c AW_MacroWrite)
+RECORDER_NEXT = re.compile(r'^dbg recorder next (\S+) (\S+)$')
 
 # the step executor's limits (engine/aga/src/aw_exec_rules.h, aw_script.c)
 STEP_TEXT = 255
@@ -2178,7 +2181,7 @@ class Library:
                     break
         # the steps: begin, the stretches in order over every frame, end, each followed by its wait
         begun = ended = False
-        done, wait, after, text_word = 0, None, None, ''
+        done, wait, after, text_word, nexted = 0, None, None, '', None
         for i, s in enumerate(e['steps']):
             text = s.get('text') or s.get('raw') or ''
             if wait:
@@ -2189,6 +2192,24 @@ class Library:
                 out.append('%s line %d: its %s step is followed by its wait (waitfor line %s timeout SECONDS)'
                            % (p, after, text_word, wait))
                 wait = None
+            if nexted is not None:
+                out.append('%s line %d: a step after its next step (line %d: a part\'s last step names the next part)'
+                           % (p, s['line'], nexted))
+                nexted = None
+            n = RECORDER_NEXT.match(text)
+            if n:
+                who, then = n.groups()
+                if who != name:
+                    out.append('%s line %d: dbg recorder next %s names another macro (this one is %s)'
+                               % (p, s['line'], who, name))
+                elif not ended:
+                    out.append('%s line %d: a next step before its end step (a part names its next part after its '
+                               'end)' % (p, s['line']))
+                elif then == name or not re.fullmatch(r'[a-z]+(/[A-Za-z0-9_-]+)+', then) or len(then) > NAME_MAX:
+                    out.append('%s line %d: dbg recorder next %s %s: the next part is another macro\'s name (a type '
+                               'folder, then folders and the name)' % (p, s['line'], who, then))
+                nexted = s['line']
+                continue
             m = RECORDER_STEP.match(text)
             if not m:
                 if i == 0:
@@ -5762,9 +5783,21 @@ def import_recorded(lib, source, kind_type=None, name=None, feature=None, replac
     stem = segs[-1]
     # the macro under its new name: its steps, its waits, its recording row and its comment
     word = re.escape(old)
+    # a long recording's parts (NAME, NAME-002, ...; docs/GAME_RECORDER.md "A long recording in parts"), each imported
+    # on its own: the next part a part names is renamed as its parts are, NAME-003 of the new NAME
+    part = re.fullmatch(r'(.+?)(-[0-9]{3})?', old)
+    old_base = part.group(1)
+    new_base = new[:-4] if part.group(2) and re.search(r'-[0-9]{3}$', new) else new
     body = []
     for line in lines[first:]:
-        line = re.sub(r'^(\s*dbg recorder (?:begin|frames|end) )%s(?=( |$))' % word, lambda m: m.group(1) + new, line)
+        line = re.sub(r'^(\s*dbg recorder (?:begin|frames|end|next) )%s(?=( |$))' % word, lambda m: m.group(1) + new,
+                      line)
+        line = re.sub(r'^(\s*dbg recorder next \S+ )%s(-[0-9]{3})$' % re.escape(old_base),
+                      lambda m: m.group(1) + new_base + m.group(2), line)
+        line = re.sub(r'^(# Part [0-9]+ of the recording )%s([;,] )' % re.escape(old_base),
+                      lambda m: m.group(1) + new_base + m.group(2), line)
+        line = re.sub(r'^(# Part [0-9]+ of the recording \S+; it goes on in )%s(-[0-9]{3}\.)$' % re.escape(old_base),
+                      lambda m: m.group(1) + new_base + m.group(2), line)
         line = re.sub(r'^(\s*waitfor line Recorder: )%s(?= )' % word, lambda m: m.group(1) + new, line)
         line = re.sub(r'^(# )%s(%s beside it)' % (re.escape(old.split('/')[-1]), re.escape(RECORDING)),
                       lambda m: m.group(1) + stem + m.group(2), line)

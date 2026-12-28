@@ -51,8 +51,8 @@ WEAK void AW_ActorClipSet(edict_t *e){(void)e;}
 /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the exact melee target (aw_scene.c): a fixture without the scene finds none there,
  * so the player's blow goes on to the view's ray (AW_NPCTargetReach, its own stub) as before */
 WEAK edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
-                                float *near_hit){
-    (void)p;(void)drop;(void)limit;(void)reach;(void)angle_z;(void)dead;if(near_hit)*near_hit=-1;return NULL;}
+                                float *near_hit,int large){
+    (void)large;(void)p;(void)drop;(void)limit;(void)reach;(void)angle_z;(void)dead;if(near_hit)*near_hit=-1;return NULL;}
 /* DBG-TRAVEL-SERVICE-75: the key handler (keys.c), which dbg travel (aw_scene.c travel_press) presses the travel menu's
  * keys through: a fixture with the scene and without keys.c presses nothing (tests/aga_scene_test.c gives the menu the
  * key, as keys.c does) */
@@ -549,6 +549,7 @@ WEAK int AW_RecorderActive(void){return 0;}
 WEAK void AW_RecorderFrame(void){}
 WEAK void AW_RecorderInput(void){}
 WEAK int AW_RecorderKey(int key,int down){(void)key;(void)down;return 0;}
+WEAK int AW_RecorderWaits(void){return 0;}                   /* aw_remote.c: a long recording's next part loads */
 WEAK void AW_RecorderLine(const char *text){(void)text;}
 /* FIGHT-FRAMES-REOPEN-MODELS-74: the model cache's frame call of the host frame (zone.c): nothing in a fixture that
  * links host.c without the cache; a fixture with zone.c has its own */

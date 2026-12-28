@@ -189,6 +189,9 @@ void AW_RemoteLog(const char *msg)
 static void run_commands(void)
 {
     char path[MAX_OSPATH],*text;FILE *f;size_t n;int over;
+    /* a long recording's next part loads (RECORDER-150-COMMAND-PARTS-77): the file waits, unread, for its frame 0, so
+     * the part keeps it */
+    if(AW_RecorderWaits())return;
     remote_path(path,sizeof path,"cmd.txt");
     f=fopen(path,"rb");if(!f)return;
     if(!(text=remote_buffers())){

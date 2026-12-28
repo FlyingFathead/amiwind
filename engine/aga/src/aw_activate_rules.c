@@ -197,3 +197,32 @@ int AW_MeleeColumn(const aw_melee_aim_t *a,const float mins[3],const float maxs[
     }
     return 1;
 }
+
+/* Offset the aim line sideways only as far as the real silhouette. Raising its top changes only the angle test.
+ * Keep the reach checks and the sight trace on the real body. Units are the same as a dagger's 32-unit reach. */
+int AW_LargeMeleeColumn(const aw_melee_aim_t *a,const float mins[3],const float maxs[3],float *near_hit,float point[3]){
+    aw_melee_aim_t b=*a;
+    float flat=(float)sqrt(a->dir[0]*a->dir[0]+a->dir[1]*a->dir[1]),x,y,cx,cy,side,radius,offset;
+    float high[3],near,aim[2],h=maxs[2]-mins[2];
+    if(flat<.001f || h<=0 || h>22 || maxs[2]>=a->eye[2] || a->feet-maxs[2]>=a->reach)return 0;
+    x=a->dir[0]/flat;y=a->dir[1]/flat;
+    cx=(mins[0]+maxs[0])*.5f-a->eye[0];cy=(mins[1]+maxs[1])*.5f-a->eye[1];
+    if(x*cx+y*cy<=0)return 0;
+    side=x*cy-y*cx;
+    radius=.5f*(fabs(y)*(maxs[0]-mins[0])+fabs(x)*(maxs[1]-mins[1]));
+    offset=fabs(side)-radius;
+    if(offset>3)return 0;
+    if(offset<0)offset=0;
+    else if(offset<2.99f && radius>.01f)offset+=.01f;   /* just inside a rotated corner */
+    if(side<0)offset=-offset;
+    b.eye[0]-=y*offset;b.eye[1]+=x*offset;
+    high[0]=maxs[0];high[1]=maxs[1];high[2]=maxs[2]+10;
+    if(high[2]>a->eye[2])high[2]=a->eye[2];
+    if(!AW_MeleeColumn(&b,mins,high,&near,aim))return 0;
+    near=(float)sqrt(near*near+offset*offset);
+    if(near>a->limit)return 0;
+    *near_hit=near;
+    point[0]=b.eye[0]+x*aim[0];point[1]=b.eye[1]+y*aim[0];
+    point[2]=(mins[2]+maxs[2])*.5f;
+    return 1;
+}

@@ -99,6 +99,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
 - [DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75](DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75.md): A debug script at the watchable pace timed out waiting for a result line that had already been printed
 - [DBGSCRIPT-LINE-UNSEEN-SILENT-74](DBGSCRIPT-LINE-UNSEEN-SILENT-74.md): A debug script run with the console silent never sees a console line its waits and checks name
+- [DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77](DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77.md): A script of more than 64 steps can stop on a wait that times out, when its part of 64 steps ends right after a console command and the wait for that command's reply begins the next part
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75](DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75.md): A script's wait for a console line misses the line when it is printed while an event handler runs
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md): A debug script's wait for a console line misses the reply of a command that loads a place
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
@@ -164,6 +165,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [MAP-SERVED-ROCKS-AS-FLORA-77](MAP-SERVED-ROCKS-AS-FLORA-77.md): The Toolkit's Map drew rocks and other objects as plants in its flora layer, on Red Mountain among others
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)
+- [MSQ-CAIUS-PROGRESSION-REGRESSED-77](MSQ-CAIUS-PROGRESSION-REGRESSED-77.md): The automated main quest playthrough stopped reaching Caius Cosades in v0.0.76: earlier versions got there with declared teleports, while the newer walk failed at a road point on the way
 - [MSQ-WAYPOINT-SEGMENT-AUTO-FIGHT-UNDECLARED-77](MSQ-WAYPOINT-SEGMENT-AUTO-FIGHT-UNDECLARED-77.md): The main quest's waypoint walking step started an automatic fight on a retry without counting it as outside help
 - [MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67](MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67.md): A script that moves the player to another place runs only after the console is closed
 - [NEWGAME-EMPTIES-MARK-AIDS-ON-77](NEWGAME-EMPTIES-MARK-AIDS-ON-77.md): Starting a new game while a debug aid such as dbg doorlocks off is still on gives the new game a clean debug-use mark
@@ -172,6 +174,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md): The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on
 - [QUEST-VERDICT-MERCHANT-ID-AS-NAME-75](QUEST-VERDICT-MERCHANT-ID-AS-NAME-75.md): The main quest checker fails a good purchase from Miun-Gei: it compares the name the Barter page prints with the merchant's record id, miun_gei
 - [QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75](QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75.md): The main quest checker's potions stage expects the Levitation count to end at exactly two, so a player who already carried some fails it falsely, and the verdict then hides the real failure later in the run
+- [RECORDER-CTRL-R-TOGGLES-SNEAK-77](RECORDER-CTRL-R-TOGGLES-SNEAK-77.md): Ctrl+R for the recorder also toggles sneak, so the player ends up crouching after a recording
 - [RECORDER-MACRO-NAME-SLASH-REFUSED-74](RECORDER-MACRO-NAME-SLASH-REFUSED-74.md): Every recorder command that names a recorded macro (type/name) is answered as an unknown debug command, so a recorded macro fails at its first step and the documented repeat and macro commands cannot be typed
 - [RECORDER-PLAYBACK-SAVE-NO-FOLDER-61](RECORDER-PLAYBACK-SAVE-NO-FOLDER-61.md): A save after playing back a recording made on another machine is not written and nothing says so
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message

@@ -855,6 +855,13 @@ int AW_InteractScreen(const char *name){
 int AW_InteractBoxHold(int walking,int screen,int same_scene,int alive){
     return walking && screen==AW_IX_SCREEN_MESSAGEBOX && same_scene && alive;
 }
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77 (aw_interact.h): an attacker the walk stops for and fights back */
+int AW_InteractFightBackDue(int walking,int same_scene,int alive,int keys,float distance,int pure_water,int in_water,
+                            int kept){
+    if(!walking || !same_scene || !alive || !keys || kept)return 0;
+    if(!(distance>=0 && distance<=AW_IX_FIGHT_RANGE))return 0;
+    return !pure_water || in_water;
+}
 unsigned long AW_InteractHash(const char *text){
     unsigned long h=2166136261ul;
     for(;text && *text;text++){h^=(unsigned char)*text;h=(h*16777619ul)&0xFFFFFFFFul;}

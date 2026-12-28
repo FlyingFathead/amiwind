@@ -99,7 +99,11 @@ class GameRecorderSource(unittest.TestCase):
         self.assertRegex(body(rec, 'play_start'), r'fopen\s*\(\s*path\s*,\s*"rb"\s*\)')
         self.assertEqual(len(re.findall(r'fopen\s*\(\s*path\s*,\s*"wb"\s*\)', body(rec, 'macro_write'))), 2)
         self.assertRegex(body(rec, 'macro_read'), r'fopen\s*\(\s*path\s*,\s*"rb"\s*\)')
-        order(body(rec, 'record_stop'), 'add_check()', 'macro_write(why)')
+        order(body(rec, 'record_end'), 'add_check()', 'macro_write(why,next)')
+        self.assertIn('record_end(why,NULL);', body(rec, 'record_stop'))
+        # a long recording's part ends where its frames go on: at a frame in play, never in the frame hooks' files
+        self.assertIn('next_part(why)', body(rec, 'AW_RecorderFrame'))
+        self.assertNotRegex(body(rec, 'next_part'), r'\bf(open|write|read)\s*\(')
 
     def test_version_line_words(self):
         rec = source('aw_recorder.c')
@@ -110,20 +114,95 @@ class GameRecorderSource(unittest.TestCase):
         # the console's notify lines start below it
         self.assertIn('AW_RecorderLineShown', body(source('console.c'), 'Con_DrawNotify'))
 
-    def test_ctrl_r_taken_in_every_key_destination(self):
-        # GAME-RECORDER-HOTKEY-DIALOGUE-61: Ctrl+R while armed or running is the recorder's in a window too (it typed into
-        # the dialogue's Find field and the recording carried on); a recording starts only in play
-        key = body(source('aw_recorder.c'), 'AW_RecorderKey')
-        taken = re.search(r"if\s*\(\s*down\s*&&\s*\(\s*key\s*==\s*'r'\s*\|\|\s*key\s*==\s*'R'\s*\)\s*&&\s*real_ctrl\s*\)", key)
-        self.assertTrue(taken, 'Ctrl+R must not depend on key_dest')
-        branch = key[taken.end():key.find('return 1;', taken.end())]
-        self.assertRegex(branch, r'if\s*\(\s*key_dest\s*==\s*key_game\s*\)\s*record_start\s*\(\s*\)')
-        self.assertIn('record_stop("Ctrl+R")', branch)
-        self.assertIn('play_end()', branch)
-        self.assertLess(key.find('if(!armed && mode==IDLE)return 0;'), taken.start())   # never taken while not armed
+    def test_record_key_taken_in_every_key_destination(self):
+        # GAME-RECORDER-HOTKEY-DIALOGUE-61: the recorder's key while armed or running is the recorder's in a window too
+        # (it once typed into the dialogue's Find field and the recording carried on); a recording starts only in play.
+        # RECORDER-CTRL-R-TOGGLES-SNEAK-77: the key is its own (F7 by default, the setting aw_recorder_key; the mark F3,
+        # aw_recorder_mark_key), with no modifier: Ctrl+R toggled sneak, as the Ctrl press reached the game. Which key
+        # does what in which state is AW_MacroKeyAction (tests/aga_macro_test.c keys: F7 toggles in every state, Ctrl,
+        # Ctrl+R and Alt+R pass, a changed setting moves the key)
+        rec = source('aw_recorder.c')
+        key = body(rec, 'AW_RecorderKey')
+        self.assertIn('{"aw_recorder_key","F7",true}', rec)
+        self.assertIn('{"aw_recorder_mark_key","F3",true}', rec)
+        init = body(rec, 'AW_RecorderInit')
+        self.assertIn('Cvar_RegisterVariable(&record_key_setting);', init)
+        self.assertIn('Cvar_RegisterVariable(&mark_key_setting);', init)
+        self.assertIn('Key_StringToKeynum(v->string)', body(rec, 'setting_key'))
+        self.assertIn('AW_MacroKeyUsable(k)', body(rec, 'setting_key'))
+        decided = key.find('act=AW_MacroKeyAction(key,down,record_key(),mark_key(),state,&keys_taken);')
+        self.assertGreater(decided, 0)
+        # no modifier is read or taken, and no letter is the recorder's
+        for gone in ('K_CTRL', 'K_ALT', 'real_ctrl', 'real_alt', "'r'", "'R'", "'b'", "'B'", 'taken_r', 'taken_b'):
+            self.assertNotIn(gone, key, gone)
+        self.assertNotIn('real_ctrl', rec)
+        # the toggle, read before any key destination: started only in play, stopped from anywhere
+        toggle = key[key.index('if(act==AW_MACRO_KEY_TOGGLE){'):]
+        toggle = toggle[:toggle.index('return 1;')]
+        self.assertLess(decided, key.find('key_dest'))
+        self.assertRegex(toggle, r'if\s*\(\s*key_dest\s*==\s*key_game\s*\)\s*record_start\s*\(\s*\)')
+        self.assertIn('const char *key_name=record_key_name();', toggle)
+        self.assertIn('record_stop(key_name)', toggle)
+        self.assertIn('run_stop(key_name)', toggle)
+        self.assertIn('play_end()', toggle)
+        self.assertIn('if(act==AW_MACRO_KEY_MARK){mark();return 1;}', key)
+        self.assertLess(key.find('if(!armed && mode==IDLE){keys_taken=0;return 0;}'), decided)   # never while not armed
+        # its texts name the key from the setting, never Ctrl+R or Ctrl+B
+        for word in ('Ctrl+R', 'Ctrl+B', 'Alt+R', 'Alt+B'):
+            self.assertNotIn(word, re.sub(r'/\*.*?\*/', '', rec, flags=re.S), word)
+        self.assertIn('" - %s: record macro %s"', body(rec, 'AW_RecorderDraw'))
         # its line is drawn over the windows, so the state and the saved file show with the dialogue open
         update = body(source('screen.c'), 'SCR_UpdateScreen')
         self.assertLess(update.find('M_Draw ()'), update.find('AW_RecorderDraw()'))
+
+    def test_ctrl_reaches_the_game_as_sneak(self):
+        # RECORDER-CTRL-R-TOGGLES-SNEAK-77: Ctrl is bound to sneak (its toggle on by default) and the recorder never
+        # takes it, armed or recording: Key_Event hands it on to the binding
+        keys = source('keys.c')
+        self.assertRegex(keys, r'Key_SetBinding\s*\(\s*K_CTRL\s*,\s*"\+aw_sneak"\s*\)')
+        event = body(keys, 'Key_Event')
+        self.assertRegex(event, r'if\s*\(\s*AW_RecorderKey\s*\(\s*key\s*,\s*down\s*\)\s*\)\s*return\s*;')
+        self.assertIn('{"aw_sneak_toggle","1",true}', source('aw_move.c'))
+
+    def test_long_recording_goes_on_in_parts(self):
+        # RECORDER-150-COMMAND-PARTS-77: a full part (150 commands, 40 minutes, its script near 64 KiB, its recording's
+        # text near the library's 1 MB) no longer stops the recording: it is saved at the next frame in play and the
+        # recording goes on in the next part from a save of the game as it is (the rules: tests/aga_macro_test.c parts;
+        # the chained replay: tests/aga_exec_test.c routes/long)
+        rec = source('aw_recorder.c')
+        frame = body(rec, 'AW_RecorderFrame')
+        self.assertNotIn('its 150 console commands or its memory are used up', rec)
+        self.assertIn('AW_MacroPartFull(macro.commands,macro.cost,game_time,(unsignedlong)HEAD_BYTES+'
+                      'AW_MACRO_PLACE_BYTES+save_bytes+used+(unsignedlong)check_count*check_size)',
+                      re.sub(r'\s+', '', frame))
+        # the recording's text bound is the library's (a part's .awr is a source text file of the macro library)
+        rules = source('aw_macro_rules.h')
+        self.assertIn('#define AW_MACRO_AWR_TEXT_MAX 1048576UL', rules)
+        self.assertEqual(int(re.search(r'^RECORDING_MAX = (\d+)', (ROOT / 'tools/macro_library.py').read_text(
+            encoding='utf-8'), re.M).group(1)), 1048576)
+        self.assertIn('if(ready()){next_part(why);return;}', frame)
+        nxt = body(rec, 'next_part')
+        order(nxt, 'AW_MacroPartName(macro.base,part+1,next,sizeof(next))', 'AW_SaveEncodeNow(', 'record_end(why,next)',
+              'IN_AWClearButtons();Key_ClearStates();', 'record_begin(s,n,profile,sequence)', 'macro.rolling=1;')
+        # each command's script bytes counted, one that would pass the script file's limit not kept
+        keep = body(rec, 'keep_step')
+        self.assertIn('cost=AW_MacroStepCost(one,(int)strlen(macro.name));', keep)
+        self.assertIn('if(macro.cost+cost>AW_MACRO_TEXT_MAX-AW_MACRO_SCRIPT_FIXED)', keep)
+        self.assertNotIn('macro.commands>=AW_MACRO_STEPS_MAX', keep)
+        # while the next part's save loads: no key and no remote command file reaches the game (they wait)
+        self.assertIn('if(mode==REC_START && macro.rolling)return 1;', body(rec, 'AW_RecorderKey'))
+        self.assertIn('return mode==REC_START && macro.rolling;', body(rec, 'AW_RecorderWaits'))
+        run = body(source('aw_remote.c'), 'run_commands')
+        order(run, 'if(AW_RecorderWaits())return;', 'fopen(path,"rb")', 'AW_RecorderLine')
+        # a stop before the next part began makes the part before it the last
+        self.assertIn('unchain(prev);', body(rec, 'record_end'))
+        # the replay: the part's last step names the next, the running script goes on with it
+        self.assertIn('if(!Q_strcasecmp(a,"next") && Cmd_Argc()==4){run_next(Cmd_Argv(2),Cmd_Argv(3));return;}',
+                      body(rec, 'command'))
+        self.assertIn('AW_ScriptGoOn(script_file)', body(rec, 'run_next'))
+        script = source('aw_script.c')
+        self.assertIn('if(b->count || !script.next[0])break;', body(script, 'part_submit'))
+        self.assertIn('dbg recorder next %s %s\\n', source('aw_macro_rules.c'))
 
     def test_every_random_stream_follows_the_recording(self):
         # GAME-RECORDER-FIGHT-SEED-61: a fight recorded replayed 1 of 8 checkpoints (its seed came from the replaying

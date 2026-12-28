@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -48,6 +48,19 @@ label the game's own text where the game data carries it. The top of the menu
 says Paused where the title menu shows the AmiWind logo; the original game shows
 no such caption, and `aw_menu_paused_caption 0` (dbg ui paused 0, saved) puts the
 logo back. Escape or Return To Game goes back into the game.
+
+Save Game and Load Game open the save list. Each row shows its slot (the
+quicksave, Manual 1 to 4 and, in Load Game, the autosaves) with the save's title,
+or Empty, and under it the character and level, the place and the game time; the
+selected save's health and day are on the line below the list. A save without a
+title of its own is shown by its character, place and time. Up and Down (or W
+and S) choose a slot. In Save Game, Enter on a manual slot opens a title field in
+its row, offered as the slot's own title or as the character, place and time:
+the first key typed replaces the offer, Backspace takes the last character away
+(the first one clears the offer), Enter saves and Escape goes back to the list.
+A slot that holds a save asks before it is written over. Enter on the quicksave
+saves at once. In Load Game, Left and Right (or A and D) change the character
+when there are several, and Enter asks before it loads.
 
 While a game runs, the menu asks the original game's own questions before the
 current game is lost, each with No (Escape) and Yes: Exit Game asks whether to
@@ -218,8 +231,9 @@ there; bind them with the console.
 The inventory is bound to I by default (`aw_inventory`), the Stats window to P
 (`aw_stats`) and the Magic window to O (`aw_magicmenu`); older saved key files get
 P and O when those keys are free. Since v0.0.61 R readies and lowers the magic (the attack button then casts the
-selected spell, [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)), and after `dbg recorder` Ctrl+R starts and stops a recording
-([GAME_RECORDER.md](GAME_RECORDER.md)). Inside the inventory window its own keys are console settings
+selected spell, [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)), and after `dbg recorder` F7 starts and stops a recording and
+F3 marks a benchmark segment while it runs (the settings `aw_recorder_key` and `aw_recorder_mark_key`; Ctrl+R and
+Ctrl+B until v0.0.77-dev4, whose Ctrl also toggled sneak; [GAME_RECORDER.md](GAME_RECORDER.md#the-keys)). Inside the inventory window its own keys are console settings
 (`aw_key_inv_use`, default E and Enter: the selected item's action; `aw_key_inv_drop`, D: drop one; since v0.0.67
 `aw_key_inv_info`, P: the item information box; since v0.0.76 `aw_key_inv_close`, Q: back to the game, in the
 window's style 2, the default, where I on an item opens its information box and Esc closes too;
@@ -229,8 +243,9 @@ picks it and Tab switches to the conversation text, where Up and Down scroll it.
 AmiWind groove and a stiff one with still hands. Sneak key: Toggle (the default: one press sneaks, the next stands
 up) or Hold (sneak while the key is held), the console's `aw_sneak_toggle` 1 or 0. Melee hits: Exact (the default:
 your melee blow strikes the actor on the crosshair's vertical line, a low creature too, within the original's
-up-and-down tolerance) or Morrowind cone (the original's rule: the nearest actor in reach inside the cone around your
-facing), the console's `dbg combat melee exact` or `cone` ([COMBAT.md](COMBAT.md) "How combat works"). Greyed rows are planned
+up-and-down tolerance), Morrowind cone (the original's rule: the nearest actor in reach inside the cone around your
+facing), or Larger hitboxes (extra room above and beside small creatures if Exact finds nobody).
+Use `dbg combat melee exact`, `cone` or `large` ([COMBAT.md](COMBAT.md) "How combat works"). Greyed rows are planned
 actions (quick keys) with their intended
 keys. They become selectable when the action exists. The action table
 and the steps for adding one are documented in `engine/aga/src/aw_menu.c`.
@@ -315,6 +330,8 @@ all remappable through gameplay bindings.
 | Face tracking menu (`dbg facetrack`) | Space / Left, Right / Enter | Switch `Orbit the head` / step the distance / run the chosen row |
 | Inspect mode (`dbg hud on`) | Left click / right click | Pin the target under the crosshair / leave inspect mode (the same as `dbg hud off`); the hint and the pin are the bottom lines of the screen, under the stat bars |
 | Gameplay | Shift+F5 / Shift+F6 | Previous / next music track |
+| Any window, after `dbg recorder` | F7 (`aw_recorder_key`) | Start / stop a recording; stop a playback, a macro's run or repeat ([GAME_RECORDER.md](GAME_RECORDER.md#the-keys)) |
+| Any window, while recording | F3 (`aw_recorder_mark_key`) | A benchmark segment begins / ends |
 | World map | M, Escape | Close map |
 | World map | Wheel, +/- | Zoom |
 | World map | Arrows, mouse drag | Pan |

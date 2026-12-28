@@ -107,8 +107,9 @@ class RestRangeContractTests(unittest.TestCase):
             if n:
                 calls[path.name] = n
         # aw_wait.c: its prototype and definition, AW_RestOpen, wait_open and the wait-only window's Enter;
-        # aw_levelup.c: its declaration and dbg levelup rest
-        self.assertEqual(calls, {'aw_wait.c': 5, 'aw_levelup.c': 2})
+        # aw_levelup.c: its declaration and dbg levelup rest; aw_fight.c: its declaration and dbg autorest's wait for
+        # the enemies near to go before it asks the rest again (PLAYTHROUGH-HEALTH-CHECK-REST-77), the same check
+        self.assertEqual(calls, {'aw_wait.c': 5, 'aw_levelup.c': 2, 'aw_fight.c': 2})
         wait = code('aw_wait.c')
         self.assertIn('AW_RestEnemiesNear(p,enemy,sizeof(enemy))>0,bed_reference!=0);',
                       function(wait, 'int AW_RestOpen(unsigned long bed_reference)'))

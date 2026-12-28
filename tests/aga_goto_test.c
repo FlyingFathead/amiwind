@@ -1530,6 +1530,21 @@ static void change_checks(void){
     assert(AW_InteractBoxHold(1,AW_InteractScreen("messagebox"),1,0)==0);
     assert(AW_InteractBoxHold(0,AW_InteractScreen("messagebox"),1,1)==0);
     assert(AW_IX_BOX_WAIT>=30.0);
+    /* PLAYTHROUGH-HEALTH-CHECK-REST-77: the walk attacked (seen on the Pi on v0.0.77-dev4: a cliff racer fought the
+     * player on a dbg goto route on Molag Amur, cell 0,-2, global 1417 -12689 2196, and the walk walked on): a fighter
+     * of the player's within the actors processing range (7168 of the original's units, equal within) holds a walking
+     * stage of the run's own scene with the player alive and the keys in the game; a pure water creature only while the
+     * player is in the water; one kept after a fight back of this walk, a stage that does not walk, another scene, the
+     * player dead or the keys elsewhere (a window, the console) do not. Fails on the v0.0.77-dev4 code: no such rule */
+    assert(AW_IX_FIGHT_RANGE==7168.0f);
+    assert(AW_InteractFightBackDue(1,1,1,1,900,0,0,0)==1);                  /* the cliff racer, 900 units away */
+    assert(AW_InteractFightBackDue(1,1,1,1,7168,0,0,0)==1 && !AW_InteractFightBackDue(1,1,1,1,7168.5f,0,0,0));
+    assert(AW_InteractFightBackDue(1,1,1,1,0,0,0,0)==1 && !AW_InteractFightBackDue(1,1,1,1,-1,0,0,0));
+    assert(!AW_InteractFightBackDue(1,1,1,1,900,1,0,0) && AW_InteractFightBackDue(1,1,1,1,900,1,1,0)==1);   /* water */
+    assert(!AW_InteractFightBackDue(1,1,1,1,900,0,0,1));                    /* kept: not fought again on this walk */
+    assert(!AW_InteractFightBackDue(0,1,1,1,900,0,0,0) && !AW_InteractFightBackDue(1,0,1,1,900,0,0,0));
+    assert(!AW_InteractFightBackDue(1,1,0,1,900,0,0,0) && !AW_InteractFightBackDue(1,1,1,0,900,0,0,0));
+    assert(AW_IX_REST_WAIT>=30.0 && AW_IX_FIGHT_KEPT>=4);
     assert(AW_InteractHash("seyda-chim")==AW_InteractHash("seyda-chim") && AW_InteractHash("a")!=AW_InteractHash("b"));
     /* nothing changed */
     n=b;assert(!AW_InteractChanges(&b,&n) && !AW_InteractMain(0) && !strcmp(AW_InteractOutcome(0),"nothing happened"));

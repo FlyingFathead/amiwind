@@ -896,8 +896,10 @@ void Key_Event (int key, qboolean down)
     char	*kb;
     char	cmd[1024];
 
-    /* The gameplay recorder sees every key first (GAME-RECORDER-61): Ctrl+R while armed, a recording keeps the
-     * event with its frame, a replay takes the live keys (its own come in through here as recorded). */
+    /* The gameplay recorder sees every key first (GAME-RECORDER-61): its own key (F7 by default, aw_recorder_key)
+     * while armed, a recording keeps the event with its frame, a replay takes the live keys (its own come in through
+     * here as recorded). No modifier is the recorder's: Ctrl goes on to its binding, sneak
+     * (RECORDER-CTRL-R-TOGGLES-SNEAK-77). */
     if (AW_RecorderKey (key, down))
         return;
     /* A named chord uses the same editable binding and save path as keys.

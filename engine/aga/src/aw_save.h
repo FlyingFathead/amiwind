@@ -243,6 +243,15 @@ int AW_SaveDescription(uint32_t profile,int slot,char *out,int capacity);
 /* Why a slot has no loadable save (AW25-06: the load menu said "(empty)" for all of them alike). */
 enum {AW_SLOT_EMPTY,AW_SLOT_UNREADABLE,AW_SLOT_OTHER_DATA,AW_SLOT_OK};
 int AW_SaveSlotState(uint32_t profile,int slot);
+/* SAVE-SLOT-TITLES-SHOWN-77 (aw_savelist.h): the save list's view of a slot of PROFILE, its newest save's head into
+ * *OUT read from the first bytes of each generation only (never the whole file), and its state as above: OK a save of
+ * this build or one that loads migrated (OUT->other 1), OTHER_DATA one of other game data that does not, UNREADABLE a
+ * file that is not a save's head (a damaged body is found when it is loaded: the load then takes the other
+ * generation). And a manual slot's save (1 to 4) with TITLE as its label: AW_SaveWrite's rule, lines and returns, the
+ * lines naming the slot; NULL, an empty title or another slot writes the slot's own name, as AW_SaveWrite does. */
+struct aw_save_head_s;
+int AW_SaveSlotSummary(uint32_t profile,int slot,struct aw_save_head_s *out);
+int AW_SaveWriteTitled(int slot,const char *title);
 int AW_SaveLatest(uint32_t profile,char *label,int capacity);
 /* AW-RECOVER (aw_scene.c's chain, SCENE-LOAD-FAIL-FALLBACK-67): the newest autosave's load queued, "Autosave N" in
  * LABEL (1), or none (0); a saved game whose map failed to load dropped, so no later spawn applies it */

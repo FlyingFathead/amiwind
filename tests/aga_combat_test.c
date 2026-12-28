@@ -426,12 +426,13 @@ edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach){(void)p;(void)a
 /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the exact mode's column (aw_scene.c AW_NPCMeleeTarget), as the test sets it: the
  * actor it finds and how far along the ground its body begins; the sneak's drop and the original's vertical tolerance
  * it was asked with. The player's blow at an actor in reach is seen by the OnPCHitMe hook (pc_hit below). */
-static edict_t *column_target,*pc_struck;static float column_near,column_drop,column_z;static int column_calls;
+static edict_t *column_target,*large_target,*pc_struck;static float column_near,column_drop,column_z;static int column_calls;
 static int column_dead_npc;   /* what the column's DEAD said of the test's NPC (the bodies are passed by) */
 edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
-                           float *near_hit){
+                           float *near_hit,int large){
     (void)p;column_calls++;column_drop=drop;column_z=angle_z;assert(limit>32 && limit<64 && reach>=32 && reach<limit);
     assert(dead);column_dead_npc=dead(&edicts[2]);
+    if(large){*near_hit=column_near;return large_target;}
     if(near_hit)*near_hit=column_target?column_near:-1;
     return column_target;
 }
@@ -892,6 +893,14 @@ int main(void){
      p->v.v_angle[1]=npc->v.origin[0]<p->v.origin[0]?180:0;player_blow();
      assert(pc_struck==npc && column_calls==calls && AW_CombatStats()->player_contacts==contacts);
      p->v.v_angle[1]+=180;pc_struck=NULL;player_blow();assert(!pc_struck);   /* facing away: nothing */
+     /* Same view facing away from the fighter cone. Only the extra column sees this synthetic target. */
+     column_target=target=NULL;large_target=npc;
+     run("aw_combat_cmd melee exact");pc_struck=NULL;player_blow();assert(!pc_struck);
+     run("aw_combat_cmd melee large");calls=column_calls;player_blow();
+     assert(pc_struck==npc && column_calls==calls+2);
+     column_target=npc;large_target=resident;pc_struck=NULL;calls=column_calls;player_blow();
+     assert(pc_struck==npc && column_calls==calls+1);
+     large_target=NULL;
      run("aw_combat_cmd melee exact");p->v.v_angle[1]=0;
      aw_combat_pc_hit=NULL;column_target=NULL;target=npc;}
     /* BEST-ATTACK-OPTION-62: on by default; a configuration from before level 2 takes it once */

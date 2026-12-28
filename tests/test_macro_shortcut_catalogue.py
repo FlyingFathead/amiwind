@@ -42,7 +42,8 @@ REASONS = {
 ROWS = {
     # PLAYTESTING
     'additem': 'give-items', 'animkit': 'display', 'arena': 'teleport', 'arenapit': 'teleport',
-    'arenatest': 'teleport', 'autodialogue': 'force-target', 'autoheal': 'played', 'aw charplane': 'teleport',
+    'arenatest': 'teleport', 'autodialogue': 'force-target', 'autoheal': 'played', 'autorest': 'rules',
+    'aw charplane': 'teleport',
     'aw hors': 'character-preset', 'aw nerevarine': 'character-preset', 'barter': 'played', 'batch': 'script',
     'battlearena': 'teleport', 'bench': 'record', 'cast': 'display', 'cast casting': 'setting', 'cast now': 'force-cast',
     'cast ready': 'played', 'cast spell': 'force-cast', 'cast start': 'read', 'cast strike': 'force-cast',

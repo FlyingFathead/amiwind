@@ -60,6 +60,24 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
 
+<!-- contents start -->
+## Contents
+
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
+- [Timeline](#timeline)
+- [Status: 11 October 2026](#status-11-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 ## Status: 11 October 2026
 
 Fixed on the v0.0.36 line (branch v0.0.36-thirdperson). The maintainer reported it twice from the v0.0.36-dev5 playtest
@@ -130,6 +148,7 @@ Family: Console, keyboard and mouse input (`console-input`). The console line ed
 - AW25-04 (no report page): M/N switched to the desktop, including while typing in the console
 - [AW25-05](AW25-05.md): Console typed only uppercase letters and shifted digits
 - [CONSOLE-ADDITEM-ACTOR-UNLISTED-ITEM-74](CONSOLE-ADDITEM-ACTOR-UNLISTED-ITEM-74.md): The console's AddItem on a person refuses an item that no actor carries and no script names
+- [CONSOLE-ARGS-CAP-ROUTE-77](CONSOLE-ARGS-CAP-ROUTE-77.md): A long debug console line, such as a walked route with ten points, is refused with "Too many arguments: use debughelp" and nothing runs
 - CONSOLE-CAPS-29 (no report page): FS-UAE F10 Caps Lock appears stuck
 - [CONSOLE-HISTORY-ARROWS-32](CONSOLE-HISTORY-ARROWS-32.md): Console Up/Down arrows recall nothing on the maintainer's FS-UAE (Ubuntu)
 - [CONSOLE-HISTORY-EMPTY-32](CONSOLE-HISTORY-EMPTY-32.md): Console Up past the oldest command shows an empty line and stays there

@@ -1,17 +1,19 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [How to use it](#how-to-use-it)
+  - [The keys](#the-keys)
 - [What a recording holds](#what-a-recording-holds)
 - [How a playback retraces the session](#how-a-playback-retraces-the-session)
 - [Macros: record, save, repeat](#macros-record-save-repeat)
   - [Recording one](#recording-one)
   - [The macro file](#the-macro-file)
   - [Running and repeating one](#running-and-repeating-one)
+  - [A long recording in parts](#a-long-recording-in-parts)
   - [Into the library](#into-the-library)
   - [A session example](#a-session-example)
 - [Budget](#budget)
@@ -29,7 +31,7 @@ _Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 The recorder records and replays a session on the emulator (since v0.0.61-dev3; register: GAME-RECORDER-MISSING-61).
 Replay on the Raspberry Pi 4B and the gameplay smoke set are not built yet
-([Not yet covered](#not-yet-covered)); the mouse is recorded, so a session that clicks in a window replays; benchmark segments are marked with Ctrl+B and measured by each playback
+([Not yet covered](#not-yet-covered)); the mouse is recorded, so a session that clicks in a window replays; benchmark segments are marked with the mark key (F3) and measured by each playback
 ([Recordings as benchmarks](#recordings-as-benchmarks)). Since v0.0.73 a recording can be kept as a macro: a script of the
 macro library, with the console commands typed during it, run by its name and repeated a number of times or until a
 target ([Macros: record, save, repeat](#macros-record-save-repeat); register: GAME-RECORDER-61). The automated tests
@@ -42,30 +44,65 @@ reproduce a problem, to test the game's logic, and to measure frame times in the
 ## How to use it
 
 - `dbg recorder` in the console arms the recorder. The version line at the top of the screen then reads
-  `AmiWind v<version> - Ctrl+R: record`. Nothing is recorded yet. `dbg recorder off` disarms it.
-- **Ctrl+R** starts a recording. The game takes a save of the character and the world as they are, loads that save at
+  `AmiWind v<version> - F7: record` (the recorder's key, [The keys](#the-keys)). Nothing is recorded yet.
+  `dbg recorder off` disarms it.
+- **F7** starts a recording. The game takes a save of the character and the world as they are, loads that save at
   once (a short load), and records from the first frame in play after it. While recording, the version line reads
-  `AmiWind v<version> (RECORDING)`. The key is live only after `dbg recorder`, so Ctrl and R keep their meaning in
-  normal play (Ctrl is sneak); Alt is avoided because the emulator presets use Left Alt as their own modifier key.
-- **Ctrl+R** again stops it, also with a window open (the dialogue, the inventory, the menu or the console): while the
-  recorder is armed or running, Ctrl+R belongs to it everywhere and never reaches the window, so it is not typed into
-  the dialogue's search field (register: GAME-RECORDER-HOTKEY-DIALOGUE-61). A
-  recording starts only in play: with a window open, Ctrl+R says to close it first. The file is written once, at the
+  `AmiWind v<version> (RECORDING)`. The key is the recorder's only after `dbg recorder`; in normal play F7 does
+  nothing else in the game.
+- **F7** again stops it, also with a window open (the dialogue, the inventory, the menu or the console): while the
+  recorder is armed or running, F7 belongs to it everywhere and never reaches the window, so nothing is typed into the
+  dialogue's search field (register: GAME-RECORDER-HOTKEY-DIALOGUE-61). A
+  recording starts only in play: with a window open, F7 says to close it first. The file is written once, at the
   stop, and the screen names it, for example `Saved recordings/001.awr` (the next free number in the `recordings`
   folder of the game folder).
-- **Ctrl+B** while recording marks a benchmark segment: the first press begins it at the frame being recorded, the
+- **F3** while recording marks a benchmark segment: the first press begins it at the frame being recorded, the
   next ends it there, and the stop ends one still open (`dbg recorder mark` does the same from the console). At most
-  16 a recording, one after another. Ctrl+B is the recorder's only while a recording runs, in every window, and is
-  not recorded itself. A macro's recording keeps none yet: Ctrl+B says so ([Recordings as
+  16 a recording, one after another. F3 is the recorder's only while a recording runs, in every window, and is
+  not recorded itself. A macro's recording keeps none yet: F3 says so ([Recordings as
   benchmarks](#recordings-as-benchmarks)).
 - `dbg recorder play 001` (or `play 001.awr`, or `play last` for the one saved last since the game started, as a
   script that records and replays names it) loads the recording's save and plays the session back. While it plays,
-  the version line reads `AmiWind v<version> (PLAYBACK)`, the keyboard is taken by the playback (Ctrl+R stops it), and
+  the version line reads `AmiWind v<version> (PLAYBACK)`, the keyboard is taken by the playback (F7 stops it), and
   the console prints a line for every checkpoint. At the end one line sums it up:
   `RECORDER RESULT match 7/7 checkpoints, ...` or `RECORDER RESULT diverged at checkpoint 3 (0:15, in <place>) ...`,
   and the screen shows the same for 30 seconds.
 - `dbg recorder start`, `dbg recorder stop` and `dbg recorder status` do the same from the console (for scripted test
-  sessions).
+  sessions). `dbg recorder status` names the two keys in use.
+
+### The keys
+
+The recorder has two keys of its own, each a setting saved with the game's other settings (`config.cfg`, as the key
+bindings are):
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `aw_recorder_key` | `F7` | starts and stops a recording, stops a playback and a macro's run or repeat, in every window |
+| `aw_recorder_mark_key` | `F3` | while a recording runs: a benchmark segment begins or ends |
+
+Each takes a key name as `bind` does (`aw_recorder_key F9` moves the recorder to F9, and F7 is the game's again). A key
+that types a character, Enter, Tab, Escape, Backspace and the modifiers Shift, Ctrl and Alt are refused: the console
+says so once and the default stays in use. Every text of the recorder (the version line, its messages, its help) names
+the key the setting holds.
+
+No modifier is part of either key. Until v0.0.77-dev4 the keys were Ctrl+R and Ctrl+B: the Ctrl press reached the
+game, where Ctrl is the sneak key and sneak toggles, so each start or stop also switched sneaking on or off (register:
+RECORDER-CTRL-R-TOGGLES-SNEAK-77). Alt was not taken instead, because on the Amiga's keymaps Alt with a letter types a
+character of its own, which a text field could then no longer receive while the recorder is armed. A plain function
+key types no character in any text field, and F3 and F7 have no other use in the game, its key bindings or its
+documents (F1 opens the help in some windows, F2 is the gym and the editor's drive switch, F4 the key setup, F5 and F9
+quicksave and quickload, F6 and F8 the music, F10 the console).
+
+In the emulators' default setups neither key has a host action of its own, read from their sources and settings:
+
+- FS-UAE (5.x) maps F7 and F3 straight to the Amiga's F7 and F3.
+- WinUAE: F7 is the Amiga's F7; F3 is the Amiga's F3, and changes floppy 2 only with WinUAE's own special key held.
+- Amiberry 8.5 (on the Raspberry Pi image, with no settings file of its own there): F7 is the Amiga's F7 (PCMCIA only
+  with the special key held) and F3 the Amiga's F3 (a floppy only with the special key held); its hotkeys by default
+  are the menu on F12 and Action Replay on Pause, with quit, full screen and screenshot unset.
+
+A player's own emulator settings can bind either key to something of the emulator's; then the setting moves the
+recorder to another key.
 
 ## What a recording holds
 
@@ -80,7 +117,7 @@ One file (`.awr`) holds everything needed to repeat the session:
   an older engine) and the command lines of the remote test channel;
 - checkpoints every 5 seconds of game time: the frame, the player's position, health, the place and a hash of the world
   change list;
-- the benchmark segments marked with Ctrl+B, when there are any: each one's first frame and the frame it ends at, in
+- the benchmark segments marked with the mark key (F3), when there are any: each one's first frame and the frame it ends at, in
   a block after the checkpoints. A recording without segments is the same file as before; one with segments is read
   as damaged by an engine older than v0.0.76.
 
@@ -136,18 +173,20 @@ a number of times or until a target, from its save or from where the player stan
   `mechanics`, `sweep`, `quests`, `routes`, `regression`, `smoke`; a name without one goes to `routes/`); `feature`
   names the row of the game's feature list it tests and `what` says what it does in one line (without it the game
   writes one from the place, the commands and the time). The version line reads
-  `AmiWind v<version> - Ctrl+R: record macro NAME`.
-- **Ctrl+R** starts it as every recording starts (a save of the character and the world, loaded at once). The console
+  `AmiWind v<version> - F7: record macro NAME`.
+- **F7** starts it as every recording starts (a save of the character and the world, loaded at once). The console
   may be opened while it records: while it is open the world holds (nothing moves, nobody thinks) and those frames are
   left out of the recording, and each command entered there becomes a step of the macro at its frame. A line with
-  several commands (`;` between them) becomes one step each. `dbg recorder lines off`, typed before Ctrl+R, keeps the
+  several commands (`;` between them) becomes one step each. `dbg recorder lines off`, typed before F7, keeps the
   commands out of the macro: they still run, and the macro replays the play alone. `lines on` is the default, and New
   Game puts it back.
-- **Ctrl+R** again (or `dbg recorder stop`) writes two files in `awdbg/` of the game folder: `TYPE/NAME.awr`, the
+- **F7** again (or `dbg recorder stop`) writes two files in `awdbg/` of the game folder: `TYPE/NAME.awr`, the
   recording (the save, the frames, the start place and the checkpoints; text: a line `AWR2 BYTES`, then the bytes in
   base64, so the library keeps it with the scripts), and `TYPE/NAME.awdbg`, the macro. The console line names both
   and counts the frames, the game time, the commands kept and the console frames left out.
-- A macro holds at most 40 minutes of game time and 150 console commands; at a limit the recording stops and is saved.
+- A macro's part holds at most 40 minutes of game time and 150 console commands. A full part no longer stops the
+  recording (since v0.0.77): the part is saved and the recording goes on in the next one by itself
+  ([A long recording in parts](#a-long-recording-in-parts)).
 
 ### The macro file
 
@@ -212,9 +251,61 @@ library's checker holds the stretches, their waits and the place rows to what th
     `RECORDER RESULT pass 2/5 differs at checkpoint 4/7 (1:31, frame 914, in Balmora): place Balmora, recorded Seyda Neen; macro NAME`;
   - one `RECORDER RESULT` line a pass and one at the end:
     `RECORDER RESULT repeat NAME: 3 of 3 passes match`, `... target reached after pass 4 (4 of 4 passes match): Athletics 31`,
-    `... no target after 100 passes (100 match): Athletics 30`, or `... stopped by Ctrl+R at pass 2 of 3 (1 passes matched)`;
-  - the version line shows the pass: `AmiWind v<version> (PLAYBACK, pass 2/3)`. Ctrl+R or `dbg recorder stop` ends
+    `... no target after 100 passes (100 match): Athletics 30`, or `... stopped by F7 at pass 2 of 3 (1 passes matched)`;
+  - the version line shows the pass: `AmiWind v<version> (PLAYBACK, pass 2/3)`. F7 or `dbg recorder stop` ends
     it.
+  - a repeat runs one part of a long recording alone: its last step, the one that names the next part, is passed over
+    with a console line.
+
+### A long recording in parts
+
+A macro's part is full at its 150th console command, at 40 minutes of game time, when its script would come near the
+64 KiB a script file holds, or when its recording as text comes within 128 KiB of the 1 MB the macro library takes
+for one recording (about 680,000 bytes of save, frames and checkpoints; register: RECORDER-150-COMMAND-PARTS-77;
+before v0.0.77 the recording stopped there, and a walk from Balmora to Pelagiad with its commands filled one in about
+nine and a half minutes, so the next part had to be started by hand). Since v0.0.77 the recording goes on by itself:
+
+- at the next frame in play (the console and every window closed; until then the full part keeps what comes, and the
+  screen says so once) the part is saved, as a stop saves it, and the recording goes on in the next part from a save
+  of the game as it is then, loaded at once as at any start. The parts are `NAME`, `NAME-002`, `NAME-003`, ... up to
+  `NAME-999` (a name whose parts would pass 57 characters ends with its first part). Each part is a macro of its own,
+  with its save, its frames, its checkpoints and its start place, so each can also be run or repeated alone;
+- the console prints one line a part, for example
+  `Recorder: part 1 of the recording routes/walk saved as routes/walk; the recording goes on in routes/walk-002.`,
+  then `Recorder: part 2 of the recording routes/walk records as routes/walk-002.` at its first frame. The version
+  line reads `AmiWind v<version> (RECORDING, part 2)`. While the next part's save loads (a frame or two), no key but
+  F7 reaches the game, the keys held are let go, and the remote console's command files wait, so nothing is done that
+  the part would not keep;
+- F7 or `dbg recorder stop` ends the recording in the part it is in. Stopped before the next part's first frame, the
+  part before it is made the last again (its next step taken out);
+- each part's script says so in a comment (`# Part 1 of the recording routes/walk; it goes on in routes/walk-002.`,
+  and `..., its last.` for the last) and, every part but the last, ends with the step
+  `dbg recorder next NAME NEXT` after its end step. When a script runs the part and its end matched, that step
+  makes the same run go on with the next part's script once its own file ends: `dbg script run routes/walk`
+  replays every part in order, as one script, with one done line and one result file under the first part's name,
+  and the console line `dbgscript routes/walk.awdbg goes on with routes/walk-002.awdbg: N steps from ...` at each
+  part. A part whose end differs stops the run there; a next part that is not in the script folders ends it with
+  `RECORDER RESULT macro NAME: its next part NEXT is not in the script folders ...`.
+
+A script runs its file in parts of up to 64 steps (the step executor's batch). Since v0.0.77 such a part never ends
+between a command and the `waitfor` right after it (register: DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77): the wait
+reads the line its command printed, which the next batch would not see, so a stretch of a recorded macro and its
+wait cut apart timed out.
+
+The memory, measured from the code: a part's frames take 3 to 15 bytes a frame and a command 3 bytes and its text,
+in a buffer that grows from 32 KB to at most 2 MB; its checkpoints at most 1,270 of 136 bytes (172,800 bytes); and
+the script is written at the stop in a buffer of 64 KiB, taken and given back there. Parts add no memory: each part's
+buffers are given back before the next part's grow, and at the change of part the next part's save is held beside
+the full part's buffers for that one frame. What bounds a part is the script file, not the memory: the 150
+commands of the longest kind (255 characters each, with the two-line stretch before each) would make a script of
+about 70,000 bytes, past the 64 KiB a script file holds, and such a part could not be saved before. Each command's
+share of the script is now counted as it is kept (at most 2,560 bytes of the script are its header, notes and its
+begin, end and next steps), so a part is full before its script could pass the limit; with commands of 255
+characters a part ends at 119 of them (about 55,600 bytes of script), with commands of 40 characters at the 150th.
+A larger count than 150 would fit the memory, but parts make it unneeded. The frames bound a part in the same way:
+the macro library takes a recording of at most 1 MB of text (its bytes and a third more as base64), which a part
+recorded at a high frame rate can reach in about 15 minutes (at 15 bytes a frame and 50 frames a second, about
+45 KB a minute), so a part ends before its recording passes it, and every part can go into the library.
 
 ### Into the library
 
@@ -231,7 +322,7 @@ In Seyda Neen, outside the Census and Excise Office:
 
 ```
 dbg recorder macro mechanics/census-door feature doors-travel
-  (Ctrl+R; walk into the office; open the console and type one command; close it; walk out; Ctrl+R)
+  (F7; walk into the office; open the console and type one command; close it; walk out; F7)
 dbg script run mechanics/census-door
 dbg recorder repeat mechanics/census-door 3
 ```
@@ -277,8 +368,11 @@ recording kept as a script of the macro library (GAME-RECORDER-61):
   - a checkpoint holds the status a repeat compares (magicka, fatigue, bounty, the count of carried items, the 8
     attributes and the 27 skills): 136 bytes in place of 48, every 5 seconds, about 1.6 KB a minute; the checkpoints
     stay in the recorder's one checkpoint buffer (at most 172,800 bytes, as before);
-  - a macro holds at most 40 minutes of game time and 150 console commands (the script file's 64 KiB and the step
-    executor's timeouts): at the limit the recording stops and is saved;
+  - a macro's part holds at most 40 minutes of game time and 150 console commands (the script file's 64 KiB and the
+    step executor's timeouts); a full part is saved and the recording goes on in the next one
+    ([A long recording in parts](#a-long-recording-in-parts)): per command, one sum of its script bytes (its pieces'
+    lengths); at the change of part, the full part's two writes and one save taken and loaded, as a stop and a start
+    do; no memory more than one part's;
   - processor: every 5 seconds the status snapshot (35 numbers copied and one pass over the carried items' rows to
     count them); nothing more per frame than one test for the console;
   - disk: nothing during play; at the stop two writes in the game's `awdbg/` folder, the recording (`.awr`, its bytes
@@ -315,8 +409,9 @@ than expected ([BUILD-VERSION-HEADER-RACE-61](bugs/BUILD-VERSION-HEADER-RACE-61.
 
 ## Recordings as benchmarks
 
-A recording is also a frame-rate benchmark (since v0.0.76; register: GAME-RECORDER-61). While recording, Ctrl+B (or
-`dbg recorder mark`) begins a segment at the frame being recorded and the next press ends it; the screen shows
+A recording is also a frame-rate benchmark (since v0.0.76; register: GAME-RECORDER-61). While recording, the mark key
+(F3 by default, the setting `aw_recorder_mark_key`; Ctrl+B until v0.0.77-dev4, [The keys](#the-keys)) or
+`dbg recorder mark` begins a segment at the frame being recorded and the next press ends it; the screen shows
 `Segment 1 begins` and `Segment 1 ends`. A playback measures each segment on the machine that replays it: every
 played frame inside it, timed by the machine's clock from that frame's start to the next one's, against the length
 the recording kept. At the playback's end, after the `RECORDER RESULT` line, one line a segment:

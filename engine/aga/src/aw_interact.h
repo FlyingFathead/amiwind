@@ -1022,5 +1022,28 @@ int AW_InteractFocusIs(const char *words,double *value,char *seen,int size);
  * item's drawn model, a room placement's box; else the map's own placement box, aw_tpplaces.c AW_TpMapBox), against the
  * activation reach with the player's Telekinesis. 1 go on, 0 refused; WORDS the line's text either way. */
 int AW_InteractUseRange(unsigned long reference,const char *what,char *words,int size);
+/* PLAYTHROUGH-HEALTH-CHECK-REST-77: the walk attacked. A dbg goto or interact walk (a walk, a run, a route's point, a
+ * waypoint file's point) in a stage that moves the player by his keys (the walk, the route, the outdoor walk, the door
+ * in the way, the face, the orbit, the half round, the local route, the recovery: WALKING), its scene the run's
+ * (SAME_SCENE), the player alive (ALIVE) with the keys in the game (KEYS): an actor that fights the player DISTANCE away
+ * in the original's units, within the actors processing range (AW_IX_FIGHT_RANGE, as aw_combat.c AW_PlayerInCombat and
+ * the rest window count it; equal is within), a pure water creature (PURE_WATER) only while the player is in the water
+ * (IN_WATER), and not KEPT (left fighting the player after a fight back of this walk, so not fought again on it): 1,
+ * the walk holds and the player fights back as dbg fightallhostiles once fights (aw_fight.h AW_FightBackStart: his own
+ * keys, view and swings, autoheal's potions; the walk's keys let go). At the fight's end, with dbg autorest on, the walk
+ * holds for its rest until healed (aw_fight.h AW_AutorestOwed; AW_IX_REST_WAIT seconds at most, and the level-up box
+ * after it AW_IX_BOX_WAIT more); then the stage goes on from where he stands, the walk's clocks and the step
+ * executor's moved on by the time held. Each step one line: "attacked while ...", "the fight back is over ...",
+ * "holds for dbg autorest's rest ...", "walk resumed ...". Before (v0.0.77-dev4) the walk walked on while he was hit. */
+#define AW_IX_FIGHT_RANGE 7168.0f
+#define AW_IX_FIGHT_KEPT 8        /* fighters kept (not fought again) on one walk at most; a route's points share them */
+#define AW_IX_REST_WAIT 60.0      /* seconds a walk holds for dbg autorest's rest to come and pass */
+int AW_InteractFightBackDue(int walking,int same_scene,int alive,int keys,float distance,int pure_water,int in_water,
+                            int kept);
+/* (aw_interact.c, engine only) 1 while the running walk holds for its fight back or a rest: dbg stucktest's auto watch
+ * leaves those frames alone (the fight's keys press against a foe, no stuck walk); AW_InteractRestMay: 1 when no walk
+ * runs or the running one holds for a rest, the only time dbg autorest asks for one during a walk */
+int AW_InteractFightBack(void);
+int AW_InteractRestMay(void);
 
 #endif

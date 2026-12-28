@@ -47,6 +47,7 @@ static struct {
     long offset;   /* where the next part starts in the file */
     double started;
     char name[SCRIPT_NAME],path[MAX_OSPATH],result_name[SCRIPT_NAME+8];   /* result_name: in the remote folder */
+    char next[SCRIPT_NAME];   /* the file the run goes on with when this one ends ("" none: AW_ScriptGoOn) */
 } script;
 static char result[SCRIPT_RESULT];static int result_len;
 static int sequence;                   /* the batch names: dbgsN-P (script N, part P); a name never runs twice */
@@ -355,9 +356,11 @@ static int handler_for(const aw_exec_batch_t *b,int event,aw_exec_batch_t *h,cha
  * inside an open block (if ... end) ends before that block's outermost if, so a part never cuts a block (the next part
  * starts at the if); a block longer than a part is refused. *NUMBER and *OFFSET follow the last line taken.
  * 2: a full part; 1: the file's end; 0: refused (WHY names the line). */
+static int is_wait(const char *line){line+=strspn(line," \t");return !strncmp(line,"waitfor ",8);}
 static int fill_part(FILE *f,aw_exec_batch_t *b,int *number,long *offset,char *why,int size)
 {
     char line[AW_EXEC_STEP_TEXT+3],step_why[200];long at,starts[AW_EXEC_MAX_STEPS];int k,len,count0,used0,depth0,r;
+    int last_plain=0;   /* the part's last step is a line of the file's own (not a macro call's) */
     for(;;){
         at=ftell(f);
         if(!fgets(line,sizeof(line),f))return 1;
@@ -367,13 +370,13 @@ static int fill_part(FILE *f,aw_exec_batch_t *b,int *number,long *offset,char *w
         count0=b->count;used0=b->used;depth0=b->depth;
         if(is_call(line)){   /* a macro's steps, whole in this part or whole in the next */
             if(!(r=expand(b,line,0,*number,why,size)))return 0;
-            if(r==1){for(k=count0;k<b->count;k++)starts[k]=at;*offset=ftell(f);continue;}
+            if(r==1){for(k=count0;k<b->count;k++)starts[k]=at;*offset=ftell(f);last_plain=0;continue;}
             b->count=count0;b->used=used0;b->depth=depth0;
             if(!count0){snprintf(why,size,"line %d: a macro call longer than one part of 64 steps",*number);return 0;}
         }
         else if(AW_ExecAddStep(b,line,step_why,sizeof(step_why))){
             starts[b->count-1]=at;b->steps[b->count-1].line=*number;
-            *offset=ftell(f);continue;
+            *offset=ftell(f);last_plain=1;continue;
         }
         else{
             len=(int)strlen(line);
@@ -389,32 +392,48 @@ static int fill_part(FILE *f,aw_exec_batch_t *b,int *number,long *offset,char *w
             *number=b->steps[k].line-1;*offset=starts[k];
             return 2;
         }
+        /* A WAIT STAYS WITH THE COMMAND BEFORE IT (DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77, found with
+         * RECORDER-150-COMMAND-PARTS-77): a waitfor reads the lines its step
+         * before printed, which the next part's batch never sees; a part full at such a wait ends before that command,
+         * and the next part starts with the two (a recorded macro's stretch and its wait cut apart timed out) */
+        if(last_plain && b->count>1 && is_wait(line) && b->steps[b->count-1].kind==AW_EXEC_CMD){
+            k=b->count-1;b->count=k;
+            if(fseek(f,starts[k],SEEK_SET)){snprintf(why,size,"the file could not be read again");return 0;}
+            *number=b->steps[k].line-1;*offset=starts[k];
+            return 2;
+        }
         fseek(f,at,SEEK_SET);(*number)--;   /* a full part: the next one starts at this line */
         return 2;
     }
 }
 
+static int go_on(void);   /* RECORDER-150-COMMAND-PARTS-77: the file the run goes on with (below check_file) */
 static int part_submit(void)
 {
     FILE *f;char id[AW_EXEC_ID],why[200],text[260];aw_exec_batch_t *b;long offset;int number,filled;
-    f=fopen(script.path,"rb");
-    if(!f){script_end(AW_EXEC_FAILED,"the file could not be read again");return 0;}
-    if(fseek(f,script.offset,SEEK_SET)){fclose(f);script_end(AW_EXEC_FAILED,"the file could not be read again");return 0;}
-    snprintf(id,sizeof(id),"dbgs%d-%d",sequence,++script.part);
-    b=AW_ExecStage(id,"script");
-    snprintf(b->origin,sizeof(b->origin),"%s",script.name);
-    b->timeout=AW_EXEC_WAIT_MAX;b->on_error_continue=script.keep_going;
-    number=script.line;offset=script.offset;
-    if(macros){macros->spans=macros->used=macros->full=macros->opened=0;macros->recording=1;}
-    filled=fill_part(f,b,&number,&offset,why,sizeof(why));
-    if(macros){macros->recording=0;spans_keep(b->count);}
-    if(!filled){
-        fclose(f);   /* a line the check passed and the file no longer has: it changed while the script ran */
-        snprintf(text,sizeof(text),"%s (the file changed while it ran)",why);
-        script_end(AW_EXEC_FAILED,text);return 0;
+    for(;;){   /* (a file that ends with no steps left goes on with its next file, when it names one) */
+        f=fopen(script.path,"rb");
+        if(!f){script_end(AW_EXEC_FAILED,"the file could not be read again");return 0;}
+        if(fseek(f,script.offset,SEEK_SET)){fclose(f);script_end(AW_EXEC_FAILED,"the file could not be read again");return 0;}
+        snprintf(id,sizeof(id),"dbgs%d-%d",sequence,++script.part);
+        b=AW_ExecStage(id,"script");
+        snprintf(b->origin,sizeof(b->origin),"%s",script.name);
+        b->timeout=AW_EXEC_WAIT_MAX;b->on_error_continue=script.keep_going;
+        number=script.line;offset=script.offset;
+        if(macros){macros->spans=macros->used=macros->full=macros->opened=0;macros->recording=1;}
+        filled=fill_part(f,b,&number,&offset,why,sizeof(why));
+        if(macros){macros->recording=0;spans_keep(b->count);}
+        if(!filled){
+            fclose(f);   /* a line the check passed and the file no longer has: it changed while the script ran */
+            snprintf(text,sizeof(text),"%s (the file changed while it ran)",why);
+            script_end(AW_EXEC_FAILED,text);return 0;
+        }
+        fclose(f);
+        script.line=number;script.offset=offset;
+        if(b->count || !script.next[0])break;
+        script.part--;   /* (this part's number is the next file's first part's) */
+        if(!go_on())return 0;
     }
-    fclose(f);
-    script.line=number;script.offset=offset;
     if(!b->count)return 0;
     if(macros && macros->full){
         snprintf(text,sizeof(text),"dbgscript %s: part %d has more macro calls than the %d it names; the rest run "
@@ -533,6 +552,31 @@ static int check_file(const char *path,char *why,int size)
     fclose(f);
     if(!steps){snprintf(why,size,"it has no steps");return -1;}
     return steps;
+}
+
+/* RECORDER-150-COMMAND-PARTS-77 (aw_script.h AW_ScriptGoOn): the file the run goes on with, checked whole as the
+ * first was, made the script's file from its first line on; 0 refused (the script ended, its done line says why) */
+static int go_on(void)
+{
+    char name[SCRIPT_NAME],why[240],text[400];int steps;
+    snprintf(name,sizeof(name),"%s",script.next);script.next[0]=0;
+    memset(handlers,0,sizeof(handlers));   /* the next file's "on" lines are its own (a recorded part has none) */
+    if(!find_file(name,script.path,sizeof(script.path))){
+        snprintf(text,sizeof(text),"its next file %s is not in the script folders",name);
+        script_end(AW_EXEC_FAILED,text);return 0;}
+    if((steps=check_file(script.path,why,sizeof(why)))<0){
+        snprintf(text,sizeof(text),"its next file %s refused: %s",name,why);script_end(AW_EXEC_FAILED,text);return 0;}
+    script.steps+=steps;script.offset=0;script.line=0;
+    snprintf(text,sizeof(text),"dbgscript %s goes on with %s: %d steps from %s\n",script.name,name,steps,script.path);
+    result_add(text);say(text);
+    return 1;
+}
+int AW_ScriptGoOn(const char *name)
+{
+    char path[MAX_OSPATH];
+    if(!script.on || !name || !AW_ScriptNameOk(name) || !find_file(name,path,sizeof(path)))return 0;
+    snprintf(script.next,sizeof(script.next),"%s",name);
+    return 1;
 }
 
 static void load(int argc,char **argv)

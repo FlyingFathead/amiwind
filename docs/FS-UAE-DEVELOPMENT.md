@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.77-dev3 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -420,7 +420,12 @@ for example `if map seyda (true, then: map seyda, scene seyda, screen game, in p
 taken are not run: each gets its own line with the state `skipped`, which is not a failure, and the batch's counts end
 with `, N skipped` when there are any. Blocks nest up to eight deep and must close inside their batch; an open block
 refuses the batch, naming the step. A script file is sent in parts of up to 64 steps, and a part never cuts a block:
-it ends before the block's first step, and a block longer than one part is refused by its line.
+it ends before the block's first step, and a block longer than one part is refused by its line. Nor does a part end
+between a console command and a `waitfor` right after it (since v0.0.77; register:
+DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77): the wait reads the lines its command printed, which the next part's batch
+would not see, so the part ends before the command and the next one starts with both. A recorded macro whose part
+names its next part (`dbg recorder next NAME NEXT`, [GAME_RECORDER.md](GAME_RECORDER.md#a-long-recording-in-parts))
+goes on with that part's script in the same run, once its own file ends.
 
 Steps can repeat. `retry N STEP` runs one step up to N times in all (2 to 99) until it completes: a try that does not
 complete writes its own line ending `, again`, and the step starts again in the next frame. `until CONDITION [tries N]`
@@ -1115,7 +1120,11 @@ answered, as a player reads it and presses its button (a macro's `on messagebox`
 is up while ...: the run waits till it is answered`, then `the message box was answered after T s: ... goes on`, every
 clock of the run moved on by the time held, and the done line counts `N message boxes waited for`; a box up for 60
 seconds ends the run with `interrupted`. Any other window, the console, another scene or the player's death still ends
-the walk with `interrupted`. While he walks the view stays level: turned
+the walk with `interrupted`. Attacked on the way (since v0.0.77: an actor fighting the player within the actors
+processing range), the walk holds and the player fights back as `dbg fightallhostiles once` fights, then, with `dbg
+autorest on`, the walk holds for the rest until healed, then goes on from where he stands, every clock of the run and
+the batch's moved on by the time held (`attacked while ...`, `the fight back is over ...`, `walk resumed after T s
+held ...`; [Attacked on the way](WAYPOINT_PATHS.md#attacked-on-the-way-v0077)). While he walks the view stays level: turned
 to the point he walks to, never tilted. Then the target is faced, turned and tilted, by the one aim rule of the automated aims (the automated
 fight and `dbg aim actor` aim the same way, `engine/aga/src/aw_aimpoint.h`): a person at three quarters of its drawn
 height above its feet (33.25 units times its race and sex's height times its own scale: the upper chest, with the

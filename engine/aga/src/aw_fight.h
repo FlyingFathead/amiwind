@@ -480,6 +480,58 @@ int AW_SmiteOn(void);
 /* the executor's frame calls it before the fight's (aw_exec.c AW_ExecFrame); NULL while smite is off */
 extern void (*aw_smite_frame)(void);
 
+/* ---- dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77; docs/RESTING.md "Resting after a fight") ----
+ * dbg autorest on / off / status: while on, every fight of the player's that ends is followed by a rest until healed
+ * by the rest window's own rules, as the player presses T and its Until Healed (aw_rest.h AW_RestHealedBegin): the
+ * window's refusals kept with their lines (enemies near: said, and asked again once none is near; the water, the air, a
+ * cell where only Wait is offered: no rest), its wilderness interruption kept (a cut rest is asked again, up to
+ * AW_AUTOREST_TRIES after one fight; a creature it brings is a new fight). Nothing sets a health, a magicka or a
+ * fatigue: the hours restore them by the rules. A fight is the combat layer's own (aw_combat.c AW_PlayerInCombat: an
+ * actor alive fights the player within the actors processing range) or the fight controller fighting (npcattack,
+ * npcloot, fightallhostiles with an enemy); it is over after AW_AUTOREST_SETTLE seconds without one. While a dbg goto
+ * or interact walk runs, the rest is asked only while the walk holds for it (aw_interact.h AW_InteractRestMay). A
+ * session switch, off by default, ended by New Game; play, never debug help (the rest is the window's). */
+enum {AW_AUTOREST_CMD_ON,AW_AUTOREST_CMD_OFF,AW_AUTOREST_CMD_STATUS};
+/* The words after dbg autorest (ARGC of them): ON, OFF, STATUS (no word too); -1 refused, the reason in WHY. */
+int AW_AutorestArgs(int argc,char **argv,char *why,int size);
+/* Its states: IDLE (no fight since the last rest), FIGHT (a fight runs, or ended less than the settle ago), DUE (over:
+ * the rest asked once the game has the keys), RESTING (its hours run, till its report), WAITING (refused for enemies
+ * near: asked again once none is near, AW_AUTOREST_WAIT seconds at most) */
+enum {AW_AUTOREST_IDLE,AW_AUTOREST_FIGHT,AW_AUTOREST_DUE,AW_AUTOREST_RESTING,AW_AUTOREST_WAITING};
+/* What a frame does: NONE; FOUGHT a fight began (its line); OVER the fight is over (its line; the rest due); ASK ask
+ * the rest now (AW_RestHealedBegin); AGAIN its rest ended short (cut, woken): asked again; HEALED its rest passed every
+ * hour of its Until Healed; GIVE_UP the tries or the wait spent; DIED the player died */
+enum {AW_AUTOREST_NONE,AW_AUTOREST_FOUGHT,AW_AUTOREST_OVER,AW_AUTOREST_ASK,AW_AUTOREST_AGAIN,AW_AUTOREST_HEALED,
+      AW_AUTOREST_GIVE_UP,AW_AUTOREST_DIED};
+#define AW_AUTOREST_SETTLE 1.0f    /* seconds without a fight before it is over (a gap between two foes is no end) */
+#define AW_AUTOREST_TRIES 3        /* rests asked after one fight at most */
+#define AW_AUTOREST_WAIT 300.0f    /* seconds the rest waits for enemies near to go */
+typedef struct {
+    int fighting;     /* a fight now (above) */
+    int ready;        /* the game has the keys: no window, not paused, no autoheal cast, no walk that does not hold */
+    int resting;      /* its rest's hours run, or their report is not out yet (aw_rest.h AW_RestHealedBusy) */
+    int full;         /* the rest that ended passed every hour of its Until Healed (aw_rest.h AW_RestHealedFull) */
+    int near;         /* the rest window's enemies-near test now (read in WAITING only) */
+    int dead;         /* the player is dead */
+    int tries;        /* rests asked since the fight */
+    float quiet;      /* seconds since the last frame with a fight */
+    float waited;     /* seconds in WAITING */
+} aw_autorest_view_t;
+/* The next state from STATE and the frame's view V; *ACT what to do now (AW_AUTOREST_NONE ...). Pure. */
+int AW_AutorestStep(int state,const aw_autorest_view_t *v,int *act);
+const char *AW_AutorestStateWord(int state);   /* "idle", "fighting", "rest due", "resting", "waiting for enemies to go" */
+/* the engine side (aw_fight.c), for the walks (aw_interact.c):
+ * AW_AutorestOwed: while dbg autorest owes a rest now (on; its fight over or settling, its rest asked or its hours
+ *   running) that fight's number (1 on, one a fight), else 0: a walk holds for it once.
+ * AW_FightBackStart: dbg fightallhostiles once from code, as typed (an "on" run going keeps going); 1 when it fights
+ *   now, 0 not started (WHY).
+ * AW_FightBackRunning: 1 while that fight goes on (on: while it has an enemy or one to take within its radius).
+ * AW_FightBackCounts: the run's enemies met, killed and failed so far (a new run starts from 0). */
+unsigned long AW_AutorestOwed(void);
+int AW_FightBackStart(char *why,int size);
+int AW_FightBackRunning(void);
+void AW_FightBackCounts(int *enemies,int *kills,int *fails);
+
 /* the engine side (aw_fight.c) */
 void AW_FightInit(void);
 /* the stance function for other callers (the gameplay recorder, RECORDER-HELD-STATE-73): ask for STANCE (NONE, WEAPON,
@@ -488,6 +540,6 @@ void AW_FightInit(void);
 void AW_FightStanceAsk(int stance,const char *who);
 int AW_FightStanceNow(void);
 /* the executor's frame calls it before the frame's commands, a window open or not (aw_exec.c AW_ExecFrame); NULL
- * while no fight and no autoheal is on */
+ * while no fight, no autoheal and no autorest is on */
 extern void (*aw_fight_frame)(void);
 #endif

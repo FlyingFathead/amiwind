@@ -1,6 +1,6 @@
 # Resting and waiting
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -14,6 +14,7 @@ _Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 - [Interrupted in the wilderness](#interrupted-in-the-wilderness)
 - [The Dark Brotherhood in your sleep](#the-dark-brotherhood-in-your-sleep)
 - [Resting and waiting from the debug console](#resting-and-waiting-from-the-debug-console)
+- [Resting after a fight](#resting-after-a-fight)
 - [How each rest ended](#how-each-rest-ended)
 - [Rules followed and what is not in yet](#rules-followed-and-what-is-not-in-yet)
 
@@ -205,6 +206,11 @@ v0.0.76 a bed anywhere on the map could be used.
 Where the window offers only Wait (a place where sleeping is not allowed, the werewolf form) `dbg rest` is refused with
 the window's own line and changes nothing; `dbg wait HOURS` waits there.
 
+`dbg rest healed` (and `dbg rest healed bed REFERENCE`, v0.0.77) rests as the window's Until Healed does: the hours
+are the window's own count for it (the hours until health and magicka are full at the rates of the rest), and they
+pass as above, with the same refusals, roll and level-up. Where health and magicka are already full the window offers
+no Until Healed, so nothing passes and the line says so (`dbg rest: OK: nothing to heal: ...`).
+
 `dbg wait HOURS` waits as the window's Wait does: fatigue only, no roll, no level-up. Where the window would offer
 Rest, `dbg wait` waits all the same, which the window itself does not offer; its result line says it was a debug
 intervention.
@@ -216,6 +222,27 @@ how many times a script woke the player and placed something, and for Tribunal's
 ran, its roll and its chance (`sleep scripts: dbAttackScript rolled 37 of 0..99 (1 draw), chance 20 (20 for level band
 1, less 0 for earlier attacks): over it: no assassin this sleep`), or why it did not roll. The last line is `dbg rest:
 OK (...)` or `dbg rest: REFUSED: ...`, so a scripted run reads whether it ran. Nothing of it is saved.
+
+## Resting after a fight
+
+`dbg autorest on` (v0.0.77) rests until healed after each fight of the player's, for automated playthroughs: once no
+actor has fought the player for a second, the rest window opens from code and its Until Healed begins, as a player
+presses T and H. Nothing is restored by the command itself: the hours pass and the rest's own rules restore health and
+magicka, so every rule of the window holds. Its refusals keep their lines and change nothing: in the water or the air
+there is no rest; where the window offers only Wait (a no-sleep place, the werewolf form) no wait is made in its place;
+with enemies near the rest is asked again once none is near (none within the actors processing range, or each one
+dead), for 300 seconds at most. The wilderness roll can cut the rest, and its creature is a new fight: the rest is asked
+again after it (three rests a fight at most). The level-up box after a full rest opens as after any rest. A `dbg goto`
+walk holds for the rest and then goes on ([Attacked on the way](WAYPOINT_PATHS.md#attacked-on-the-way-v0077)).
+
+Each step prints one console line beginning `dbg autorest:`: the fight seen (who fights the player and how far away),
+the fight over (health, magicka and fatigue, and where), the rest starting (its hours) and its report (`dbg autorest:
+after: ...` and `dbg autorest: OK (...)`, as for `dbg rest`), healed (after how many rests), a refusal, a rest cut
+short, or no rest (given up, or the player dead). `dbg autorest status` names the state, the player's numbers, the
+counts since it was turned on and how the last rest after a fight ended; `dbg autorest off` turns it off (a rest already
+under way ends as the window's own does). It is off by default and after New Game, and nothing of it is saved. Off, it
+costs one pointer test a frame (the debug frame hook); on, one pass over the fight slots a frame and, while it waits for
+enemies to go, the rest window's enemies test once a second.
 
 ## How each rest ended
 

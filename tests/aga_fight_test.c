@@ -59,6 +59,60 @@ static void smite(void){
     assert(!AW_SmiteDue(2,1,100,2048) && !AW_SmiteDue(0,1,100,2048));   /* dead already; no fight slot */
     printf("aga_fight_test: dbg smite: on 2048 by default, 64 to 16384 given; a fighter of the player within it\n");
 }
+/* dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77): on / off / status; and its steps after each fight: the fight first,
+ * AW_AUTOREST_SETTLE seconds quiet, the rest until healed asked once the game has the keys, again after a short rest
+ * (AW_AUTOREST_TRIES rests a fight at most), waited for while enemies are near (AW_AUTOREST_WAIT seconds at most), and
+ * a new fight first whenever one starts; the player's death ends it. Fails on the v0.0.77-dev4 code: there was no
+ * such switch, so the player walked on from each fight hurt */
+static int autorest_words(const char *line,char *why){
+    char copy[128],*argv[8],*p;int argc=0;
+    strcpy(copy,line);
+    for(p=strtok(copy," ");p && argc<8;p=strtok(NULL," "))argv[argc++]=p;
+    return AW_AutorestArgs(argc,argv,why,96);
+}
+static int ar_step(int state,const aw_autorest_view_t *v,int *act){*act=-1;return AW_AutorestStep(state,v,act);}
+static void autorest(void){
+    char why[96];aw_autorest_view_t v;int s,act;
+    assert(autorest_words("",why)==AW_AUTOREST_CMD_STATUS);
+    assert(autorest_words("on",why)==AW_AUTOREST_CMD_ON && autorest_words("ON",why)==AW_AUTOREST_CMD_ON);
+    assert(autorest_words("off",why)==AW_AUTOREST_CMD_OFF && autorest_words("Status",why)==AW_AUTOREST_CMD_STATUS);
+    assert(autorest_words("on now",why)==-1 && strstr(why,"one word"));
+    assert(autorest_words("true",why)==-1 && !strcmp(why,"true: expected on, off or status"));
+    /* idle: nothing until a fight; a fight starts: FOUGHT, the rest waits for its end */
+    memset(&v,0,sizeof(v));v.ready=1;v.near=0;
+    assert(ar_step(AW_AUTOREST_IDLE,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_NONE);
+    v.fighting=1;assert(ar_step(AW_AUTOREST_IDLE,&v,&act)==AW_AUTOREST_FIGHT && act==AW_AUTOREST_FOUGHT);
+    assert(ar_step(AW_AUTOREST_FIGHT,&v,&act)==AW_AUTOREST_FIGHT && act==AW_AUTOREST_NONE);
+    /* the fight over: held AW_AUTOREST_SETTLE seconds quiet (a foe between swings is no end), then OVER */
+    v.fighting=0;v.quiet=AW_AUTOREST_SETTLE-.1f;
+    assert(ar_step(AW_AUTOREST_FIGHT,&v,&act)==AW_AUTOREST_FIGHT && act==AW_AUTOREST_NONE);
+    v.quiet=AW_AUTOREST_SETTLE;assert(ar_step(AW_AUTOREST_FIGHT,&v,&act)==AW_AUTOREST_DUE && act==AW_AUTOREST_OVER);
+    /* due: asked only once the game has the keys (no window, no console, no pause, no walk's own move) */
+    v.ready=0;assert(ar_step(AW_AUTOREST_DUE,&v,&act)==AW_AUTOREST_DUE && act==AW_AUTOREST_NONE);
+    v.ready=1;s=ar_step(AW_AUTOREST_DUE,&v,&act);assert(s==AW_AUTOREST_DUE && act==AW_AUTOREST_ASK);
+    /* resting: nothing while the rest runs; all its hours passed: HEALED; short (a cut, a wake): again, at most 3 */
+    v.resting=1;v.tries=1;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_RESTING && act==AW_AUTOREST_NONE);
+    v.fighting=1;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_RESTING);   /* the rest's hours are its own */
+    v.fighting=0;v.resting=0;v.full=1;
+    assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_HEALED);
+    v.full=0;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_DUE && act==AW_AUTOREST_AGAIN);
+    v.tries=AW_AUTOREST_TRIES;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_GIVE_UP);
+    /* a short rest cut by a creature of the wilderness: that fight first, then the rest again */
+    v.tries=1;v.fighting=1;assert(ar_step(AW_AUTOREST_RESTING,&v,&act)==AW_AUTOREST_FIGHT && act==AW_AUTOREST_FOUGHT);
+    /* enemies near (the window's refusal): waiting, asked again once none is near, given up after the wait */
+    v.fighting=0;v.near=1;v.waited=10;
+    assert(ar_step(AW_AUTOREST_WAITING,&v,&act)==AW_AUTOREST_WAITING && act==AW_AUTOREST_NONE);
+    v.near=0;assert(ar_step(AW_AUTOREST_WAITING,&v,&act)==AW_AUTOREST_WAITING && act==AW_AUTOREST_ASK);
+    v.near=1;v.waited=AW_AUTOREST_WAIT+1;
+    assert(ar_step(AW_AUTOREST_WAITING,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_GIVE_UP);
+    v.waited=10;v.fighting=1;assert(ar_step(AW_AUTOREST_WAITING,&v,&act)==AW_AUTOREST_FIGHT && act==AW_AUTOREST_FOUGHT);
+    /* the player dead: no rest, from any state but idle */
+    v.dead=1;assert(ar_step(AW_AUTOREST_DUE,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_DIED);
+    assert(ar_step(AW_AUTOREST_IDLE,&v,&act)==AW_AUTOREST_IDLE && act==AW_AUTOREST_NONE);
+    assert(!strcmp(AW_AutorestStateWord(AW_AUTOREST_WAITING),"waiting for the enemies near to go"));
+    assert(!strcmp(AW_AutorestStateWord(AW_AUTOREST_IDLE),"idle") && !strcmp(AW_AutorestStateWord(99),"idle"));
+    printf("aga_fight_test: dbg autorest: on / off / status; the fight, its end, the rest asked, again, waited, given up\n");
+}
 static void attack_words(void){
     aw_fight_args_t a;char why[96];
     assert(args(AW_FIGHT_CMD_ATTACK,"mudcrab",&a,why)==1);
@@ -1207,7 +1261,7 @@ int main(void){
     asin_deg();
     verdict();foe_in_line();line_flicker();knocked_down();ally_steps_in();
     line_held();line_clock();round_rule();round_follower();
-    attack_words();loot_words();all_words();smite();heal_words();heal_pick();turning();swings();decide();counts();lines();
+    attack_words();loot_words();all_words();smite();autorest();heal_words();heal_pick();turning();swings();decide();counts();lines();
     aim();trace();stance();ready_words();body_search();body_world();arm_weapon();
     printf("aga_fight_test: ok\n");
     return 0;
