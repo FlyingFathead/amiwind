@@ -1,0 +1,25 @@
+AWPOINT 1
+TITLE Red Mountain Region to Panabanit-Nimawia Egg Mine
+# from: Red Mountain Region (cell 1,7, global 11533 58048)
+# to: Panabanit-Nimawia Egg Mine (cell 0,5, global 7278 45338)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+11533 58048 9077
+11479 57542 8761
+10140 56848 8031
+9717 56520 7809
+9771 56042 7785
+10304 52723 7855
+10236 52231 7912
+9894 51739 8032
+9457 50920 8115
+9416 50401 8015
+8410 47924 7308
+7645 47091 6871
+7126 46490 6440
+6867 45930 6246
+7211 45428 6210
+7278 45338 6209
+FIND door ref 70745

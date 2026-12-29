@@ -1,0 +1,28 @@
+AWPOINT 1
+TITLE Arvel Plantation to Desolate Shipwreck, Cabin
+# from: Arvel Plantation (cell 2,-6, global 22660 -43969)
+# to: Desolate Shipwreck, Cabin (cell 1,-6, global 12475 -45456)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+22660 -43969 356
+22302 -43986 418
+20914 -44442 760
+19685 -44576 716
+17971 -44071 95
+17629 -44378 180
+16845 -44876 71
+16577 -44876 70
+16112 -44680 80
+15693 -44557 170
+14814 -44826 298
+14529 -45005 301
+13946 -45261 239
+13470 -45378 171
+13341 -45518 190
+13118 -45568 46
+12933 -45563 0
+12625 -45557 0
+12547 -45535 0
+12475 -45456 0

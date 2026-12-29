@@ -12,7 +12,8 @@ bytes) plus a copy of its default string on the zone (Z_Malloc: length + 1, the 
 of string literals) of 1 KiB or more are listed too: they are in the binary for the whole session.
 
 The engine sources are read as text: the files of engine/aga/Makefile's SRCS, comments, `#if 0` blocks and the
-blocks of the compile switches no default build sets (OFF_SWITCHES) left out. tests/test_resident_registry.py compares the totals with tests/resident_registry_budget.json (a ratchet:
+blocks of the compile switches no default build sets (OFF_SWITCHES) left out; a `static cvar_t` defined in a header
+belongs to each compiled file that includes it (aw_serial_amiga.h's level, included by aw_remote.c). tests/test_resident_registry.py compares the totals with tests/resident_registry_budget.json (a ratchet:
 the numbers may go down freely; going up needs the budget raised in the same change with the maintainer's reason).
 New debug commands go into the on-disk dbg command catalogue (aw_console.c, AWDC1) instead of new registrations.
 
@@ -58,10 +59,20 @@ def sources(engine=ENGINE):
 
 # Engine compile switches that no default build sets (tools/build_aga.py ENGINE_EXPERIMENTS, docs/EXPERIMENTAL_FLAGS.md):
 # what their blocks register is not in the default engine, so a block opened by one counts like `#if 0` (its #else
-# branch counts). SERIAL-DEBUG-BRIDGE-77: the serial debug link's level, registered under its switch.
-OFF_SWITCHES = ('AW_SERIAL_DEBUG',)
-OFF_BY_DEFAULT = re.compile(r'#\s*(?:if\s+defined\s*\(\s*(%s)\s*\)\s*&&\s*\1|ifdef\s+(?:%s))\s*$'
-                            % ('|'.join(OFF_SWITCHES), '|'.join(OFF_SWITCHES)))
+# branch counts). None today: the serial debug link (AW_SERIAL_DEBUG, SERIAL-DEBUG-BRIDGE-77) is compiled in by default
+# since SERIAL-LINK-IN-DEFAULT-BUILD-77, so its level counts.
+OFF_SWITCHES = ()
+
+
+def off_by_default(directive, switches=None):
+    """True when DIRECTIVE opens a block of one of SWITCHES (default OFF_SWITCHES): `#if defined(X) && X` or
+    `#ifdef X`."""
+    switches = OFF_SWITCHES if switches is None else switches
+    if not switches:
+        return False
+    names = '|'.join(re.escape(name) for name in switches)
+    return bool(re.match(r'#\s*(?:if\s+defined\s*\(\s*(%s)\s*\)\s*&&\s*\1|ifdef\s+(?:%s))\s*$' % (names, names),
+                         directive))
 
 
 def strip(text):
@@ -97,7 +108,7 @@ def strip(text):
                 depth = 0
             kept.append('')
             continue
-        if re.match(r'#\s*if\s+0\b', directive) or OFF_BY_DEFAULT.match(directive):
+        if re.match(r'#\s*if\s+0\b', directive) or off_by_default(directive):
             depth = 1
             kept.append('')
             continue
@@ -110,12 +121,40 @@ def literal(text):
     return re.sub(r'\\(.)', lambda m: {'n': '\n', 't': '\t', '0': '\0'}.get(m.group(1), m.group(1)), text)
 
 
+CVAR_STATEMENT = re.compile(r'(\bstatic\s+)?\bcvar_t\b([^;(]*);')
+CVAR_VALUE = re.compile(r'(\w+)\s*=\s*\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*("(?:[^"\\]|\\.)*"|\w+)')
+INCLUDE = re.compile(r'^[ \t]*#\s*include\s+"([\w./-]+\.h)"', re.M)
+
+
+def header_cvars(src, text, cache, seen=None):
+    """The `static cvar_t` definitions (var -> (cvar name, default text)) of the src/ headers TEXT includes, nested
+    includes followed (each header once): a static in a header belongs to every file that includes it."""
+    seen = set() if seen is None else seen
+    found = {}
+    for header in INCLUDE.findall(text):
+        path = src / header
+        if header in seen or not path.is_file():
+            continue
+        seen.add(header)
+        if header not in cache:
+            cache[header] = strip(path.read_text(encoding='latin-1'))
+        inner = cache[header]
+        for statement in CVAR_STATEMENT.finditer(inner):
+            if statement.group(1):
+                for var, cvar_name, default in CVAR_VALUE.findall(statement.group(2)):
+                    found.setdefault(var, (cvar_name, default))
+        for var, value in header_cvars(src, inner, cache, seen).items():
+            found.setdefault(var, value)
+    return found
+
+
 def scan(engine=ENGINE):
     """{'commands': [...], 'cvars': [...], 'tables': [...], 'problems': [...]}: every registration in the
     compiled engine sources, with its file and resident bytes."""
     src = engine / 'src'
     commands, cvars, tables, problems, growing = {}, {}, [], [], []
     texts, local, shared = {}, {}, {}
+    header_cache = {}
     # String macros used as cvar defaults (aw_lava.h: #define AW_LAVA_DEFAULT_TINT "128 4 4").
     macros, numbers = {}, {}
     for header in sorted(src.rglob('*.[ch]')):
@@ -136,18 +175,22 @@ def scan(engine=ENGINE):
                      lambda m: (src / m.group(1)).read_text(encoding='latin-1') if (src / m.group(1)).is_file()
                      else m.group(0), raw, flags=re.M)
         texts[name] = text = strip(raw)
-        for statement in re.finditer(r'(\bstatic\s+)?\bcvar_t\b([^;(]*);', text):
-            for var, cvar_name, default in re.findall(r'(\w+)\s*=\s*\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*'
-                                                      r'("(?:[^"\\]|\\.)*"|\w+)', statement.group(2)):
-                if not default.startswith('"'):
-                    if default not in macros:
-                        problems.append(f'{name}: cvar {cvar_name}: default {default} is not a string macro')
-                        continue
-                    default = macros[default]
-                value = (literal(cvar_name), literal(default[1:-1]))
-                local.setdefault(name, {})[var] = value
-                if not statement.group(1):
-                    shared[var] = value  # declared extern where it is registered
+        statements = [(bool(s.group(1)), var, cvar_name, default) for s in CVAR_STATEMENT.finditer(text)
+                      for var, cvar_name, default in CVAR_VALUE.findall(s.group(2))]
+        # the file's own definitions first; a header's static only where the file defines no variable of that name
+        mine = {var for _static, var, _name, _default in statements}
+        statements += [(True, var, cvar_name, default)
+                       for var, (cvar_name, default) in header_cvars(src, text, header_cache).items() if var not in mine]
+        for static, var, cvar_name, default in statements:
+            if not default.startswith('"'):
+                if default not in macros:
+                    problems.append(f'{name}: cvar {cvar_name}: default {default} is not a string macro')
+                    continue
+                default = macros[default]
+            value = (literal(cvar_name), literal(default[1:-1]))
+            local.setdefault(name, {})[var] = value
+            if not static:
+                shared[var] = value  # declared extern where it is registered
     for name, text in texts.items():
         # growing allocations (AW_RESIDENT_GROWS, aw_tryalloc.h): a name, the most entries and the bytes of one
         for call in re.finditer(r'\bAW_RESIDENT_GROWS\s*\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*(\w+)\s*,\s*(\w+)\s*\)', text):

@@ -1,0 +1,18 @@
+AWPOINT 1
+TITLE Dren Plantation to Llovyn's Farmhouse
+# from: Dren Plantation (cell 2,-7, global 21166 -53773)
+# to: Llovyn's Farmhouse (cell 1,-7, global 14721 -57248)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+21166 -53773 659
+20464 -53758 648
+19211 -53609 648
+18003 -53579 643
+17019 -53639 599
+15184 -54474 511
+14095 -55831 180
+14184 -57069 124
+14721 -57248 174
+FIND door ref 76334

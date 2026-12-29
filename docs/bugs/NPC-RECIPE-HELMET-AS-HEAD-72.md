@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 3 December 2026, in v0.0.71, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71 (5 releases); the last look: first noticed, 3 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.71 (6 releases); the last look: first noticed, 3 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
 | Filed | By the developer, on 4 December 2026, time not recorded, in v0.0.72-dev1 |
 | Closed | Not closed |
 | Where | the residents' recipe tables written by the build (tools/npc_recipes.py), used by the residents drawn from parts |

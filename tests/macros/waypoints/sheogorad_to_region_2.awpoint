@@ -1,0 +1,18 @@
+AWPOINT 1
+TITLE Sheogorad Region to Sheogorad Region (alternative 2)
+# from: Sheogorad Region (cell 8,20, global 66250 170665)
+# to: Sheogorad Region (cell 8,20, global 72011 170063)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+66250 170665 185
+66993 170438 167
+67736 170194 78
+68016 170256 0
+69039 169722 0
+70324 169512 0
+71286 169547 0
+71609 169705 0
+71950 169845 23
+72011 170063 70

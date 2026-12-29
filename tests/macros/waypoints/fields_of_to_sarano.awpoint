@@ -1,0 +1,15 @@
+AWPOINT 1
+TITLE Fields of Kummu to Sarano Ancestral Tomb
+# from: Fields of Kummu (cell 2,-4, global 16505 -31479)
+# to: Sarano Ancestral Tomb (cell 1,-4, global 15264 -28363)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+16505 -31479 719
+16553 -30154 736
+16565 -29140 720
+16589 -28530 684
+15837 -28374 744
+15264 -28363 755
+FIND door ref 320662

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev7 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124), 16 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.74-dev7 (3 releases); the last look: first noticed, 16 December 2026. Its last fix step: shipped, v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124), 16 December 2026. |
 | Filed | By a build check, on 16 December 2026 at 05:29 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | After a conversation opens, the use key is held off for 4 seconds; leaving quickly and using the same person again within that time does nothing and shows no message; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 1; page docs/macros/quest-main.md) |

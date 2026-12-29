@@ -1,0 +1,12 @@
+AWPOINT 1
+TITLE Valenvaryon to Valenvaryon, Propylon Chamber
+# from: Valenvaryon (cell -1,18, global -2977 153524)
+# to: Valenvaryon, Propylon Chamber (cell -1,18, global -2493 153596)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-2977 153524 2328
+-2743 153565 2328
+-2493 153596 2328
+FIND door ref 118396

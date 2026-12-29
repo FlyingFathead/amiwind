@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 27 December 2026, in v0.0.77-dev4 |
 | Last checked | 27 December 2026 14:45 UTC, in v0.0.77-dev4, a report |
-| Status reason | Fixed in source in v0.0.77-dev4 (b3a62dd45, branch v0.0.77-recfix), 27 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.77-dev5 (a05012816, build 2026_12_27_v0.0.77-dev5_full-v0.0.77-dev5_a050128), 28 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 27 December 2026 at 14:44 UTC, in v0.0.77-dev4 |
 | Closed | Not closed |
 | Where | the game recorder's Ctrl+R key (aw_recorder.c) in play |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit, gate pending | v0.0.77-dev4 (b3a62dd45, branch v0.0.77-recfix) | 2026-12-27 | tests/aga_macro_test.c keys(), tests/test_game_recorder.py test_record_key_taken_in_every_key_destination and test_ctrl_reaches_the_game_as_sneak, tests/test_recorder_segments.py | the recorder keys are F7 (aw_recorder_key) and F3 (aw_recorder_mark_key), settings, with no modifier: Ctrl, Ctrl+R, Ctrl+B, Alt+R and Alt+B pass to the game, so Ctrl stays the sneak key and a start or stop no longer toggles sneak |
+| shipped | the v0.0.77-dev5 snapshot build | v0.0.77-dev5 (a05012816, build 2026_12_27_v0.0.77-dev5_full-v0.0.77-dev5_a050128) | 2026-12-28 01:16 +0200 | the delivered build's commit a05012816 holds the fix commit b3a62dd45 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-27: reported in v0.0.77-dev4
 - 2026-12-27: fixed in source: a worker's commit, gate pending, v0.0.77-dev4 (b3a62dd45, branch v0.0.77-recfix); tests/aga_macro_test.c keys(), tests/test_game_recorder.py test_record_key_taken_in_every_key_destination and test_ctrl_reaches_the_game_as_sneak, tests/test_recorder_segments.py: the recorder keys are F7 (aw_recorder_key) and F3 (aw_recorder_mark_key), settings, with no modifier: Ctrl, Ctrl+R, Ctrl+B, Alt+R and Alt+B pass to the game, so Ctrl stays the sneak key and a start or stop no longer toggles sneak
 - 2026-12-27 16:45 +0200: seen again in v0.0.77-dev4: Place read from the game's own position display: Balmora exterior, cell -3,-3, global -21444 -19264 313, local -241 -1744 78, facing south-east, level view.
+- 2026-12-28 01:16 +0200: shipped: the v0.0.77-dev5 snapshot build, v0.0.77-dev5 (a05012816, build 2026_12_27_v0.0.77-dev5_full-v0.0.77-dev5_a050128); the delivered build's commit a05012816 holds the fix commit b3a62dd45 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -134,6 +136,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DEBUG-TP-TOWN-NAMES-32](DEBUG-TP-TOWN-NAMES-32.md): dbg tp help omits new towns and has no short town names
 - [DEBUG-VIEW-PITCH-DRIFT-54](DEBUG-VIEW-PITCH-DRIFT-54.md): aw_view alone lets the pitch drift, and the greeting camera takes the view during scripted sessions
 - DEV2-REGION-LOAD-CRASH-57 (no report page): v0.0.57-dev1 dev2 image crashes with NUM_FOR_EDICT: bad pointer when a teleport loads another region (dev1 did not)
+- [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
 - [FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74](FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74.md): The automatic fight command never swings while a dead body lies in its crosshair in front of its target
@@ -202,6 +205,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [ROUTE-POINT-REACH-CUTS-CORNER-74](ROUTE-POINT-REACH-CUTS-CORNER-74.md): The test walk along a room's path grid counts a grid point reached from short of it and walks straight on into the furniture the grid goes round
 - [ROUTE-POINT-UNSTANDABLE-77](ROUTE-POINT-UNSTANDABLE-77.md): A route point on a slope too steep to stand on, or inside a rock, is not marked by the Map's route check, and the route walk fails there
 - [ROUTE-WALK-BRIDGE-STRAIGHT-77](ROUTE-WALK-BRIDGE-STRAIGHT-77.md): A route walk leaves a bridge deck and goes round below the bridge instead of crossing it
+- [ROUTE-WALK-CAMERA-SNAPS-77](ROUTE-WALK-CAMERA-SNAPS-77.md): Automated route walks turn the camera hard and suddenly at waypoints, making the walk hard to watch
 - [ROUTE-WALK-NO-WATER-LEG-77](ROUTE-WALK-NO-WATER-LEG-77.md): A route walk stops at the shore when the next route point lies on the water, because the walk's local route has no way across water
 - [ROUTE-WALK-START-UNDER-DECK-77](ROUTE-WALK-START-UNDER-DECK-77.md): A route walk that starts on a raised deck places the player on the ground under it, because the saved point holds the ground's height
 - [ROUTE-WALK-STRIDER-STAIRS-77](ROUTE-WALK-STRIDER-STAIRS-77.md): A route walk cannot walk down the stairs of the Balmora silt strider port: the walk's local route finds no way down within its search

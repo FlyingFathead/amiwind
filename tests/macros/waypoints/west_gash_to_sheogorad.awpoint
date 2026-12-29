@@ -1,0 +1,22 @@
+AWPOINT 1
+TITLE West Gash Region to Sheogorad Region
+# from: West Gash Region (cell -7,17, global -49466 141223)
+# to: Sheogorad Region (cell -7,18, global -52674 151160)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-49466 141223 1808
+-49800 142919 1720
+-50237 144306 1766
+-50211 145102 1768
+-50314 146130 1758
+-50134 147826 1816
+-50339 148854 1322
+-50853 150292 752
+-51084 150138 870
+-51598 150575 1001
+-51881 150858 846
+-52216 151093 801
+-52472 151174 836
+-52674 151160 837

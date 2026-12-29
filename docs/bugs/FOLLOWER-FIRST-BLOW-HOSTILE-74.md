@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev7 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev7. |
+| Status reason | Not seen or checked since v0.0.74-dev7 (3 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By the developer, on 16 December 2026 at 03:09 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | Any follower not already fighting; the case read: Huleeya, struck once by the player during the fight in the Black Shalk Cornerclub in Vivec (map vqi005, Interior, base game), the fight at about local 184 -101 -16, the player earlier at local 187 -49 0 facing SW 203, tilt P:10; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 37; page docs/macros/quest-main.md) |

@@ -1,0 +1,27 @@
+AWPOINT 1
+TITLE Dagoth Ur to Dagoth Ur, Outer Facility (alternative 2)
+# from: Dagoth Ur (cell 2,8, global 19655 70465)
+# to: Dagoth Ur, Outer Facility (cell 2,8, global 19294 70742)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+19655 70465 11798
+19549 70415 11772
+19488 70370 11766
+19414 70448 11774
+19418 70491 11779
+19508 70561 11791
+19463 70589 11803
+19409 70571 11798
+19428 70644 11822
+19518 70674 11830
+19491 70716 11849
+19496 70766 11873
+19446 70781 11870
+19399 70816 11899
+19346 70798 11875
+19291 70769 11861
+19214 70743 11861
+19249 70721 11847
+19294 70742 11852

@@ -1,0 +1,26 @@
+AWPOINT 1
+TITLE Arvel Plantation to Dren Plantation
+# from: Arvel Plantation (cell 2,-6, global 22538 -44055)
+# to: Dren Plantation (cell 2,-7, global 21121 -53907)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+22538 -44055 356
+23299 -43876 396
+24313 -43429 621
+25238 -43309 655
+25551 -44309 663
+26118 -44473 689
+26715 -44950 704
+27192 -45249 660
+27520 -45890 688
+27401 -46472 728
+26819 -48575 757
+26446 -48993 746
+25223 -50276 792
+23821 -50917 712
+22195 -51558 735
+22195 -52946 738
+21643 -54131 691
+21121 -53907 656

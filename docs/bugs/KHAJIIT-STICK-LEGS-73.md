@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 13 December 2026, in v0.0.73-dev11, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev11 (3 releases); the last look: first noticed, 13 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev11 (4 releases); the last look: first noticed, 13 December 2026. |
 | Filed | By the developer, on 13 December 2026 at 23:24 UTC, in v0.0.73 |
 | Closed | Not closed |
 | Where | Khajiit people in the world (seen on one in v0.0.73-dev11) |

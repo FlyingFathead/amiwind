@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## PERSISTING: reported 8 times; something has to be done
 
 - Reported with v0.0.32-dev1 at 2026-10-08 (time not recorded): BUILD-IMAGE-SERIAL-32: image step on one core
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -11,6 +11,7 @@
 - Reported with v0.0.70-dev5 at 2026-11-29 19:36 +0200: The image step's hidden-surface pass still walks every map on one core, several minutes even for the room maps it leaves unchanged.
 - Reported with v0.0.70-dev6 at 2026-11-29 22:36 +0200: Seen again in the v0.0.70-dev6 full build: the image step took 948.8 s at about 5 of 24 cores, and 352 s of it ran under 2 cores in stretches of 30 s or more. The two longest were the room actor bake with every resident cached (109 s) and the room heap check (62 s); both took each room's models out of whole packs (about 300 GB in one pass over the rooms), and the bake looked up the town table twice per resident. The hidden-surface pass took 1.3 s and the payload sharing 6.2 s.
 - Reported with v0.0.72-dev6 at 2026-12-06 11:28 +0200: The image stage still runs most of its checks one after another on about one core; a build that only remakes the engine and the image waits on them.
+- Reported with v0.0.77-dev6 at 2026-12-28 13:20 +0200: Seen again on the v0.0.77-dev6 build: the image step runs on about a quarter of the cores; in the previous snapshot its last part took about 14 minutes at 4.5 cores.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -18,9 +19,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 6 December 2026 09:28 UTC, in v0.0.72-dev6, a report |
-| Status reason | Not seen or checked since v0.0.72-dev6 (4 releases); the last look: a sighting, 6 December 2026. |
+| Status | Open, since 8 October 2026, in v0.0.32-dev1 |
+| Last checked | 28 December 2026 11:20 UTC, in v0.0.77-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 28 December 2026, in v0.0.77-dev6. |
 | Filed | By a build check, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | image step (tools/build.py, tools/build_aga.py) |
@@ -56,6 +57,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-29 19:36 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | The image step's hidden-surface pass still walks every map on one core, several minutes even for the room maps it leaves unchanged. |
 | 2026-11-29 22:36 +0200 | v0.0.70-dev6 | seen again | - | - | - | - | - | Seen again in the v0.0.70-dev6 full build: the image step took 948.8 s at about 5 of 24 cores, and 352 s of it ran under 2 cores in stretches of 30 s or more. |
 | 2026-12-06 11:28 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | The image stage still runs most of its checks one after another on about one core; a build that only remakes the engine and the image waits on them. |
+| 2026-12-28 13:20 +0200 | v0.0.77-dev6 | seen again | - | - | - | - | - | Seen again on the v0.0.77-dev6 build: the image step runs on about a quarter of the cores; in the previous snapshot its last part took about 14 minutes at 4.5 cores. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -68,6 +70,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-29 19:36 +0200: seen again in v0.0.70-dev5: The image step's hidden-surface pass still walks every map on one core, several minutes even for the room maps it leaves unchanged.
 - 2026-11-29 22:36 +0200: seen again in v0.0.70-dev6: Seen again in the v0.0.70-dev6 full build: the image step took 948.8 s at about 5 of 24 cores, and 352 s of it ran under 2 cores in stretches of 30 s or more.
 - 2026-12-06 11:28 +0200: seen again in v0.0.72-dev6: The image stage still runs most of its checks one after another on about one core; a build that only remakes the engine and the image waits on them.
+- 2026-12-28 13:20 +0200: seen again in v0.0.77-dev6: Seen again on the v0.0.77-dev6 build: the image step runs on about a quarter of the cores; in the previous snapshot its last part took about 14 minutes at 4.5 cores.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -76,7 +79,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 8 October 2026](#status-8-october-2026)
 - [Symptom](#symptom)
@@ -290,9 +293,11 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-WORLD-SERIAL-TAIL-41](BUILD-CHIM-WORLD-SERIAL-TAIL-41.md): After the region frames the CHIM world conversion prepared the towns one after another and worked out 723 frames' visibility rows in turn: about 7 minutes on 1 to 5 of 24 cores
 - [BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71](BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71.md): A clean build in a new, empty workspace is refused before its first stage: the builder's own early checks fill the cache it requires to be empty
 - [BUILD-DEV1-TAIL-STAGES-HALF-CORES-75](BUILD-DEV1-TAIL-STAGES-HALF-CORES-75.md): A development build ran on about 10 of its 24 cores for six minutes across its engine, tracker data and room stages
+- [BUILD-DIGEST-SUMMARY-DROPS-30S-RULE-77](BUILD-DIGEST-SUMMARY-DROPS-30S-RULE-77.md): The build summary says no stage time changed by more than 20 %, while its rule also needs a change of 30 s, so stages that changed by more than 20 % go unmentioned
 - BUILD-DIRECT-START-CELL-LATE-57 (no report page): A MiniWind with --direct-to-game-map cell:X,Y outside its maps fails only in the image step, 12 minutes in
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REACH-CPU-PER-UNIT-77](BUILD-DOOR-REACH-CPU-PER-UNIT-77.md): The door reach check used more CPU time per unit than in earlier builds
+- [BUILD-DOOR-REACH-CPU-PER-UNIT-BUSY-HOST-77](BUILD-DOOR-REACH-CPU-PER-UNIT-BUSY-HOST-77.md): In a build with the serial link left out, the image's door check ran again and took 57 % more processor time per frame than before while other work ran beside it, so the speed check failed
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
 - [BUILD-ENGINE-SOURCE-KEY-BROAD-36](BUILD-ENGINE-SOURCE-KEY-BROAD-36.md): Any engine source edit changes the keys of the chim and world-flora stages
 - [BUILD-ENGINE-STAGE-TWO-CORES-75](BUILD-ENGINE-STAGE-TWO-CORES-75.md): The engine stage of a build uses about two of its planned cores
@@ -481,6 +486,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [MINIWIND-NOT-MINUTES-33](MINIWIND-NOT-MINUTES-33.md): A reused MiniWind build took about two hours instead of minutes
 - [MINIWIND-NPCS-ONE-WORKER-64](MINIWIND-NPCS-ONE-WORKER-64.md): The npcs stage of a MiniWind sandbox build runs alone on 1 of its 8 workers
 - [MINIWIND-SCENE-CHAIN-WEIGHT-42](MINIWIND-SCENE-CHAIN-WEIGHT-42.md): Every MiniWind bakes all playable races and the opening rooms, and walks its whole frame stairs
+- [MODEL-CENSUS-RANKS-SOURCE-FACES-NOT-INSTALLED-77](MODEL-CENSUS-RANKS-SOURCE-FACES-NOT-INSTALLED-77.md): The model census ranks Mournhold's street lamps by an estimate from the source cell (457 faces each) instead of the faces the game stores for them (448, cut into frames), so the ranking order is wrong
 - [NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76](NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76.md): An NPC bake that needs several rounds of trims, regrowth or seam fallbacks rebuilds every part of the model again in every round, so an armoured resident costs several times the CPU of a plain one
 - [NPC-BAKE-STAGES-OVERRUN-62](NPC-BAKE-STAGES-OVERRUN-62.md): The new seam and floor character bake made every stage that bakes characters run far past its history: room batches about 2 h 40 min, actor library about 40 min, player bodies 35+ min
 - [NPC-BAKED-WHOLE-DUPLICATION-33](NPC-BAKED-WHOLE-DUPLICATION-33.md): Every NPC appearance is baked whole: shared body parts are converted again for each actor, and equipment cannot change

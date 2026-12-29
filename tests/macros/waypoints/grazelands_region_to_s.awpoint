@@ -1,0 +1,13 @@
+AWPOINT 1
+TITLE Grazelands Region to Yakaridan Camp, Kitbael's Yurt
+# from: Grazelands Region (cell 10,12, global 88282 101558)
+# to: Yakaridan Camp, Kitbael's Yurt (cell 10,12, global 87269 101534)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+88282 101558 654
+87851 101632 603
+87449 101601 570
+87269 101534 568
+FIND door ref 274650

@@ -226,6 +226,24 @@ class LauncherTests(unittest.TestCase):
         self.assertNotIn('uae_address_space_24', result)
         self.assertIn('hard_drive_0 = ' + str(self.image), result)
 
+    def test_fresh_profile_without_a_template_shows_only_the_drawn_picture(self):
+        # No template and no configuration: the embedded preset crops to the drawn 320x200 picture, as the shipped
+        # templates do, instead of leaving it to the emulator's default
+        with contextlib.redirect_stdout(io.StringIO()):
+            conf = launcher.write_config(self.root, '0.0.19', self.image, self.rom)
+        self.assertRegex(conf.read_text(), r'(?m)^zoom[ \t]*=[ \t]*auto[ \t]*$')
+        self.assertEqual(re.findall(r'(?m)^[ \t]*zoom[ \t]*=[ \t]*(.*?)[ \t]*$', conf.read_text()), ['auto'])
+
+    def test_an_existing_zoom_value_is_kept(self):
+        cfg = self.root / 'AmiWind-v0.0.19-FS-UAE.fs-uae'
+        for value in ('full', '640x400'):
+            cfg.write_text('[config]\nzoom = %s\nfullscreen = 1\n' % value)
+            with contextlib.redirect_stdout(io.StringIO()):
+                conf = launcher.write_config(self.root, '0.0.19', self.image, self.rom)
+            text = conf.read_text()
+            self.assertEqual(re.findall(r'(?m)^[ \t]*zoom[ \t]*=[ \t]*(.*?)[ \t]*$', text), [value])
+            self.assertEqual(launcher.configured_text(text, self.image, self.rom), text)
+
     def test_hdf_boot_keeps_drives_empty_and_preserves_the_original(self):
         cfg = self.root / 'AmiWind-v0.0.19-FS-UAE.fs-uae'
         before = ('[config]\nfloppy_drive_count = 4\nfloppy_drive_0 = old0.adf\n'

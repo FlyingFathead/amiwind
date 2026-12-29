@@ -7,6 +7,9 @@
 #include "aw_miniwind.h"
 #include "aw_testbox.h"
 #include "aw_tryalloc.h"
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+#include "aw_remote.h"
+#endif
 /* CHIM's extra-memory step (chim_world.c sets it; NULL without CHIM): op 0
  * measures and takes the memory, 1 fills the notice's two lines (1: shown),
  * 2 skips it for this start (1: done), 3 ends the notice. */
@@ -225,6 +228,10 @@ int AW_MovieStart(void){
     return 1;
 }
 void AW_MovieStartup(void){
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+    /* the start-up configuration has run: a serial debug level it set is not used (aw_serial_amiga.h START-UP) */
+    AW_SerialStartupDone();
+#endif
     /* Extra Fast RAM: measured once, after config.cfg (chim_world.c); one console line. */
     if(aw_chim_memory)aw_chim_memory(0,NULL,NULL,0);
     /* A quick test build names what it left out, once, at startup (aw_excluded.c). */

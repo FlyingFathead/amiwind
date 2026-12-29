@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.74-dev1 at 2026-12-14 16:59 +0200: Seen again in v0.0.74-dev1: the engine compiled with two compiler jobs in a build that rebuilt only the engine, the scripts, the progress pages and the image.
 - Reported with v0.0.76-dev1 at 2026-12-22 18:10 +0200: Seen again in the v0.0.76-dev1 build: the engine stage compiled with about two cores busy out of 24 for its whole run, as in the previous build of the same line.
+- Reported with v0.0.77 at 2026-12-29 06:15 +0200: Seen again in the v0.0.77 final build and in its matched build without the serial link: with every world stage reused, the engine stage ran with two compiler jobs and the build used about a third of its cores for about six minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 14 December 2026, in v0.0.73 |
-| Last checked | 22 December 2026 16:10 UTC, in v0.0.76-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.76-dev1. |
+| Last checked | 29 December 2026 04:15 UTC, in v0.0.77, a report |
+| Status reason | Seen within the last 3 releases: last seen 29 December 2026, in v0.0.77. |
 | Filed | By the developer, on 14 December 2026 at 00:46 UTC, in v0.0.73 |
 | Closed | Not closed |
 | Where | The full build when the world is reused and only the engine and image are rebuilt |
@@ -48,19 +49,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-14T00:46Z | v0.0.73 | filed | - | - | - | - | the developer | - |
 | 2026-12-14 16:59 +0200 | v0.0.74-dev1 | seen again | 2026_12_14_v0.0.74-dev1_full-v0.0.74-dev1_ddea2a4 | - | - | - | build | Seen again in v0.0.74-dev1: the engine compiled with two compiler jobs in a build that rebuilt only the engine, the scripts, the progress pages and the image. |
 | 2026-12-22 18:10 +0200 | v0.0.76-dev1 | seen again | 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 | - | - | - | build | Seen again in the v0.0.76-dev1 build: the engine stage compiled with about two cores busy out of 24 for its whole run, as in the previous build of the same line. |
+| 2026-12-29 06:15 +0200 | v0.0.77 | seen again | - | - | - | - | - | Seen again in the v0.0.77 final build and in its matched build without the serial link: with every world stage reused, the engine stage ran with two compiler jobs and the build used about a third of its cores for about six minutes. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.73
 - 2026-12-14 16:59 +0200: seen again in v0.0.74-dev1: Seen again in v0.0.74-dev1: the engine compiled with two compiler jobs in a build that rebuilt only the engine, the scripts, the progress pages and the image.
 - 2026-12-22 18:10 +0200: seen again in v0.0.76-dev1: Seen again in the v0.0.76-dev1 build: the engine stage compiled with about two cores busy out of 24 for its whole run, as in the previous build of the same line.
+- 2026-12-29 06:15 +0200: seen again in v0.0.77: Seen again in the v0.0.77 final build and in its matched build without the serial link: with every world stage reused, the engine stage ran with two compiler jobs and the build used about a third of its cores for about six minutes.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -124,9 +127,11 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-WORLD-SERIAL-TAIL-41](BUILD-CHIM-WORLD-SERIAL-TAIL-41.md): After the region frames the CHIM world conversion prepared the towns one after another and worked out 723 frames' visibility rows in turn: about 7 minutes on 1 to 5 of 24 cores
 - [BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71](BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71.md): A clean build in a new, empty workspace is refused before its first stage: the builder's own early checks fill the cache it requires to be empty
 - [BUILD-DEV1-TAIL-STAGES-HALF-CORES-75](BUILD-DEV1-TAIL-STAGES-HALF-CORES-75.md): A development build ran on about 10 of its 24 cores for six minutes across its engine, tracker data and room stages
+- [BUILD-DIGEST-SUMMARY-DROPS-30S-RULE-77](BUILD-DIGEST-SUMMARY-DROPS-30S-RULE-77.md): The build summary says no stage time changed by more than 20 %, while its rule also needs a change of 30 s, so stages that changed by more than 20 % go unmentioned
 - BUILD-DIRECT-START-CELL-LATE-57 (no report page): A MiniWind with --direct-to-game-map cell:X,Y outside its maps fails only in the image step, 12 minutes in
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REACH-CPU-PER-UNIT-77](BUILD-DOOR-REACH-CPU-PER-UNIT-77.md): The door reach check used more CPU time per unit than in earlier builds
+- [BUILD-DOOR-REACH-CPU-PER-UNIT-BUSY-HOST-77](BUILD-DOOR-REACH-CPU-PER-UNIT-BUSY-HOST-77.md): In a build with the serial link left out, the image's door check ran again and took 57 % more processor time per frame than before while other work ran beside it, so the speed check failed
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
 - [BUILD-ENGINE-SOURCE-KEY-BROAD-36](BUILD-ENGINE-SOURCE-KEY-BROAD-36.md): Any engine source edit changes the keys of the chim and world-flora stages
 - [BUILD-ENGINE-STAGE-TWO-CORES-75](BUILD-ENGINE-STAGE-TWO-CORES-75.md): The engine stage of a build uses about two of its planned cores
@@ -315,6 +320,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [MINIWIND-NOT-MINUTES-33](MINIWIND-NOT-MINUTES-33.md): A reused MiniWind build took about two hours instead of minutes
 - [MINIWIND-NPCS-ONE-WORKER-64](MINIWIND-NPCS-ONE-WORKER-64.md): The npcs stage of a MiniWind sandbox build runs alone on 1 of its 8 workers
 - [MINIWIND-SCENE-CHAIN-WEIGHT-42](MINIWIND-SCENE-CHAIN-WEIGHT-42.md): Every MiniWind bakes all playable races and the opening rooms, and walks its whole frame stairs
+- [MODEL-CENSUS-RANKS-SOURCE-FACES-NOT-INSTALLED-77](MODEL-CENSUS-RANKS-SOURCE-FACES-NOT-INSTALLED-77.md): The model census ranks Mournhold's street lamps by an estimate from the source cell (457 faces each) instead of the faces the game stores for them (448, cut into frames), so the ranking order is wrong
 - [NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76](NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76.md): An NPC bake that needs several rounds of trims, regrowth or seam fallbacks rebuilds every part of the model again in every round, so an armoured resident costs several times the CPU of a plain one
 - [NPC-BAKE-STAGES-OVERRUN-62](NPC-BAKE-STAGES-OVERRUN-62.md): The new seam and floor character bake made every stage that bakes characters run far past its history: room batches about 2 h 40 min, actor library about 40 min, player bodies 35+ min
 - [NPC-BAKED-WHOLE-DUPLICATION-33](NPC-BAKED-WHOLE-DUPLICATION-33.md): Every NPC appearance is baked whole: shared body parts are converted again for each actor, and equipment cannot change

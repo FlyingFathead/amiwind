@@ -1,6 +1,6 @@
 # MiniWind: the test ground
 
-_Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -129,6 +129,8 @@ Notes: `balmora-exterior` leaves out the interiors, so every door says
 "Area unavailable". `vivec-arena-chim` and `vivec-city-chim` start at the Arena arrival;
 `vivec-palace` and `vivec-arena-pit` use the interior scope: the Vivec frame and only their start room
 (the Palace of Vivec, `vpi015`, where Vivec meditates; the Arena Pit, `vai000`); every other door says "Area unavailable".
+`vivec-arena-pit` starts at the quick character screen unless you choose the character: `--no-skip-census` gives the Hors
+character and `--quick-character RACE,CLASS[,NAME]` a character of your own.
 A MiniWind of a town other than Seyda Neen and Balmora (Vivec in `vivec-palace`, `vivec-arena-pit` and
 `combat-playground`) has no harvestable plants in that town's exterior: only those two towns have harvest
 catalogues. The build's plan says so before any stage runs, and the image step lists the plants in

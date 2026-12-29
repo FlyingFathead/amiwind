@@ -1,0 +1,15 @@
+AWPOINT 1
+TITLE Balmora to Balmora, Dralasa Nithryon: Pawnbroker
+# from: Balmora (cell -3,-3, global -21609 -17041)
+# to: Balmora, Dralasa Nithryon: Pawnbroker (cell -3,-2, global -24116 -16073)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-21609 -17041 488
+-22049 -17120 490
+-22738 -17276 433
+-23075 -17168 455
+-23320 -16900 504
+-24116 -16073 504
+FIND door ref 32976

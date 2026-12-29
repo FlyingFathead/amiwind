@@ -1,0 +1,34 @@
+AWPOINT 1
+TITLE Hla Oad to Ashurnibibi (alternative 2)
+# from: Hla Oad (cell -6,-5, global -48275 -33165)
+# to: Ashurnibibi (cell -7,-4, global -54617 -29948)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-48275 -33165 359
+-49185 -33044 412
+-50209 -33032 306
+-51946 -33301 116
+-53285 -33266 29
+-53405 -33232 13
+-53526 -33224 0
+-53765 -33210 0
+-53969 -33112 0
+-54083 -33070 0
+-54123 -33034 0
+-54373 -32982 0
+-54437 -32968 0
+-54529 -32926 0
+-54721 -32834 0
+-54763 -32820 0
+-54951 -32630 0
+-55080 -32339 0
+-55102 -32225 8
+-54884 -32048 21
+-54618 -31892 14
+-54287 -31554 79
+-54240 -31404 60
+-54518 -30864 14
+-54546 -30058 51
+-54617 -29948 28

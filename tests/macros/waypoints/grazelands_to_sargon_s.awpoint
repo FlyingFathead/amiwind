@@ -1,0 +1,16 @@
+AWPOINT 1
+TITLE Grazelands Region to Massahanud Camp, Sargon's Yurt
+# from: Grazelands Region (cell 13,8, global 110346 68350)
+# to: Massahanud Camp, Sargon's Yurt (cell 13,8, global 109823 70244)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+110346 68350 751
+110382 68870 1063
+110333 69443 1172
+110123 69654 1168
+109988 69922 1214
+109849 70173 1317
+109823 70244 1350
+FIND door ref 274600

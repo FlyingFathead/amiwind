@@ -1,0 +1,13 @@
+AWPOINT 1
+TITLE West Gash Region to Salothan Ancestral Tomb (alternative 2)
+# from: West Gash Region (cell -8,10, global -57392 85902)
+# to: Salothan Ancestral Tomb (cell -8,10, global -58180 87299)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-57392 85902 1138
+-57917 86022 1076
+-58192 86487 1072
+-58180 87299 1048
+FIND door ref 320665

@@ -1,0 +1,22 @@
+AWPOINT 1
+TITLE Cavern of the Incarnate to Tin-Ahhe
+# from: Cavern of the Incarnate (cell 6,13, global 51811 109070)
+# to: Tin-Ahhe (cell 5,12, global 47358 103082)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+51811 109070 6034
+51287 108698 6057
+50552 108440 6047
+49942 105227 5926
+49494 104874 6007
+48836 104578 5445
+48578 104139 4691
+48750 103111 3634
+48636 102624 3115
+48340 102443 3020
+48054 102386 3066
+47930 102386 3096
+47644 102815 3075
+47358 103082 3069

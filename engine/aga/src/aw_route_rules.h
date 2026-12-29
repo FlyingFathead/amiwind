@@ -223,5 +223,33 @@ int AW_WaypointIndexId(const char *word,unsigned long *n);
  * AW_WAYPOINT_INDEX_FIELDS; the rest ""): the fields found, AW_WAYPOINT_INDEX_FIELDS+1 when it has more; 0 a
  * comment, a blank line or the head */
 int AW_WaypointIndexFields(char *line,char **field);
+/* THE LIST, A PAGE AT A TIME (WAYPOINT-LIST-CONSOLE-OVERFLOW-77; docs/WAYPOINT_PATHS.md "The list"): dbg goto
+ * waypoint list [WORD ...] [N] says the index's routes AW_WAYPOINT_LIST_PAGE at a time, so every route of a full
+ * library can be read in the console, whose buffer keeps CON_TEXTSIZE 16384 characters (console.c: 431 rows at 38
+ * columns, 210 at 78) and is never made bigger for it. Before, every line was said at once: the 239 routes of
+ * v0.0.77 are about 31 KB, 1053 rows at 38 columns, and only the last hundred or so stayed. The routes of a page
+ * of 20 take at most 98 rows of the library at 38 columns; the route line is bounded below (302 characters with its
+ * "goto: waypoint list: ", so at most 17 rows), so a page of any index fits in the buffer (tests/test_waypoint.py
+ * WaypointList).
+ *   N, a whole number last (1 to 5 digits): the page, 1 the first and the default; past the last: said so
+ *   WORD ...: the words before it, one space between them (or one quoted word), the filter: only the routes that
+ *     hold it, case not counted, in their title, from, to, file's name or the places they pass (the description
+ *     after its "through ", as tools/public_routes.py describe writes it), counted and paged among themselves;
+ *     none: said so */
+#define AW_WAYPOINT_LIST_PAGE 20
+#define AW_WAYPOINT_LIST_FILTER 80    /* a filter's characters at most (a title's) */
+#define AW_WAYPOINT_LIST_SAID 400     /* a line of the list at most, its end byte included */
+/* the N WORDS after "list" into FILTER (AW_WAYPOINT_LIST_FILTER+1 bytes, "" none) and *PAGE: 1, or 0 refused (WHY) */
+int AW_WaypointListArgs(int n,char **words,char *filter,int *page,char *why,int size);
+/* one route line of the index (FIELD as AW_WaypointIndexFields split it, CUT: the line was longer than
+ * AW_WAYPOINT_INDEX_LINE) on the list's way: when FILTER holds it, *MATCHED counted on, and when that count is on page
+ * PAGE, the line said into OUT (after "goto: waypoint list: "): id (7 at most), file (30), "title" (80, "..." when
+ * it or the line was cut), from and to (64 each), the route it replaces (7), each at most what the index allows it.
+ * 1 said, 0 not */
+int AW_WaypointListRoute(char **field,int cut,const char *filter,int page,int *matched,char *out,int size);
+/* the list's last line into OUT (after "goto: waypoint list: "): which routes of how many the page holds (with FILTER:
+ * of the ROUTES in the index), the page of how many, and the command for the next page; a filter that kept none, a
+ * page past the last and an index of no route said so */
+void AW_WaypointListEnd(int routes,int matched,int page,const char *filter,char *out,int size);
 
 #endif

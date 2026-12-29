@@ -1,0 +1,21 @@
+AWPOINT 1
+TITLE Zergonipal to Bthuand (alternative 2)
+# from: Zergonipal (cell 6,15, global 50950 129928)
+# to: Bthuand (cell 4,16, global 37531 131194)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+50950 129928 285
+50207 129981 308
+49770 129974 376
+49429 130184 412
+48380 130516 606
+46405 131154 516
+45950 131294 421
+42768 131530 520
+38639 131161 732
+38381 131133 727
+37900 131088 695
+37687 131077 683
+37531 131194 680

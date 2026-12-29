@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 00:33 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
 | Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
 | Closed | Not closed |
 | Where | The intro scene's rooms (tools/prepare_balmora_interiors.py): 4 levelled creature references |

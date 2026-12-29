@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 10 December 2026, in v0.0.73-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev2 (3 releases); the last look: first noticed, 10 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev2 (4 releases); the last look: first noticed, 10 December 2026. |
 | Filed | By a worker, on 10 December 2026 at 21:44 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
 | Where | every short sound; seen on the inventory's Weapons tab, the session's first menu click, whose frame also read the click's sound file and the item icons |

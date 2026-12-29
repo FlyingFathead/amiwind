@@ -1,0 +1,18 @@
+AWPOINT 1
+TITLE Berandas to Falas Ancestral Tomb
+# from: Berandas (cell -10,10, global -77362 83198)
+# to: Falas Ancestral Tomb (cell -10,10, global -76901 85371)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-77362 83198 1229
+-77268 83609 1234
+-77251 83996 1029
+-77362 84398 893
+-77618 84782 851
+-77473 85389 409
+-77285 85517 158
+-76969 85474 53
+-76901 85371 77
+FIND door ref 340592

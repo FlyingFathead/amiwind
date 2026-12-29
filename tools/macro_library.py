@@ -350,9 +350,10 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     # on). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: interact's use is the player's own use key, pressed only when the game's
     # own focus (the frame's focus from the view, the one the key itself takes: engine/aga/src/aw_interact.c face_frame)
     # is the target, and refused otherwise, so it forces no target; dbg autodialogue id opens the conversation without
-    # that focus (force-target), as aw_aim, dbg npcs talk and a console activate do
-    (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status|waypoint\s+list)\s*$)\S|^(dbg |aw_)autodialogue id\b',
-     'waypoint'),
+    # that focus (force-target), as aw_aim, dbg npcs talk and a console activate do. dbg goto waypoint list [WORD ...]
+    # [N] only reads the route index, a page at a time (WAYPOINT-LIST-CONSOLE-OVERFLOW-77)
+    (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status)\s*$|waypoint\s+list(\s|$))\S'
+     r'|^(dbg |aw_)autodialogue id\b', 'waypoint'),
     (r'^(dbg (goto|interact)|aw_goto(_use)?|(dbg |aw_)autodialogue id)\b.*\s(tp|auto)\b', 'teleport'),
     # dbg route play NAME [run] [path] (aw_route play): a recorded way walked again leg by leg by the player's own keys,
     # as dbg goto walks to its target (engine/aga/src/aw_route.c); it never teleports. record, stop, list and status only
@@ -5805,7 +5806,7 @@ def record(lib, name, version, commit, run, date):
 def list_release_files(root, paths, prefix=LIBRARY + '/'):
     """PATHS listed in tools/release-files.json (the gate stages only that list), each in its sorted place in the run of
     the lines that start with PREFIX (the library's; the whole list when none does yet), in the file's own indent and
-    line end. Returns the paths added."""
+    line end, the list written whole or not at all. Returns the paths added."""
     listing = Path(root) / 'tools/release-files.json'
     text = listing.read_bytes().decode('utf-8')
     files = json.loads(text)
@@ -5824,7 +5825,10 @@ def list_release_files(root, paths, prefix=LIBRARY + '/'):
         m = re.search(r'\n( +)"', text)
         newline = '\r\n' if '\r\n' in text else '\n'
         body = json.dumps(files, indent=len(m.group(1)) if m else 1, ensure_ascii=False)
-        listing.write_bytes((body.replace('\n', newline) + newline).encode('utf-8'))
+        # a temporary file of this writer's own beside it first (never one there already), then moved over it in one
+        # step: a disk that fills up leaves the list as it was and no temporary file
+        import waypoint_index
+        waypoint_index.replace_file(listing, (body.replace('\n', newline) + newline).encode('utf-8'))
     return added
 
 

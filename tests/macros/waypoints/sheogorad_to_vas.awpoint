@@ -1,0 +1,33 @@
+AWPOINT 1
+TITLE Sheogorad Region to Vas
+# from: Sheogorad Region (cell -1,21, global -488 172348)
+# to: Vas (cell 0,22, global 7372 186461)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-488 172348 256
+-375 172489 257
+-356 173272 258
+-196 173715 289
+87 174110 345
+77 174807 83
+115 175052 56
+172 175325 44
+-83 177212 0
+-116 177977 0
+873 178621 0
+1700 179564 0
+1861 180759 0
+1976 181932 0
+3126 182322 0
+4068 182506 0
+4206 183610 0
+4561 184183 124
+4877 184469 244
+5435 184793 280
+6739 184931 55
+7025 185632 313
+7018 186408 482
+7372 186461 545
+FIND door ref 148756

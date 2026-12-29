@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: first noticed, 26 November 2026. Its last fix step: shipped, v0.0.76-dev2 (00d3fbb05), 23 December 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (8 releases); the last look: first noticed, 26 November 2026. Its last fix step: shipped, v0.0.76-dev2 (00d3fbb05), 23 December 2026. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | fights, every person and creature as attacker and defender |

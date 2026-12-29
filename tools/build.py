@@ -581,6 +581,21 @@ def engine_profile_arguments(args):
     return engine_profile.cli_arguments(args)
 
 
+def serial_link_arguments(args):
+    """The engine stage's --serial-link out for the minimal engine; nothing for the default (the link compiled in)."""
+    return ["--serial-link", "out"] if getattr(args, "serial_link", "in") == "out" else []
+
+
+def resolve_serial_link(args):
+    """The serial debug link's choice (--serial-link, docs/EXPERIMENTAL-SERIAL.md) for the build record: in (the
+    default: compiled in, closed until a local step sets its level) or out (the minimal engine). The retired
+    --engine-experiment serialdebug asked for the link, so it conflicts with out."""
+    link = getattr(args, "serial_link", None) or "in"
+    if link == "out" and "serialdebug" in (getattr(args, "engine_experiment", None) or []):
+        raise ValueError("--serial-link out conflicts with --engine-experiment serialdebug (the link compiled in)")
+    return {"link": link, "selected_by": "--serial-link" if link != "in" else "shipped default"}
+
+
 def engine_profile_record(args):
     import engine_profile
     return engine_profile.from_args(args)
@@ -592,7 +607,7 @@ def dry_run_commands(args, run):
     return [
         ("engine", [sys.executable, str(ROOT / "tools/build_aga.py"), "engine", *common,
                     "--out", str(run / "engine"), "--hands", args.hands, "--jobs", str(resolve_jobs(args.jobs)),
-                    *engine_profile_arguments(args)]),
+                    *engine_profile_arguments(args), *serial_link_arguments(args)]),
         ("dry-run-image", [sys.executable, str(ROOT / "tools/build_dry_run.py"), *common,
                            "--engine", str(binary), "--out", str(run / "image"),
                            *(["--kickstart-file", str(args.kickstart_file)] if getattr(args,"kickstart_file",None) else []),
@@ -1629,6 +1644,8 @@ def commands(args, tools, run):
                             *engine_profile_arguments(args),
                             # EXPERIMENTAL engine switches, only when asked (the default command line is unchanged)
                             *[part for name in (getattr(args, "engine_experiment", None) or []) for part in ("--engine-experiment", name)],
+                            # the minimal engine, without the serial debug link, only when asked (in is the default)
+                            *serial_link_arguments(args),
                             # narrow coordinates only when asked: the default (wide) command line has no option
                             *(["--coord-range", "narrow"] if getattr(args, "coord_range", "wide") == "narrow" else []),
                             # a surface extent limit over 256 only when asked (tools/surface_extent.py): the default
@@ -2900,6 +2917,8 @@ def provenance(args, tools):
         "heap": getattr(args, "heap_options", None) or resolve_heap(args),
         # How the engine sends positions and the bound the builder's checks follow (tools/coord_range.py).
         "coord_range": getattr(args, "coord_range_record", None) or resolve_coord_range(args),
+        # The serial debug link: compiled in (the default) or left out (the minimal engine; docs/EXPERIMENTAL-SERIAL.md).
+        "serial_link": getattr(args, "serial_link_record", None) or resolve_serial_link(args),
         # The engine profile (c = the C paths at -O1; upstream = the upstream AmiQuake assembly and -O2).
         "engine_profile": getattr(args, "engine_profile_record", None) or engine_profile_record(args),
         # The exterior world pipeline (legacy region maps or the CHIM world) and, for CHIM,
@@ -3632,6 +3651,7 @@ def plan_stage_environment(argv):
     build_recipe.configure(parser, args, argv, VERSION, out=sys.stderr)
     resolve_coord_range(args)
     resolve_surface_extent(args)
+    resolve_serial_link(args)
     if getattr(args, "npc_anim", None) is None:
         args.npc_anim = ANIM_KIT_PROFILES[getattr(args, "anim_kit", "on")]
     args.log_level_record = resolve_log_level(args)
@@ -3940,6 +3960,7 @@ def _main(argv=None):
     try:
         args.coord_range_record = resolve_coord_range(args)
         args.surface_extent_record = resolve_surface_extent(args)
+        args.serial_link_record = resolve_serial_link(args)
     except ValueError as exc:
         p.exit(2, f'Error: {exc}\n')
     if scene_palette_problem(args):

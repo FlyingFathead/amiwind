@@ -1,0 +1,11 @@
+AWPOINT 1
+TITLE Solstheim to Solstheim, Valbrandr Barrow
+# from: Solstheim (cell -20,20, global -158311 166069)
+# to: Solstheim, Valbrandr Barrow (cell -20,20, global -159298 167112)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-158311 166069 822
+-159298 167112 760
+FIND door ref 8400595

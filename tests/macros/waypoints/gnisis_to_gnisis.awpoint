@@ -1,0 +1,12 @@
+AWPOINT 1
+TITLE Gnisis to Gnisis, Barracks
+# from: Gnisis (cell -11,11, global -83667 92216)
+# to: Gnisis, Barracks (cell -11,11, global -82939 92019)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-83667 92216 1016
+-83277 92138 1016
+-82939 92019 1008
+FIND door ref 1036

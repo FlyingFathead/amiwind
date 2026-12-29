@@ -1,0 +1,25 @@
+AWPOINT 1
+TITLE Fort Frostmoth to Fort Frostmoth
+# from: Fort Frostmoth (cell -22,16, global -174021 136804)
+# to: Fort Frostmoth (cell -22,17, global -174550 141960)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-174021 136804 320
+-174009 138724 0
+-174107 139379 232
+-174624 140376 694
+-174784 140646 800
+-174698 141409 952
+-174624 141815 918
+-174969 142230 904
+-175289 142649 913
+-175203 143215 911
+-175104 143436 925
+-174612 143535 955
+-174231 143313 916
+-174132 142932 881
+-174169 142587 878
+-174354 142230 890
+-174550 141960 912

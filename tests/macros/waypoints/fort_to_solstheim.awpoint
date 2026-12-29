@@ -1,0 +1,19 @@
+AWPOINT 1
+TITLE Fort Frostmoth to Solstheim, Stormpfund Barrow
+# from: Fort Frostmoth (cell -22,18, global -178778 147512)
+# to: Solstheim, Stormpfund Barrow (cell -23,18, global -183323 147520)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-178778 147512 721
+-178990 147758 737
+-179940 147917 728
+-180555 147534 726
+-180767 147329 760
+-181635 147424 913
+-182004 147336 1044
+-182510 147411 1193
+-182859 147520 1251
+-183323 147520 1310
+FIND door ref 8412865

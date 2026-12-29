@@ -11,6 +11,8 @@ const char *AW_RemoteConsoleLog(void);
 #if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
 int AW_SerialFull(void);
 void AW_SerialLog(const char *msg);
+void AW_SerialStartupDone(void);   /* aw_startup: the start-up configuration has run (aw_serial_amiga.h) */
+void AW_SerialDemoStarted(void);   /* cl_demo.c: a demo starts; the link is closed for the run (aw_serial_amiga.h) */
 #endif
 void AW_RemoteLog(const char *msg);
 void AW_RemoteLogFlush(void);

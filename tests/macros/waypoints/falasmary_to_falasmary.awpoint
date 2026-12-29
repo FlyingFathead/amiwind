@@ -1,0 +1,16 @@
+AWPOINT 1
+TITLE Falasmaryon to Falasmaryon
+# from: Falasmaryon (cell -2,15, global -11646 129302)
+# to: Falasmaryon (cell -2,15, global -12293 126985)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-11646 129302 704
+-11621 129084 704
+-11667 128701 704
+-11871 128035 704
+-11894 127570 704
+-12067 127257 704
+-12157 126888 704
+-12293 126985 704

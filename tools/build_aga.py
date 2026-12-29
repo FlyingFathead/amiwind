@@ -892,6 +892,13 @@ def engine(args):
     # Experimental engine switches (docs/EXPERIMENTAL_FLAGS.md), off by default: only an asked one changes the
     # make command line (EXTRA_DEFINES), so the default engine command and binary stay the same.
     experiments=sorted(set(getattr(args,'engine_experiment',None) or []))
+    for name in [n for n in experiments if n in RETIRED_EXPERIMENTS]:
+        print(f'--engine-experiment {name}: {RETIRED_EXPERIMENTS[name]}; it changes nothing',flush=True)
+    experiments=[n for n in experiments if n in ENGINE_EXPERIMENTS]
+    # The serial debug link (docs/EXPERIMENTAL-SERIAL.md): compiled in by default, out for the minimal engine.
+    link=serial_link(args)
+    print('Serial debug link: '+('compiled in (closed until a local step sets its level)' if link=='in'
+                                 else 'left out (the minimal engine, make SERIAL_LINK=out)'),flush=True)
     # The coordinate range (tools/coord_range.py): wide is the engine source's default, narrow adds its define.
     import coord_range
     coords=coord_range.current(getattr(args,'coord_range',None) or coord_range.DEFAULT)
@@ -914,7 +921,8 @@ def engine(args):
     profile_checks=(check_other_profiles(args,out,env,jobs,heap,debug_luma,profile,digest(binary))
                     if getattr(args,'check_profiles',False) else None)
     # Asset-free hardware benchmark for owners (engine/aga/bench, docs/HARDWARE-BENCHMARK.md).
-    bench_output=run(['make','-B','bench','CC=m68k-amigaos-gcc'+CC_FLAGS,'NDK_INC='+str(args.sdk.resolve()/'m68k-amigaos/ndk-include')],tree,env,capture=True)
+    bench_output=run(['make','-B','bench','CC=m68k-amigaos-gcc'+CC_FLAGS,'NDK_INC='+str(args.sdk.resolve()/'m68k-amigaos/ndk-include'),
+                      *serial_link_variables(args)],tree,env,capture=True)
     bench_warnings=[line for line in str(bench_output or '').splitlines() if ': warning: ' in line]
     if bench_warnings and not getattr(args,'allow_compiler_warnings',False):
         raise SystemExit(f'Benchmark build produced {len(bench_warnings)} compiler warning(s); it must be warning-free.')
@@ -946,7 +954,7 @@ def engine(args):
         'heap_mb':heap['heap_mb'],'heap_mb_selected_by':heap['selected_by'],'heap_default_mb':heap['heap_default_mb'],
         'heap_safe_mb':heap['heap_safe_mb'],'heap_warning':heap['heap_warning'],
         'coord_range':coords,'protocol':coord_range.RANGES[coords]['protocol'],
-        'surface_extent':surface_limit,
+        'surface_extent':surface_limit,'serial_link':link,
         **({'engine_experiments':experiments} if experiments else {})},indent=2)+'\n', newline='\n')
     print(binary)
     write_world_coverage(out,'engine',getattr(args,'world_coverage',None))
@@ -965,10 +973,25 @@ def engine_experiment_variables(args):
     """make EXTRA_DEFINES for the asked --engine-experiment switches and the coordinate range (tools/coord_range.py:
     wide is the engine source's default, narrow adds -DAW_COORD_NARROW); none: the make command is unchanged."""
     import coord_range
-    experiments=sorted(set(getattr(args,'engine_experiment',None) or []))
+    experiments=sorted(set(getattr(args,'engine_experiment',None) or [])&set(ENGINE_EXPERIMENTS))
     narrow=coord_range.RANGES[coord_range.current(getattr(args,'coord_range',None) or coord_range.DEFAULT)]['define']
     defines=[ENGINE_EXPERIMENTS[name] for name in experiments]+([narrow] if narrow else [])+surface_extent_defines(args)
     return [f'EXTRA_DEFINES={" ".join(defines)}'] if defines else []
+
+def serial_link(args):
+    """The serial debug link's choice (--serial-link): 'in', the default, or 'out' (the minimal engine). The retired
+    --engine-experiment serialdebug asked for the link, so it conflicts with out."""
+    link=getattr(args,'serial_link',None) or 'in'
+    if link=='out' and 'serialdebug' in (getattr(args,'engine_experiment',None) or []):
+        raise SystemExit('--serial-link out conflicts with --engine-experiment serialdebug (the link compiled in)')
+    return link
+
+def serial_link_variables(args):
+    """make SERIAL_LINK=in or SERIAL_LINK=out (engine/aga/Makefile), the builder's resolved choice, passed on every make
+    the builder runs, the default included: a variable on make's command line wins over one the environment holds
+    (the Makefile's ?=), so a SERIAL_LINK inherited from the environment never changes what the builder builds and
+    the receipt records."""
+    return [f'SERIAL_LINK={serial_link(args)}']
 
 def surface_extent_defines(args):
     """The surface extent limit's compile switch (tools/surface_extent.py; engine/aga/src/aw_surfext.h): none at 256,
@@ -991,7 +1014,7 @@ def compile_engine(args,tree,env,jobs,heap,debug_luma,profile,out,variables=None
     output=run(['make','-B','--output-sync=target',f'-j{jobs}',('nofpu' if args.cpu=='68020' else 'fpu'),make_python_assignment(),
                 *([f'HEAP_MB={heap["heap_mb"]}'] if getattr(args,'heap_mb',None) is not None else []),'CC=m68k-amigaos-gcc'+CC_FLAGS+' -DAMIWIND_SPRITE_HANDS='+('1' if args.hands=='sprites' else '0')+(' -DAMIWIND_DEBUG_LUMA=1' if debug_luma else ''),'NDK_INC='+str(args.sdk.resolve()/'m68k-amigaos/ndk-include'),
                 *(engine_profile.make_variables(profile) if variables is None else variables),
-                *engine_experiment_variables(args)],tree,env,capture=True)
+                *engine_experiment_variables(args),*serial_link_variables(args)],tree,env,capture=True)
     # vasm reports "warning NNN in line ..." (the upstream assembly units): counted like compiler warnings.
     warnings=[line for line in str(output or '').splitlines() if ': warning: ' in line or re.match(r'\s*warning \d+',line)]
     if warnings and not getattr(args,'allow_compiler_warnings',False):
@@ -1005,9 +1028,11 @@ def compile_engine(args,tree,env,jobs,heap,debug_luma,profile,out,variables=None
         if problems:raise SystemExit('Engine link map does not match the engine profile: '+'; '.join(problems))
     # The static memory baseline describes one build: the c profile for the 68040 with the plain make command, 3D
     # hands, the brightness menu compiled in, no experiment or coordinate define (each can change a static's size:
-    # AMIWIND_SPRITE_HANDS, AMIWIND_DEBUG_LUMA). Other builds record their list without a verdict.
+    # AMIWIND_SPRITE_HANDS, AMIWIND_DEBUG_LUMA), the serial debug link compiled in. Other builds record their list
+    # without a verdict.
     static_memory_judged=(variables is None and engine_profile.is_default(profile) and args.hands!='sprites'
-                          and bool(debug_luma) and not engine_experiment_variables(args))
+                          and bool(debug_luma) and not engine_experiment_variables(args)
+                          and serial_link(args)=='in')
     fpu_check=(check_engine_fpu(binary,tree/'build/AmiQuakeGCC.map',args.sdk,out,engine_profile.engine_cpu(profile),
                                 static_memory_judged=static_memory_judged)
                if args.cpu=='68040' else None)
@@ -4462,9 +4487,11 @@ def finalize_image(args):
 
 # Experimental engine compile switches by name -> the define (engine/aga/Makefile EXTRA_DEFINES).
 # widecoord: positions as 24 bits of 1/256 units, +/-32,768 (engine/aga/src/aw_coord.h, CHIM-FRAME-COORD-RANGE-33).
-# serialdebug: the EXPERIMENTAL serial debug link, compiled in (engine/aga/src/aw_serial_amiga.h; it opens only with the
-# -awserial start option; docs/EXPERIMENTAL-SERIAL.md, SERIAL-DEBUG-BRIDGE-77). For a debug image, never a shipped one.
-ENGINE_EXPERIMENTS={'serialdebug':'-DAW_SERIAL_DEBUG=1','widecoord':'-DAW_EXP_WIDECOORD'}
+ENGINE_EXPERIMENTS={'widecoord':'-DAW_EXP_WIDECOORD'}
+# Switch names that no longer change the engine, kept so older commands still run: what each means now.
+# serialdebug: the serial debug link is compiled in by default (--serial-link in; engine/aga/Makefile SERIAL_LINK,
+# docs/EXPERIMENTAL-SERIAL.md, SERIAL-LINK-IN-DEFAULT-BUILD-77).
+RETIRED_EXPERIMENTS={'serialdebug':'the serial debug link is compiled in by default (--serial-link in)'}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='action',required=True)
@@ -4473,9 +4500,12 @@ def main():
     e.add_argument('--allow-compiler-warnings',action='store_true',help='Local experiments only: do not fail the build on compiler warnings')
     engine_profile.add_options(e)
     e.add_argument('--check-profiles',action='store_true',help='Gate check: also build every other engine profile (and c with its make variables spelled out) from the same source, each warning-free, link-map- and FPU-checked; recorded in engine-build.json')
-    e.add_argument('--engine-experiment',action='append',choices=sorted(ENGINE_EXPERIMENTS),metavar='NAME',
+    e.add_argument('--engine-experiment',action='append',choices=sorted([*ENGINE_EXPERIMENTS,*RETIRED_EXPERIMENTS]),metavar='NAME',
                    help='EXPERIMENTAL engine compile switch, off by default (docs/EXPERIMENTAL_FLAGS.md): '
-                        +', '.join('%s (%s)'%(k,v) for k,v in sorted(ENGINE_EXPERIMENTS.items())))
+                        +', '.join('%s (%s)'%(k,v) for k,v in sorted(ENGINE_EXPERIMENTS.items()))
+                        +'; kept so older commands still run, changing nothing: '
+                        +', '.join('%s (%s)'%(k,v) for k,v in sorted(RETIRED_EXPERIMENTS.items())))
+    e.add_argument('--serial-link',choices=('in','out'),default='in',help="The serial debug link (docs/EXPERIMENTAL-SERIAL.md): in (default) = compiled in, closed until a local step sets its level; out = the minimal engine without it (make SERIAL_LINK=out); recorded in engine-build.json")
     e.add_argument('--coord-range',choices=('wide','narrow'),help="How the engine sends positions (tools/coord_range.py): wide (default, 24 bits of 1/256 units) or narrow (Quake's 1/8-unit shorts, -DAW_COORD_NARROW)")
     e.add_argument('--heap-mb',type=int,metavar='N',help="Game heap (Quake's Hunk) in MiB, exactly as asked (default: the engine source's AMIWIND_HEAP_MB); above the measured safe size one warning, recorded in engine-build.json and printed by the boot check")
     import surface_extent

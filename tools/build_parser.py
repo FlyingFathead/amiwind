@@ -347,10 +347,15 @@ def add_legacy_area_group(p):
     import surface_extent
     surface_extent.add_options(p)
     p.add_argument('--engine-experiment', action='append', choices=('serialdebug', 'widecoord'), metavar='NAME',
-                   help='EXPERIMENTAL engine compile switch, off by default (docs/EXPERIMENTAL_FLAGS.md): serialdebug = '
-                        'the serial debug link compiled in, for a debug image only (it opens only with the -awserial '
-                        'start option, docs/EXPERIMENTAL-SERIAL.md); widecoord = wide coordinates, the default since '
-                        'v0.0.36 (--coord-range wide), kept so older commands still run')
+                   help='EXPERIMENTAL engine compile switch, off by default (docs/EXPERIMENTAL_FLAGS.md): widecoord = '
+                        'wide coordinates, the default since v0.0.36 (--coord-range wide); serialdebug = the serial '
+                        'debug link, compiled in by default since v0.0.77 (--serial-link in); both kept so older '
+                        'commands still run, and neither changes the engine')
+    p.add_argument('--serial-link', choices=('in', 'out'), default='in',
+                   help='The serial debug link (docs/EXPERIMENTAL-SERIAL.md): in (default) = compiled into the engine '
+                        'and closed until a local step sets its level (the console, a file run with exec, a test '
+                        "drive's test.cfg or the link's start option; a level in a start-up file is not used); out = "
+                        'the minimal engine, compiled without it')
     p.add_argument('--chim-cut-models-over', type=float, metavar='UNITS',
                    help='CHIM builder: cut models wider than UNITS into tiles shared by their placements '
                         '(tools/chim/cut.py); default none')

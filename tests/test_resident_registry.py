@@ -12,6 +12,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -77,18 +78,42 @@ class Scan(unittest.TestCase):
                                                                'zone_bytes': 32 + 40 + 32 + 32})
 
     def test_off_by_default_experiments_are_not_in_the_default_engine(self):
-        # SERIAL-DEBUG-BRIDGE-77: the serial debug link's level is defined in its adapter header and registered under
-        # its compile switch, which no default build sets; its #else branch is what the default engine registers
+        # A compile switch no default build sets: its blocks register nothing in the default engine, its #else branch
+        # does (OFF_SWITCHES; the mechanism kept for the next such switch)
+        text = ('#include "link.h"\nvoid A(void){\n#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG\n'
+                'Cvar_RegisterVariable(&serial_level);Cmd_AddCommand("aw_s",f);\n#if 1\nCmd_AddCommand("aw_t",f);\n'
+                '#endif\n#else\nCmd_AddCommand("aw_e",f);\n#endif\n'
+                '#ifdef AW_SERIAL_DEBUG\nCmd_AddCommand("aw_u",f);\n#endif\n'
+                '#if defined(AW_OTHER) && AW_OTHER\nCmd_AddCommand("aw_o",f);\n#endif\n}\n')
         with tempfile.TemporaryDirectory() as temp:
-            base = engine(Path(temp), {
-                'a.c': 'void A(void){\n#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG\n'
-                       'Cvar_RegisterVariable(&serial_level);Cmd_AddCommand("aw_s",f);\n#if 1\nCmd_AddCommand("aw_t",f);\n'
-                       '#endif\n#else\nCmd_AddCommand("aw_e",f);\n#endif\n'
-                       '#ifdef AW_SERIAL_DEBUG\nCmd_AddCommand("aw_u",f);\n#endif\n'
-                       '#if defined(AW_OTHER) && AW_OTHER\nCmd_AddCommand("aw_o",f);\n#endif\n}\n'})
-            found = registry.scan(base)
+            base = engine(Path(temp), {'a.c': text})
+            # the level is a static defined in a header the registering file includes (aw_serial_amiga.h)
+            (base / 'src' / 'link.h').write_text('#include "inner.h"\n', encoding='utf-8')
+            (base / 'src' / 'inner.h').write_text('#include "link.h"\nstatic cvar_t serial_level={"aw_level","0"};\n',
+                                                  encoding='utf-8')
+            with patch.object(registry, 'OFF_SWITCHES', ('AW_SERIAL_DEBUG',)):
+                found = registry.scan(base)
             self.assertEqual(found['problems'], [])
             self.assertEqual([r['name'] for r in found['commands']], ['aw_e', 'aw_o'])
+            self.assertEqual(found['cvars'], [])
+            # SERIAL-LINK-IN-DEFAULT-BUILD-77: the serial debug link is compiled in by default, so what it registers
+            # (its level, under AW_SERIAL_DEBUG) is in the default engine and counts; a switch that is not an off
+            # switch is read as text, both its branches counted (an upper bound)
+            self.assertEqual(registry.OFF_SWITCHES, ())
+            found = registry.scan(base)
+            self.assertEqual(found['problems'], [])
+            self.assertEqual(sorted(r['name'] for r in found['commands']), ['aw_e', 'aw_o', 'aw_s', 'aw_t', 'aw_u'])
+            self.assertEqual([(r['name'], r['default'], r['file']) for r in found['cvars']], [('aw_level', '0', 'a.c')])
+            # a header's static that the file never includes is not the file's
+            (base / 'src' / 'a.c').write_text(text.replace('#include "link.h"\n', ''), encoding='utf-8')
+            self.assertEqual(len(registry.scan(base)['problems']), 1)
+
+    def test_the_serial_debug_level_counts_in_the_default_engine(self):
+        # SERIAL-LINK-IN-DEFAULT-BUILD-77: the real engine's link level (aw_serial_amiga.h, registered in aw_remote.c)
+        found = registry.scan()
+        self.assertEqual(found['problems'], [])
+        level = [r for r in found['cvars'] if r['name'] == 'aw_serial_debug']
+        self.assertEqual([(r['file'], r['default']) for r in level], [('aw_remote.c', '0')])
 
     def test_a_registration_that_cannot_be_read_is_a_problem(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -1,0 +1,16 @@
+AWPOINT 1
+TITLE West Gash Region to Assarnud
+# from: West Gash Region (cell -8,11, global -65211 91353)
+# to: Assarnud (cell -9,11, global -70357 95334)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-65211 91353 1117
+-65689 92031 1338
+-68047 94074 343
+-68858 94504 77
+-69307 94761 0
+-69737 94981 0
+-70357 95334 24
+FIND door ref 292219

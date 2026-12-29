@@ -1,0 +1,11 @@
+AWPOINT 1
+TITLE Balmora to Balmora, Council Club
+# from: Balmora (cell -3,-3, global -21073 -16992)
+# to: Balmora, Council Club (cell -3,-3, global -21137 -16848)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-21073 -16992 463
+-21137 -16848 466
+FIND door ref 41174

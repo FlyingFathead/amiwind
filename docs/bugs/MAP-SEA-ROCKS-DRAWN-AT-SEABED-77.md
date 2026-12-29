@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 27 December 2026, in v0.0.77-dev4 |
 | Last checked | 27 December 2026, in v0.0.77-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev4. |
+| Status reason | The fix shipped in v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb), 29 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 27 December 2026 at 21:37 UTC, in v0.0.77-dev5 |
 | Closed | Not closed |
 | Where | the Toolkit map view, the sea west of Khuul, West Gash Region, cell -11,18: rocks such as terrain_rock_wg_10 (reference 403225) |
@@ -27,6 +27,25 @@
 | Platform or emulator | not in game (the Toolkit map view, not the game on an emulator) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker commit, ungated | v0.0.77 (branch v0.0.77-searocks, 6c22ab5) | 2026-12-28 | tests.test_toolkit_map ClimbingLegs and Core (the JS twin), tests.test_game_map SeaRocks, in the worker sandbox; the new forward, reverse and split-leg fixtures fail on 9c63be0 | a sea rock is judged at each place of a leg by its own height (linear Z intervals for the water and the solid, united), so a leg near the water for its first 68 units is a hit whole or split; the grid reaches one cell past every edge |
+| shipped | the v0.0.77-dev6 snapshot build | v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb) | 2026-12-29 01:34 +0200 | the delivered build's commit 8e34dbb27 holds the fix commit 6c22ab5 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-27: reported in v0.0.77-dev4
+- 2026-12-28: fixed in source: a worker commit, ungated, v0.0.77 (branch v0.0.77-searocks, 6c22ab5); tests.test_toolkit_map ClimbingLegs and Core (the JS twin), tests.test_game_map SeaRocks, in the worker sandbox; the new forward, reverse and split-leg fixtures fail on 9c63be0: a sea rock is judged at each place of a leg by its own height (linear Z intervals for the water and the solid, united), so a leg near the water for its first 68 units is a hit whole or split; the grid reaches one cell past every edge
+- 2026-12-29 01:34 +0200: shipped: the v0.0.77-dev6 snapshot build, v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb); the delivered build's commit 8e34dbb27 holds the fix commit 6c22ab5 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -108,21 +127,27 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - IMAGE-HDF-COPY-SPARSE-JDRIVE-59 (no report page): Copying a padded HDF from the build volume onto a mounted folder fails with Permission denied
 - [INDEX-ROWS-STALE-TRACKER-VIEW-69](INDEX-ROWS-STALE-TRACKER-VIEW-69.md): The tracker view counted its flags against an older development line's register, because the line it reads from was not moved on at the later version changes
 - [INTAKE-AUTOPLAY-WHERE-UNCHECKED-77](INTAKE-AUTOPLAY-WHERE-UNCHECKED-77.md): The tracker intake added the reproduction line to a fault's public location after its privacy check, so a private path reached a register page
+- [INTAKE-LINK-HOMES-FIXED-ENTRY-OPEN-77](INTAKE-LINK-HOMES-FIXED-ENTRY-OPEN-77.md): Linking a new bug entry to an old fixed one made an open work item for the fixed entry, and the tracker check before every gate then refused
 - [INTAKE-PUBLIC-FIELDS-NOT-PRIVACY-CHECKED-76](INTAKE-PUBLIC-FIELDS-NOT-PRIVACY-CHECKED-76.md): The register intake accepts private words in an entry's public fields; only the release privacy check catches them later
 - [KIT-BASE-LABEL-NAMES-RELEASE-TAG-69](KIT-BASE-LABEL-NAMES-RELEASE-TAG-69.md): A development pre-push kit labels its base commit with the newest release's version and tag, though the base is a later push
 - [KIT-LINK-NOT-IN-CODE-BLOCK-72](KIT-LINK-NOT-IN-CODE-BLOCK-72.md): A ready kit's path was handed over as plain text instead of a code block
 - [KIT-READY-PING-MISSES-ANSWER-71](KIT-READY-PING-MISSES-ANSWER-71.md): The repeating release-ready alert keeps repeating after the maintainer has answered, because another reader takes the answer first
 - [LADDER-START-SAVE-FROM-SHORTCUT-CHAIN-76](LADDER-START-SAVE-FROM-SHORTCUT-CHAIN-76.md): A main quest ladder batch started a rung from a save that an older run with shortcuts had kept, so the rung stopped at its start check
+- [LIVE-FEED-STOPPED-SESSION-SHOWN-STALLED-77](LIVE-FEED-STOPPED-SESSION-SHOWN-STALLED-77.md): A playtest session stopped by ending its emulator stays shown as stalled on the live feed
 - [LOOKBOOK-COUNT-READS-REGISTER-TREE-70](LOOKBOOK-COUNT-READS-REGISTER-TREE-70.md): The confirmed-pages reminder counts the look book pages of an older worktree, not of the line being made
 - [MAINTAINER-PICTURES-NOT-KEPT-72](MAINTAINER-PICTURES-NOT-KEPT-72.md): Pictures sent with bug reports were not kept, and the locations shown on their debug overlay were not written into the register entries
+- [MAP-DRAW-STRAY-FIRST-POINT-77](MAP-DRAW-STRAY-FIRST-POINT-77.md): A route drawn on the Toolkit map started with a point on Red Mountain, far from where the route was drawn in Balmora, and the save gave no warning about it
 - [MAP-EMPTY-WITH-UNSAVED-PATHS-77](MAP-EMPTY-WITH-UNSAVED-PATHS-77.md): The Toolkit map stays empty after a reload when unsaved drawn paths are restored
 - [MAP-EXAMPLE-NAME-TOO-LONG-77](MAP-EXAMPLE-NAME-TOO-LONG-77.md): The Toolkit map refuses to save an example whose place names make a file name over 39 characters
 - [MAP-EXAMPLE-NO-SUGGESTIONS-77](MAP-EXAMPLE-NO-SUGGESTIONS-77.md): The Toolkit map's example dialog gives no place suggestions
 - [MAP-EXAMPLE-PLACE-CHARS-REFUSED-77](MAP-EXAMPLE-PLACE-CHARS-REFUSED-77.md): The Toolkit map refuses to save an example whose place name holds brackets or other punctuation
 - [MAP-FAILED-X-TELLS-NOTHING-77](MAP-FAILED-X-TELLS-NOTHING-77.md): The Toolkit map's failed-walk mark is not joined to the route and its reason is unreadable
+- [MAP-PLACE-CHECK-FLAGS-LANDMARKS-77](MAP-PLACE-CHECK-FLAGS-LANDMARKS-77.md): The map's place-name check flags named landmarks and ordinary title words as unknown places
 - [MAP-ROUTE-CHECK-FLORA-ROCKS-UNSEEN-77](MAP-ROUTE-CHECK-FLORA-ROCKS-UNSEEN-77.md): The map page's route check misses rocks whose models are filed with the flora
 - [MAP-ROUTE-LEG-LATTICE-RAMP-STOP-77](MAP-ROUTE-LEG-LATTICE-RAMP-STOP-77.md): The straight-leg route check stops at the end of a bridge ramp that the game walks over
+- [MAP-SAME-START-END-REFUSED-77](MAP-SAME-START-END-REFUSED-77.md): The Toolkit map refuses to save an example route whose start and end are the same place
 - [MAP-SCUM-DRAWN-AS-SOLID-77](MAP-SCUM-DRAWN-AS-SOLID-77.md): The map draws the Bitter Coast swamp scum as solid pale squares that hide the ground and look like buildings
+- [MAP-SUBMIT-ALL-READS-SELECTED-PATH-LATE-77](MAP-SUBMIT-ALL-READS-SELECTED-PATH-LATE-77.md): Submit all can file the example, the save or the commit of a different path than the one submitted
 - [MAP-WALKS-NOT-READ-BACK-77](MAP-WALKS-NOT-READ-BACK-77.md): The Toolkit map kept showing older route walk results because newer walks were not read back into its walk record
 - [MESH-EXPORT-FULL-67](MESH-EXPORT-FULL-67.md): tools/mesh_export.py writes no texture names in its material file and no texture coordinates
 - MONITOR-WARNINGS-ROW-54 (no report page): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
@@ -169,13 +194,17 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments
+- [RELEASE-STALL-HELD-QUESTION-77](RELEASE-STALL-HELD-QUESTION-77.md): A ready release waited for hours on a question that was held unsent overnight and could have been decided by the release coordination itself
 - [RELEASE-WORKING-VERSION-ISOLATION-39](RELEASE-WORKING-VERSION-ISOLATION-39.md): Publishing an earlier release reads the next development version record
 - [RELEASE-WS-BASELINE-VERSION-33](RELEASE-WS-BASELINE-VERSION-33.md): Every new VERSION failed the whitespace preflight until a docs/PATCH-v<VERSION>.json was made by hand
+- [REVIEWER-HANDOFFS-NOT-PICKED-UP-77](REVIEWER-HANDOFFS-NOT-PICKED-UP-77.md): Changes handed in for review as patch files were not picked up, and several of them are missing from the v0.0.77-dev6 line
 - [ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72](ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72.md): The road's first line stops saying that every space is in the game when an open fault holds a land row at partial
 - [ROADMAP-MOVE-MEASURE-LOOP-73](ROADMAP-MOVE-MEASURE-LOOP-73.md): The road's measure and a feature row's move back each refused until the other had run, when a fault on a playing row was filed beside others
 - [ROADMAP-WORLDS-ROWS-OVERLAP-73](ROADMAP-WORLDS-ROWS-OVERLAP-73.md): The roadmap's world rows count the same places twice and call five of them finished while their faults sit on the other rows
 - [ROOM-RESIDENTS-NOT-CACHED-48](ROOM-RESIDENTS-NOT-CACHED-48.md): The room stages bake every resident again on every run: 26 s of a 39 s rerun with every room unit reused
+- [ROUTE-CHECKS-TWO-WRITERS-77](ROUTE-CHECKS-TWO-WRITERS-77.md): The route checks list was rewritten by two tools that disagree: one checked against an older map without rocks, the other dropped the debug-help label of walked routes
 - [ROUTE-UPLOAD-AFTER-PUSH-67](ROUTE-UPLOAD-AFTER-PUSH-67.md): The release route's upload to the download site is refused when the release was published on the code host first
+- [ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77](ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77.md): A failed route walk reports a death without naming what caused it
 - [ROUTE-WALK-DETOUR-LEAVES-LINE-77](ROUTE-WALK-DETOUR-LEAVES-LINE-77.md): The route checker's way around an obstacle can leave the drawn line by hundreds of units
 - [ROUTE-WALK-RESUMED-HELP-NOT-READ-77](ROUTE-WALK-RESUMED-HELP-NOT-READ-77.md): A resumed route walk could be recorded as a plain pass when debug help was switched on between its attempts
 - [ROUTE-WALK-SWIM-POINT-NO-WAY-77](ROUTE-WALK-SWIM-POINT-NO-WAY-77.md): The route checker finds no way to the first point in the water off the Khuul dock, so swimming routes stop there

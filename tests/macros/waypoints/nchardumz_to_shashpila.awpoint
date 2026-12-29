@@ -1,0 +1,28 @@
+AWPOINT 1
+TITLE Nchardumz to Shashpilamat
+# from: Nchardumz (cell 15,-6, global 125595 -43710)
+# to: Shashpilamat (cell 17,-5, global 142178 -35231)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+125595 -43710 612
+127017 -43431 1138
+127926 -42382 1674
+128368 -41636 2142
+128671 -40913 2571
+129557 -40517 3147
+131026 -39865 2672
+131958 -39049 2278
+132820 -38186 2011
+134265 -37813 1369
+135687 -37487 761
+138064 -36834 888
+139416 -36159 1160
+139743 -35436 1193
+140488 -34993 938
+140955 -34690 858
+141342 -35172 843
+141820 -35208 825
+142178 -35231 873
+FIND door ref 135233

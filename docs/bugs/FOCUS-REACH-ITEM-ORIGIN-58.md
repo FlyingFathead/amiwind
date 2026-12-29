@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026 13:58 UTC, in v0.0.72-dev7, a report |
-| Status reason | Not seen or checked since v0.0.72-dev7 (4 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By the maintainer, on 1 November 2026, time not recorded, in v0.0.58 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_inventory.c placed_target and inv_target; tools/prepare_focus.py rows |
@@ -114,6 +114,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DIALOGUE-MSGBOX-BEHIND-60](DIALOGUE-MSGBOX-BEHIND-60.md): Message boxes raised during a conversation open behind the dialogue window
 - DIALOGUE-OPEN-STALL-58 (no report page): Opening a conversation hangs the game for many seconds
 - [DIALOGUE-PADDING-UNEVEN-23](DIALOGUE-PADDING-UNEVEN-23.md): Two dialogue rows had uneven vertical spacing
+- [DIALOGUE-SPENT-COLOUR-LOST-AFTER-REFUSED-ANSWER-77](DIALOGUE-SPENT-COLOUR-LOST-AFTER-REFUSED-ANSWER-77.md): A heard topic can lose its spent colour when an earlier answer in its list was refused for low disposition
+- [DIALOGUE-WINDOW-24-LINK-CAP-77](DIALOGUE-WINDOW-24-LINK-CAP-77.md): A dialogue answer with more than 24 links drops the links after the 24th, so topics named late in it are never learned
 - [DOOR-BOX-LOCK-LEVEL-READ-FIRST-75](DOOR-BOX-LOCK-LEVEL-READ-FIRST-75.md): In the Morrowind name-label style a locked door's box can lack its Lock Level line: the level was read before the call that sets it
 - [DOOR-LABEL-TOWN-PART-MISSING-72](DOOR-LABEL-TOWN-PART-MISSING-72.md): The census office's street door in Seyda Neen names its destination without the town's name that the original's destination cell carries
 - [ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md): Self-enchanting is shown as rows of text in the dialogue window's topic list instead of its own window

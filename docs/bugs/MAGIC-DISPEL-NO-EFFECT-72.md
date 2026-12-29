@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (4 releases); the last look: first noticed, 8 December 2026. Its last fix step: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: first noticed, 8 December 2026. Its last fix step: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
 | Filed | By a worker, on 8 December 2026 at 00:25 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | every Dispel: the spells, the potion, the scrolls and the enchanted items that carry it, cast by the player or by a person |

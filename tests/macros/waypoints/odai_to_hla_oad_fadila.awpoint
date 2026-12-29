@@ -1,0 +1,26 @@
+AWPOINT 1
+TITLE Odai Plateau to Hla Oad, Fadila Balvel's House
+# from: Odai Plateau (cell -5,-5, global -37715 -37357)
+# to: Hla Oad, Fadila Balvel's House (cell -6,-5, global -46811 -38286)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-37715 -37357 2131
+-38685 -38214 2283
+-39472 -39235 1917
+-40434 -40004 1672
+-40775 -40301 1542
+-42471 -40546 579
+-43362 -40240 469
+-43616 -40223 452
+-44324 -40126 471
+-44761 -40118 514
+-45137 -40126 511
+-45425 -40048 472
+-45784 -39619 311
+-46063 -39328 198
+-46353 -38895 198
+-46607 -38523 95
+-46690 -38394 97
+-46811 -38286 110

@@ -1,0 +1,22 @@
+AWPOINT 1
+TITLE Shishi to Sha-Adnius
+# from: Shishi (cell -4,15, global -27369 123338)
+# to: Sha-Adnius (cell -6,16, global -42989 134316)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-27369 123338 842
+-27659 124114 1015
+-28145 124693 1100
+-28763 124864 1003
+-29198 124982 945
+-29816 125429 882
+-32537 126858 719
+-34102 128160 704
+-35589 129002 723
+-37351 130015 880
+-38732 130975 998
+-41936 133395 1092
+-42989 134316 1112
+FIND door ref 290647

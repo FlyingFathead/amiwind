@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev7 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev7. |
+| Status reason | Not seen or checked since v0.0.74-dev7 (3 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By the developer, on 16 December 2026 at 01:37 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | the engine's combat and the actor record |

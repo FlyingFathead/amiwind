@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 04:48 UTC, in v0.0.69-dev5, a report |
-| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: a sighting, 27 November 2026. Its last fix step: fixed in source, v0.0.69-dev8 (1533174351), 24 December 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (8 releases); the last look: a sighting, 27 November 2026. Its last fix step: fixed in source, v0.0.69-dev8 (1533174351), 24 December 2026. |
 | Filed | By the developer, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | creature actors in combat (item tags and draw) |

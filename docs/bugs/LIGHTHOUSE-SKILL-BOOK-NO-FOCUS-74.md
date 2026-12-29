@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 14 December 2026, in v0.0.74-dev1 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 15 December 2026, in v0.0.74-dev3, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c), 15 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.74-dev3 (3 releases); the last look: a confirmation (confirmed in play), 15 December 2026. Its last fix step: shipped, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c), 15 December 2026. |
 | Filed | By the developer, on 14 December 2026 at 18:13 UTC, in v0.0.74-dev1 |
 | Closed | Not closed |
 | Where | Seyda Neen, Lighthouse (interior), the table with the Unarmored skill book |
@@ -191,6 +191,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DIALOGUE-BACKGROUND-EMPTY-RANK-67](DIALOGUE-BACKGROUND-EMPTY-RANK-67.md): Hul in Balmora answers Background with "I am Hul, Pauper and  of the  ." : the rank and faction words are empty
 - [DIALOGUE-CELL-FILTER-SEVERAL-CELLS-68](DIALOGUE-CELL-FILTER-SEVERAL-CELLS-68.md): A voice or greeting line with a place filter is never said by a speaker placed in several places or placed by a script
 - [DIALOGUE-CHOICES-62](DIALOGUE-CHOICES-62.md): Dialogue choices are not shown as rows to pick, and the branch after a pick is not filtered as in the original
+- [DIALOGUE-CLEARINFO-SPEAKER-TABLE-FULL-77](DIALOGUE-CLEARINFO-SPEAKER-TABLE-FULL-77.md): Once answers from 1024 different speakers have been recorded, an answer that its script clears can stay recorded with no speaker and can no longer be cleared
 - [DIALOGUE-COMPANION-SHARE-MISSING-68](DIALOGUE-COMPANION-SHARE-MISSING-68.md): Missing: the talk window has no Companion Share entry for a companion, and there is no share window
 - [DIALOGUE-CONDITIONS-PARTIAL-67](DIALOGUE-CONDITIONS-PARTIAL-67.md): Incomplete: the dialogue conditions PcVampire, PcCorprus and PcClothingModifier read their start value, and RankRequirement is not checked in game
 - [DIALOGUE-CREATURE-SPEAKERS-66](DIALOGUE-CREATURE-SPEAKERS-66.md): Creatures that speak have no rows in the dialogue table, so their lines cannot be said: Almalexia, Vivec, ghosts, a draugr and rieklings among them
@@ -229,6 +230,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [EQUIP-ACTION-REGRESSION-62](EQUIP-ACTION-REGRESSION-62.md): Some weapons, armour and clothing show no Equip action in the inventory (the census office dagger reads "Actions unavailable for this item")
 - [EQUIP-SHARDAXE-REFUSED-61](EQUIP-SHARDAXE-REFUSED-61.md): Equipping the iron shardaxe is refused while the iron longsword can be equipped
 - [ESCORT-RUNS-WHERE-ORIGINAL-WALKS-76](ESCORT-RUNS-WHERE-ORIGINAL-WALKS-76.md): An escort runs while it leads the player instead of walking
+- [ESS-IMPORT-CLOCK-GLOBAL-NONFINITE-UNNAMED-77](ESS-IMPORT-CLOCK-GLOBAL-NONFINITE-UNNAMED-77.md): Importing an original-game save whose calendar or clock value is not a finite number stops with an unclear error naming only a key
+- [ESS-IMPORT-NONFINITE-CHARGE-77](ESS-IMPORT-NONFINITE-CHARGE-77.md): Importing an original-game save with an impossible item charge value left a half-written report and blocked a retry
 - [EXPANSION-SCRIPTS-NOT-ATTACHED-66](EXPANSION-SCRIPTS-NOT-ATTACHED-66.md): The scripts of the people, creatures and objects that Tribunal and Bloodmoon place are not attached, also in the expansion rooms the image holds
 - [FABRICANTS-STAY-DRAWN-IN-FIGHT-67](FABRICANTS-STAY-DRAWN-IN-FIGHT-67.md): Two verminous fabricants that a script keeps out of the world stay drawn while they fight
 - [FACTION-EXPEL-MESSAGE-64](FACTION-EXPEL-MESSAGE-64.md): An expulsion from a faction shows no message to the player
@@ -488,6 +491,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SKILL-BOOKS-MISSING-62](SKILL-BOOKS-MISSING-62.md): Reading a skill book does not raise its skill: the original raises it by one on the first read
 - [SKILL-RAISE-NOT-SEEN-62](SKILL-RAISE-NOT-SEEN-62.md): In a playtest of v0.0.61 no skill was ever seen to rise: no skill-increased line and no sound in normal play
 - [SNEAK-VIEW-DROP-NOT-ORIGINAL-74](SNEAK-VIEW-DROP-NOT-ORIGINAL-74.md): Sneaking lowers the first person view about four times as far as the original game does
+- [SOLSTHEIM-SL0070-SCRIPT-FRAMES-SLOW-77](SOLSTHEIM-SL0070-SCRIPT-FRAMES-SLOW-77.md): On one Solstheim map near Bjorn, script work fills most frames for half a second or longer
 - [SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72](SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72.md): With fights switched off for debugging, a creature hit by a damage spell strong enough to kill it stays standing
 - [SPELL-DOT-KILL-NOT-PLAYERS-76](SPELL-DOT-KILL-NOT-PLAYERS-76.md): An actor killed by a damage-over-time spell the player cast does not count as killed by the player
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file

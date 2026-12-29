@@ -1,0 +1,20 @@
+AWPOINT 1
+TITLE Solstheim, Isinfier Plains to Solstheim, Lukesturm Barrow
+# from: Solstheim, Isinfier Plains (cell -19,20, global -155322 168963)
+# to: Solstheim, Lukesturm Barrow (cell -19,21, global -153452 174943)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-155322 168963 704
+-155815 169128 713
+-156144 170155 789
+-156021 170916 824
+-155856 171635 760
+-156185 172601 704
+-156576 173382 935
+-155240 173915 1012
+-154664 174244 1014
+-154068 174675 928
+-153452 174943 957
+FIND door ref 8412723

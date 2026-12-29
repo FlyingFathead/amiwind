@@ -1,0 +1,25 @@
+AWPOINT 1
+TITLE Balmora to Balmora, Temple
+# from: Balmora (cell -4,-2, global -24970 -12498)
+# to: Balmora, Temple (cell -3,-2, global -22181 -9214)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-24970 -12498 960
+-24860 -12114 960
+-24940 -11815 960
+-24921 -11455 960
+-24933 -11223 960
+-24872 -10802 960
+-24775 -10606 960
+-24561 -10515 962
+-24293 -10466 960
+-24122 -10307 962
+-23969 -9996 959
+-23560 -9684 1039
+-23224 -9562 916
+-22828 -9422 800
+-22425 -9269 776
+-22181 -9214 776
+FIND door ref 232611

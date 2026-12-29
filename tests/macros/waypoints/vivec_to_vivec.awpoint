@@ -1,0 +1,17 @@
+AWPOINT 1
+TITLE Vivec to Vivec
+# from: Vivec (cell 3,-10, global 30021 -74861)
+# to: Vivec (cell 3,-9, global 32255 -72178)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+30021 -74861 539
+29982 -73859 471
+30212 -73629 442
+30507 -73162 488
+30889 -72894 649
+31252 -72503 852
+31290 -72169 911
+31663 -72140 1040
+32255 -72178 1040

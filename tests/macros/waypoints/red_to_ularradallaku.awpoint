@@ -1,0 +1,27 @@
+AWPOINT 1
+TITLE Red Mountain Region to Ularradallaku, Shrine
+# from: Red Mountain Region (cell 1,7, global 10391 63060)
+# to: Ularradallaku, Shrine (cell 1,8, global 11644 68837)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+10391 63060 11240
+11429 62881 11891
+11523 63011 11946
+11607 63233 12109
+11187 63760 12312
+10989 64065 12407
+10760 64569 12740
+10698 65012 12936
+10630 65527 13301
+10614 66062 13714
+10683 66657 13811
+10691 67116 13857
+10592 67559 13960
+10660 67925 14060
+10721 68040 14006
+11355 68124 13993
+11607 68292 13910
+11859 68497 14039
+11644 68837 12965

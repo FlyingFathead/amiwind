@@ -1,0 +1,21 @@
+AWPOINT 1
+TITLE Urshilaku Camp to Madas Grotto
+# from: Urshilaku Camp (cell -4,18, global -27356 152169)
+# to: Madas Grotto (cell -3,19, global -23725 156059)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-27356 152169 939
+-27144 152351 1017
+-26783 152524 1117
+-26632 152710 1212
+-25461 153491 1120
+-24778 153910 766
+-23867 154736 575
+-23386 154998 425
+-23156 155216 168
+-23167 155643 0
+-23585 156076 0
+-23725 156059 0
+FIND door ref 70758

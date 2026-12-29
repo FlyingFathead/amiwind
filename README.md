@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,124 +33,84 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.76: Groove Is In The Heart Chamber.** It is about the end of the main quest in Akulakhan's
-Chamber and about the game keeping to the original's rules around it, with no new space of its own. The character and
-creature models do not pass the model shape check yet and ship as an exception (the release notes' Known list). The
-headlines:
+**The newest release is v0.0.77: And The Seventh Brings Return.** It brings an in-game script editor, floppy disk
+support for saves and scripts, and a serial cable connection to a second machine, and the game keeps more of the
+player's state in a save. No space is new. The character and creature models do not pass the model shape check yet and
+ship as an exception; floppy support and the serial connection are experimental, and writing a save to another drive is
+held back (the release notes' Known list). The headlines:
 
-*New*
+*New in the game*
 
-- The blow finds the Heart of Lorkhan, and Dagoth Ur's fight in the Heart chamber goes on when the player drops below his
-  balcony: a fighter's harmful spell that lands counts as its attempt to hit, as in the original. The Heart's shells and
-  death light are drawn from its own model.
-- A save made by another build keeps its characters' changes and who is dead, a script's greeting and flight settings
-  reach the actor it names, and a death script runs once after a load and not again.
-- Scripts see a change of place on every step from one outdoor cell to the next, and a loaded save no longer counts as
-  one.
-- Followers keep up by the original's distances, people wander near their start by its rules, creatures and people keep
-  their size and carry out their orders, hostile creatures in the wild attack, and guards chasing the player no longer
-  fight each other.
-- Magic follows the original more closely: raised and lowered attributes and skills count in play, Command Creature and
-  Command Humanoid, Reflect, Cure Corprus Disease and the burst of an area effect work, and the first-person arms play
-  the chop, slash or thrust the player's move chooses.
-- The map of a room is a picture of the room from above, textured, turned by the room's north marker; the loot window has
-  Dispose of Corpse and a count box; the inventory's key line names the action each kind of item has; the travel menu
-  takes the pointer.
-- The battle music ends when the fight is over, dead bodies lie along a slope, Red Mountain keeps its blight, and the
-  Seyda Neen houses have windows with depth.
-- The free Fast RAM no longer falls with every new kind of creature or person met, and the renderer and the start take
-  59,392 bytes less.
-- The main quest's automated playthrough is written to its end, from Ghostgate into Dagoth Ur's citadel, to the Heart and
-  out to Azura. A build reuses more of its work and makes the same scene palette on every machine, and the Toolkit's
-  header says what runs.
+- **An in-game script editor** (`dbg script`): it works with an Amiga keyboard, lists its keys on Help or F1, and opens,
+  saves and runs scripts from any mounted drive, the floppy drive included.
+- **Floppy disk support for saves and scripts** (experimental): a save loads from a floppy, and scripts open, save and run
+  from one; the disk tool makes exchange disks whole or not at all and without boot code. Writing a save to a floppy from
+  the game, and saving over an existing disk, are held back in this version. A game started from the hard disk image no
+  longer looks for a floppy.
+- **A serial cable connection** (experimental): compiled into the game and closed until you switch it on from the
+  console (`aw_serial_debug 1` to `3`); then a second machine on the Amiga's serial port, or an emulator's serial
+  connection, types console commands, follows the console log, sends and runs scripts and follows the player on the
+  Toolkit's map, with a client tool on that machine ([the serial link](docs/EXPERIMENTAL-SERIAL.md)). AmigaOS must
+  be able to open serial.device: on a private copy of the image, put it from your own Workbench 3.x into a Devs folder
+  at the root of the boot drive (create the folder if there is none), or start the game from a Workbench set-up that
+  has it; AmiWind does not include the driver.
+
+*The game*
+
+- A save keeps the selected spell, the powers used, the breath left under water and a stored item's condition and charge;
+  the save and load lists show each slot's title, character, place and time, and a manual save asks for its title.
+- The title menu scrolls and has three styles and a Credits choice, the look range is the original's, and creatures at a
+  town's edge are placed once, and spawned and summoned creatures each get a spot of their own.
+
+*The builder*
+
+- A build is faster and reuses more: the image stage uses the free cores and the unit caches are keyed by the code their
+  units run.
+
+*The tools*
+
+- The Toolkit's Map page draws the game's map from your own game files, with routes the game walks, retired and checked
+  paths and a live walk read from the serial connection; the checked routes ship in the public route library.
+- The automated runs walk saved routes, rest after a fight and fight back, and print and compare the character and the
+  inventory across a save and its load; the gameplay recorder goes on in numbered parts.
 
 **Seen working in play**: nothing of this version yet. The changes are made and tested by the native and Python tests;
 what v0.0.75 was seen doing stands ([its notes](docs/releases/notes/RELEASE-v0.0.75.md)). The main quest has not been
 played to its end in the honest automated run; how far each rung has been played is on
 [the main quest: tries and outcomes](docs/macros/quest-main.md#the-chain-rung-by-rung).
 
-**Next, in v0.0.77:** first the long-standing entries set aside for this release (the inland shores, the loot window's
-layout, the creatures of the wild, and the builder's speed and reuse), and the character and creature models repaired
-so that the model shape check stops a build again; then every rung of the main quest run in play on the new image, the
-way back from Tel Fyr by Divine Intervention among them; the Heart of Lorkhan's floor, blow and fight seen in play; and
-the frame rate at the opening's docks and ship on the Raspberry Pi 4B.
+**Known.** The character and creature models are not repaired yet. The frame rate may drop on the opening ship and at the
+docks on the Raspberry Pi 4B. The entry of the floor in front of the Heart of Lorkhan stays open until it is seen holding
+in play.
 
-**Known.** The frame rate drops on the opening ship and at the docks on the Raspberry Pi 4B. The entry of the floor in front
-of the Heart of Lorkhan stays open until it is seen holding in play.
-
-The detail of v0.0.76: the [v0.0.76 release notes](docs/releases/notes/RELEASE-v0.0.76.md), with its four development
-snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.76-FS-UAE.fs-uae` and
-`AmiWind-v0.0.76-WinUAE.uae`, both with 32 MB of Fast RAM. After v0.0.77: the main quest played through end to end by
-script and a world built again from nothing ([the roadmap](docs/ROADMAP.md)).
+The detail of v0.0.77: the [v0.0.77 release notes](docs/releases/notes/RELEASE-v0.0.77.md), with its six development
+snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.77-FS-UAE.fs-uae` and
+`AmiWind-v0.0.77-WinUAE.uae`, both with 32 MB of Fast RAM. After it: the roadmap's next work, feature by feature
+([the roadmap](docs/ROADMAP.md)).
 
 ## Current development version
 
-**v0.0.77-dev6**, the sixth snapshot of v0.0.77 ([its notes](docs/releases/notes/RELEASE-v0.0.77-dev6.md)):
-the in-game script editor takes Amiga keys, lists its keys on Help and opens, saves and runs scripts from any mounted
-drive; the floppy exchange disks are written whole or not at all and carry no boot code (floppy support is
-experimental); a game started from the hard disk image no longer looks for a floppy; a serial debug link, off by default,
-carries the console log and scripts between two machines (its whole-log download is held back); the Toolkit's Map page
-can retire paths, check them and draw a live
-walk; the title menu's labels are centred on its box; and a save is refused while a file of the character cannot be
-read. The snapshot before it, [v0.0.77-dev5](docs/releases/notes/RELEASE-v0.0.77-dev5.md), put each save's title in the
-save and load lists, made the gameplay recorder go on in numbered parts and let the automated runs rest after a fight;
-[v0.0.77-dev4](docs/releases/notes/RELEASE-v0.0.77-dev4.md) made the automated route walks sturdier and gave the routes a network to walk over, with a Toolkit page that maps the walkways of Vivec by
-level; [v0.0.77-dev3](docs/releases/notes/RELEASE-v0.0.77-dev3.md) made a walked route count as arrived only on its last
-stretch and let a drawn route name a switch to use on the way; [v0.0.77-dev2](docs/releases/notes/RELEASE-v0.0.77-dev2.md)
-brought a map in the Toolkit drawn from the player's own game files, console commands that print the character and the
-inventory so a save and its load can be compared line by line, a title menu with three styles and a choice of credits,
-and unit caches keyed by the code their units run.
-Its emulator presets are `AmiWind-v0.0.77-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev6-WinUAE.uae`, both with 32 MB of
-Fast RAM. Nothing of it is seen in play yet.
+The v0.0.77 development line ends with the release above; the next version, v0.0.78, has no snapshot yet.
 
-**What v0.0.77 is for.** Full save parity with the original: everything the original game and OpenMW keep in a save,
-kept by AmiWind too, field by field, without a save that grows without end; the creature and character models
-repaired so that they keep the original's shape; and the main quest played to its end by the automated playthrough.
+**What v0.0.78 is for.** v0.0.78, "Slim Fit", is about the game's size: the whole game, both expansions and its saves on
+one 2 GB partition, by sharing what the converted world stores twice. The rest of the open work is in
+[the roadmap](docs/ROADMAP.md): the save comparison with the original's, the character and creature models repaired so
+that they keep the original's shape, and the main quest played to its end by the automated playthrough.
 
-**New in v0.0.77 so far**, snapshot by snapshot:
-- v0.0.77-dev1: the save keeps the selected spell, the powers used and when, the breath left under water and a stored
-  item's own condition and charge; the creatures on both sides of a town's edge are joined, each placement once; the
-  look range is the original's, 89 degrees up and 89 down; the aim row shows an aimed item's weight and value; the title
-  menu shows four rows at a time in a box as high as before, with a scrollbar for the rest, and its Credits row plays the
-  credits video; `dbg vanish photo` turns vanish and photo mode on in one switch; the image
-  stage of a build uses the free cores and the unit caches are keyed by the code their units run.
-- v0.0.77-dev2: the Toolkit's Map page shows the game's map, made at build time from the player's own game files, and
-  draws paths on it that are saved as waypoint files; `dbg goto waypoint` walks a saved route with the player's own
-  movement and `dbg writemap` records where a run went; `dbg printstats` and `dbg printinventory` print the whole
-  character and the whole inventory and compare them across a save and its load; an actor's spawn on a full entity
-  table is turned away instead of ending the session, and the build checks each map's room in it; spawned, summoned and
-  placed creatures each get a free spot; the title menu has a style setting, a greyed Extras row and a choice between
-  the Morrowind credits video and AmiWind's own credits pages; a failed automated run keeps short videos of its first
-  stall and its final failure; and the unit caches are keyed by the code their units run.
-- v0.0.77-dev3: a walked route counts as arrived only on its last stretch; a walk that crosses into another map keeps no
-  goal of the old map; a walk that stalls going straight on takes a fresh goal; a back-out that moved nothing is reported
-  as none; a local route search that stops says why, at its probe limit or with its queue empty, and names the
-  nearest point it reached; a drawn route's `USE` lines name a switch the walk uses on the way; and the image step
-  takes the partitions from its cache in one pass.
-- v0.0.77-dev4: a waypoint below the player gets a plan with drops, a slide down a too steep slope counts as a step and
-  the back-out starts from the first clear place; a stalled walk recovers along validated stretches, with a table of
-  them built by the image step; route heights on decks come from the walking surface, with one straight leg over each
-  bridge; the local route search searches its widest lattice to its end; `dbg smite` and walk records that declare their
-  debug help; the Toolkit's Map cleans place names, draws lava and takes route walks; and a Toolkit page maps the
-  walkways of Vivec by level.
-- v0.0.77-dev5: the save and load lists show each slot's title, character, place and time and a manual save asks for its
-  title, kept in the save's existing label so the save format is not changed; long recordings go on in numbered parts and
-  the recorder's keys are F7 and F3; `dbg autorest`, `dbg rest healed` and a route walk that fights back when attacked;
-  and an optional larger melee hit area for very small creatures, off by default.
-- v0.0.77-dev6: the script editor takes Amiga keys and opens, saves and runs scripts from any mounted drive; floppy
-  exchange disks are written whole or not at all and carry no boot code (experimental); the hard disk image starts ahead
-  of any floppy; a serial debug link, off by default; the Toolkit's Map page retires and checks paths and draws a live
-  walk; the title menu's labels are centred; and a save is refused while a file of the character cannot be read.
+**New in v0.0.78 so far**: nothing yet.
 
-**Seen working in play**: nothing of this version yet. The changes are made and tested by the native and Python tests.
+**Seen working in play**: nothing of the next version yet.
 
 **Being worked on now:** the rest of the save parity comparison, with a public table of every field; the creature and
 character models; recorded routes that the automated playthrough follows, drawn on the Toolkit's map and walked in the
-game; and seeing in play what the two snapshots changed.
+game; and seeing in play what v0.0.77 changed.
 
 ## Earlier releases
 
-The release before it, **v0.0.75: Waiting For The Nerevarine**, brought trading with haggling and the Mercantile skill,
+The release before it, **v0.0.76: Groove Is In The Heart Chamber**, was about the end of the main quest in Akulakhan's
+Chamber and about the game keeping to the original's rules around it: fights and magic, followers and people who wander,
+saves that survive a change of build, and the memory of a long game ([its notes](docs/releases/notes/RELEASE-v0.0.76.md),
+with its four development snapshots in the changelog). Before it, **v0.0.75: Waiting For The Nerevarine**, brought trading with haggling and the Mercantile skill,
 silt strider fares that follow the driver's disposition and services that charge their gold ([its
 notes](docs/releases/notes/RELEASE-v0.0.75.md), with its thirteen development snapshots in the changelog). Before it,
 **v0.0.74: In Good Company**, brought followers who go through load doors with the player, alchemy
@@ -227,7 +187,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.77**, in development as the snapshot v0.0.77-dev6; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The newest version is v0.0.77**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -274,9 +234,8 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the newest release, v0.0.76, are
-[`AmiWind-v0.0.76-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.76-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.76-WinUAE.uae`](resources/emulators/AmiWind-v0.0.76-WinUAE.uae); both start with 32 MB of Fast
+The emulator presets of the newest release, v0.0.77, are
+`AmiWind-v0.0.77-FS-UAE.fs-uae` and `AmiWind-v0.0.77-WinUAE.uae` (in [resources/emulators](resources/emulators/)); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

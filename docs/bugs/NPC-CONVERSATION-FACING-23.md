@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 12:32 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026. |
 | Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | actors: conversation start |

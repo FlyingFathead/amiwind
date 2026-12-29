@@ -1,0 +1,15 @@
+AWPOINT 1
+TITLE Moonmoth Legion Fort to Arkngthand, Hall of Centrifuge
+# from: Moonmoth Legion Fort (cell 0,-2, global 1714 -13297)
+# to: Arkngthand, Hall of Centrifuge (cell 0,-2, global 3368 -15817)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+1714 -13297 2665
+2385 -13981 3037
+3148 -14771 3522
+3232 -14950 3598
+3278 -15096 3640
+USE ref 210972
+3368 -15817 3651

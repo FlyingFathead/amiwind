@@ -1,0 +1,14 @@
+AWPOINT 1
+TITLE Solstheim, Altar of Thrond to Solstheim, Bjorn
+# from: Solstheim, Altar of Thrond (cell -23,24, global -183528 199898)
+# to: Solstheim, Bjorn (cell -23,24, global -180600 197942)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-183528 199898 1315
+-182383 199234 885
+-181920 198213 895
+-181186 198143 892
+-180600 197942 881
+FIND door ref 8416817

@@ -1,0 +1,31 @@
+AWPOINT 1
+TITLE Balmora to Tharys Ancestral Tomb
+# from: Balmora (cell -3,-2, global -20330 -14827)
+# to: Tharys Ancestral Tomb (cell -4,-3, global -27036 -19700)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-20330 -14827 160
+-20253 -15677 160
+-20167 -16861 181
+-20893 -16908 441
+-22802 -17204 446
+-22774 -17949 402
+-22831 -18369 425
+-23745 -18310 748
+-24318 -17928 1106
+-25081 -17833 1591
+-25397 -18138 1794
+-25435 -18873 1982
+-25387 -19427 1983
+-25941 -19637 1946
+-26475 -20095 1536
+-26600 -19974 1460
+-26636 -19842 1469
+-26742 -19784 1355
+-26842 -19736 1274
+-26930 -19732 1191
+-26990 -19696 1180
+-27036 -19700 1143
+FIND door ref 315559

@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.77-dev6._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.77._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -41,9 +41,9 @@ usual. A group's title never ends a page.
 The original game's console commands (tgm, coc, SetStrength and the rest) also work, typed as in the
 original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 
-Waypoint routes (`dbg goto waypoint`, `dbg goto waypoint list`, `dbg writemap`): the file format line by
-line, following the ground, the route index and what a walk prints are on
-[Waypoint paths](WAYPOINT_PATHS.md).
+Waypoint routes (`dbg goto waypoint`, `dbg goto waypoint list [WORD ...] [N]`, `dbg writemap`): the file
+format line by line, following the ground, the route index and its list a page at a time, and what a walk
+prints are on [Waypoint paths](WAYPOINT_PATHS.md).
 
 The console stream has three levels (`dbg consolestream on|off|silent|status`, also `dbg verbose`,
 `dbg consoleout` and `dbg consolelog`; saved as `aw_consolestream` 2, 1 or 0; on by default; also

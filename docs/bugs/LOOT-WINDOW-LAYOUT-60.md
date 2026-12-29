@@ -20,7 +20,7 @@
 | Severity | medium: Regressed in v0.0.67 (was low): readable but cramped; the key help line is cut off at the bottom |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Death and bodies (`death-corpses`) |
-| Deferred by the maintainer | 2026-12-24: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76) |
+| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.61 (commit not recorded) and v0.0.67 (commit not recorded) |
 | Playtest version | v0.0.61-dev1 |
@@ -65,7 +65,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-lootwin, not yet gated, v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin); tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's label measured inside its frame: now 1 to 4 clear rows above and below; the old 14-row buttons -3 rows, past the frame), tests/aga_container_strip_test.c and aga_container_strip_open_test.c (the button row's layout and drawing), tests/test_dialogue_window_ui.py and test_companion_share.py; session tests/sessions/loot_window_buttons.txt not yet run in play: the loot window's buttons are 24 rows high as the original's, each label centred inside its frame with clear rows above and below, and Dispose of Corpse, Take All and Close are laid out together in one row; these tests fail on the base ...
 - 2026-12-22 20:20 +0200: seen again in v0.0.75: Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons.
 - 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit e69042d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
 
 <!-- END GENERATED TIMELINE -->
 
@@ -128,6 +128,8 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DIALOGUE-MSGBOX-BEHIND-60](DIALOGUE-MSGBOX-BEHIND-60.md): Message boxes raised during a conversation open behind the dialogue window
 - DIALOGUE-OPEN-STALL-58 (no report page): Opening a conversation hangs the game for many seconds
 - [DIALOGUE-PADDING-UNEVEN-23](DIALOGUE-PADDING-UNEVEN-23.md): Two dialogue rows had uneven vertical spacing
+- [DIALOGUE-SPENT-COLOUR-LOST-AFTER-REFUSED-ANSWER-77](DIALOGUE-SPENT-COLOUR-LOST-AFTER-REFUSED-ANSWER-77.md): A heard topic can lose its spent colour when an earlier answer in its list was refused for low disposition
+- [DIALOGUE-WINDOW-24-LINK-CAP-77](DIALOGUE-WINDOW-24-LINK-CAP-77.md): A dialogue answer with more than 24 links drops the links after the 24th, so topics named late in it are never learned
 - [DOOR-BOX-LOCK-LEVEL-READ-FIRST-75](DOOR-BOX-LOCK-LEVEL-READ-FIRST-75.md): In the Morrowind name-label style a locked door's box can lack its Lock Level line: the level was read before the call that sets it
 - [DOOR-LABEL-TOWN-PART-MISSING-72](DOOR-LABEL-TOWN-PART-MISSING-72.md): The census office's street door in Seyda Neen names its destination without the town's name that the original's destination cell carries
 - [ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md): Self-enchanting is shown as rows of text in the dialogue window's topic list instead of its own window

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 00:37 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Vivec, Telvanni Mage (1 of 1 NPC) and Vivec, The Lizard's Head (4 of 5 NPCs); the room converter counts both as deliberately skipped (image/entity-tracker.json) |

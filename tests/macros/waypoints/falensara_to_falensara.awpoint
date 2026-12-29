@@ -1,0 +1,17 @@
+AWPOINT 1
+TITLE Falensarano to Falensarano
+# from: Falensarano (cell 9,5, global 76577 48047)
+# to: Falensarano (cell 9,6, global 75433 52353)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+76577 48047 810
+76526 49140 952
+76372 49416 959
+76150 49570 963
+76065 50338 994
+76082 51021 758
+75740 51960 921
+75433 52353 922
+FIND door ref 118349

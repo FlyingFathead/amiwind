@@ -1,0 +1,24 @@
+AWPOINT 1
+TITLE Caldera to Caldera, Mining Company Office
+# from: Caldera (cell -2,1, global -10498 15762)
+# to: Caldera, Mining Company Office (cell -3,1, global -21602 13424)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-10498 15762 1337
+-12030 16262 1791
+-12946 17001 2117
+-13943 18338 2107
+-14665 20609 1738
+-15302 21289 1628
+-18676 21543 1379
+-19801 20822 1712
+-20757 19845 1864
+-20268 18084 2308
+-20437 17243 2305
+-20463 16522 2096
+-20515 15270 1968
+-21080 14502 1300
+-21410 13789 1078
+-21602 13424 1039

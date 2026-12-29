@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 2 December 2026, in v0.0.71-dev6, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71-dev6 (5 releases); the last look: a confirmation (confirmed in play), 2 December 2026. Its last fix step: shipped, v0.0.71-dev6 (3c57851c5, build 2026_12_02_v0.0.71-dev6_full-v0.0.71-dev6_3c57851), 2 December 2026. |
+| Status reason | Not seen or checked since v0.0.71-dev6 (6 releases); the last look: a confirmation (confirmed in play), 2 December 2026. Its last fix step: shipped, v0.0.71-dev6 (3c57851c5, build 2026_12_02_v0.0.71-dev6_full-v0.0.71-dev6_3c57851), 2 December 2026. |
 | Filed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.71-dev2 |
 | Closed | Not closed |
 | Where | Fights: any person knocked out by a blow or by losing its fatigue |

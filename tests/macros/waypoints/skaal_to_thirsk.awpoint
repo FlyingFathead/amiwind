@@ -1,0 +1,25 @@
+AWPOINT 1
+TITLE Skaal Village to Thirsk
+# from: Skaal Village (cell -21,25, global -164494 210896)
+# to: Thirsk (cell -20,23, global -155936 189957)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-164494 210896 2538
+-162754 206223 2602
+-163159 205127 2001
+-161911 202894 893
+-160840 201148 953
+-157604 198074 999
+-156207 197702 990
+-154018 195164 981
+-154301 194425 1010
+-154944 194461 1011
+-156411 192995 1065
+-157300 192074 952
+-157186 191121 1249
+-157023 190405 970
+-156699 189948 1016
+-155936 189957 1457
+FIND door ref 8406563

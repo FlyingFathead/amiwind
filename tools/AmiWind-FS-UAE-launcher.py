@@ -241,7 +241,12 @@ workbench_disk = 0
 joystick_port_1 = none
 floppy_drive_volume = 0
 fullscreen = 0
+# Show only the drawn 320x200 picture (exactly 16:10), not the PAL screen's empty border: fills a widescreen monitor,
+# no cost to the game. "zoom = full" brings the border back.
+zoom = auto
 '''
+# zoom is written only into a new configuration, as the shipped templates have it; it is not a managed value, so a
+# zoom already in a player's configuration is kept.
 
 
 def local_path(value, root):

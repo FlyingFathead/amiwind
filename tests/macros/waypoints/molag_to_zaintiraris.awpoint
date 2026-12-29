@@ -1,0 +1,30 @@
+AWPOINT 1
+TITLE Molag Mar to Zaintiraris, Shrine
+# from: Molag Mar (cell 13,-8, global 109037 -61912)
+# to: Zaintiraris, Shrine (cell 12,-10, global 105214 -75220)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+109037 -61912 0
+105709 -61893 832
+105051 -61750 589
+104307 -61063 648
+103916 -60825 667
+102514 -61769 1575
+103092 -62954 2059
+103664 -63622 2039
+104606 -65660 2598
+104868 -67341 1772
+104570 -68247 1046
+104117 -70421 393
+103855 -71649 583
+104999 -72662 923
+104856 -73253 889
+104773 -74171 746
+104332 -74481 781
+104391 -75292 873
+104642 -75768 932
+104880 -75387 989
+105214 -75220 989
+FIND door ref 149250

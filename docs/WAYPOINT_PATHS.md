@@ -1,6 +1,6 @@
 # Waypoint paths
 
-_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
+_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -13,6 +13,7 @@ _Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
 - [What the walk prints](#what-the-walk-prints)
   - [Attacked on the way (v0.0.77)](#attacked-on-the-way-v0077)
 - [Names and the index](#names-and-the-index)
+  - [The list](#the-list)
 - [Where the routes are](#where-the-routes-are)
 - [The validated stretches](#the-validated-stretches)
   - [What a walk does with it](#what-a-walk-does-with-it)
@@ -42,7 +43,7 @@ linked from what was walked, and what is planned next.
 | `... reverse` | From the last point (or M) back to the first (or N). A file with `USE` lines is refused reversed: its switches are used from the side it was drawn from ([Switches on the way](#switches-on-the-way-use)) |
 | `... resume` | From the point where the last failed walk of the same file ended, the same way round. When every point was reached and only the FIND failed, the FIND alone is walked again. With nothing to resume, it starts from the first point |
 | `... followground on` | Follow the ground (the default, so the word changes nothing today). The word wins over the file's `FOLLOWGROUND` line. `followground off` is refused: not yet, fly legs come later |
-| `dbg goto waypoint list` | Lists the route index: every route's id, file, title, ends and the route it replaces |
+| `dbg goto waypoint list [WORD ...] [N]` | Lists the route index 20 routes a page: each route's id, file, title, ends and the route it replaces, then which routes of how many the page holds and the command for the next page. `N` is the page (the first when it is left out); the words before it keep only the routes that hold them ([The list](#the-list)) |
 | `dbg goto status` | The route's title, the point it walks to and the points left, followground on and where that came from (the default, the file's line or the command's word), "swim" for a point under the water, the FIND, the switch being used (`use: ref N before point P of T: walking to it and using it`, or `used, waiting for what it set going to stand still`), and the notes of the last point reached |
 | `dbg goto stop` | Stops the walk |
 | `dbg writemap on [NAME]`, `dbg writemap off`, `dbg writemap status` | The trail of a run: where the player went and what happened on the way, kept in `logs/writemap/NAME.csv` ([The trail of a run](FS-UAE-DEVELOPMENT.md#the-trail-of-a-run)) |
@@ -394,7 +395,39 @@ Only the tools write the index: the Toolkit map page when it saves a path, and
 plain ASCII in each field and never change or take out a line. A changed route saved again is a new file with a new id
 whose `replaces` names the old one. `dbg goto waypoint ROUTE` takes the id exactly, then a file's name exactly, then a
 title, case not counted: by title it takes the newest line that no other line replaces, or the newest of that title
-when every one is replaced. `dbg goto waypoint list` prints every line of the session's index and of the game's.
+when every one is replaced. `dbg goto waypoint list` prints the session's index and the game's, a page at a time
+([The list](#the-list)).
+
+### The list
+
+`dbg goto waypoint list [WORD ...] [N]` prints the index 20 routes at a time, so every route of the library can be read
+in the console. The console keeps 16,384 characters: 431 rows at 38 columns (a screen 320 pixels wide) and 210 at 78.
+The library's 239 routes printed at once take 1,053 rows at 38 columns, and only the last hundred or so would stay. A
+page of 20 of them takes at most 98 rows at 38 columns, and the line of one route is never longer than 302 characters
+(the id, file, title, ends and the route it replaces, each cut at the length the index allows it; a title cut at 80
+ends in `...`), so a page of any index fits.
+
+| Typed | Prints |
+|---|---|
+| `dbg goto waypoint list` | The first page, then the line that says which routes of how many it holds and the command for the next page |
+| `dbg goto waypoint list 3` | The third page |
+| `dbg goto waypoint list balmora` | Only the routes that hold `balmora` (case not counted) in their title, their ends, their file's name or the places they pass, counted and paged among themselves |
+| `dbg goto waypoint list seyda neen 2` | The second page of the routes that hold `seyda neen`: the words, one space between them |
+| `dbg goto waypoint list "alternative 2"` | A number last is the page; in quotes it is part of the words |
+
+```text
+goto: waypoint list: r001 seyda_neen_to_pelagiad.awpoint "Seyda Neen to Pelagiad using regular roads (from the macro's road points)", from Seyda Neen to Pelagiad
+goto: waypoint list: routes 1 to 20 of 239, page 1 of 12 (20 a page); the next: dbg goto waypoint list 2; only the routes that hold a word: dbg goto waypoint list WORD [N]
+```
+
+The places a route passes are the ones its description names after `through`, as the public routes are described from
+their points (`43022 game units (5.3 cells), 43 points, through Balmora, West Gash Region, Caldera`), so a region's name
+finds the routes that cross it; the rest of a description is not searched. The session's index and the game's are
+counted as one list, the session's first; each index keeps its own first line and its count. The last line names the
+next page's command, or says `the last page`, `page N is past the last` with the last page's command, or, when the
+words keep no route, `no route holds "WORD"` and how many the index holds. A page of 0, a number of more than 5 digits
+and words longer than 80 characters are refused, and nothing is listed. The list only reads the index, a line at a
+time, and keeps nothing.
 
 ## Where the routes are
 
@@ -402,7 +435,10 @@ The library of routes is [tests/macros/waypoints/](../tests/macros/waypoints/REA
 status, read from the runs that walked it. A route is verified only when a recorded run walked that file's very bytes
 to `goto: done: reached` (a FIND found counts as part of it); failed at point N when its walk ended failed there; drawn
 when no run walked those bytes. `python3 tools/waypoint_presets.py find FROM TO` prints the verified routes between two
-places (`--any` adds the others, marked not verified).
+places (`--any` adds the others, marked not verified). Most of its routes are public routes, the paths drawn and saved
+on the Toolkit map with their points as saved, their titles and ends in the game's place names and their descriptions
+generated from their points: [Public routes](TOOLKIT_MAP.md#public-routes) says what they hold and how they are made
+again from a saved folder (`tools/public_routes.py`).
 
 Every route of the library ships in the game image, under `awdbg/waypoints/`, with the index beside them, so any copy of
 the game walks them. The image step reads each file as the game reads it, and a file that does not read, a name over

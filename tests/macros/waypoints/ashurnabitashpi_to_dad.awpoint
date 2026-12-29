@@ -1,0 +1,15 @@
+AWPOINT 1
+TITLE Ashurnabitashpi to Ibar-Dad
+# from: Ashurnabitashpi (cell -6,17, global -43495 145867)
+# to: Ibar-Dad (cell -6,18, global -43137 148595)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-43495 145867 844
+-43490 146065 825
+-43455 146481 789
+-43459 147872 336
+-43293 148430 239
+-43137 148595 208
+FIND door ref 292215

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 14 December 2026, in v0.0.73-dev11, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev11 (3 releases); the last look: a confirmation (confirmed by the maintainer), 14 December 2026. Its last fix step: shipped, v0.0.73 (7accb2870, build 2026_12_14_v0.0.73_full-v0.0.73-release_7accb28), 14 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev11 (4 releases); the last look: a confirmation (confirmed by the maintainer), 14 December 2026. Its last fix step: shipped, v0.0.73 (7accb2870, build 2026_12_14_v0.0.73_full-v0.0.73-release_7accb28), 14 December 2026. |
 | Filed | By the developer, on 13 December 2026 at 22:14 UTC, in v0.0.73 |
 | Closed | Not closed |
 | Where | outdoors in rain and thunderstorm weather (seen on the Bitter Coast near Seyda Neen) |

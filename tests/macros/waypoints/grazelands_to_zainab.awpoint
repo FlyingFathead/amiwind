@@ -1,0 +1,24 @@
+AWPOINT 1
+TITLE Grazelands Region to Zainab Camp
+# from: Grazelands Region (cell 10,9, global 84654 75104)
+# to: Zainab Camp (cell 9,9, global 78493 79611)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+84654 75104 748
+84157 75361 723
+83679 75475 722
+82907 75769 760
+82116 76284 855
+81491 76523 912
+81160 76615 916
+81049 77001 947
+80185 77075 967
+80074 77479 1007
+79670 77534 1105
+79394 78600 1027
+79026 78673 1077
+78989 79519 1007
+78493 79611 1075
+FIND door ref 356233

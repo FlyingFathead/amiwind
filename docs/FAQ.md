@@ -1,6 +1,6 @@
 # AmiWind FAQ
 
-_Last updated with AmiWind v0.0.76 (24 December 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,6 +16,7 @@ _Last updated with AmiWind v0.0.76 (24 December 2026)._
 - [Can AmiWind use more RAM if my Amiga has it?](#can-amiwind-use-more-ram-if-my-amiga-has-it)
 - [Why can AmiWind in FS-UAE run better than native OpenMW on a small PC?](#why-can-amiwind-in-fs-uae-run-better-than-native-openmw-on-a-small-pc)
 - [Does running in WinUAE or FS-UAE prove real-hardware performance?](#does-running-in-winuae-or-fs-uae-prove-real-hardware-performance)
+- [Do I need bsdsocket.library or a TCP/IP stack?](#do-i-need-bsdsocketlibrary-or-a-tcpip-stack)
 - [Why not use PiStorm32, RTG and MiniGL?](#why-not-use-pistorm32-rtg-and-minigl)
 - [Can a MiSTer run AmiWind?](#can-a-mister-run-amiwind)
 - [Can a Vampire (Apollo 68080) run AmiWind?](#can-a-vampire-apollo-68080-run-amiwind)
@@ -37,8 +38,8 @@ _Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 *Harry Horsperg's perspective as the project's author.*
 
-**Latest release:** v0.0.76, Groove Is In The Heart Chamber (24 December 2026, CHIM Engine v0.2.2, 32 MB of
-Fast RAM) ([release notes](releases/notes/RELEASE-v0.0.76.md)). 1,121 of the 1,123 base-game interiors of
+**Latest release:** v0.0.77, And The Seventh Brings Return (29 December 2026, CHIM Engine v0.2.2, 32 MB of
+Fast RAM) ([release notes](releases/notes/RELEASE-v0.0.77.md)). 1,121 of the 1,123 base-game interiors of
 Vvardenfell are CHIM rooms with the actors standing in them (the other two are room maps of our own), and every room of
 the three game files is in the game; since v0.0.50 every door leads in and back out.
 Since v0.0.43 every exterior cell of Vvardenfell is on the CHIM engine: 1,409 cells, 1,348 in one-cell region
@@ -365,6 +366,25 @@ need to identify the build, CPU or accelerator, memory, storage, display mode
 and scene being measured. Emulator demonstrations are useful development
 evidence; real-machine tests will establish what those machines can do.
 
+## Do I need bsdsocket.library or a TCP/IP stack?
+
+No. Single-player play needs no network stack. The engine keeps the UDP network code it inherited from AmiQuake, and at
+start it looks for `bsdsocket.library`. Without one it prints this line and carries on, which is expected:
+
+```text
+OpenLibrary("bsdsocket.library") failed, no networking available
+```
+
+AmiWind has no network game yet, so there is nothing to gain from turning networking on. Leave the emulator's socket
+emulation off (WinUAE's bsdsocket.library expansion, FS-UAE's `bsdsocket_library`) and start no TCP/IP stack for it on
+an Amiga. With one present, the inherited start-up runs a path that has never been tested and can stop the game at boot
+([NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md)); the engine's `-noudp` start option skips it. Neither emulator
+needs a library file downloaded for its socket emulation.
+
+The plans for the arena duel over a cable or TCP/IP, and for the serial debug link on machines such as the THEA1200,
+are in the [networking notes](NETWORKING.md) and the [THEA1200 study](THEA1200_STUDY.md#usb-serial-on-thea1200). The
+serial debug link itself needs no network stack ([the serial link](EXPERIMENTAL-SERIAL.md)).
+
 ## Why not use PiStorm32, RTG and MiniGL?
 
 Those are useful possibilities to explore. They address different parts of
@@ -579,8 +599,8 @@ result are substantial parts of that work. The current scope is described below.
 
 ## How much of Morrowind is currently working?
 
-As of **24 December 2026**, the latest release is **v0.0.76: Groove Is In The Heart Chamber** (CHIM Engine
-v0.2.2, 32 MB of Fast RAM; [release notes](releases/notes/RELEASE-v0.0.76.md)). Since
+As of **29 December 2026**, the latest release is **v0.0.77: And The Seventh Brings Return** (CHIM Engine
+v0.2.2, 32 MB of Fast RAM; [release notes](releases/notes/RELEASE-v0.0.77.md)). Since
 v0.0.43 (**Let There Be CHIM: Vvardenfell's Outdoors, All of It**) every exterior cell of Vvardenfell runs on the CHIM
 engine (1,409 cells: 1,292 land cells, 98 sea-floor cells and 19 open-sea cells; [what these numbers count](chim/CELL_TRACKER.md#what-we-count)), from Seyda Neen, Balmora and the whole city of Vivec to Ald-ruhn, Maar Gan, Suran and Red
 Mountain; no classic region maps are left outdoors. 1,121 of Vvardenfell's 1,123 interiors are CHIM

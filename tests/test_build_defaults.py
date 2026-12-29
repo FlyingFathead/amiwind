@@ -204,6 +204,9 @@ OPTIONS = {
     'engine_experiment': 'opt-in, not shipped',
     # how the engine sends positions: wide by default since v0.0.36 (tools/coord_range.py)
     'coord_range': 'shipped default',
+    # the serial debug link compiled in (closed until a local step sets its level) by default since v0.0.77; out is the
+    # minimal engine without it (docs/EXPERIMENTAL-SERIAL.md, SERIAL-LINK-IN-DEFAULT-BUILD-77)
+    'serial_link': 'shipped default',
     # the surface route (tools/surface_extent.py, ENGINE-SURFACE-EXTENT-67): EXPERIMENTAL, off by default since it came
     # into the game in v0.0.76 (--surface-route own takes the rows of config/surface-extent-models.json); a surface
     # extent limit over 256 and the per-switch overrides are EXPERIMENTAL too

@@ -1,0 +1,26 @@
+AWPOINT 1
+TITLE Pelagiad to Pelagiad
+# from: Pelagiad (cell -1,-7, global -4763 -52719)
+# to: Pelagiad (cell 0,-7, global 1475 -56746)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-4763 -52719 774
+-4274 -51950 854
+-3971 -51368 876
+-3248 -50715 696
+-1757 -50598 729
+-848 -51531 681
+-475 -52230 558
+461 -53123 517
+1347 -53775 784
+2232 -54358 1161
+2652 -54684 1370
+2840 -55199 1493
+2993 -55610 1544
+3365 -56269 1582
+2706 -56450 1514
+2277 -56593 1485
+1933 -56612 1450
+1475 -56746 1400

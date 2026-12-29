@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 64 times; something has to be done
+## PERSISTING: reported 65 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -68,6 +68,7 @@
 - Reported with v0.0.77-dev2 at 2026-12-26 10:17 +0200: A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit.
 - Reported with v0.0.77-dev3 at 2026-12-27 00:43 +0200: The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again.
 - Reported with v0.0.77-dev3 at 2026-12-27 05:10 +0200: Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows.
+- Reported with v0.0.77-dev6 at 2026-12-29 00:34 +0200: A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -76,8 +77,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 27 December 2026 03:10 UTC, in v0.0.77-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev3. |
+| Last checked | 28 December 2026 22:34 UTC, in v0.0.77-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 29 December 2026, in v0.0.77-dev6. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -172,6 +173,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-26 10:17 +0200 | v0.0.77-dev2 | seen again | - | - | - | - | gate | A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit. |
 | 2026-12-27 00:43 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | - | The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again. |
 | 2026-12-27 05:10 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | gate | Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows. |
+| 2026-12-29 00:34 +0200 | v0.0.77-dev6 | seen again | - | - | - | - | - | A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -241,6 +243,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-26 10:17 +0200: seen again in v0.0.77-dev2: A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit.
 - 2026-12-27 00:43 +0200: seen again in v0.0.77-dev3: The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again.
 - 2026-12-27 05:10 +0200: seen again in v0.0.77-dev3: Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows.
+- 2026-12-29 00:34 +0200: seen again in v0.0.77-dev6: A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -249,7 +252,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 64 times; something has to be done](#persisting-reported-64-times-something-has-to-be-done)
+- [PERSISTING: reported 65 times; something has to be done](#persisting-reported-65-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -358,6 +361,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CHIM-SEYDA-RECEIPT-TEXT-40](CHIM-SEYDA-RECEIPT-TEXT-40.md): New Seyda metadata and carrier writers omit explicit UTF-8 and LF
 - CI-01 (no report page): Windows short aliases mismatch resolved discovery paths in tests
 - CI-ACTIONS-CACHE-NODE20-54 (no report page): The GitHub workflow pinned actions/cache v4.2.3, which runs on Node 20, a runtime GitHub retires
+- [CI-APT-INSTALL-OVER-STEP-LIMIT-77](CI-APT-INSTALL-OVER-STEP-LIMIT-77.md): Hosted test run stopped before its tests when the system package install ran over the setup's five-minute limit
 - [CI-BOOTSTRAP-NUMPY-32](CI-BOOTSTRAP-NUMPY-32.md): The public CI tool bootstrap fails: tools/build.py imports numpy before the tools exist
 - [CI-DOCKER-BUILDER-FAILED-DEV8-74](CI-DOCKER-BUILDER-FAILED-DEV8-74.md): The hosted CI's container builder check failed on the v0.0.74-dev8 snapshot after 49 seconds, before its image was built
 - [CI-DRYRUN-CANCELLED-DEV3-67](CI-DRYRUN-CANCELLED-DEV3-67.md): The public CI's dry-run build of the v0.0.67-dev3 snapshot ran past its 20-minute limit and was cancelled; it took about two minutes before
@@ -383,6 +387,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CONTAINER-COUNT-LOOSE-ROOM-PATH-68](CONTAINER-COUNT-LOOSE-ROOM-PATH-68.md): The build's container count report stops on a room it looks for as a loose file, while the image keeps its rooms in the room store
 - [DBG-INTERACT-BEING-SAME-ID-FALLBACK-75](DBG-INTERACT-BEING-SAME-ID-FALLBACK-75.md): The debug interaction could take another person or creature of the same kind nearby for the one it was given
 - [DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75](DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75.md): The debug interaction judged an object out of reach by the plain use distance while Telekinesis was running
+- [DELIVER-SMOKE-SIBLING-MODULE-77](DELIVER-SMOKE-SIBLING-MODULE-77.md): The delivery's boot smoke stops before the emulator starts when the smoke script imports a helper module that the delivery does not copy beside it
+- [DELIVERY-JOURNEY-STILLS-GALLERY-REFUSED-77](DELIVERY-JOURNEY-STILLS-GALLERY-REFUSED-77.md): The delivery check keeps its journey stills and clips outside the folders the gallery accepts, so the gallery step refuses every one of them and they never reach the gallery
 - [DELIVERY-LEAVES-LINE-UNCLEAN-66](DELIVERY-LEAVES-LINE-UNCLEAN-66.md): A snapshot delivery wrote the cell tracker page into the release line's working copy, so the line's next gate was not clean and could not be published
 - [DELIVERY-RERUN-STOPS-ON-OWN-OUTPUT-66](DELIVERY-RERUN-STOPS-ON-OWN-OUTPUT-66.md): A second delivery of a snapshot stopped on what the first one left: its source package folder, then its Pi image, reported as a failed upload although the upload had gone through
 - [DEV-LINE-HEAD-UNGATED-AFTER-MERGES-74](DEV-LINE-HEAD-UNGATED-AFTER-MERGES-74.md): Two changes that each passed the gate were merged into the development line, and together they left a native test that no longer linked
@@ -438,7 +444,10 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md): In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step
 - [JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md): In the opening journey's walk to the plank, the player is often moved out of a solid to the town start when the walk switches flying off, and the end-of-opening map and journal messages then show on the pier
 - [JOURNEY-DOOR-USE-GOES-TO-ACTOR-66](JOURNEY-DOOR-USE-GOES-TO-ACTOR-66.md): The opening journey's use key at the census street door went to the body of the guard killed a step before, or to a message box still showing, and the step then waited for a load it had never asked for
+- [JOURNEY-JUDGE-ACCEPTS-BLANK-ANSWERS-77](JOURNEY-JUDGE-ACCEPTS-BLANK-ANSWERS-77.md): The opening journey's judge can pass a step whose state answer is blank or whose stolen-goods answer is missing or incomplete
+- [JOURNEY-JUDGE-PASSES-MISSING-PART-77](JOURNEY-JUDGE-PASSES-MISSING-PART-77.md): The opening journey's judge can pass a split log with a part's markers or result line missing
 - [JOURNEY-PART-B-SAVE-NOT-CARRIED-66](JOURNEY-PART-B-SAVE-NOT-CARRIED-66.md): The gameplay journey's second part never loaded the first part's save: the save was written where the session does not carry it
+- [JOURNEY-SHOT-LINE-WITHOUT-CAPTURE-77](JOURNEY-SHOT-LINE-WITHOUT-CAPTURE-77.md): The test sessions log a screenshot as taken even when the capture failed and no picture was written
 - [JOURNEY-STEP1-FLIGHT-NOCLIP-TOGGLE-68](JOURNEY-STEP1-FLIGHT-NOCLIP-TOGGLE-68.md): The opening journey's first step reaches the pier only about half the time: its free-flight switch is a toggle and sometimes turns the mode off
 - [JOURNEY-STEP6-VICTIM-NEAREST-66](JOURNEY-STEP6-VICTIM-NEAREST-66.md): The opening journey's step 6 killed the nearest resident, which could be the guard by the census office's street door, whose body then took the use key instead of the door
 - [JOURNEY-STEP7-FIGHT-UNREACHABLE-66](JOURNEY-STEP7-FIGHT-UNREACHABLE-66.md): The gameplay journey fight in step 7 took no health: the nearest resident was inside the census office, could not reach the player and fled
@@ -502,9 +511,11 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [ROOM-SCENE-TRACES-HULL-NOT-TABLE-76](ROOM-SCENE-TRACES-HULL-NOT-TABLE-76.md): Route tests judge a walk on a tilted room model by its rotated hull, where the game itself uses the model's piece table
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image
+- [SERIAL-RUN-METER-FALSE-PASS-77](SERIAL-RUN-METER-FALSE-PASS-77.md): The serial regression runner reported a pass when the frame timing readings of one run contradicted each other between polls
 - [SESSION-AIM-STALE-FACE-POINT-70](SESSION-AIM-STALE-FACE-POINT-70.md): A test session's aim step turns to the point of an earlier face step after the script has moved the view or the player elsewhere
 - [SESSION-CLIP-MUSIC-CRACKLE-68](SESSION-CLIP-MUSIC-CRACKLE-68.md): The music crackles in one of two emulator session recordings made in the same session
 - [SESSION-CLIP-UNPLAYABLE-ON-STALL-67](SESSION-CLIP-UNPLAYABLE-ON-STALL-67.md): The screen recording of an emulator session that stalls cannot be opened: the recorder is cut off before it writes the index of the MP4 file, so the clip of the session that showed the stall is lost
+- [SESSION-END-CLOCK-CHECK-ACCEPTS-EMPTY-OR-BACKWARD-77](SESSION-END-CLOCK-CHECK-ACCEPTS-EMPTY-OR-BACKWARD-77.md): The emulator test run's end check passed when its first clock reading was empty or when the clock went backwards
 - [SESSION-ENGINE-NOT-A-FILE-67](SESSION-ENGINE-NOT-A-FILE-67.md): An emulator session given an engine path that is not a file runs the image with no engine and waits 320 s for the remote control, instead of refusing at once
 - [SESSION-GALLERY-MAP-CHIM-ONLY-74](SESSION-GALLERY-MAP-CHIM-ONLY-74.md): The emulator session runner lists stills taken in a test room under the session's start map
 - [SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72](SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72.md): A scripted emulator session on a MiniWind playtest build stops in the quick character creation's birthsign window, so the build's own setup line never runs
@@ -582,6 +593,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-ROUTE-TESTS-FAIL-ON-RELEASE-68](TEST-ROUTE-TESTS-FAIL-ON-RELEASE-68.md): Tests of the Solstheim test route stop the gate when the version is a release
 - [TEST-RUNS-ALONE-TIMING-FLAKY-72](TEST-RUNS-ALONE-TIMING-FLAKY-72.md): The resource-plan scheduler test (a stage that runs alone) failed once in a gate on a busy machine: the light stage started about a second after the survey stage ended, where the test expects it beside
 - [TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64](TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64.md): The saved equipment native test errors once in a full suite run while the machine is busy and passes when run alone
+- [TEST-SERIAL-RECEIPTS-DEADLINE-UNDER-LOAD-77](TEST-SERIAL-RECEIPTS-DEADLINE-UNDER-LOAD-77.md): A serial runner test timed out under heavy machine load after the batch had already finished
 - [TEST-SKEL-NATIVE-FLAKY-UNDER-LOAD-60](TEST-SKEL-NATIVE-FLAKY-UNDER-LOAD-60.md): Native test test_skel_native (left_arm_takes_the_layer_frame) fails once under host load
 - [TEST-SPAWN-SCAN-DOCSTRING-KEY-48](TEST-SPAWN-SCAN-DOCSTRING-KEY-48.md): The spawn contract scan read a docstring example in hand_metadata.py as a map key named key
 - [TEST-STALL-GUARD-TIMING-UNDER-LOAD-74](TEST-STALL-GUARD-TIMING-UNDER-LOAD-74.md): The step watcher's test for a progressing step can stop that step under heavy parallel test load

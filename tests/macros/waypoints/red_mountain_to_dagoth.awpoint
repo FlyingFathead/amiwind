@@ -1,0 +1,18 @@
+AWPOINT 1
+TITLE Red Mountain Region to Dagoth Ur
+# from: Red Mountain Region (cell 2,8, global 17243 72400)
+# to: Dagoth Ur (cell 2,8, global 17091 70888)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+17243 72400 16135
+17409 72105 15940
+17364 71851 15920
+17543 71613 15694
+17538 71336 15749
+17395 71649 15939
+17359 71398 16150
+17270 71210 16349
+17149 71063 16460
+17091 70888 16370

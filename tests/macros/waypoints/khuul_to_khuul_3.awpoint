@@ -1,0 +1,12 @@
+AWPOINT 1
+TITLE Khuul to Khuul (alternative 3)
+# from: Khuul (cell -9,15, global -65936 128734)
+# to: Khuul (cell -9,15, global -67034 128674)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-65936 128734 1474
+-66437 128734 1489
+-67034 128674 1547
+FIND door ref 38746

@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.77: And The Seventh Brings Return, 29 December 2026](#v0077-and-the-seventh-brings-return-29-december-2026)
 - [v0.0.77-dev6: sixth snapshot of v0.0.77, 28 December 2026](#v0077-dev6-sixth-snapshot-of-v0077-28-december-2026)
 - [v0.0.77-dev5: fifth snapshot of v0.0.77, 27 December 2026](#v0077-dev5-fifth-snapshot-of-v0077-27-december-2026)
 - [v0.0.77-dev4: fourth snapshot of v0.0.77, 27 December 2026](#v0077-dev4-fourth-snapshot-of-v0077-27-december-2026)
@@ -304,6 +305,48 @@ _Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.77: And The Seventh Brings Return, 29 December 2026
+
+Release ([its notes](releases/notes/RELEASE-v0.0.77.md)), made from the sixth snapshot and the changes of its review:
+the serial debug link compiled into the game and closed until switched on, the serial client's console, whole-log
+download and quit command, the waypoint list in pages, the checked map routes in the public route library, the
+benchmark reader refusing a result that disagrees with its own frame lines, and the 68060 play presets and the
+standalone launcher showing only the drawn picture. Its emulator presets are `AmiWind-v0.0.77-FS-UAE.fs-uae` and `AmiWind-v0.0.77-WinUAE.uae`, both with
+32 MB of Fast RAM. The changes since v0.0.76 are in the six entries below, each with its snapshot's notes:
+[dev1](releases/notes/RELEASE-v0.0.77-dev1.md), [dev2](releases/notes/RELEASE-v0.0.77-dev2.md),
+[dev3](releases/notes/RELEASE-v0.0.77-dev3.md), [dev4](releases/notes/RELEASE-v0.0.77-dev4.md),
+[dev5](releases/notes/RELEASE-v0.0.77-dev5.md) and [dev6](releases/notes/RELEASE-v0.0.77-dev6.md); in short:
+
+- **Saves:** the save keeps the selected spell, the powers used, the breath left under water and a stored item's own
+  condition and charge; the save and load lists show each slot's title, character, place and time, and a manual save asks
+  for its title, with the save format unchanged; a save is refused while a file of the character cannot be read; Load game
+  reads a save from a typed path on another drive, and writing a save to another drive is held back.
+- **Menus and the screen:** the title menu scrolls and has three styles, a greyed Extras row and a Credits choice between
+  the Morrowind video and AmiWind's own pages, with its labels centred; the look range is the original's; the aim row
+  shows an aimed item's weight and value; `dbg vanish photo`.
+- **The world:** the creatures on both sides of a town's edge are joined; spawned, summoned and placed creatures each get a
+  spot of their own; a spawn on a full entity table is turned away instead of ending the session; an optional larger
+  melee hit area for very small creatures, off by default.
+- **The script editor and the drives:** Amiga keys and a key list, scripts opened, saved and run from any mounted drive;
+  floppy exchange disks written whole or not at all and without boot code (experimental, saving over an existing disk held
+  back); a game started from the hard disk image starts ahead of any floppy.
+- **The serial debug link (experimental, closed until switched on):** the console log, scripts and a live position line
+  between two machines, with a client tool. It is compiled into the default game and opened from the console
+  (`aw_serial_debug 1` to `3`) or with `-awserial`; the client's console takes every typed command, and a whole log is
+  downloaded only when the run asks for it.
+- **The gameplay recorder:** long recordings go on in numbered parts, and its keys are F7 and F3 with no Ctrl
+  combination.
+- **The automated playthrough and the debug tools:** waypoint walks of saved routes with arrival, map-border, stall,
+  switch, drop, recovery and swim handling; `dbg printstats` and `dbg printinventory`; `dbg smite`, `dbg autorest` and a
+  walk that fights back, declared as debug help; the menus by script; failure clips; the Hors presets.
+- **The builder and the Toolkit:** the Map page made from the player's own game files with a path editor, retiring, checks
+  and a live walk; the Vivec atlas; the route network and its validated stretches; a faster image stage and unit caches
+  keyed by the code they run; the cache pruner and garbage collector only report, as a review found their removal unsafe.
+- **Known:** each change is tested and gated, and whether it has been seen in play is on its entry in the bug tracker;
+  nothing of the version has been seen in play yet, the character and creature models ship as an exception to the model
+  shape check, floppy support, the serial link and saving to another drive are experimental or held back, and the main
+  quest is not yet played to its end in the honest automated run.
 
 ## v0.0.77-dev6: sixth snapshot of v0.0.77, 28 December 2026
 

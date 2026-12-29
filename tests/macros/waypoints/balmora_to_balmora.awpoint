@@ -1,0 +1,18 @@
+AWPOINT 1
+TITLE Balmora to Balmora
+# from: Balmora (cell -2,-2, global -8398 -8504)
+# to: Balmora (cell -2,-1, global -10621 -1612)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-8398 -8504 730
+-8518 -7091 816
+-7887 -6720 783
+-7947 -5639 816
+-8337 -5308 807
+-8518 -4196 828
+-8908 -3686 873
+-9479 -2814 825
+-9990 -2063 722
+-10621 -1612 651

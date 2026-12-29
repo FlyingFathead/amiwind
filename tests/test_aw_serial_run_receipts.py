@@ -2,7 +2,8 @@
 """The runner's receipts, through the real C framing and batch parser (tests/aga_serial_test.c).
 
 Before a run the guest's last batch must be none or a finished batch; frame intervals must be possible readings of
-the guest's meter; every number must be one the guest can write (an unsigned decimal of at most 32 bits, as %lu or
+the guest's meter, and two readings of the same run must add up (never back, never moved while the count stands);
+every number must be one the guest can write (an unsigned decimal of at most 32 bits, as %lu or
 %d prints it); after the run request every malformed or inconsistent receipt is inconclusive and the batch is never
 submitted twice. The deadline: a run that must pass gets one a loaded machine cannot reach (SUCCESS_GUARD; a slow
 guest still passes); an expiry in the final log collection keeps the terminal state and is inconclusive; a guest that
@@ -189,13 +190,24 @@ class Receipts(unittest.TestCase):
                 self.assert_inconclusive(r, code, submits)
 
     def test_a_bad_receipt_after_the_run_request_is_inconclusive_and_never_retried(self):
-        for receipt in ("run99 failed 0 1", "run99 failed 5 1", "run99 failed -1 1", "run99 completed 0 1",
-                        "run99 cancelled x 1", "run99 hang 1 2", "run99 screen 1 1", "run99 submitted 0 1",
-                        "run99 failed 1", "other failed 1 1", "run99 running 7 1"):
+        # Each receipt is judged at the poll that brings it, never by waiting: the fixture's first state reply after
+        # the run request is still running and its second brings the receipt (AW_SERIAL_FIXTURE_RECEIPT), so two
+        # polls. The run gets the success guard: a loaded machine once spent a 1.5 s deadline at or before the run
+        # request (no submission, or no run request at all), and could spend it after the request with the receipt
+        # never judged. The error is the receipt check's (batch_line and the poll loop), never the deadline's.
+        malformed, steps = "malformed batch state", "impossible batch step count"
+        for receipt, error in (("run99 failed 0 1", steps), ("run99 failed 5 1", steps),
+                               ("run99 failed -1 1", malformed), ("run99 completed 0 1", steps),
+                               ("run99 cancelled x 1", malformed), ("run99 hang 1 2", steps),
+                               ("run99 screen 1 1", malformed), ("run99 submitted 0 1", "unexpected final state"),
+                               ("run99 failed 1", malformed), ("other failed 1 1", "unmatched batch result"),
+                               ("run99 running 7 1", steps)):
             with self.subTest(receipt=receipt):
-                code, r, submits = self.invoke(timeout=1.5, receipt=receipt)
-                self.assertEqual((code, r["result"], r["run_requested"], submits), (2, "inconclusive", True, 1), r)
+                code, r, submits = self.invoke(receipt=receipt)
+                self.assertEqual((code, r["result"], r["run_requested"], r["accepted"], submits),
+                                 (2, "inconclusive", True, True, 1), r)
                 self.assertIn("Do not replay", r["advice"])
+                self.assertEqual((r["error"], r["polls"]), (error, 2), r)
 
     def test_a_batch_line_with_another_separator_is_refused_or_inconclusive(self):
         # The executor writes "%s %s %d %d": one ASCII space between the fields, none before or after. Two spaces, a
@@ -540,6 +552,213 @@ class StateIntervals(GuestRun):
                 self.assertEqual((code, r["result"]), (0, "passed"), r)
                 self.assertEqual(ops, ["?", "S", "L", "B", "P", "G", "R", "S", "L"])
                 self.assertEqual(r["frame_intervals"], mine)
+
+
+def running(line):
+    """The state reply of the run still running (its batch line "run99 running 0 1"), LINE as its meter line."""
+    def change(text):
+        assert text.count(b"\nbatch run99 completed 1 1\n") == 1, text
+        return meter(line)(text.replace(b"\nbatch run99 completed 1 1\n", b"\nbatch run99 running 0 1\n"))
+    return change
+
+
+def in_turn(*changes):
+    """CHANGES applied one to each state reply in turn, the last one to every reply after it."""
+    left = list(changes)
+    def change(text):
+        return (left.pop(0) if len(left) > 1 else left[0])(text)
+    return change
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "Linux tty runner")
+class IntervalsBetweenPolls(GuestRun):
+    """The meter's readings of one run, poll after poll. aw_serial_meter.h keeps one meter per run, cleared when the run
+    is accepted; each sample adds an interval of zero or more and counts it. So the count, the elapsed time and the
+    longest interval never go down, and while the count stands neither of the others moves; the frames added hold no
+    more time than their number times the longest interval, and a new longest interval is no longer than the time
+    added (both within the rounding), and so for the time carried across every poll since the first reading, never
+    taken afresh from each rounding; after a reading every reply carries the meter. Readings of the run that break
+    this are contradictory timing: inconclusive, with one run request, the readings kept in the receipt and none as
+    the run's timing. An earlier batch's reading before the run is never compared with the run's."""
+    FIRST = b"intervals run99 4 80 30\n"   # the run's first reading, while its batch is still running
+    EARLIER = dict(count=4, elapsed_ms=80, mean_ms=20, max_ms=30)
+    READINGS = [[1, 4, 80, 30]]   # the receipt's readings of the run before the later one: poll, count, elapsed, max
+    RUN = ["?", "S", "L", "B", "P", "G", "R", "S", "S"]
+
+    def two_polls(self, later, first=None):
+        """main with the run still running at the first poll (meter FIRST) and completed at the second (meter LATER,
+        the reading's three numbers, or a whole meter line as bytes)."""
+        line = later if isinstance(later, bytes) else b"intervals run99 " + later.encode() + b"\n"
+        return self.run_main("old completed 1 1", "run99 completed 1 1", first=first,
+                             final=in_turn(running(self.FIRST), meter(line)))
+
+    def polls(self, *readings):
+        """main with the run still running at every poll but the last, each poll's meter one of READINGS (three
+        numbers each), the last one completed."""
+        lines = [b"intervals run99 " + x.encode() + b"\n" for x in readings]
+        return self.run_main("old completed 1 1", "run99 completed 1 1",
+                             final=in_turn(*[running(x) for x in lines[:-1]], meter(lines[-1])))
+
+    def test_time_carried_across_polls_that_no_frames_can_hold_is_inconclusive(self):
+        # Each pair of polls is within its own rounding, but the time is carried. Three frames of at most 30.5 ms
+        # cannot add the 93 ms between 80 and 173 (at most 1 ms more for the two roundings); and three new longest
+        # intervals, each one frame of at least 39.5, 49.5 and 59.5 ms, need 148.5 ms where 147 came. The first
+        # reading's own frames bound it too: two of at most 30.5 ms and two more of at most 40.5 ms hold 142 ms,
+        # where 143 needs 142.5 (and 144 more still).
+        for readings, carried, read in ((("4 80 30", "5 111 30", "6 142 30", "7 173 30"), [283, 344], [345, 347]),
+                                        (("4 80 30", "5 119 40", "6 168 50", "7 227 60"), [456, 458], [453, 455]),
+                                        (("2 61 30", "4 143 40"), [200, 284], [285, 287]),
+                                        (("2 61 30", "4 144 40"), [200, 284], [287, 289])):
+            with self.subTest(readings=readings):
+                code, r, ops = self.polls(*readings)
+                self.assertEqual((code, r["result"], r["run_requested"], r["accepted"]),
+                                 (2, "inconclusive", True, True), r)
+                self.assertEqual(r["error"], "contradictory interval readings")
+                self.assertIn("Do not replay", r["advice"])
+                self.assertNotIn("terminal", r)
+                self.assertEqual((ops, ops.count("R"), r["polls"]),
+                                 (self.RUN + ["S"] * (len(readings) - 2), 1, len(readings)))
+                seen = [[p + 1] + list(map(int, x.split())) for p, x in enumerate(readings)]
+                (_, n, total, worst), (_, n0, total0, worst0) = seen[-1], seen[-2]
+                self.assertEqual(r["frame_intervals_conflict"], dict(
+                    earlier=dict(count=n0, elapsed_ms=total0, mean_ms=round(total0 / n0, 3), max_ms=worst0),
+                    later=dict(count=n, elapsed_ms=total, mean_ms=round(total / n, 3), max_ms=worst),
+                    later_poll=len(readings), readings=seen[:-1], elapsed_half_ms=dict(carried=carried, read=read)))
+                for key in ("frame_intervals", "frame_meter"):
+                    self.assertNotIn(key, r)
+
+    def test_time_carried_across_polls_that_frames_can_hold_passes(self):
+        # The same counts and longest intervals with times the frames can hold: 80, 111, 141, 171 at 30 ms; 80, 120,
+        # 170, 230 with a new longest interval of 40, 50 and 60 ms each time; 61 then 142 ms, two frames of about
+        # 30.4 ms and two of about 40.4.
+        for readings, elapsed in ((("4 80 30", "5 111 30", "6 141 30", "7 171 30"), [341, 343]),
+                                  (("4 80 30", "5 120 40", "6 170 50", "7 230 60"), [459, 461]),
+                                  (("2 61 30", "4 142 40"), [283, 284])):
+            with self.subTest(readings=readings):
+                code, r, ops = self.polls(*readings)
+                self.assertEqual((code, r["result"], r["terminal"], r["polls"]),
+                                 (0, "passed", "completed", len(readings)), r)
+                self.assertEqual(ops, self.RUN + ["S"] * (len(readings) - 2) + ["L"])
+                n, total, worst = map(int, readings[-1].split())
+                self.assertEqual(r["frame_intervals"], dict(count=n, elapsed_ms=total, mean_ms=round(total / n, 3),
+                                                            max_ms=worst))
+                self.assertEqual(r["frame_meter"], dict(
+                    readings=[[p + 1] + list(map(int, x.split())) for p, x in enumerate(readings)],
+                    elapsed_half_ms=elapsed))
+                self.assertNotIn("frame_intervals_conflict", r)
+
+    def test_a_reading_that_goes_back_or_moves_with_the_same_count_is_inconclusive(self):
+        # Each later reading is possible on its own; against 4 80 30 one number goes back (the count, the elapsed
+        # time, the longest interval, or all three) or one moves while the count stands.
+        for later in ("2 100 60", "5 70 30", "5 90 25", "4 85 30", "1 7 7", "4 80 31"):
+            with self.subTest(later=later):
+                code, r, ops = self.two_polls(later)
+                self.assertEqual((code, r["result"], r["run_requested"], r["accepted"]),
+                                 (2, "inconclusive", True, True), r)
+                self.assertEqual(r["error"], "contradictory interval readings")
+                self.assertIn("Do not replay", r["advice"])
+                self.assertNotIn("terminal", r)
+                self.assertEqual((ops, ops.count("R"), r["polls"]), (self.RUN, 1, 2))
+                n, total, worst = map(int, later.split())
+                self.assertEqual(r["frame_intervals_conflict"], dict(
+                    earlier=self.EARLIER, later_poll=2, readings=self.READINGS,
+                    later=dict(count=n, elapsed_ms=total, mean_ms=round(total / n, 3), max_ms=worst)))
+                for key in ("frame_intervals", "frame_meter"):
+                    self.assertNotIn(key, r)
+
+    def test_more_time_than_the_added_frames_can_hold_is_inconclusive(self):
+        # Each later reading is possible on its own and none goes back, but against 4 80 30: one more frame of at most
+        # about 30 ms cannot add 50 ms, nor two add 70; and a new longest interval of 50 ms cannot come from 1 ms more.
+        # The receipt keeps the elapsed time, in half milliseconds, carried from 80 (159 to 161) and read.
+        for later, carried, read in (("5 130 30", [159, 222], [259, 261]), ("6 150 30", [159, 283], [299, 301]),
+                                     ("5 81 50", [258, 262], [161, 163])):
+            with self.subTest(later=later):
+                code, r, ops = self.two_polls(later)
+                self.assertEqual((code, r["result"], r["run_requested"], r["accepted"]),
+                                 (2, "inconclusive", True, True), r)
+                self.assertEqual(r["error"], "contradictory interval readings")
+                self.assertNotIn("terminal", r)
+                self.assertEqual((ops, ops.count("R"), r["polls"]), (self.RUN, 1, 2))
+                n, total, worst = map(int, later.split())
+                self.assertEqual(r["frame_intervals_conflict"], dict(
+                    earlier=self.EARLIER, later_poll=2, readings=self.READINGS,
+                    later=dict(count=n, elapsed_ms=total, mean_ms=round(total / n, 3), max_ms=worst),
+                    elapsed_half_ms=dict(carried=carried, read=read)))
+                for key in ("frame_intervals", "frame_meter"):
+                    self.assertNotIn(key, r)
+
+    def test_a_meter_lost_after_a_reading_is_inconclusive(self):
+        # After the run's first reading every reply carries its meter line: one without it, whether the run goes on
+        # (and the line comes back) or ends there, has lost the meter.
+        lost = meter(b"")
+        for name, replies, polls in (
+                ("lost while running, back at the end", (running(self.FIRST), running(b""), meter(
+                    b"intervals run99 5 110 30\n")), 2),
+                ("lost at the end", (running(self.FIRST), lost), 2)):
+            with self.subTest(case=name):
+                code, r, ops = self.run_main("old completed 1 1", "run99 completed 1 1", final=in_turn(*replies))
+                self.assertEqual((code, r["result"], r["run_requested"], r["accepted"]),
+                                 (2, "inconclusive", True, True), r)
+                self.assertEqual(r["error"], "interval readings lost")
+                self.assertIn("Do not replay", r["advice"])
+                self.assertNotIn("terminal", r)
+                self.assertEqual((ops, ops.count("R"), r["polls"]), (self.RUN, 1, polls))
+                self.assertEqual(r["frame_intervals_conflict"], dict(earlier=self.EARLIER, later=None, later_poll=2,
+                                                                     readings=self.READINGS))
+                for key in ("frame_intervals", "frame_meter"):
+                    self.assertNotIn(key, r)
+                self.assertNotIn("intervals", r["last"])
+
+    def test_a_meter_that_starts_after_the_first_poll_passes(self):
+        # Before the run's first frame its meter writes no line: a reading may first come at a later poll.
+        code, r, ops = self.run_main("old completed 1 1", "run99 completed 1 1", final=in_turn(
+            running(b""), meter(b"intervals run99 5 110 30\n")))
+        self.assertEqual((code, r["result"], r["terminal"], r["polls"]), (0, "passed", "completed", 2), r)
+        self.assertEqual(ops, self.RUN + ["L"])
+        self.assertEqual(r["frame_intervals"], dict(count=5, elapsed_ms=110, mean_ms=22, max_ms=30))
+
+    def test_readings_that_add_up_pass(self):
+        # More frames and more time; the same reading again (no frame between the polls); one more frame of no
+        # measurable length (the elapsed time and the longest interval stand); one more frame of about 30 ms after
+        # rounding; one more frame of 50 ms that is the new longest interval.
+        for later, mean in (("5 110 30", 22), ("6 200 120", 33.333), ("4 80 30", 20), ("5 80 30", 16),
+                            ("5 111 30", 22.2), ("5 130 50", 26)):
+            with self.subTest(later=later):
+                code, r, ops = self.two_polls(later)
+                self.assertEqual((code, r["result"], r["terminal"], r["polls"]), (0, "passed", "completed", 2), r)
+                self.assertEqual(ops, self.RUN + ["L"])
+                n, total, worst = map(int, later.split())
+                self.assertEqual(r["frame_intervals"], dict(count=n, elapsed_ms=total, mean_ms=mean, max_ms=worst))
+                self.assertEqual(r["frame_meter"]["readings"],
+                                 self.READINGS + ([[2, n, total, worst]] if later != "4 80 30" else []))
+                self.assertNotIn("frame_intervals_conflict", r)
+
+    def test_an_impossible_later_reading_is_refused_on_its_own(self):
+        code, r, ops = self.two_polls("5 110 10")
+        self.assertEqual((code, r["result"], r["run_requested"], r["accepted"]), (2, "inconclusive", True, True), r)
+        self.assertEqual(r["error"], "invalid interval readings")
+        self.assertNotIn("terminal", r)
+        self.assertEqual((ops, ops.count("R")), (self.RUN, 1))
+        self.assertNotIn("frame_intervals_conflict", r)
+
+    def test_another_batch_reading_is_never_compared_with_the_run(self):
+        # Before the run the meter still holds the last batch's readings, larger than the run's first one or equal
+        # to its later one: never the run's earlier reading.
+        for name, before in (("larger in every number", b"intervals old 9 900 300\n"),
+                             ("the run's later reading", b"intervals old 5 110 30\n")):
+            with self.subTest(before=name):
+                code, r, ops = self.two_polls("5 110 30", first=meter(before))
+                self.assertEqual((code, r["result"], r["polls"]), (0, "passed", 2), r)
+                self.assertEqual(ops, self.RUN + ["L"])
+                self.assertEqual(r["frame_intervals"], dict(count=5, elapsed_ms=110, mean_ms=22, max_ms=30))
+                self.assertNotIn("frame_intervals_conflict", r)
+        # After the run request another batch's meter line is no reading of the run: refused as such, not compared.
+        with self.subTest(later="another batch"):
+            code, r, ops = self.two_polls(b"intervals other 2 100 60\n")
+            self.assertEqual((code, r["result"], r["run_requested"]), (2, "inconclusive", True), r)
+            self.assertEqual(r["error"], "timing belongs to another batch")
+            self.assertEqual((ops, ops.count("R")), (self.RUN, 1))
+            self.assertNotIn("frame_intervals_conflict", r)
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux tty runner")

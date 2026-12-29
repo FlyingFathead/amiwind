@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
 | Last checked | 10 October 2026, in v0.0.36-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.36-dev3 (40 releases); the last look: first noticed, 10 October 2026. |
+| Status reason | Not seen or checked since v0.0.36-dev3 (41 releases); the last look: first noticed, 10 October 2026. |
 | Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | engine/aga/src/d_scan_68k.s and d_scan_68k_nofpu.s (upstream AmiQuake 9c62d90), D_DrawSpans8 |
@@ -96,6 +96,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 
 - [AMBIENT-SOUND-READ-IN-FRAME-68](AMBIENT-SOUND-READ-IN-FRAME-68.md): In a fight, one play frame stalled for half a second while an ambient sound and fight data were read from disk
 - [AW-20260928-07](AW-20260928-07.md): Slow opening exterior / excessive residency
+- [CELL-FACES-SUM-OVERLAPPING-FRAMES-77](CELL-FACES-SUM-OVERLAPPING-FRAMES-77.md): The cell statistics count a cell's faces over every overlapping frame, so cells near frame borders rank above their own geometry
 - [CENSUS-FLOOR-CEILING-NOT-DRAWN-73](CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md): In the Census and Excise Office parts of the floor, a wall and the ceiling are not drawn, though the player still stands on them
 - [CHIM-MODEL-FENCE-FACES-64](CHIM-MODEL-FENCE-FACES-64.md): CHIM model faces cannot be alpha-tested, so crossed tree panels cannot be drawn as model variants
 - [CHIM-SLOWCPU-FRAMETIME-33](CHIM-SLOWCPU-FRAMETIME-33.md): Balmora on CHIM runs at about 1 frame per second on a slow 68040 (cycle-exact emulation)

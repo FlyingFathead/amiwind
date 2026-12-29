@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 December 2026, in v0.0.74-dev6 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 15 December 2026, in v0.0.74-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev6. |
+| Status reason | Not seen or checked since v0.0.74-dev6 (3 releases); the last look: first noticed, 15 December 2026. |
 | Filed | By the developer, on 15 December 2026 at 23:11 UTC, in v0.0.74-dev6 |
 | Closed | Not closed |
 | Where | the script host and the residents' code; seen as a quest step that never comes in the Library of Vivec; reproduced by the automated run of the macro quests/main/probe_mehra_walk_undisturbed (tests/macros/quests/main/probe_mehra_walk_undisturbed.awdbg, the step at line 39; page docs/macros/quest-main.md); macro quests/main/from_vivec_informants_to_mehra_milo (tests/macros/quests/main/from_vivec_informants_to_mehra_milo.awdbg, the step at line 33; page docs/macros/quest-main.md) |

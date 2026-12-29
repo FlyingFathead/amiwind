@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 10 December 2026, in v0.0.73-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev3 (3 releases); the last look: first noticed, 10 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev3 (4 releases); the last look: first noticed, 10 December 2026. |
 | Filed | By a worker, on 10 December 2026 at 23:22 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
 | Where | the enchanting service and the player's own enchanting, the recharge with a filled soul gem, Soul Trap |

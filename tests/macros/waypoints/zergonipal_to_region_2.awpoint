@@ -1,0 +1,26 @@
+AWPOINT 1
+TITLE Zergonipal to Ashlands Region (alternative 2)
+# from: Zergonipal (cell 6,16, global 55535 131245)
+# to: Ashlands Region (cell 6,14, global 55269 116122)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+55535 131245 219
+55921 130270 462
+55810 128637 721
+55522 126235 953
+55080 125389 917
+54345 124469 762
+54253 123697 761
+53903 122961 951
+51711 121005 1904
+51821 120067 2041
+52299 118982 2273
+53182 118761 2583
+54102 118577 2967
+54653 118172 3224
+55260 117455 3411
+55223 116738 3539
+55269 116122 3563
+FIND door ref 292210

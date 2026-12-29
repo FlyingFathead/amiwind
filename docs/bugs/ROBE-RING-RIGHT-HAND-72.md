@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026 03:17 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (4 releases); the last look: a sighting, 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev4 (5 releases); the last look: a sighting, 5 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | Third person, the player in a common robe (seen on Solstheim) |

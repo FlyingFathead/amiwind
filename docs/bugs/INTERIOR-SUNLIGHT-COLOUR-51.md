@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 17:06 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: a sighting, 4 December 2026. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | tools/interior_lighting.py sun_light (luma only); engine/aga/src/r_surf.c light styles |

@@ -13,10 +13,13 @@
 - The trail: tools/run_trail.py reads dbg writemap's rows, and a run without them from the lines every run has.
 - The engine's half: the start line names the title, the file's bytes and FNV-1a; notes print at their points; the
   done line and dbg goto status name the route; dbg writemap's rows, files and switches; a macro session carries the
-  waypoint files its macros name and switches the trail on around its script."""
+  waypoint files its macros name and switches the trail on around its script.
+- The list, a page at a time (WAYPOINT-LIST-CONSOLE-OVERFLOW-77): every route of the library reached through the
+  pages, each page within the console's buffer, a filter's own routes paged, a filter that keeps none said so."""
 import hashlib
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -188,16 +191,22 @@ CORPUS = {
 }
 
 
+def build_check(tmp):
+    """tests/aga_awpoint_check.c with the engine's aw_route_rules.c, natively, with the sanitizers and the warnings
+    the engine's own units are held to: (the program, the compile's result)"""
+    exe = tmp / 'check'
+    cmd = ['cc', '-std=gnu89', '-O1', *UBSAN, *OWN_WARNINGS, '-I' + str(SRC), str(ROOT / 'tests' / 'aga_awpoint_check.c'),
+           str(SRC / 'aw_route_rules.c'), '-lm', '-o', str(exe)]
+    return exe, subprocess.run(cmd, capture_output=True, text=True)
+
+
 class Twins(unittest.TestCase):
     """The engine's reader and tools/awpoint.py: the same answer on the same bytes."""
 
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix='awpoint-'))
-        cls.exe = cls.tmp / 'check'
-        cmd = ['cc', '-std=gnu89', '-O1', *UBSAN, *OWN_WARNINGS, '-I' + str(SRC), str(ROOT / 'tests' / 'aga_awpoint_check.c'),
-               str(SRC / 'aw_route_rules.c'), '-lm', '-o', str(cls.exe)]
-        cls.built = subprocess.run(cmd, capture_output=True, text=True)
+        cls.exe, cls.built = build_check(cls.tmp)
 
     @classmethod
     def tearDownClass(cls):
@@ -452,6 +461,314 @@ class Twins(unittest.TestCase):
         self.assertEqual([awpoint.fnv1a(b) for b in (b'', b'a', b'foobar')], [0x811c9dc5, 0xe40c292c, 0xbf9cf968])
 
 
+def console_rows(text, width):
+    """The rows TEXT takes in the console's buffer at WIDTH columns, as engine/aga/src/console.c Con_Print wraps it:
+    a word that does not fit in the rest of the row starts the next one (one a whole row long is cut instead), a row
+    filled to its last column ends there (a line end after it opens an empty row); counted as its Con_Linefeed calls."""
+    rows = x = 0
+    back = False
+    for i, c in enumerate(text):
+        word = 0
+        while word < width and i + word < len(text) and text[i + word] > ' ':
+            word += 1
+        if word != width and x + word > width:
+            x = 0
+        if back:
+            rows -= 1
+            back = False
+        if not x:
+            rows += 1
+        if c == '\n':
+            x = 0
+        elif c == '\r':
+            x, back = 0, True
+        else:
+            x = (x + 1) % width
+    return rows
+
+
+def places_hold(row, word):
+    """The list's filter as aw_route_rules.c wp_list_match reads it: WORD (case not counted) in the route's title, from,
+    to, file's name or the places it passes (its description after its first "through ")"""
+    w = word.lower()
+    passes = row['description'].split('through ', 1)
+    return any(w in t.lower() for t in (row['title'], row['from'], row['to'], row['file'],
+                                         passes[1] if len(passes) > 1 else ''))
+
+
+ROUTE_LINE = re.compile(r'^goto: waypoint list: (r[0-9]{3,6}) \S+ "')
+
+
+class WaypointList(unittest.TestCase):
+    """dbg goto waypoint list [WORD ...] [N], a page at a time (WAYPOINT-LIST-CONSOLE-OVERFLOW-77; aw_route_rules.h THE
+    LIST): the engine's own rules (aw_route_rules.c) run natively by tests/aga_awpoint_check.c --list, which reads the
+    index as aw_interact.c wp_list does. Every route of the full library is reached through the pages, each page fits
+    in what the console keeps (CON_TEXTSIZE characters, never made bigger), a filter keeps and pages its own routes, and
+    one that keeps none says so. Before, every line of the index was said at once and only the last hundred or so of
+    the library's routes stayed in the console."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='awlist-'))
+        cls.exe, cls.built = build_check(cls.tmp)
+        cls.lib = ROOT / wp.FOLDER / 'index.txt'
+        cls.rows = wi.read(cls.lib.parent)
+        cls.defined = re.search(r'#define AW_WAYPOINT_LIST_PAGE (\d+)', code('aw_route_rules.h'))
+        cls.page = int(cls.defined.group(1)) if cls.defined else 20   # held by test_the_console_is_read_from_its_source
+        console = code('console.c')
+        cls.textsize = int(re.search(r'#define\s+CON_TEXTSIZE\s+(\d+)', console).group(1))
+        cls.console = console
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, True)
+
+    def readable(self, width):
+        """the rows of the console's buffer the view can be scrolled back over at WIDTH columns: con_totallines
+        (CON_TEXTSIZE / width) less 3, as Con_ScrollMax and Con_DrawConsole draw them"""
+        return self.textsize // width - 3
+
+    def listed(self, index, *words):
+        self.assertEqual(self.built.returncode, 0, self.built.stdout + self.built.stderr)
+        ran = subprocess.run([str(self.exe), '--list', str(index)] + list(words), capture_output=True, text=True,
+                             timeout=60)
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+        return ran.stdout.splitlines()
+
+    def fits(self, out, words, what):
+        """the page OUT as the console gets it after its typed line: within the buffer at 38 and 78 columns"""
+        said = ']dbg goto waypoint list %s\n' % ' '.join(words) + ''.join(line + '\n' for line in out)
+        self.assertLess(len(said), self.textsize, what)
+        for width in (38, 78):
+            self.assertLessEqual(console_rows(said, width), self.readable(width), '%s at %d columns' % (what, width))
+
+    @staticmethod
+    def ids(out):
+        return [m.group(1) for m in map(ROUTE_LINE.match, out) if m]
+
+    def test_the_console_is_read_from_its_source(self):
+        """the buffer's size, its rows and how far the view scrolls back, as the tests above count them; the page's
+        size is the engine's own"""
+        self.assertIsNotNone(self.defined, 'aw_route_rules.h defines no AW_WAYPOINT_LIST_PAGE')
+        self.assertEqual(self.page, 20)
+        self.assertEqual(self.textsize, 16384)
+        self.assertIn('width=vid.width/AW_ConsoleCharWidth()-2;', self.console)   # 38 columns at 320, 78 at 640
+        self.assertIn('con_linewidth=width;con_totallines=CON_TEXTSIZE/width;', self.console)
+        self.assertIn('int n=con_totallines-con_vislines/AW_ConsoleCharHeight()-1;', self.console)
+        self.assertIn('rows = lines/AW_ConsoleCharHeight()-2;', self.console)
+        self.assertEqual((self.readable(38), self.readable(78)), (428, 207))
+        # the wrap as Con_Print makes it: a word moved whole, a full row ending at its last column
+        self.assertEqual(console_rows('a' * 38 + '\n', 38), 2)
+        self.assertEqual(console_rows('aaaa bbbb\n', 8), 2)
+        self.assertEqual(console_rows('abc\ndef\n', 38), 2)
+
+    def test_every_route_is_reached_through_the_pages(self):
+        rows = self.rows
+        self.assertGreaterEqual(len(rows), 239)   # the full library (MAP-ROUTES-IN-PUBLIC-REPO-77)
+        self.assertEqual(wi.check(self.lib.parent), [])
+        pages = -(-len(rows) // self.page)
+        bare = self.listed(self.lib)
+        self.assertEqual(bare, self.listed(self.lib, '1'))
+        self.assertEqual(bare[0], 'goto: waypoint list: %s (the game folder):' % self.lib)
+        self.assertEqual(bare[-2], 'goto: waypoint list: %d routes' % len(rows))
+        self.assertEqual(bare[-1], 'goto: waypoint list: routes 1 to %d of %d, page 1 of %d (%d a page); the next: dbg '
+                         'goto waypoint list 2; only the routes that hold a word: dbg goto waypoint list WORD [N]'
+                         % (self.page, len(rows), pages, self.page))
+        seen = []
+        for n in range(1, pages + 1):
+            out = self.listed(self.lib, str(n))
+            got = self.ids(out)
+            self.assertEqual(len(out), len(got) + 3, n)   # the index's line, its count and the page's line
+            self.assertEqual(len(got), min(self.page, len(rows) - (n - 1) * self.page), n)
+            self.fits(out, [str(n)], 'page %d' % n)
+            self.assertIn('page %d of %d' % (n, pages), out[-1])
+            self.assertTrue(out[-1].endswith('; the next: dbg goto waypoint list %d; only the routes that hold a word: '
+                                             'dbg goto waypoint list WORD [N]' % (n + 1) if n < pages else
+                                             '; the last page; only the routes that hold a word: dbg goto waypoint '
+                                             'list WORD [N]'), out[-1])
+            seen += got
+        self.assertEqual(seen, [r['id'] for r in rows])   # every route once, in the index's order
+        # the route lines are the old list's, word for word
+        for r, line in zip(rows[:self.page], bare[1:]):
+            self.assertEqual(line, 'goto: waypoint list: %s %s "%s"%s%s%s' % (
+                r['id'], r['file'], r['title'], ', from %s' % r['from'] if r['from'] else '',
+                ' to %s' % r['to'] if r['to'] else '', ', replaces %s' % r['replaces'] if r['replaces'] else ''))
+        # what the pages are for: the whole index said at once does not fit (1053 rows at 38 columns in v0.0.77)
+        whole = ''.join(l + '\n' for n in range(1, pages + 1) for l in self.listed(self.lib, str(n)) if ROUTE_LINE.match(l))
+        self.assertGreater(console_rows(whole, 38), self.readable(38))
+        past = self.listed(self.lib, str(pages + 1))
+        self.assertEqual(self.ids(past), [])
+        self.assertEqual(past[-1], 'goto: waypoint list: page %d is past the last: %d routes, %d pages of %d; the last: '
+                         'dbg goto waypoint list %d' % (pages + 1, len(rows), pages, self.page, pages))
+
+    def test_a_filter_keeps_and_pages_its_own_routes(self):
+        rows = self.rows
+        for typed in (['balmora'], ['Ashlands'], ['seyda', 'neen'], ['seyda neen'], ['ALD-RUHN'],
+                      ['west gash region'], ['to_caius'], ['alternative 2']):
+            word = ' '.join(typed)
+            want = [r['id'] for r in rows if places_hold(r, word)]
+            self.assertTrue(want, word)
+            pages = -(-len(want) // self.page)
+            got, args = [], list(typed)
+            for n in range(1, pages + 1):
+                out = self.listed(self.lib, *args)
+                ids = self.ids(out)
+                self.assertLessEqual(len(ids), self.page, word)
+                self.fits(out, args, '%s page %d' % (word, n))
+                got += ids
+                last = out[-1]
+                self.assertIn(' holding "%s" (of %d in the index), page %d of %d (%d a page)'
+                              % (word, len(rows), n, pages, self.page), last)
+                self.assertNotIn('only the routes that hold a word', last)
+                if n == pages:
+                    self.assertTrue(last.endswith('; the last page'), last)
+                    break
+                # the next page by the command the line names, typed as it is written
+                nxt = re.search(r'; the next: dbg goto waypoint list (.+)$', last).group(1)
+                args = shlex.split(nxt)
+                self.assertEqual(args, [word, str(n + 1)])
+            self.assertEqual(got, want, word)
+        # the words typed apart or as one quoted word are the same filter; a number last is the page, not a word
+        self.assertEqual(self.listed(self.lib, 'seyda', 'neen'), self.listed(self.lib, 'seyda neen'))
+        two = [r['id'] for r in rows if places_hold(r, 'alternative')][self.page:2 * self.page]
+        self.assertEqual(self.ids(self.listed(self.lib, 'alternative', '2')), two)
+        # the places passed are the description's "through" part only: a word only elsewhere in it keeps nothing
+        self.assertTrue(any('signpost' in r['description'] for r in rows))
+        self.assertFalse(any(places_hold(r, 'signpost') for r in rows))
+        self.assertEqual(self.ids(self.listed(self.lib, 'signpost')), [])
+        # a region's name keeps the routes that cross it, also those whose title, ends and file do not name it (the
+        # pages of 'west gash region' above reached every one of them)
+        crossing = [r['id'] for r in rows if places_hold(r, 'west gash region') and
+                    not any('west gash region' in r[k].lower() for k in ('title', 'from', 'to', 'file'))]
+        self.assertTrue(crossing)
+
+    def test_a_filter_that_matches_nothing_says_so(self):
+        for words in (['zzqxv'], ['zzqxv', '3'], ['no such place']):
+            out = self.listed(self.lib, *words)
+            self.assertEqual(self.ids(out), [], words)
+            self.assertEqual(len(out), 3, out)
+            self.assertEqual(out[-1], 'goto: waypoint list: no route holds "%s" in its title, its ends, its file\'s '
+                             'name or the places it passes (of %d in the index); dbg goto waypoint list: every route, '
+                             '%d a page' % (words[0], len(self.rows), self.page))
+
+    def test_the_words_it_refuses(self):
+        for words, why in ((['0'], 'page 0: the first page is 1'), (['balmora', '00'], 'page 00: the first page is 1'),
+                           (['123456'], 'page 123456: a page is a number of 1 to 5 digits'),
+                           (['x' * 81], 'the words to look for are longer than 80 characters'),
+                           (['x' * 40, 'y' * 40], 'the words to look for are longer than 80 characters')):
+            self.assertEqual(self.listed(self.lib, *words), ['goto: waypoint list: refused: %s' % why], words)
+        self.assertEqual(len(self.ids(self.listed(self.lib, 'x' * 39, 'y' * 40))), 0)   # 80 with its space: taken
+        self.assertEqual(len(self.ids(self.listed(self.lib, '99999'))), 0)
+        one = self.tmp / 'one'
+        one.mkdir(exist_ok=True)
+        (one / 'index.txt').write_bytes(b'# awpoint index v1\nr001\ta_to_b.awpoint\tA to B\tA\tB\t\t\n')
+        self.assertEqual(self.listed(one / 'index.txt')[1:], [
+            'goto: waypoint list: r001 a_to_b.awpoint "A to B", from A to B', 'goto: waypoint list: 1 route',
+            'goto: waypoint list: route 1 of 1, page 1 of 1 (%d a page); the last page; only the routes that hold a '
+            'word: dbg goto waypoint list WORD [N]' % self.page])
+        (one / 'index.txt').write_bytes(b'# awpoint index v1\n# nothing yet\n')
+        self.assertEqual(self.listed(one / 'index.txt')[1:], ['goto: waypoint list: 0 routes',
+                                                              'goto: waypoint list: the index holds no route'])
+
+    def test_a_page_of_any_index_fits(self):
+        """the route line is bounded by what the index allows each field (id 7, file 30, title 80 and "...", from and
+        to 64, replaces 7: 302 characters with its "goto: waypoint list: "), so a page of the longest lines, of the
+        words that waste the most of each row at 38 columns (one length, or two whose sum just misses a row), fits"""
+        folder = self.tmp / 'long'
+        folder.mkdir(exist_ok=True)
+        worst = []
+        for a in range(1, 39):
+            for b in sorted({a, 37 - a, 38 - a} - {0}):
+                def text(n, words=('w' * a, 'v' * b)):
+                    out = ''
+                    while len(out) < n:
+                        out += words[len(out.split()) % 2] + ' '
+                    return out[:n].rstrip()
+                lines = [wi.HEADER] + ['r%06d\t%s.awpoint\t%s\t%s\t%s\tr%06d\tx' % (
+                    k, text(60).replace(' ', '_'), text(200), text(70), text(70), k) for k in range(1, 26)]
+                (folder / 'index.txt').write_bytes(('\n'.join(lines) + '\n').encode('ascii'))
+                out = self.listed(folder / 'index.txt')
+                self.assertEqual(len(self.ids(out)), self.page)
+                routes = out[1:-2]
+                self.assertLessEqual(max(len(l) for l in routes), 302)
+                self.assertLessEqual(max(console_rows(l + '\n', 38) for l in routes), 17, (a, b))
+                self.fits(out, [], 'words of %d and %d' % (a, b))
+                worst.append(console_rows(''.join(l + '\n' for l in out), 38))
+        self.assertLessEqual(max(worst), self.readable(38))
+        # the title cut at 80 says so; a field of the right length is said whole
+        (folder / 'index.txt').write_bytes(('%s\nr001\ta.awpoint\t%s\t%s\t\t\t\nr002\tb.awpoint\t%s\t\t\t\t\n' % (
+            wi.HEADER, 'T' * 81, 'F' * 64, 'U' * 80)).encode('ascii'))
+        self.assertEqual(self.listed(folder / 'index.txt')[1:3], [
+            'goto: waypoint list: r001 a.awpoint "%s...", from %s' % ('T' * 80, 'F' * 64),
+            'goto: waypoint list: r002 b.awpoint "%s"' % ('U' * 80)])
+
+    def test_the_engine_lists_by_the_same_rules(self):
+        """wp_list (aw_interact.c) and the check's --list read the index and say its lines by the same calls; the
+        command, its help in the game and the catalogue's row name the words and the page"""
+        src = code('aw_interact.c')
+        lst = function(src, 'static void wp_list(int n,char **words){')
+        call = 'if(AW_WaypointListRoute(field,cut,filter,page,&matched,said,sizeof(said)))'
+        self.assertIn('if(!AW_WaypointListArgs(n,words,filter,&page,why,sizeof(why))){say("goto: waypoint list: '
+                      'refused: %s",why);return;}', lst)
+        self.assertIn(call + 'say("goto: waypoint list: %s",said);', lst)
+        self.assertIn('AW_WaypointListEnd(all,matched,page,filter,said,sizeof(said));', lst)
+        self.assertIn('while(wp_index_next(f,line,sizeof(line),field,&cut)>=0){', lst)
+        self.assertNotIn('%.160s', lst)   # the route's line is the rules' own, not written here again
+        check = function((ROOT / 'tests' / 'aga_awpoint_check.c').read_text(encoding='latin-1'),
+                         'static void list_lines(const char *path,int n,char **words)')
+        self.assertIn(call + 'printf("goto: waypoint list: %s\\n",said);', check)
+        self.assertIn('AW_WaypointListEnd(routes,matched,page,filter,said,sizeof(said));', check)
+        cmd = function(src, 'static void waypoint_command(void){')
+        self.assertIn('if(n>=2 && !Q_strcasecmp(words[1],(char *)"list")){wp_list(n-2,words+2);return;}', cmd)
+        self.assertIn('dbg goto waypoint list [WORD ...] [N]: the route index, %d routes a page',
+                      function(src, 'static void usage(int use){'))
+        row = [l for l in (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
+               if l.startswith('PLAYTESTING|goto waypoint|')]
+        self.assertEqual(len(row), 1)
+        self.assertIn('list [WORD ...] [N]', row[0])
+        self.assertIn('%d a page' % self.page, row[0])
+        for page in ('WAYPOINT_PATHS.md', 'TOOLKIT_MAP.md', 'AMIWIND_CONSOLE_COMMANDS.md'):
+            self.assertIn('dbg goto waypoint list [WORD ...] [N]', (ROOT / 'docs' / page).read_text(encoding='utf-8'))
+
+
+ALTERNATIVE_N = re.compile(r' \(alternative ([0-9]+)\)$')
+
+
+CUT_MIN = 4   # a word cut to fit a name keeps at least its first 4 letters (tools/public_routes.py CUT_MIN)
+
+
+def name_says_its_places(name_from, name_to, title, name):
+    """True when a library file NAME's FROM_to_TO (its FROM and TO as place words, waypoint_presets.library) says its
+    title's places: each side's words are words of that place of the title, at least one each, and NAME is a file
+    name of the game disk (wi.FILE: its stem at most wi.STEM_MAX characters). Two cases added in v0.0.77 for the
+    public routes (tools/public_routes.py name_keeps_rule):
+    - a title that ends " (alternative N)" ends its name with _N, that same N, always, and only such a title has its
+      last word N of TO passed over: a second route between the same two places has no other words to be named by,
+      and without its _N it would bear its plain title's name;
+    - when the title's places have no name of whole words within the stem's 22 characters (wi.STEM_MAX: classic FFS
+      holds a file name of at most 30 characters, less the 8 of ".awpoint"; the shortest word of each end, "_to_" and
+      the _N), and only then, each word of the name may be the start, at least CUT_MIN letters, of a word of its place
+      ("falensara_to_falensara" for Falensarano to Falensarano, whose whole-word name has 26). Decided from the title
+      alone."""
+    tf, tt = wp.title_places(title)
+    if not (tf and tt) or not wi.FILE.match(name):
+        return False
+    to, suffix = name_to.split(), ''
+    alt = ALTERNATIVE_N.search(title)
+    if alt:
+        if len(to) < 2 or to[-1] != alt.group(1):
+            return False   # an alternative's name ends with its own _N
+        to, suffix = to[:-1], '_' + alt.group(1)
+    frm, fw, tw = name_from.split(), tf.split(), tt.split()
+    if not (frm and to):
+        return False
+    if set(frm) <= set(fw) and set(to) <= set(tw):
+        return True
+    if min(map(len, fw)) + len('_to_') + min(map(len, tw)) + len(suffix) <= wi.STEM_MAX:
+        return False   # a name of whole words fits: no word is cut
+    return all(len(p) >= CUT_MIN and any(w.startswith(p) for w in ws) for ps, ws in ((frm, fw), (to, tw)) for p in ps)
+
+
 class Library(unittest.TestCase):
     def test_the_library_checks(self):
         self.assertEqual(wp.problems(ROOT), [])
@@ -464,11 +781,9 @@ class Library(unittest.TestCase):
             self.assertIn(n, names)
         for f in wp.library(ROOT):
             self.assertTrue(f['title'], f['name'])
-            # a FROM_to_TO name is its title's places, each cut to fit the game disk's 30 characters at most
-            tf, tt = wp.title_places(f['title'])
-            self.assertTrue(tf and tt, f['title'])
-            for mine, its in ((f['from'], tf), (f['to'], tt)):
-                self.assertTrue(mine and set(mine.split()) <= set(its.split()), (f['name'], mine, its))
+            # a FROM_to_TO name is its title's places, each cut to fit the game disk's 30 characters at most; a route
+            # titled "... (alternative N)" ends its name with _N, that same N (name_says_its_places)
+            self.assertTrue(name_says_its_places(f['from'], f['to'], f['title'], f['name']), (f['name'], f['title']))
             self.assertNotIn('\r', f['path'].read_text(encoding='ascii'))
         # the opening rung's road points, as its macro names them, and no game data: coordinates and words only. Since
         # v0.0.77 (WALK-WEDGED-BALMORA-CAIUS-77) its leg 9 walks a file of the library, whose points count as its own;
@@ -498,6 +813,44 @@ class Library(unittest.TestCase):
         for f in wp.library(ROOT):
             if ids[f['name']] not in replaced:
                 self.assertNotIn((-15920, -17296, 1129), awpoint.read_file(f['path']).points, f['name'])
+
+    def test_the_name_rule_takes_an_alternative_number_and_a_needed_cut_only(self):
+        # the two cases the rule gained (v0.0.77, the public routes of tools/public_routes.py): a second route between
+        # the same two places ends its name with its title's alternative number; and only when no name of whole words
+        # fits the 22 characters are the words cut, each to a start of at least 4 letters (name_says_its_places)
+        def parsed(name):
+            m = wp.PLACES.match(name)
+            return wp.place_words(m.group('from')), wp.place_words(m.group('to'))
+        for name, title in (('balmora_to_balmora_2.awpoint', 'Balmora to Balmora (alternative 2)'),
+                            ('ghostgate_to_dagoth_3.awpoint', 'Ghostgate to Dagoth Ur (alternative 3)'),
+                            ('seyda_to_pelagiad.awpoint', 'Seyda Neen to Pelagiad'),
+                            # no whole-word name fits (26 and, with its _2, 23 characters): the words are cut
+                            ('falensara_to_falensara.awpoint', 'Falensarano to Falensarano'),
+                            ('zergonipa_to_bthuand_2.awpoint', 'Zergonipal to Bthuand (alternative 2)')):
+            self.assertTrue(name_says_its_places(*parsed(name), title, name), name)
+        for name, title in (('balmora_to_balmora_3.awpoint', 'Balmora to Balmora (alternative 2)'),   # not its N
+                            ('balmora_to_balmora.awpoint', 'Balmora to Balmora (alternative 2)'),   # without its _2
+                            ('ghostgate_to_dagoth_ur.awpoint', 'Ghostgate to Dagoth Ur (alternative 3)'),   # its plain's
+                            # its places' whole words with its _3, 24 characters before .awpoint: over the 22
+                            ('ghostgate_to_dagoth_ur_3.awpoint', 'Ghostgate to Dagoth Ur (alternative 3)'),
+                            ('seyda_neen_to_balmora_ghostgate.awpoint', 'Seyda Neen to Balmora Ghostgate'),   # 31
+                            ('balmora_to_balmora_2.awpoint', 'Balmora to Balmora'),        # no alternative at all
+                            ('ahanibi_malmus_egg_min.awpoint', 'Ahanibi-Malmus Egg Mine to Kogoruhn'),  # no _to_
+                            ('ahanibi_egg_min_to_kogoruhn.awpoint', 'Ahanibi-Malmus Egg Mine to Kogoruhn'),  # cut word
+                            ('ahan_to_kogoruhn.awpoint', 'Ahanibi-Malmus Egg Mine to Kogoruhn'),  # cut, whole fits
+                            ('zergonipa_to_bthuand.awpoint', 'Zergonipal to Bthuand'),    # cut, whole fits (21)
+                            ('fal_to_falensara.awpoint', 'Falensarano to Falensarano'),   # a piece under 4 letters
+                            ('ensara_to_falensara.awpoint', 'Falensarano to Falensarano'),  # not a word's start
+                            ('balmora_to_2.awpoint', 'Balmora to Balmora (alternative 2)')):   # the number alone
+            m = wp.PLACES.match(name)
+            self.assertFalse(m and name_says_its_places(*parsed(name), title, name), name)
+        # the library's files that are not public routes keep the rule as it was before the case was added
+        for f in wp.library(ROOT):
+            if b'\n# public route: ' in f['path'].read_bytes():
+                continue
+            tf, tt = wp.title_places(f['title'])
+            for mine, its in ((f['from'], tf), (f['to'], tt)):
+                self.assertTrue(mine and set(mine.split()) <= set(its.split()), (f['name'], mine, its))
 
     def test_a_bad_file_is_refused_by_the_check(self):
         root = Path(tempfile.mkdtemp(prefix='wpcheck-'))
@@ -879,7 +1232,7 @@ class Walks(unittest.TestCase):
         self.assertIn('wp.ground_from=a.ground?2:w.ground?1:0;', cmd)
         self.assertIn('if(wp_failed.find && w.find && first==last)resumed=2;', cmd)
         self.assertIn('if(resumed==2){rt.point=rt.r.points=1;wp_find_go();return;}', cmd)
-        self.assertIn('if(n==2 && !Q_strcasecmp(words[1],(char *)"list")){wp_list();return;}', cmd)
+        self.assertIn('if(n>=2 && !Q_strcasecmp(words[1],(char *)"list")){wp_list(n-2,words+2);return;}', cmd)
         self.assertIn('wp_resolve(a.file,stem,sizeof(stem),here,sizeof(here),why,sizeof(why))', cmd)
         res = function(src, 'static int wp_resolve(const char *word,char *stem,int ssize,char *said,int saidsize,')
         self.assertIn('for(best=0,k=0;k<cands;k++)if(!gone[k] && cand[k]>best)best=cand[k];', res)

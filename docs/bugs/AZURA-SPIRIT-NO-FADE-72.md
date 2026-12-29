@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 December 2026, in v0.0.72-dev8 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 18 December 2026 00:39 UTC, in v0.0.74, a report |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.74. |
+| Status reason | Not seen or checked since v0.0.74 (3 releases); the last look: a sighting, 18 December 2026. |
 | Filed | By the developer, on 8 December 2026 at 08:35 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | Dagoth Ur, Facility Cavern: Azura's spirit after the Heart of Lorkhan is destroyed |

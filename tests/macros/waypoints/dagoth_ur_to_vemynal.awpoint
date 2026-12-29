@@ -1,0 +1,23 @@
+AWPOINT 1
+TITLE Dagoth Ur to Vemynal
+# from: Dagoth Ur (cell 1,10, global 9035 86609)
+# to: Vemynal (cell 0,10, global 3142 88003)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+9035 86609 10338
+9090 88497 10125
+8994 89274 10011
+8804 89477 10045
+8220 89396 10200
+7663 89247 10366
+6943 89382 10268
+5367 89491 9650
+4063 89151 9208
+3778 88907 9156
+3697 88418 9216
+3547 88228 9278
+3305 88154 9240
+3211 88066 9259
+3142 88003 9250

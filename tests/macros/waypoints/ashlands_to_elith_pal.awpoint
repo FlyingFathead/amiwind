@@ -1,0 +1,17 @@
+AWPOINT 1
+TITLE Ashlands Region to Elith-Pal Mine
+# from: Ashlands Region (cell 6,11, global 56659 95281)
+# to: Elith-Pal Mine (cell 7,10, global 58861 85104)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+56659 95281 781
+56963 93252 731
+57370 91478 760
+58168 90619 756
+58333 89369 704
+58333 88450 704
+58529 85872 881
+58861 85104 877
+FIND door ref 246821

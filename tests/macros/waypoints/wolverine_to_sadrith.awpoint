@@ -1,0 +1,11 @@
+AWPOINT 1
+TITLE Wolverine Hall to Sadrith Mora, Trendrus Dral's House
+# from: Wolverine Hall (cell 18,3, global 150008 31644)
+# to: Sadrith Mora, Trendrus Dral's House (cell 18,3, global 150001 31911)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+150008 31644 655
+150001 31911 654
+FIND door ref 15997

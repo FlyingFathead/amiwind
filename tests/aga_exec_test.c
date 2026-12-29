@@ -101,6 +101,9 @@ void Con_Printf(char *fmt,...)
     if(!strncmp(msg,"batch ",6) && !con_notify_quiet)loud_batch_lines++;
     if(!strncmp(msg,"batch ",6) && con_asked_reply<=0)unasked_batch_lines++;
     assert(strlen(console)+strlen(msg)<sizeof console);strcat(console,msg);   /* never a print left out unseen */
+#ifdef AGA_CONSOLE_HOOK
+    AGA_CONSOLE_HOOK(msg);   /* tests/aga_serial_quiet_test.c: console.c's calls of the serial debug link */
+#endif
     AW_ExecConsole(msg);
 }
 
@@ -117,8 +120,8 @@ static char *argv_[16],argbuf[512],args_[512];static int argc_;
 int Cmd_Argc(void){return argc_;}
 char *Cmd_Argv(int i){return i>=0 && i<argc_?argv_[i]:"";}
 char *Cmd_Args(void){return args_;}   /* the line after its first word, as typed */
-static char *names[8];static xcommand_t functions[8];static int ncommands;
-void Cmd_AddCommand(char *name,xcommand_t f){names[ncommands]=name;functions[ncommands++]=f;}
+static char *names[16];static xcommand_t functions[16];static int ncommands;
+void Cmd_AddCommand(char *name,xcommand_t f){assert(ncommands<16);names[ncommands]=name;functions[ncommands++]=f;}
 static int aborted;
 static char pending_map[64];static int load_frames;static model_t world;
 /* DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74: what `dbg aw hors` printed in the quest run of 14 December 2026 (v0.0.74-dev2),
@@ -257,8 +260,9 @@ static void execute(void)
     }
 }
 
-/* host.c _Host_Frame: the remote poll, then the executor just before the command buffer runs. The frame is 1/8 s, so
- * every emulated time here is exact. */
+/* host.c _Host_Frame: the remote poll, then the executor just before the command buffer runs; a fixture that reads the
+ * client defines AGA_CLIENT_HOOK, host.c's CL_ReadFromServer after the buffer. The frame is 1/8 s, so every emulated
+ * time here is exact. */
 #define FRAME 0.125
 static void frame(double dt)
 {
@@ -270,6 +274,9 @@ static void frame(double dt)
     }
     if(arrive_frames && !--arrive_frames)Con_Printf("%s",arrive_text);
     AW_RemotePoll();AW_ExecFrame();execute();
+#ifdef AGA_CLIENT_HOOK
+    AGA_CLIENT_HOOK();
+#endif
 }
 #define DIR "aw-exec/"
 static void send_file(const char *text)

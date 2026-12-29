@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026 08:49 UTC, in v0.0.70-dev4, a report |
-| Status reason | Not seen or checked since v0.0.70-dev4 (6 releases); the last look: a sighting, 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev4 (7 releases); the last look: a sighting, 29 November 2026. |
 | Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
 | Closed | Not closed |
 | Where | a fight outdoors on Solstheim (Toralf's band), the ambient sounds |
@@ -63,6 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Rendering cost and visibility (`render-performance`). Read the visibility data and renderer counters before any performance claim. See [families](README.md#families).
 
 - [AW-20260928-07](AW-20260928-07.md): Slow opening exterior / excessive residency
+- [CELL-FACES-SUM-OVERLAPPING-FRAMES-77](CELL-FACES-SUM-OVERLAPPING-FRAMES-77.md): The cell statistics count a cell's faces over every overlapping frame, so cells near frame borders rank above their own geometry
 - [CENSUS-FLOOR-CEILING-NOT-DRAWN-73](CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md): In the Census and Excise Office parts of the floor, a wall and the ceiling are not drawn, though the player still stands on them
 - [CHIM-MODEL-FENCE-FACES-64](CHIM-MODEL-FENCE-FACES-64.md): CHIM model faces cannot be alpha-tested, so crossed tree panels cannot be drawn as model variants
 - [CHIM-SLOWCPU-FRAMETIME-33](CHIM-SLOWCPU-FRAMETIME-33.md): Balmora on CHIM runs at about 1 frame per second on a slow 68040 (cycle-exact emulation)

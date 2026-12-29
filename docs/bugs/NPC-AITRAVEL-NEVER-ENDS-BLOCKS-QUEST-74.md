@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 December 2026, in v0.0.74-dev6 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 15 December 2026, in v0.0.74-dev6, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.74-dev7 (3d5e8615b, build 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861), 16 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.74-dev6 (3 releases); the last look: first noticed, 15 December 2026. Its last fix step: fixed in source, v0.0.76-aitravel (d49e0b364d), 23 December 2026. |
 | Filed | By the developer, on 15 December 2026 at 22:11 UTC, in v0.0.74-dev6 |
 | Closed | Not closed |
 | Where | Vivec, Library of Vivec: Mehra Milo's walk to the back shelves after her first greeting in the main quest; reproduced by the automated run of the macro quests/main/from_vivec_informants_to_mehra_milo (tests/macros/quests/main/from_vivec_informants_to_mehra_milo.awdbg, the step at line 33; page docs/macros/quest-main.md) |

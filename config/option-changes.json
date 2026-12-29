@@ -1447,6 +1447,23 @@
       "to": null,
       "source": "tools/build.py, tools/surface_extent.py (ENGINE-SURFACE-EXTENT-67)",
       "note": "null = each row's own repeat bake; off or on = every routed model with that repeat bake, whatever its row says (an A/B of the one switch); read only with --surface-route own"
+    },
+    {
+      "version": "0.0.77",
+      "option": "serial_link",
+      "flag": "--serial-link",
+      "change": "added",
+      "to": "in",
+      "source": "tools/build.py, tools/build_aga.py, engine/aga/Makefile SERIAL_LINK (SERIAL-LINK-IN-DEFAULT-BUILD-77)",
+      "note": "in (the default) = the serial debug link compiled into the engine, closed until a local step sets its level (docs/EXPERIMENTAL-SERIAL.md); out = the minimal engine without it, the engine every build made before (make SERIAL_LINK=out)"
+    },
+    {
+      "version": "0.0.77",
+      "option": "engine_experiment",
+      "flag": "--engine-experiment",
+      "change": "meaning",
+      "source": "tools/build_aga.py RETIRED_EXPERIMENTS (SERIAL-LINK-IN-DEFAULT-BUILD-77)",
+      "note": "serialdebug no longer changes the engine: the serial debug link is compiled in by default (--serial-link in); kept so older commands still run, and refused with --serial-link out"
     }
   ],
   "current": {
@@ -1632,6 +1649,7 @@
       "scene_palette": "originals",
       "scenery_reduce": null,
       "scenery_reduce_texels": null,
+      "serial_link": "in",
       "seyda_entities": "list",
       "seyda_recorded": null,
       "seyda_scene_source": "auto",

@@ -9,7 +9,10 @@
  * --index FILE: the route index (aw_route_rules.h THE ROUTE INDEX) as the engine splits it, a line each:
  *   N: fields K id=I file=F title=T from=A to=B replaces=R description=D [cut]   (a route line)
  *   N: skip                                                                   (a comment, a blank line, the head)
- * --id WORD...: each WORD as AW_WaypointIndexId reads it: "WORD: id N" or "WORD: no" */
+ * --id WORD...: each WORD as AW_WaypointIndexId reads it: "WORD: id N" or "WORD: no"
+ * --list INDEX [WORD...]: dbg goto waypoint list WORD... on INDEX as the game folder's index, the lines the engine's
+ *   wp_list (aw_interact.c) says, by the same rules (AW_WaypointListArgs, AW_WaypointListRoute, AW_WaypointListEnd;
+ *   WAYPOINT-LIST-CONSOLE-OVERFLOW-77), each as Con_Printf gets it */
 #include <stdio.h>
 #include <string.h>
 #include "aw_route_rules.h"
@@ -62,10 +65,42 @@ static void index_lines(const char *path)
     fclose(f);
 }
 
+/* the engine's wp_list on one index, the game folder's (wp_index_open and wp_index_next as aw_interact.c reads them) */
+static void list_lines(const char *path,int n,char **words)
+{
+    char line[AW_WAYPOINT_INDEX_LINE+4],*field[AW_WAYPOINT_INDEX_FIELDS],filter[AW_WAYPOINT_LIST_FILTER+1];
+    char said[AW_WAYPOINT_LIST_SAID],why[200];FILE *f;int page,routes=0,matched=0,cut,c,k;
+    if(!AW_WaypointListArgs(n,words,filter,&page,why,sizeof(why))){printf("goto: waypoint list: refused: %s\n",why);return;}
+    if(!(f=fopen(path,"rb"))){
+        printf("goto: waypoint list: no awdbg/waypoints/" AW_WAYPOINT_INDEX " in the remote folder or the game folder\n");
+        return;
+    }
+    if(!fgets(line,sizeof(line),f))line[0]=0;
+    k=(int)strlen(line);while(k && (line[k-1]=='\n' || line[k-1]=='\r'))line[--k]=0;
+    if(strcmp(line,AW_WAYPOINT_INDEX_HEAD)){
+        printf("goto: waypoint list: %s: its first line is not \"" AW_WAYPOINT_INDEX_HEAD "\"\n",path);
+        printf("goto: waypoint list: no awdbg/waypoints/" AW_WAYPOINT_INDEX " in the remote folder or the game folder\n");
+        fclose(f);return;
+    }
+    printf("goto: waypoint list: %s (the game folder):\n",path);
+    while(fgets(line,sizeof(line),f)){
+        cut=!strchr(line,'\n') && !feof(f);
+        if(cut)while((c=fgetc(f))!=EOF && c!='\n');
+        if(AW_WaypointIndexFields(line,field)<=0)continue;
+        routes++;
+        if(AW_WaypointListRoute(field,cut,filter,page,&matched,said,sizeof(said)))printf("goto: waypoint list: %s\n",said);
+    }
+    fclose(f);
+    printf("goto: waypoint list: %d route%s\n",routes,routes==1?"":"s");
+    AW_WaypointListEnd(routes,matched,page,filter,said,sizeof(said));
+    printf("goto: waypoint list: %s\n",said);
+}
+
 int main(int argc,char **argv)
 {
     int i;unsigned long n;
     if(argc==3 && !strcmp(argv[1],"--index")){index_lines(argv[2]);return 0;}
+    if(argc>=3 && !strcmp(argv[1],"--list")){list_lines(argv[2],argc-3,argv+3);return 0;}
     if(argc>1 && !strcmp(argv[1],"--id")){
         for(i=2;i<argc;i++){
             if(AW_WaypointIndexId(argv[i],&n))printf("%s: id %lu\n",argv[i],n);

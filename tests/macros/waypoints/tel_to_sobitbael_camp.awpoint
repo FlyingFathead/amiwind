@@ -1,0 +1,14 @@
+AWPOINT 1
+TITLE Tel Fyr to Sobitbael Camp, Mal's Yurt
+# from: Tel Fyr (cell 14,1, global 117210 10660)
+# to: Sobitbael Camp, Mal's Yurt (cell 14,1, global 116084 9940)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+117210 10660 71
+116813 10438 172
+116481 10048 260
+116142 9999 301
+116084 9940 309
+FIND door ref 276552

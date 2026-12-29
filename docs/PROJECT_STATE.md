@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated with AmiWind v0.0.76 (24 December 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
 
 This page says where the project stands and which page holds each part of the state. It carries no counts of its own: every
 number lives on a page that is written from data and compared with a fresh render by the test suite, so it follows the
@@ -9,13 +9,13 @@ v0.0.69](history/superseded/PROJECT_STATE_v0.0.69.md).
 
 ## The newest release and the version in development
 
-The newest release is [v0.0.76: Groove Is In The Heart Chamber](releases/notes/RELEASE-v0.0.76.md), made on 24 December
-2026. It runs on CHIM Engine v0.2.2 and needs 32 MB of Fast RAM. It is about the end of the main quest in Akulakhan's
-Chamber and about fights, magic, followers, saves and memory keeping to the original's rules, and brings no new space of
-its own. What it changed, what is seen in play of each change and what is known to be wrong are in its release notes; the
+The newest release is [v0.0.77: And The Seventh Brings Return](releases/notes/RELEASE-v0.0.77.md), made on 29 December
+2026. It runs on CHIM Engine v0.2.2 and needs 32 MB of Fast RAM. It is about the game keeping more of the player's state
+in a save and about the tools around the game (the script editor, floppy exchange disks, the serial debug link, the
+Toolkit's map and the automated route walks), and brings no new space of its own. What it changed, what is seen in play of each change and what is known to be wrong are in its release notes; the
 front page, the [README](../README.md), summarises it.
 
-The next version is v0.0.77. The [changelog](CHANGELOG.md) lists every snapshot and release.
+The next version is v0.0.78, with no snapshot yet. The [changelog](CHANGELOG.md) lists every snapshot and release.
 
 ## Where each part of the state is kept
 
@@ -39,7 +39,7 @@ The next version is v0.0.77. The [changelog](CHANGELOG.md) lists every snapshot 
 The releases since v0.0.69, the last one the old page described, with their titles: v0.0.70 Weather The Storm (30 November 2026),
 v0.0.71 The Wolf Is Loose (2 December 2026), v0.0.72 On The Roadmap Again (9 December 2026), v0.0.73 Enchant, Automate And
 Repair (13 December 2026), v0.0.74 In Good Company (17 December 2026), v0.0.75 Waiting For The Nerevarine (21 December
-2026) and v0.0.76 Groove Is In The Heart Chamber (24 December 2026). The release notes of each are in the [release index](releases/README.md).
+2026), v0.0.76 Groove Is In The Heart Chamber (24 December 2026) and v0.0.77 And The Seventh Brings Return (29 December 2026). The release notes of each are in the [release index](releases/README.md).
 
 ## How this page is kept
 

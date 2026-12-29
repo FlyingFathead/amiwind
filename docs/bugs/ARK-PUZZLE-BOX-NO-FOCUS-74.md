@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 December 2026, in v0.0.74-dev5 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 15 December 2026, in v0.0.74-dev5, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev5. |
+| Status reason | Not seen or checked since v0.0.74-dev5 (3 releases); the last look: first noticed, 15 December 2026. |
 | Filed | By the developer, on 15 December 2026 at 14:05 UTC, in v0.0.74-dev5 |
 | Closed | Not closed |
 | Where | Arkngthand, Cells of Hollow Hand: the Dwemer puzzle box (misc_dwrv_ark_cube00, reference 369136) on the Dwemer bookshelf (furn_dwrv_bookshelf00, reference 369183) |

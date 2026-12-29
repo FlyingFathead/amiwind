@@ -1,0 +1,14 @@
+AWPOINT 1
+TITLE Tel Vos to Tel Vos
+# from: Tel Vos (cell 9,13, global 78465 114265)
+# to: Tel Vos (cell 9,14, global 77567 116003)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+78465 114265 811
+77920 114353 810
+77582 114723 761
+77420 115518 720
+77567 116003 702
+FIND door ref 355425

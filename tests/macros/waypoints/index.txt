@@ -10,3 +10,231 @@ r008	balmora_hills_to_caius.awpoint	Over the hills east of Balmora to Caius Cosa
 r009	central_area_to_caius.awpoint	Balmora (central area) to Caius Cosades' House, one more route (checked)	Balmora (central area)	Caius Cosades' House, one more route		the maintainer's route from central Balmora to Caius Cosades' door (map balmora, Exterior, cells -3,-2 to -2,-2), taken from the map inbox (path-20261226-031823) with its end on the door's landing, checked by the coordinator
 r010	balmora_east_to_caius.awpoint	East of Balmora to Caius Cosades' House by the town's streets	East of Balmora	Caius Cosades' House		leg 9 of the main quest's first rung: from east of Balmora (map balmora, cell -2,-3) by the town's streets, the south bridge, the west gate, the canal and the Hlaalu bridges, to Caius Cosades' door (cell -2,-2)
 r011	moonmoth_to_caius.awpoint	Fort Moonmoth to Caius Cosades' House by road (from the macro's road points)	Fort Moonmoth	Caius Cosades' House	r003	the macro's road from Fort Moonmoth (map vf0940, cell -1,-3) to Caius Cosades' door in Balmora (map balmora, cell -2,-2): leg 8's road points, then balmora_east_to_caius by the town's streets, never the hillside
+r012	ald_to_buckmoth_legion.awpoint	Ald-ruhn to Buckmoth Legion Fort	Ald-ruhn	Buckmoth Legion Fort		36139 game units (4.4 cells), 28 points, through Ald-ruhn, Ashlands Region, Buckmoth Legion Fort
+r013	balmora_to_caldera.awpoint	Balmora to Caldera	Balmora	Caldera		43022 game units (5.3 cells), 43 points, through Balmora, West Gash Region, Caldera
+r014	ghostgate_to_dagoth_ur.awpoint	Ghostgate to Dagoth Ur	Ghostgate	Dagoth Ur		32204 game units (3.9 cells), 41 points, through Ghostgate, Red Mountain Region, Dagoth Ur
+r015	ghostgate_to_dagoth_2.awpoint	Ghostgate to Dagoth Ur (alternative 2)	Ghostgate	Dagoth Ur		37319 game units (4.6 cells), 54 points, through Ghostgate, Red Mountain Region, Dagoth Ur
+r016	caldera_to_ald_ruhn.awpoint	Caldera to Ald-ruhn	Caldera	Ald-ruhn		89207 game units (10.9 cells), 76 points, through Caldera, West Gash Region, Ashlands Region, Ald-ruhn
+r017	legion_fort_to_balmora.awpoint	Moonmoth Legion Fort to Balmora	Moonmoth Legion Fort	Balmora		23434 game units (2.9 cells), 20 points, through Moonmoth Legion Fort, West Gash Region, Balmora
+r018	balmora_to_suran.awpoint	Balmora to Suran	Balmora	Suran		110053 game units (13.4 cells), 105 points, through Balmora, West Gash Region, Moonmoth Legion Fort, Ascadian Isles Region, Fields of Kummu, Suran
+r019	caldera_to_khuul.awpoint	Caldera to Khuul	Caldera	Khuul		194684 game units (23.8 cells), 292 points, through Caldera, West Gash Region, Khuul
+r020	pelagiad_to_vivec.awpoint	Pelagiad to Vivec, Hlaalu	Pelagiad	Vivec, Hlaalu		30345 game units (3.7 cells), 42 points, through Bitter Coast Region, Ascadian Isles Region, Vivec, Hlaalu
+r021	pelagiad_to_vivec_2.awpoint	Pelagiad to Vivec, Hlaalu (alternative 2)	Pelagiad	Vivec, Hlaalu		31171 game units (3.8 cells), 38 points, through Ascadian Isles Region, Vivec, Hlaalu
+r022	hla_oad_to_ashurnibibi.awpoint	Hla Oad to Ashurnibibi	Hla Oad	Ashurnibibi		29458 game units (3.6 cells), 35 points, through Hla Oad, Bitter Coast Region, Ashurnibibi
+r023	molag_mar_to_suran.awpoint	Molag Mar to Suran	Molag Mar	Suran		82085 game units (10.0 cells), 77 points, through Molag Mar, Molag Amur Region, Azura's Coast Region, Telasero, Ascadian Isles Region, Suran
+r024	seyda_neen_to_hla_oad.awpoint	Seyda Neen to Hla Oad	Seyda Neen	Hla Oad		66818 game units (8.2 cells), 95 points, through Seyda Neen, Bitter Coast Region, Ascadian Isles Region, Hla Oad
+r025	caldera_to_gnaar_mok.awpoint	Caldera to Gnaar Mok	Caldera	Gnaar Mok		64787 game units (7.9 cells), 80 points, through Caldera, West Gash Region, Bitter Coast Region
+r026	tureynulal_to_odrosal.awpoint	Tureynulal to Odrosal	Tureynulal	Odrosal		68478 game units (8.4 cells), 41 points, through Tureynulal, Red Mountain Region, Ashlands Region, Odrosal
+r027	maar_to_urshilaku_camp.awpoint	Maar Gan to Urshilaku Camp	Maar Gan	Urshilaku Camp		96430 game units (11.8 cells), 89 points, through Maar Gan, Ashlands Region, Falasmaryon, Urshilaku Camp
+r028	ald_ruhn_to_bal_isra.awpoint	Ald-ruhn to Bal Isra	Ald-ruhn	Bal Isra		48047 game units (5.9 cells), 32 points, through Ald-ruhn, Ashlands Region, West Gash Region, Bal Isra
+r029	gnaar_mok_to_gnaar_mok.awpoint	Gnaar Mok to Gnaar Mok	Gnaar Mok	Gnaar Mok		4896 game units (0.6 cells), 20 points, through Bitter Coast Region, Gnaar Mok
+r030	balmora_to_balmora.awpoint	Balmora to Balmora	Balmora	Balmora		8239 game units (1.0 cells), 10 points, through Balmora, West Gash Region
+r031	bal_isra_to_maar_gan.awpoint	Bal Isra to Maar Gan	Bal Isra	Maar Gan		37864 game units (4.6 cells), 34 points, through Bal Isra, Ashlands Region, West Gash Region, Maar Gan
+r032	west_gash_to_west_gash.awpoint	West Gash Region to West Gash Region	West Gash Region	West Gash Region		5414 game units (0.7 cells), 7 points, through West Gash Region
+r033	maar_gan_to_maar_gan.awpoint	Maar Gan to Maar Gan	Maar Gan	Maar Gan		6299 game units (0.8 cells), 8 points, through Ashlands Region, Maar Gan
+r034	khuul_to_khuul.awpoint	Khuul to Khuul	Khuul	Khuul		4420 game units (0.5 cells), 13 points, through Khuul
+r035	khuul_to_khuul_2.awpoint	Khuul to Khuul (alternative 2)	Khuul	Khuul		6050 game units (0.7 cells), 8 points, through Khuul, West Gash Region
+r036	pelagiad_to_foreign.awpoint	Pelagiad to Vivec, Foreign Quarter	Pelagiad	Vivec, Foreign Quarter		31882 game units (3.9 cells), 32 points, through Ascadian Isles Region, Vivec, Vivec, Foreign Quarter
+r037	ebonheart_to_vivec.awpoint	Ebonheart to Vivec, Hlaalu	Ebonheart	Vivec, Hlaalu		21958 game units (2.7 cells), 29 points, through Ebonheart, Ascadian Isles Region, Vivec, Hlaalu
+r038	vivec_foreign_to_ald.awpoint	Vivec, Foreign Quarter to Ald Sotha	Vivec, Foreign Quarter	Ald Sotha		46742 game units (5.7 cells), 43 points, through Vivec, Foreign Quarter, Vivec, Ascadian Isles Region, Ald Sotha
+r039	molag_mar_to_molag_mar.awpoint	Molag Mar to Molag Mar	Molag Mar	Molag Mar		9712 game units (1.2 cells), 9 points, through Molag Mar, Molag Amur Region
+r040	molag_to_erabenimsun.awpoint	Molag Mar to Erabenimsun Camp	Molag Mar	Erabenimsun Camp		159840 game units (19.5 cells), 119 points, through Molag Mar, Molag Amur Region, Erabenimsun Camp
+r041	erabenimsun_to_tel_fyr.awpoint	Erabenimsun Camp to Tel Fyr	Erabenimsun Camp	Tel Fyr		34932 game units (4.3 cells), 31 points, through Erabenimsun Camp, Molag Amur Region, Azura's Coast Region, Tel Fyr
+r042	tel_to_uvirith_s_grave.awpoint	Tel Fyr to Uvirith's Grave	Tel Fyr	Uvirith's Grave		44846 game units (5.5 cells), 32 points, through Azura's Coast Region, Molag Amur Region, Uvirith's Grave
+r043	uvirith_to_zainab_camp.awpoint	Uvirith's Grave to Zainab Camp	Uvirith's Grave	Zainab Camp		120825 game units (14.7 cells), 99 points, through Molag Amur Region, Grazelands Region, Falensarano, Zainab Camp
+r044	zainab_camp_to_tel_vos.awpoint	Zainab Camp to Tel Vos	Zainab Camp	Tel Vos		48775 game units (6.0 cells), 41 points, through Zainab Camp, Grazelands Region, Vos, Tel Vos
+r045	vos_to_ahemmusa_camp.awpoint	Vos to Ahemmusa Camp	Vos	Ahemmusa Camp		67253 game units (8.2 cells), 75 points, through Grazelands Region, Azura's Coast Region, Ahemmusa Camp
+r046	ahemmusa_to_zergonipal.awpoint	Ahemmusa Camp to Zergonipal	Ahemmusa Camp	Zergonipal		64428 game units (7.9 cells), 67 points, through Ahemmusa Camp, Azura's Coast Region, Grazelands Region, Sheogorad Region, Ashlands Region, Zergonipal
+r047	zergonipal_to_rotheran.awpoint	Zergonipal to Rotheran	Zergonipal	Rotheran		32981 game units (4.0 cells), 34 points, through Ashlands Region, Sheogorad Region, Rotheran
+r048	rotheran_to_dagon_fel.awpoint	Rotheran to Dagon Fel	Rotheran	Dagon Fel		42335 game units (5.2 cells), 41 points, through Sheogorad Region, Dagon Fel
+r049	urshilaku_camp_to_ald.awpoint	Urshilaku Camp to Ald Redaynia	Urshilaku Camp	Ald Redaynia		32234 game units (3.9 cells), 28 points, through Urshilaku Camp, Sheogorad Region, Ald Redaynia
+r050	ald_to_assurdirapal.awpoint	Ald Redaynia to Assurdirapal	Ald Redaynia	Assurdirapal		39503 game units (4.8 cells), 32 points, through Ald Redaynia, Sheogorad Region
+r051	khuul_to_derelict.awpoint	Khuul to Derelict Shipwreck	Khuul	Derelict Shipwreck		24355 game units (3.0 cells), 28 points, through Khuul, West Gash Region, Sheogorad Region
+r052	khuul_to_hirstaang.awpoint	Khuul to Solstheim, Hirstaang Forest	Khuul	Solstheim, Hirstaang Forest		87050 game units (10.6 cells), 27 points, through Khuul, West Gash Region, Solstheim, Hirstaang Forest
+r053	solstheim_to_fort.awpoint	Solstheim, Hirstaang Forest to Fort Frostmoth	Solstheim, Hirstaang Forest	Fort Frostmoth		76000 game units (9.3 cells), 80 points, through Solstheim, Hirstaang Forest, Solstheim, Isinfier Plains, Fort Frostmoth
+r054	fort_frostmoth_to_fort.awpoint	Fort Frostmoth to Fort Frostmoth	Fort Frostmoth	Fort Frostmoth		9501 game units (1.2 cells), 17 points, through Fort Frostmoth
+r055	khuul_to_ald_velothi.awpoint	Khuul to Ald Velothi	Khuul	Ald Velothi		62710 game units (7.7 cells), 61 points, through West Gash Region, Ald Velothi
+r056	west_gash_to_gnisis.awpoint	West Gash Region to Gnisis	West Gash Region	Gnisis		47071 game units (5.7 cells), 51 points, through West Gash Region, Gnisis
+r057	tel_to_nchuleft_ruin.awpoint	Tel Vos to Nchuleft Ruin	Tel Vos	Nchuleft Ruin		31114 game units (3.8 cells), 42 points, through Grazelands Region, Nchuleft Ruin
+r058	tel_vos_to_tel_vos.awpoint	Tel Vos to Tel Vos	Tel Vos	Tel Vos		2371 game units (0.3 cells), 5 points, through Grazelands Region
+r059	tel_vos_to_tel_vos_2.awpoint	Tel Vos to Tel Vos (alternative 2)	Tel Vos	Tel Vos		3333 game units (0.4 cells), 4 points, through Grazelands Region
+r060	zergonipal_to_ashlands.awpoint	Zergonipal to Ashlands Region	Zergonipal	Ashlands Region		14085 game units (1.7 cells), 9 points, through Sheogorad Region, Ashlands Region
+r061	zergonipal_to_region_2.awpoint	Zergonipal to Ashlands Region (alternative 2)	Zergonipal	Ashlands Region		18704 game units (2.3 cells), 17 points, through Sheogorad Region, Ashlands Region
+r062	zergonipal_to_region_3.awpoint	Zergonipal to Ashlands Region (alternative 3)	Zergonipal	Ashlands Region		38084 game units (4.6 cells), 29 points, through Sheogorad Region, Ashlands Region
+r063	vos_to_tel_mora.awpoint	Vos to Tel Mora	Vos	Tel Mora		24311 game units (3.0 cells), 18 points, through Grazelands Region, Vos, Azura's Coast Region, Tel Mora
+r064	grazelands_to_zainab.awpoint	Grazelands Region to Zainab Camp	Grazelands Region	Zainab Camp		8757 game units (1.1 cells), 15 points, through Grazelands Region
+r065	sheogorad_to_vas.awpoint	Sheogorad Region to Vas	Sheogorad Region	Vas		18868 game units (2.3 cells), 24 points, through Sheogorad Region, Vas
+r066	camp_to_valenvaryon.awpoint	Urshilaku Camp to Valenvaryon	Urshilaku Camp	Valenvaryon		48421 game units (5.9 cells), 37 points, through Urshilaku Camp, Ashlands Region, Valenvaryon
+r067	urshilaku_to_urshilaku.awpoint	Urshilaku Camp to Urshilaku Camp	Urshilaku Camp	Urshilaku Camp		28321 game units (3.5 cells), 89 points, through Urshilaku Camp
+r068	dagon_fel_to_sheogorad.awpoint	Dagon Fel to Sheogorad Region	Dagon Fel	Sheogorad Region		35526 game units (4.3 cells), 52 points, through Dagon Fel, Sheogorad Region
+r069	west_gash_to_west_2.awpoint	West Gash Region to West Gash Region (alternative 2)	West Gash Region	West Gash Region		17174 game units (2.1 cells), 24 points, through West Gash Region, Bitter Coast Region
+r070	west_gash_to_west_3.awpoint	West Gash Region to West Gash Region (alternative 3)	West Gash Region	West Gash Region		31852 game units (3.9 cells), 33 points, through West Gash Region
+r071	west_gash_to_gnaar_mok.awpoint	West Gash Region to Gnaar Mok	West Gash Region	Gnaar Mok		26426 game units (3.2 cells), 55 points, through West Gash Region, Bitter Coast Region, Gnaar Mok
+r072	falensara_to_falensara.awpoint	Falensarano to Falensarano	Falensarano	Falensarano		4634 game units (0.6 cells), 8 points, through Grazelands Region, Falensarano
+r073	tel_to_wolverine_hall.awpoint	Tel Fyr to Wolverine Hall	Tel Fyr	Wolverine Hall		38097 game units (4.7 cells), 40 points, through Tel Fyr, Azura's Coast Region, Wolverine Hall
+r074	west_to_drulene_falen.awpoint	West Gash Region to Drulene Falen's Hut	West Gash Region	Drulene Falen's Hut		16053 game units (2.0 cells), 15 points, through West Gash Region
+r075	west_gash_to_west_4.awpoint	West Gash Region to West Gash Region (alternative 4)	West Gash Region	West Gash Region		3539 game units (0.4 cells), 6 points, through West Gash Region
+r076	gnaar_mok_to_andasreth.awpoint	Gnaar Mok to Andasreth	Gnaar Mok	Andasreth		17929 game units (2.2 cells), 14 points, through Bitter Coast Region, West Gash Region, Andasreth
+r077	berandas_to_berandas.awpoint	Berandas to Berandas	Berandas	Berandas		23287 game units (2.8 cells), 34 points, through West Gash Region, Berandas
+r078	berandas_to_falas.awpoint	Berandas to Falas Ancestral Tomb	Berandas	Falas Ancestral Tomb		2981 game units (0.4 cells), 9 points, through West Gash Region
+r079	skaal_village_to_raven.awpoint	Skaal Village to Raven Rock	Skaal Village	Raven Rock		115235 game units (14.1 cells), 79 points, through Skaal Village, Solstheim, Felsaad Coast Region, Solstheim, Moesring Mountains, Solstheim, Isinfier Plains, Solstheim, Hvitkald Peak, Solstheim, Hirstaang Forest, Raven Rock
+r080	fort_to_solstheim.awpoint	Fort Frostmoth to Solstheim, Stormpfund Barrow	Fort Frostmoth	Solstheim, Stormpfund Barrow		4901 game units (0.6 cells), 10 points, through Solstheim, Hirstaang Forest
+r081	raven_to_solstheim.awpoint	Raven Rock to Solstheim, Bloodskal Barrow	Raven Rock	Solstheim, Bloodskal Barrow		5067 game units (0.6 cells), 4 points, through Solstheim, Hirstaang Forest
+r082	skaal_village_to_skaal.awpoint	Skaal Village to Skaal Village, The Greathall	Skaal Village	Skaal Village, The Greathall		709 game units (0.1 cells), 5 points, through Skaal Village
+r083	tel_to_sobitbael_camp.awpoint	Tel Fyr to Sobitbael Camp, Mal's Yurt	Tel Fyr	Sobitbael Camp, Mal's Yurt		1392 game units (0.2 cells), 5 points, through Azura's Coast Region
+r084	sheogorad_to_dagon_fel.awpoint	Sheogorad Region to Dagon Fel	Sheogorad Region	Dagon Fel		36707 game units (4.5 cells), 32 points, through Sheogorad Region, Mzuleft Ruin, Dagon Fel
+r085	balmora_to_council.awpoint	Balmora to Balmora, Council Club	Balmora	Balmora, Council Club		158 game units (0.0 cells), 2 points, through Balmora
+r086	ghostgate_to_dagoth_3.awpoint	Ghostgate to Dagoth Ur (alternative 3)	Ghostgate	Dagoth Ur		37319 game units (4.6 cells), 54 points, through Ghostgate, Red Mountain Region, Dagoth Ur
+r087	caldera_to_company.awpoint	Caldera to Caldera, Mining Company Office	Caldera	Caldera, Mining Company Office		20669 game units (2.5 cells), 16 points, through West Gash Region, Caldera
+r088	ald_ruhn_to_ghostgate.awpoint	Ald-ruhn to Ghostgate	Ald-ruhn	Ghostgate		34243 game units (4.2 cells), 20 points, through Ashlands Region, Ghostgate
+r089	ald_to_ghostgate_2.awpoint	Ald-ruhn to Ghostgate (alternative 2)	Ald-ruhn	Ghostgate		72404 game units (8.8 cells), 68 points, through Ashlands Region, Buckmoth Legion Fort, Ald-ruhn
+r090	grazelands_region_to_s.awpoint	Grazelands Region to Yakaridan Camp, Kitbael's Yurt	Grazelands Region	Yakaridan Camp, Kitbael's Yurt		1033 game units (0.1 cells), 4 points, through Grazelands Region
+r091	falasmaryo_to_kogoruhn.awpoint	Falasmaryon to Kogoruhn	Falasmaryon	Kogoruhn		13044 game units (1.6 cells), 9 points, through Ashlands Region, Kogoruhn
+r092	zergonipal_to_bthuand.awpoint	Zergonipal to Bthuand	Zergonipal	Bthuand		15180 game units (1.9 cells), 9 points, through Ashlands Region, Zergonipal, Sheogorad Region
+r093	valenvaryon_to_chamber.awpoint	Valenvaryon to Valenvaryon, Propylon Chamber	Valenvaryon	Valenvaryon, Propylon Chamber		489 game units (0.1 cells), 3 points, through Valenvaryon
+r094	ascadian_to_lleran.awpoint	Ascadian Isles Region to Lleran Ancestral Tomb	Ascadian Isles Region	Lleran Ancestral Tomb		11217 game units (1.4 cells), 13 points, through Ascadian Isles Region
+r095	caldera_mining_to_mine.awpoint	Caldera, Mining Company Office to Caldera Mine	Caldera, Mining Company Office	Caldera Mine		2189 game units (0.3 cells), 3 points, through West Gash Region
+r096	balmora_to_tharys.awpoint	Balmora to Tharys Ancestral Tomb	Balmora	Tharys Ancestral Tomb		12017 game units (1.5 cells), 22 points, through Balmora, West Gash Region
+r097	balmora_to_pawnbroker.awpoint	Balmora to Balmora, Dralasa Nithryon: Pawnbroker	Balmora	Balmora, Dralasa Nithryon: Pawnbroker		3018 game units (0.4 cells), 6 points, through Balmora
+r098	ascadian_to_lleran_2.awpoint	Ascadian Isles Region to Lleran Ancestral Tomb (alternative 2)	Ascadian Isles Region	Lleran Ancestral Tomb		11823 game units (1.4 cells), 19 points, through Ascadian Isles Region
+r099	ascadian_to_shulk_egg.awpoint	Ascadian Isles Region to Shulk Egg Mine	Ascadian Isles Region	Shulk Egg Mine		43213 game units (5.3 cells), 72 points, through Ascadian Isles Region, Bitter Coast Region
+r100	odai_plateau_to_odai.awpoint	Odai Plateau to Odai Plateau	Odai Plateau	Odai Plateau		9372 game units (1.1 cells), 11 points, through Ascadian Isles Region, Odai Plateau
+r101	skaal_to_thirsk.awpoint	Skaal Village to Thirsk	Skaal Village	Thirsk		27829 game units (3.4 cells), 16 points, through Solstheim, Felsaad Coast Region, Skaal Village, Thirsk, Solstheim, Lake Fjalding
+r102	fort_to_gandrung.awpoint	Fort Frostmoth to Solstheim, Gandrung Caverns	Fort Frostmoth	Solstheim, Gandrung Caverns		18267 game units (2.2 cells), 26 points, through Fort Frostmoth, Solstheim, Hirstaang Forest
+r103	solstheim_to_raven.awpoint	Solstheim to Raven Rock	Solstheim	Raven Rock		24109 game units (2.9 cells), 12 points, through Solstheim, Hirstaang Forest, Raven Rock
+r104	solstheim_to_solstheim.awpoint	Solstheim to Solstheim, Valbrandr Barrow	Solstheim	Solstheim, Valbrandr Barrow		1436 game units (0.2 cells), 2 points, through Solstheim, Isinfier Plains
+r105	solstheim_to_dwelling.awpoint	Solstheim to Solstheim, Kolfinna's Dwelling	Solstheim	Solstheim, Kolfinna's Dwelling		1504 game units (0.2 cells), 4 points, through Solstheim, Isinfier Plains
+r106	zainab_camp_to_tin.awpoint	Zainab Camp to Tin-Ahhe	Zainab Camp	Tin-Ahhe		40924 game units (5.0 cells), 43 points, through Grazelands Region, Ashlands Region
+r107	cavern_of_to_tin_ahhe.awpoint	Cavern of the Incarnate to Tin-Ahhe	Cavern of the Incarnate	Tin-Ahhe		9705 game units (1.2 cells), 14 points, through Ashlands Region
+r108	bthuand_to_valenvaryon.awpoint	Bthuand to Valenvaryon	Bthuand	Valenvaryon		55138 game units (6.7 cells), 40 points, through Ashlands Region, Sheogorad Region, Valenvaryon
+r109	molag_to_zaintiraris.awpoint	Molag Mar to Zaintiraris, Shrine	Molag Mar	Zaintiraris, Shrine		23507 game units (2.9 cells), 21 points, through Molag Mar, Azura's Coast Region, Zaintiraris
+r110	caldera_to_caldera.awpoint	Caldera to Caldera Mine	Caldera	Caldera Mine		14373 game units (1.8 cells), 26 points, through West Gash Region, Caldera
+r111	west_gash_to_salothan.awpoint	West Gash Region to Salothan Ancestral Tomb	West Gash Region	Salothan Ancestral Tomb		31310 game units (3.8 cells), 32 points, through West Gash Region
+r112	west_to_salothan_2.awpoint	West Gash Region to Salothan Ancestral Tomb (alternative 2)	West Gash Region	Salothan Ancestral Tomb		1891 game units (0.2 cells), 4 points, through West Gash Region
+r113	west_gash_to_assarnud.awpoint	West Gash Region to Assarnud	West Gash Region	Assarnud		6581 game units (0.8 cells), 7 points, through West Gash Region
+r114	buckmoth_to_ghostgate.awpoint	Buckmoth Legion Fort to Ghostgate	Buckmoth Legion Fort	Ghostgate		37618 game units (4.6 cells), 29 points, through Ashlands Region, Ghostgate
+r115	ghostgate_to_abaelun.awpoint	Ghostgate to Abaelun Mine	Ghostgate	Abaelun Mine		12042 game units (1.5 cells), 21 points, through Ashlands Region, West Gash Region
+r116	zainab_camp_to_hanud.awpoint	Zainab Camp to Hanud	Zainab Camp	Hanud		36788 game units (4.5 cells), 50 points, through Grazelands Region, Azura's Coast Region
+r117	region_to_indoranyon.awpoint	Grazelands Region to Indoranyon	Grazelands Region	Indoranyon		24452 game units (3.0 cells), 39 points, through Grazelands Region, Azura's Coast Region
+r118	indoranyon_to_propylon.awpoint	Indoranyon to Indoranyon, Propylon Chamber	Indoranyon	Indoranyon, Propylon Chamber		1447 game units (0.2 cells), 4 points, through Azura's Coast Region
+r119	dagoth_to_dagoth_ur.awpoint	Dagoth Ur to Dagoth Ur, Outer Facility	Dagoth Ur	Dagoth Ur, Outer Facility		4923 game units (0.6 cells), 22 points, through Dagoth Ur
+r120	red_to_endusal.awpoint	Red Mountain Region to Endusal, Kagrenac's study	Red Mountain Region	Endusal, Kagrenac's study		22620 game units (2.8 cells), 25 points, through Red Mountain Region
+r121	red_to_ularradallaku.awpoint	Red Mountain Region to Ularradallaku, Shrine	Red Mountain Region	Ularradallaku, Shrine		8228 game units (1.0 cells), 19 points, through Red Mountain Region
+r122	wolverine_to_sadrith.awpoint	Wolverine Hall to Sadrith Mora, Trendrus Dral's House	Wolverine Hall	Sadrith Mora, Trendrus Dral's House		267 game units (0.0 cells), 2 points, through Wolverine Hall
+r123	zaintiraris_to_tel.awpoint	Zaintiraris to Tel Branora	Zaintiraris	Tel Branora		45425 game units (5.5 cells), 64 points, through Azura's Coast Region, Tel Branora
+r124	ald_sotha_to_omani.awpoint	Ald Sotha to Omani Manor	Ald Sotha	Omani Manor		33565 game units (4.1 cells), 38 points, through Ald Sotha, Ascadian Isles Region
+r125	ald_sotha_to_beshara.awpoint	Ald Sotha to Beshara	Ald Sotha	Beshara		17012 game units (2.1 cells), 18 points, through Ald Sotha, Ascadian Isles Region
+r126	vivec_to_vivec.awpoint	Vivec to Vivec	Vivec	Vivec		4184 game units (0.5 cells), 9 points, through Vivec, Foreign Quarter, Vivec
+r127	ascadian_to_arvel.awpoint	Ascadian Isles Region to Arvel Plantation	Ascadian Isles Region	Arvel Plantation		20237 game units (2.5 cells), 20 points, through Ascadian Isles Region, Arvel Plantation
+r128	khuul_to_seran.awpoint	Khuul to Seran Ancestral Tomb	Khuul	Seran Ancestral Tomb		5294 game units (0.6 cells), 7 points, through West Gash Region, Khuul
+r129	khuul_to_khuul_3.awpoint	Khuul to Khuul (alternative 3)	Khuul	Khuul		1101 game units (0.1 cells), 3 points, through West Gash Region
+r130	khuul_to_shashmanu.awpoint	Khuul to Shashmanu Camp, Anit's Yurt	Khuul	Shashmanu Camp, Anit's Yurt		1300 game units (0.2 cells), 3 points, through West Gash Region
+r131	west_to_arkngthunch.awpoint	West Gash Region to Arkngthunch-Sturdumz	West Gash Region	Arkngthunch-Sturdumz		25104 game units (3.1 cells), 27 points, through West Gash Region
+r132	fields_of_to_sarano.awpoint	Fields of Kummu to Sarano Ancestral Tomb	Fields of Kummu	Sarano Ancestral Tomb		4292 game units (0.5 cells), 6 points, through Ascadian Isles Region
+r133	fields_of_to_alof_s.awpoint	Fields of Kummu to Alof's Farmhouse	Fields of Kummu	Alof's Farmhouse		2163 game units (0.3 cells), 6 points, through Ascadian Isles Region
+r134	ascadian_to_marandus.awpoint	Ascadian Isles Region to Marandus	Ascadian Isles Region	Marandus		32779 game units (4.0 cells), 31 points, through Ascadian Isles Region, Molag Amur Region, Marandus
+r135	arvel_to_dren.awpoint	Arvel Plantation to Dren Plantation	Arvel Plantation	Dren Plantation		18169 game units (2.2 cells), 18 points, through Arvel Plantation, Ascadian Isles Region, Dren Plantation
+r136	dren_to_llovyn_s.awpoint	Dren Plantation to Llovyn's Farmhouse	Dren Plantation	Llovyn's Farmhouse		9721 game units (1.2 cells), 9 points, through Dren Plantation, Ascadian Isles Region
+r137	pelagiad_to_pelagiad.awpoint	Pelagiad to Pelagiad	Pelagiad	Pelagiad		13818 game units (1.7 cells), 18 points, through Ascadian Isles Region, Pelagiad
+r138	pelagiad_to_dren.awpoint	Pelagiad to Dren Plantation	Pelagiad	Dren Plantation		20504 game units (2.5 cells), 18 points, through Pelagiad, Ascadian Isles Region, Dren Plantation
+r139	maar_gan_to_maar_gan_2.awpoint	Maar Gan to Maar Gan (alternative 2)	Maar Gan	Maar Gan		26012 game units (3.2 cells), 42 points, through Ashlands Region, Maar Gan
+r140	molag_mar_to_nchardumz.awpoint	Molag Mar to Nchardumz	Molag Mar	Nchardumz		28650 game units (3.5 cells), 26 points, through Molag Amur Region
+r141	nchardumz_to_shashpila.awpoint	Nchardumz to Shashpilamat	Nchardumz	Shashpilamat		20125 game units (2.5 cells), 19 points, through Molag Amur Region, Azura's Coast Region
+r142	thirsk_to_solstheim.awpoint	Thirsk to Solstheim, Uncle Sweetshare's Workshop	Thirsk	Solstheim, Uncle Sweetshare's Workshop		23216 game units (2.8 cells), 23 points, through Solstheim, Lake Fjalding, Solstheim, Isinfier Plains
+r143	solstheim_to_lukesturm.awpoint	Solstheim, Isinfier Plains to Solstheim, Lukesturm Barrow	Solstheim, Isinfier Plains	Solstheim, Lukesturm Barrow		8510 game units (1.0 cells), 11 points, through Solstheim, Isinfier Plains
+r144	solstheim_to_barrow.awpoint	Solstheim, Lukesturm Barrow to Solstheim, Connorflenge Barrow	Solstheim, Lukesturm Barrow	Solstheim, Connorflenge Barrow		13575 game units (1.7 cells), 11 points, through Solstheim, Isinfier Plains
+r145	moonmoth_to_arkngthand.awpoint	Moonmoth Legion Fort to Arkngthand, Hall of Centrifuge	Moonmoth Legion Fort	Arkngthand, Hall of Centrifuge		3134 game units (0.4 cells), 6 points, through Molag Amur Region
+r146	maar_gan_to_shishi.awpoint	Maar Gan to Shishi	Maar Gan	Shishi		20562 game units (2.5 cells), 14 points, through Ashlands Region
+r147	shishi_to_sha_adnius.awpoint	Shishi to Sha-Adnius	Shishi	Sha-Adnius		19386 game units (2.4 cells), 13 points, through Ashlands Region
+r148	ashurnabi_to_ashurnabi.awpoint	Ashurnabitashpi to Ashurnabitashpi	Ashurnabitashpi	Ashurnabitashpi		8252 game units (1.0 cells), 5 points, through Ashlands Region
+r149	west_gash_to_sheogorad.awpoint	West Gash Region to Sheogorad Region	West Gash Region	Sheogorad Region		11526 game units (1.4 cells), 14 points, through West Gash Region, Sheogorad Region
+r150	vivec_to_arano.awpoint	Vivec to Arano Plantation	Vivec	Arano Plantation		23105 game units (2.8 cells), 48 points, through Ascadian Isles Region
+r151	hla_to_ashurnibibi_2.awpoint	Hla Oad to Ashurnibibi (alternative 2)	Hla Oad	Ashurnibibi		10071 game units (1.2 cells), 26 points, through Hla Oad, Bitter Coast Region, Ashurnibibi
+r152	moonmoth_to_ghostgate.awpoint	Moonmoth Legion Fort to Ghostgate	Moonmoth Legion Fort	Ghostgate		42246 game units (5.2 cells), 84 points, through Molag Amur Region, Ashlands Region, West Gash Region
+r153	moonmoth_fort_to_of_2.awpoint	Moonmoth Legion Fort to Arkngthand, Hall of Centrifuge (alternative 2)	Moonmoth Legion Fort	Arkngthand, Hall of Centrifuge		3522 game units (0.4 cells), 8 points, through Molag Amur Region
+r154	ashlands_to_ghostgate.awpoint	Ashlands Region to Ghostgate	Ashlands Region	Ghostgate		22738 game units (2.8 cells), 30 points, through Ashlands Region, Ghostgate
+r155	gnisis_to_gnisis_almu.awpoint	Gnisis to Gnisis, Almu Cave Dwelling	Gnisis	Gnisis, Almu Cave Dwelling		0 game units (0.0 cells), 1 point, through Gnisis
+r156	gnisis_to_mantiti_cave.awpoint	Gnisis to Gnisis, Mantiti Cave Dwelling	Gnisis	Gnisis, Mantiti Cave Dwelling		1023 game units (0.1 cells), 4 points, through Gnisis
+r157	gnisis_to_gnisis.awpoint	Gnisis to Gnisis, Barracks	Gnisis	Gnisis, Barracks		756 game units (0.1 cells), 3 points, through Gnisis
+r158	gnisis_to_gnisis_cave.awpoint	Gnisis to Gnisis, Tansumiran Cave Dwelling	Gnisis	Gnisis, Tansumiran Cave Dwelling		247 game units (0.0 cells), 2 points, through Gnisis
+r159	khuul_to_khuul_4.awpoint	Khuul to Khuul (alternative 4)	Khuul	Khuul		3404 game units (0.4 cells), 14 points, through Khuul
+r160	khuul_to_solstheim.awpoint	Khuul to Solstheim	Khuul	Solstheim		98738 game units (12.1 cells), 40 points, through Khuul, West Gash Region, Solstheim, Hirstaang Forest
+r161	dagoth_ur_to_dagoth_ur.awpoint	Dagoth Ur to Dagoth Ur	Dagoth Ur	Dagoth Ur		8818 game units (1.1 cells), 24 points, through Dagoth Ur, Red Mountain Region
+r162	red_to_odrosal.awpoint	Red Mountain Region to Odrosal	Red Mountain Region	Odrosal		10092 game units (1.2 cells), 19 points, through Red Mountain Region, Odrosal
+r163	red_to_endusal_2.awpoint	Red Mountain Region to Endusal, Kagrenac's study (alternative 2)	Red Mountain Region	Endusal, Kagrenac's study		22249 game units (2.7 cells), 31 points, through Red Mountain Region
+r164	dagoth_ur_to_dagoth_2.awpoint	Dagoth Ur to Dagoth Ur, Outer Facility (alternative 2)	Dagoth Ur	Dagoth Ur, Outer Facility		1239 game units (0.2 cells), 19 points, through Dagoth Ur
+r165	ghostgate_to_endusal.awpoint	Ghostgate to Endusal, Kagrenac's study	Ghostgate	Endusal, Kagrenac's study		22270 game units (2.7 cells), 26 points, through Red Mountain Region
+r166	rotheran_to_sheogorad.awpoint	Rotheran to Sheogorad Region	Rotheran	Sheogorad Region		21963 game units (2.7 cells), 23 points, through Sheogorad Region
+r167	zainab_camp_to_tin_2.awpoint	Zainab Camp to Tin-Ahhe (alternative 2)	Zainab Camp	Tin-Ahhe		41334 game units (5.0 cells), 98 points, through Grazelands Region, Zainab Camp, Ashlands Region
+r168	ashlands_region_to_tin.awpoint	Ashlands Region to Tin-Ahhe	Ashlands Region	Tin-Ahhe		7846 game units (1.0 cells), 39 points, through Ashlands Region
+r169	balmora_to_hlormaren.awpoint	Balmora to Hlormaren	Balmora	Hlormaren		40192 game units (4.9 cells), 76 points, through Balmora, West Gash Region, Bitter Coast Region, Hlormaren
+r170	fort_to_solstheim_the.awpoint	Fort Frostmoth to Solstheim, Ulfgar the Unending's Dwelling	Fort Frostmoth	Solstheim, Ulfgar the Unending's Dwelling		22886 game units (2.8 cells), 41 points, through Solstheim, Hirstaang Forest, Solstheim, Brodir Grove
+r171	solstheim_the_to_fjell.awpoint	Solstheim, Ulfgar the Unending's Dwelling to Solstheim, Fjell	Solstheim, Ulfgar the Unending's Dwelling	Solstheim, Fjell		8243 game units (1.0 cells), 13 points, through Solstheim, Brodir Grove, Solstheim, Isinfier Plains
+r172	solstheim_s_to_barrow.awpoint	Solstheim, Ulfgar the Unending's Dwelling to Solstheim, Eddard Barrow	Solstheim, Ulfgar the Unending's Dwelling	Solstheim, Eddard Barrow		3284 game units (0.4 cells), 5 points, through Solstheim, Isinfier Plains
+r173	solstheim_to_mountains.awpoint	Solstheim, Eddard Barrow to Solstheim, Moesring Mountains	Solstheim, Eddard Barrow	Solstheim, Moesring Mountains		73079 game units (8.9 cells), 78 points, through Solstheim, Isinfier Plains, Solstheim, Hirstaang Forest, Solstheim, Hvitkald Peak, Solstheim, Moesring Mountains
+r174	solstheim_to_domme.awpoint	Solstheim, Isinfier Plains to Solstheim, Domme	Solstheim, Isinfier Plains	Solstheim, Domme		51262 game units (6.3 cells), 81 points, through Solstheim, Isinfier Plains, Solstheim, Moesring Mountains, Solstheim, Hrothmund's Bane, Solstheim, Castle Karstaag
+r175	solstheim_of_to_bjorn.awpoint	Solstheim, Altar of Thrond to Solstheim, Bjorn	Solstheim, Altar of Thrond	Solstheim, Bjorn		3802 game units (0.5 cells), 5 points, through Solstheim, Isinfier Plains
+r176	skaal_to_solstheim.awpoint	Skaal Village to Solstheim, Skygge	Skaal Village	Solstheim, Skygge		19772 game units (2.4 cells), 22 points, through Skaal Village, Solstheim, Felsaad Coast Region
+r177	solstheim_to_frykte.awpoint	Solstheim, Moesring Mountains to Solstheim, Frykte	Solstheim, Moesring Mountains	Solstheim, Frykte		14921 game units (1.8 cells), 22 points, through Solstheim, Moesring Mountains
+r178	skaal_to_skaal_the_2.awpoint	Skaal Village to Skaal Village, The Greathall (alternative 2)	Skaal Village	Skaal Village, The Greathall		534 game units (0.1 cells), 3 points, through Skaal Village
+r179	skaal_to_skaal_village.awpoint	Skaal Village to Skaal Village	Skaal Village	Skaal Village		43080 game units (5.3 cells), 91 points, through Skaal Village, Solstheim, Felsaad Coast Region
+r180	skaal_to_skaal_2.awpoint	Skaal Village to Skaal Village (alternative 2)	Skaal Village	Skaal Village		14761 game units (1.8 cells), 27 points, through Skaal Village, Solstheim, Felsaad Coast Region
+r181	village_to_solstheim.awpoint	Skaal Village to Solstheim, Thirsk	Skaal Village	Solstheim, Thirsk		15787 game units (1.9 cells), 32 points, through Solstheim, Felsaad Coast Region, Thirsk, Solstheim, Lake Fjalding
+r182	ashurnabitashpi_to_gan.awpoint	Ashurnabitashpi to Maar Gan	Ashurnabitashpi	Maar Gan		63092 game units (7.7 cells), 103 points, through Ashlands Region, West Gash Region
+r183	ashurnabitashpi_to_dad.awpoint	Ashurnabitashpi to Ibar-Dad	Ashurnabitashpi	Ibar-Dad		2816 game units (0.3 cells), 6 points, through Ashlands Region, Sheogorad Region
+r184	valenvary_to_valenvary.awpoint	Valenvaryon to Valenvaryon	Valenvaryon	Valenvaryon		20343 game units (2.5 cells), 33 points, through Valenvaryon, Ashlands Region
+r185	valenvaryon_to_shrine.awpoint	Valenvaryon to Ebernanit, Shrine	Valenvaryon	Ebernanit, Shrine		20504 game units (2.5 cells), 27 points, through Valenvaryon, Ashlands Region
+r186	zergonipa_to_bthuand_2.awpoint	Zergonipal to Bthuand (alternative 2)	Zergonipal	Bthuand		13721 game units (1.7 cells), 13 points, through Ashlands Region, Zergonipal, Sheogorad Region
+r187	ashlands_to_maran_adon.awpoint	Ashlands Region to Maran-Adon	Ashlands Region	Maran-Adon		9337 game units (1.1 cells), 35 points, through Ashlands Region
+r188	ghostgate_to_odrosal.awpoint	Ghostgate to Odrosal	Ghostgate	Odrosal		12263 game units (1.5 cells), 38 points, through Red Mountain Region, Odrosal
+r189	zainab_camp_to_hanud_2.awpoint	Zainab Camp to Hanud (alternative 2)	Zainab Camp	Hanud		33383 game units (4.1 cells), 38 points, through Grazelands Region, Azura's Coast Region
+r190	ashlands_to_ashlands.awpoint	Ashlands Region to Ashlands Region	Ashlands Region	Ashlands Region		75673 game units (9.2 cells), 107 points, through Ashlands Region
+r191	ashlands_to_ashlands_2.awpoint	Ashlands Region to Ashlands Region (alternative 2)	Ashlands Region	Ashlands Region		15485 game units (1.9 cells), 40 points, through Ashlands Region
+r192	ascadian_to_marandus_2.awpoint	Ascadian Isles Region to Marandus (alternative 2)	Ascadian Isles Region	Marandus		33275 game units (4.1 cells), 66 points, through Ascadian Isles Region, Molag Amur Region, Marandus
+r193	ascadian_to_arvel_2.awpoint	Ascadian Isles Region to Arvel Plantation (alternative 2)	Ascadian Isles Region	Arvel Plantation		19606 game units (2.4 cells), 16 points, through Ascadian Isles Region, Arvel Plantation
+r194	grazelands_to_sargon_s.awpoint	Grazelands Region to Massahanud Camp, Sargon's Yurt	Grazelands Region	Massahanud Camp, Sargon's Yurt		2057 game units (0.3 cells), 7 points, through Grazelands Region
+r195	uvirith_s_to_serano.awpoint	Uvirith's Grave to Serano Ancestral Tomb	Uvirith's Grave	Serano Ancestral Tomb		22298 game units (2.7 cells), 43 points, through Uvirith's Grave, Molag Amur Region
+r196	molag_amur_to_zalkin.awpoint	Molag Amur Region to Zalkin-Sul Egg Mine	Molag Amur Region	Zalkin-Sul Egg Mine		10726 game units (1.3 cells), 16 points, through Molag Amur Region
+r197	hanud_to_pinsun.awpoint	Hanud to Pinsun	Hanud	Pinsun		17202 game units (2.1 cells), 29 points, through Azura's Coast Region
+r198	zergonipal_to_ahanibi.awpoint	Zergonipal to Ahanibi-Malmus Egg Mine	Zergonipal	Ahanibi-Malmus Egg Mine		83594 game units (10.2 cells), 172 points, through Ashlands Region, Zergonipal
+r199	ahanibi_to_kogoruhn.awpoint	Ahanibi-Malmus Egg Mine to Kogoruhn	Ahanibi-Malmus Egg Mine	Kogoruhn		16085 game units (2.0 cells), 21 points, through Ashlands Region, Kogoruhn
+r200	falasmary_to_falasmary.awpoint	Falasmaryon to Falasmaryon	Falasmaryon	Falasmaryon		2672 game units (0.3 cells), 8 points, through Falasmaryon
+r201	urshilaku_to_madas.awpoint	Urshilaku Camp to Madas Grotto	Urshilaku Camp	Madas Grotto		6392 game units (0.8 cells), 12 points, through Urshilaku Camp, Ashlands Region, Sheogorad Region
+r202	rotheran_to_camp_yurt.awpoint	Rotheran to Aharasaplit Camp, Zallay's Yurt	Rotheran	Aharasaplit Camp, Zallay's Yurt		32157 game units (3.9 cells), 45 points, through Sheogorad Region
+r203	aharasaplit_to_dralas.awpoint	Aharasaplit Camp, Zallay's Yurt to Dralas Ancestral Tomb	Aharasaplit Camp, Zallay's Yurt	Dralas Ancestral Tomb		11093 game units (1.4 cells), 14 points, through Sheogorad Region
+r204	dagon_fel_to_mzuleft.awpoint	Dagon Fel to Mzuleft	Dagon Fel	Mzuleft		9579 game units (1.2 cells), 27 points, through Dagon Fel, Sheogorad Region, Mzuleft Ruin
+r205	sheogorad_to_sheogorad.awpoint	Sheogorad Region to Sheogorad Region	Sheogorad Region	Sheogorad Region		12364 game units (1.5 cells), 29 points, through Sheogorad Region
+r206	sheogorad_to_region_2.awpoint	Sheogorad Region to Sheogorad Region (alternative 2)	Sheogorad Region	Sheogorad Region		6219 game units (0.8 cells), 10 points, through Sheogorad Region
+r207	bitter_coast_to_bitter.awpoint	Bitter Coast Region to Bitter Coast Region	Bitter Coast Region	Bitter Coast Region		17223 game units (2.1 cells), 30 points, through Bitter Coast Region
+r208	odai_plateau_to_odai_2.awpoint	Odai Plateau to Odai Plateau (alternative 2)	Odai Plateau	Odai Plateau		3002 game units (0.4 cells), 12 points, through Odai Plateau
+r209	odai_plateau_to_odai_3.awpoint	Odai Plateau to Odai Plateau (alternative 3)	Odai Plateau	Odai Plateau		12801 game units (1.6 cells), 39 points, through Odai Plateau, Ascadian Isles Region
+r210	odai_plateau_to_odai_4.awpoint	Odai Plateau to Odai Plateau (alternative 4)	Odai Plateau	Odai Plateau		12143 game units (1.5 cells), 47 points, through Ascadian Isles Region, Odai Plateau
+r211	odai_plateau_to_odai_5.awpoint	Odai Plateau to Odai Plateau (alternative 5)	Odai Plateau	Odai Plateau		2783 game units (0.3 cells), 12 points, through Ascadian Isles Region
+r212	odai_plateau_to_tharys.awpoint	Odai Plateau to Tharys Ancestral Tomb	Odai Plateau	Tharys Ancestral Tomb		12502 game units (1.5 cells), 30 points, through Ascadian Isles Region, West Gash Region
+r213	odai_to_hla_oad_fadila.awpoint	Odai Plateau to Hla Oad, Fadila Balvel's House	Odai Plateau	Hla Oad, Fadila Balvel's House		11253 game units (1.4 cells), 18 points, through Odai Plateau, Hla Oad
+r214	endusal_to_dagoth_ur.awpoint	Endusal, Kagrenac's study to Dagoth Ur	Endusal, Kagrenac's study	Dagoth Ur		48873 game units (6.0 cells), 113 points, through Red Mountain Region, Ashlands Region
+r215	dagoth_to_dagoth_ur_2.awpoint	Dagoth Ur to Dagoth Ur (alternative 2)	Dagoth Ur	Dagoth Ur		7345 game units (0.9 cells), 57 points, through Red Mountain Region, Dagoth Ur
+r216	endusal_to_ghostgate.awpoint	Endusal, Kagrenac's study to Ghostgate	Endusal, Kagrenac's study	Ghostgate		30505 game units (3.7 cells), 80 points, through Red Mountain Region
+r217	ashlands_to_elith_pal.awpoint	Ashlands Region to Elith-Pal Mine	Ashlands Region	Elith-Pal Mine		10646 game units (1.3 cells), 8 points, through Ashlands Region
+r218	dagoth_ur_to_vemynal.awpoint	Dagoth Ur to Vemynal	Dagoth Ur	Vemynal		9364 game units (1.1 cells), 15 points, through Red Mountain Region, Vemynal
+r219	dagoth_ur_to_vemynal_2.awpoint	Dagoth Ur to Vemynal (alternative 2)	Dagoth Ur	Vemynal		11233 game units (1.4 cells), 27 points, through Red Mountain Region
+r220	dagoth_ur_to_shrine.awpoint	Dagoth Ur to Assalkushalit, Shrine	Dagoth Ur	Assalkushalit, Shrine		30107 game units (3.7 cells), 68 points, through Red Mountain Region
+r221	red_to_assalkushalit.awpoint	Red Mountain Region to Assalkushalit, Shrine	Red Mountain Region	Assalkushalit, Shrine		23891 game units (2.9 cells), 67 points, through Red Mountain Region
+r222	vemynal_to_dagoth_ur.awpoint	Vemynal to Dagoth Ur	Vemynal	Dagoth Ur		13427 game units (1.6 cells), 35 points, through Red Mountain Region, Dagoth Ur
+r223	dagoth_to_dagoth_ur_3.awpoint	Dagoth Ur to Dagoth Ur (alternative 3)	Dagoth Ur	Dagoth Ur		4441 game units (0.5 cells), 33 points, through Dagoth Ur
+r224	dagoth_to_dagoth_ur_4.awpoint	Dagoth Ur to Dagoth Ur (alternative 4)	Dagoth Ur	Dagoth Ur		3599 game units (0.4 cells), 26 points, through Red Mountain Region, Dagoth Ur
+r225	dagoth_ur_to_dagoth_3.awpoint	Dagoth Ur to Dagoth Ur, Outer Facility (alternative 3)	Dagoth Ur	Dagoth Ur, Outer Facility		1814 game units (0.2 cells), 17 points, through Dagoth Ur
+r226	dagoth_to_red_mountain.awpoint	Dagoth Ur to Red Mountain Region	Dagoth Ur	Red Mountain Region		8400 game units (1.0 cells), 25 points, through Red Mountain Region, Dagoth Ur
+r227	dagoth_ur_to_ghostgate.awpoint	Dagoth Ur to Ghostgate	Dagoth Ur	Ghostgate		9173 game units (1.1 cells), 88 points, through Dagoth Ur, Red Mountain Region
+r228	red_mountain_to_dagoth.awpoint	Red Mountain Region to Dagoth Ur	Red Mountain Region	Dagoth Ur		2352 game units (0.3 cells), 10 points, through Dagoth Ur
+r229	red_to_dagoth_ur_2.awpoint	Red Mountain Region to Dagoth Ur (alternative 2)	Red Mountain Region	Dagoth Ur		9783 game units (1.2 cells), 29 points, through Red Mountain Region
+r230	red_to_odrosal_2.awpoint	Red Mountain Region to Odrosal (alternative 2)	Red Mountain Region	Odrosal		10090 game units (1.2 cells), 19 points, through Red Mountain Region, Odrosal
+r231	red_to_panabanit.awpoint	Red Mountain Region to Panabanit-Nimawia Egg Mine	Red Mountain Region	Panabanit-Nimawia Egg Mine		14876 game units (1.8 cells), 16 points, through Red Mountain Region, Ashlands Region
+r232	hall_of_to_ghostgate.awpoint	Arkngthand, Hall of Centrifuge to Ghostgate	Arkngthand, Hall of Centrifuge	Ghostgate		64106 game units (7.8 cells), 116 points, through Molag Amur Region, Ashlands Region, West Gash Region, Ghostgate
+r233	arvel_to_desolate.awpoint	Arvel Plantation to Desolate Shipwreck, Cabin	Arvel Plantation	Desolate Shipwreck, Cabin		10923 game units (1.3 cells), 20 points, through Arvel Plantation, Ascadian Isles Region
+r234	balmora_to_hlaalu.awpoint	Balmora to Balmora, Hlaalu Council Manor	Balmora	Balmora, Hlaalu Council Manor		3305 game units (0.4 cells), 8 points, through Balmora
+r235	balmora_to_temple.awpoint	Balmora to Balmora, Temple	Balmora	Balmora, Temple		5004 game units (0.6 cells), 16 points, through Balmora
+r236	sha_to_assurnabitashpi.awpoint	Sha-Adnius to Assurnabitashpi, Shrine	Sha-Adnius	Assurnabitashpi, Shrine		24010 game units (2.9 cells), 22 points, through Ashlands Region, West Gash Region, Sheogorad Region, Ashurnabitashpi
+r237	balmora_to_ghostgate.awpoint	Balmora to Ghostgate	Balmora	Ghostgate		95783 game units (11.7 cells), 116 points, through Balmora, West Gash Region, Molag Amur Region, Ashlands Region, Ghostgate
+r238	balmora_to_balmora_2.awpoint	Balmora to Balmora (alternative 2)	Balmora	Balmora		12992 game units (1.6 cells), 63 points, through Balmora
+r239	balmora_to_balmora_3.awpoint	Balmora to Balmora (alternative 3)	Balmora	Balmora		11989 game units (1.5 cells), 29 points, through Balmora

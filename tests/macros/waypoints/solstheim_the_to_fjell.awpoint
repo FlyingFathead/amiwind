@@ -1,0 +1,22 @@
+AWPOINT 1
+TITLE Solstheim, Ulfgar the Unending's Dwelling to Solstheim, Fjell
+# from: Solstheim, Ulfgar the Unending's Dwelling (cell -23,20, global -185378 169806)
+# to: Solstheim, Fjell (cell -23,21, global -180515 175122)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-185378 169806 847
+-184486 169736 842
+-183699 169825 795
+-183035 170647 901
+-182921 171041 970
+-183122 172002 912
+-182405 172824 1345
+-181669 173520 1415
+-181389 173821 1275
+-181116 174422 976
+-180823 174758 931
+-180592 175087 911
+-180515 175122 917
+FIND door ref 8416813

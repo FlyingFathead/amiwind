@@ -5677,6 +5677,10 @@ static void usage(int use){
                 "route, %d read from the file at a time, every point by its number in the file; the whole file is "
                 "checked first (a bad line: refused by its number, nothing walked); one done line, a failed one names "
                 "the point (from N or resume walks on from it); never a teleport",AW_IX_ROUTE_POINTS);
+    /* WAYPOINT-LIST-CONSOLE-OVERFLOW-77 */
+    if(!use)say("       dbg goto waypoint list [WORD ...] [N]: the route index, %d routes a page, N the page (1 the first); "
+                "WORD: only the routes whose title, ends, file's name or places passed hold it, case not counted; the "
+                "last line names the next page's command",AW_WAYPOINT_LIST_PAGE);
 }
 static void status(void){
     if(!ix.stage){say("%s: nothing runs",verb());return;}
@@ -6219,13 +6223,19 @@ static int wp_resolve(const char *word,char *stem,int ssize,char *said,int saids
     }
     if(!bad)Q_snprintf(why,wsize,"\"%s\": no index id, file or title of that name in awdbg/waypoints/ (its "
                        AW_WAYPOINT_INDEX " and its files, the remote folder's and the game folder's; dbg goto "
-                       "waypoint list lists the index)",word);
+                       "waypoint list WORD lists those that hold it)",word);
     return 0;
 }
-/* dbg goto waypoint list: the index's routes, a line each, the remote folder's then the game folder's */
-static void wp_list(void){
+/* dbg goto waypoint list [WORD ...] [N] (WAYPOINT-LIST-CONSOLE-OVERFLOW-77, aw_route_rules.h THE LIST): the routes of
+ * the index the words hold, AW_WAYPOINT_LIST_PAGE of them a page, a line each, the remote folder's then the game
+ * folder's, counted on across both; then the page's line (which routes of how many, the next page's command). The
+ * index is read a line at a time, nothing kept. Before, every route was said at once and the console's buffer kept
+ * only the last hundred or so of the library's 239 */
+static void wp_list(int n,char **words){
     char line[AW_WAYPOINT_INDEX_LINE+4],path[MAX_OSPATH+48],why[200],*field[AW_WAYPOINT_INDEX_FIELDS];
-    int which,open,cut,routes,any=0;FILE *f;
+    char filter[AW_WAYPOINT_LIST_FILTER+1],said[AW_WAYPOINT_LIST_SAID];
+    int which,open,cut,routes,all=0,matched=0,page,any=0;FILE *f;
+    if(!AW_WaypointListArgs(n,words,filter,&page,why,sizeof(why))){say("goto: waypoint list: refused: %s",why);return;}
     for(which=0;which<2;which++){
         if((open=wp_index_open(which,&f,path,sizeof(path),why,sizeof(why)))<0){say("goto: waypoint list: %s",why);continue;}
         if(!open)continue;
@@ -6233,15 +6243,16 @@ static void wp_list(void){
         say("goto: waypoint list: %s (%s):",path,which?"the game folder":"the remote folder");
         while(wp_index_next(f,line,sizeof(line),field,&cut)>=0){
             routes++;
-            say("goto: waypoint list: %s %s \"%.160s%s\"%s%s%s%s%s%s",field[AW_WPI_ID],field[AW_WPI_FILE],
-                field[AW_WPI_TITLE],cut || strlen(field[AW_WPI_TITLE])>160?"...":"",field[AW_WPI_FROM][0]?", from ":"",
-                field[AW_WPI_FROM],field[AW_WPI_TO][0]?" to ":"",field[AW_WPI_TO],
-                field[AW_WPI_REPLACES][0]?", replaces ":"",field[AW_WPI_REPLACES]);
+            if(AW_WaypointListRoute(field,cut,filter,page,&matched,said,sizeof(said)))say("goto: waypoint list: %s",said);
         }
         fclose(f);
+        all+=routes;
         say("goto: waypoint list: %d route%s",routes,routes==1?"":"s");
     }
-    if(!any)say("goto: waypoint list: no awdbg/waypoints/" AW_WAYPOINT_INDEX " in the remote folder or the game folder");
+    if(!any){say("goto: waypoint list: no awdbg/waypoints/" AW_WAYPOINT_INDEX " in the remote folder or the game folder");
+             return;}
+    AW_WaypointListEnd(all,matched,page,filter,said,sizeof(said));
+    say("goto: waypoint list: %s",said);
 }
 /* the file at PATH read through once, a line at a time (aw_route_rules.c AW_WaypointReadLine), into W; its points
  * numbered LO to HI into rt.r.at in the walk's order (STEP -1: the highest first), and for each of them with NOTE lines
@@ -6319,7 +6330,8 @@ static void waypoint_command(void){
     int k,n=Cmd_Argc()-1,first,last,step,resumed=0;aw_ix_waypoint_t a;aw_waypoint_read_t w;edict_t *p;
     if(n>24){usage(0);return;}
     for(k=0;k<n;k++)words[k]=Cmd_Argv(k+1);
-    if(n==2 && !Q_strcasecmp(words[1],(char *)"list")){wp_list();return;}   /* the index, nothing walked */
+    /* the index, nothing walked: list [WORD ...] [N] (WAYPOINT-LIST-CONSOLE-OVERFLOW-77) */
+    if(n>=2 && !Q_strcasecmp(words[1],(char *)"list")){wp_list(n-2,words+2);return;}
     if(!AW_InteractWaypointArgs(n,words,&a)){usage(0);return;}
     /* AWPOINT-FOLLOWGROUND-77: the walk follows the ground; off (the fly and dive legs) is a later item */
     if(a.ground==2){wp_refused("%s: followground off: not yet: fly legs come later",a.file);return;}

@@ -1,0 +1,14 @@
+AWPOINT 1
+TITLE Solstheim, Ulfgar the Unending's Dwelling to Solstheim, Eddard Barrow
+# from: Solstheim, Ulfgar the Unending's Dwelling (cell -23,21, global -180480 175155)
+# to: Solstheim, Eddard Barrow (cell -23,21, global -183621 175978)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-180480 175155 915
+-181586 175551 820
+-182788 175978 1019
+-183348 175991 1176
+-183621 175978 1237
+FIND door ref 8412352

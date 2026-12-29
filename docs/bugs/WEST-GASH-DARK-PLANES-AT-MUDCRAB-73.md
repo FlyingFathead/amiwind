@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 13 December 2026 09:05 UTC, in v0.0.73-dev9, a report |
-| Status reason | Not seen or checked since v0.0.73-dev9 (3 releases); the last look: a sighting, 13 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev9 (4 releases); the last look: a sighting, 13 December 2026. |
 | Filed | By the developer, on 13 December 2026 at 06:02 UTC, in v0.0.73-dev8 |
 | Closed | Not closed |
 | Where | West Gash Region, cell -14,14, the shallow water by the first placed mudcrab |

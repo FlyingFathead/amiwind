@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 13 December 2026 21:19 UTC, in v0.0.73-dev11, a report |
-| Status reason | Not seen or checked since v0.0.73-dev11 (3 releases); the last look: a sighting, 13 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev11 (4 releases); the last look: a sighting, 13 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 15:08 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen, the pier and the houses by the lighthouse road |

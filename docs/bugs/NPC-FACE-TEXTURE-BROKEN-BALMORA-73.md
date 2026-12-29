@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026 18:34 UTC, in v0.0.73-dev4, a report |
-| Status reason | Not seen or checked since v0.0.73-dev4 (3 releases); the last look: a sighting, 11 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev4 (4 releases); the last look: a sighting, 11 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 14:57 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Balmora, Dralsea Arethi near the stairs by the canal |

@@ -1,0 +1,15 @@
+AWPOINT 1
+TITLE Fields of Kummu to Alof's Farmhouse
+# from: Fields of Kummu (cell 2,-4, global 18386 -32158)
+# to: Alof's Farmhouse (cell 2,-5, global 17365 -33829)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+18386 -32158 688
+18233 -32731 705
+18033 -32902 705
+17431 -33237 673
+17317 -33523 576
+17365 -33829 535
+FIND door ref 76088

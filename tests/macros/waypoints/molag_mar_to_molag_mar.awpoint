@@ -1,0 +1,17 @@
+AWPOINT 1
+TITLE Molag Mar to Molag Mar
+# from: Molag Mar (cell 12,-8, global 104655 -57542)
+# to: Molag Mar (cell 13,-8, global 107654 -61889)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+104655 -57542 1811
+105761 -56845 1423
+105779 -57898 1398
+105202 -58788 1376
+104746 -59533 1152
+104337 -60518 724
+104121 -60951 653
+105202 -61864 575
+107654 -61889 0

@@ -1,0 +1,13 @@
+AWPOINT 1
+TITLE Gnisis to Gnisis, Mantiti Cave Dwelling
+# from: Gnisis (cell -11,11, global -87213 96806)
+# to: Gnisis, Mantiti Cave Dwelling (cell -11,11, global -88226 96888)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-87213 96806 1672
+-87341 96824 1687
+-88152 96852 1857
+-88226 96888 1865
+FIND door ref 3260

@@ -1,0 +1,12 @@
+AWPOINT 1
+TITLE Raven Rock to Solstheim, Bloodskal Barrow
+# from: Raven Rock (cell -25,20, global -201161 170989)
+# to: Solstheim, Bloodskal Barrow (cell -26,20, global -205808 169236)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-201161 170989 1138
+-204077 169496 1303
+-204545 169251 1298
+-205808 169236 831

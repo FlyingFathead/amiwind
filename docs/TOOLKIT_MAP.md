@@ -1,6 +1,6 @@
 # Toolkit Map: the game's own map, zoomable, with a waypoint editor
 
-_Last updated with AmiWind v0.0.77-dev3 (28 December 2026)._
+_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,6 +16,7 @@ _Last updated with AmiWind v0.0.77-dev3 (28 December 2026)._
   - [The validation overlay](#the-validation-overlay)
 - [The Map's inbox](#the-maps-inbox)
   - [Retiring a path](#retiring-a-path)
+- [Public routes](#public-routes)
 - [The Issues layer](#the-issues-layer)
 - [Runs and stills](#runs-and-stills)
 - [Adding a layer](#adding-a-layer)
@@ -607,6 +608,98 @@ back lines, and opens it on the page again when the retire had taken its open co
 moved, when a file of that name is in the folder again. A copy open on the page that was retired goes with it when it
 holds no change since it was saved (the page's Undo brings it back as well); one with changes stays open, and the
 message says so.
+
+## Public routes
+
+The paths drawn and saved on this map are in the repository as public routes of the waypoint library,
+[tests/macros/waypoints/](../tests/macros/waypoints/README.md), beside the routes it had before: 228 of its 239 routes
+on 28 December 2026. It is the folder the game image carries (every file under `awdbg/waypoints/` with its
+`index.txt`), the one `dbg goto waypoint` walks by id, file name or title when no session folder holds the route, and
+the one the Waypoint library layer draws. The walker reads them as it reads any route of the library; nothing about
+how a walk picks its route changes. Each public route is made from a saved path by `tools/public_routes.py`:
+
+- its points and its EXTERIOR, FOLLOWGROUND, USE and FIND lines as saved, byte for byte (a CR before a line end taken
+  off). Every comment, note and page row is left out, and so is every word of whoever drew it;
+- its two ends as the game names them: the From and To of its index line matched to a place of the game (as written,
+  in the game's spelling, an interior cell by its full name, or with a qualifier in brackets left out). Where one names
+  no place of the game ("Road (nearby)"), the place at that end of the path is used, as the Map names it: the named
+  cell it lies in, else the nearest named cell within 1.5 cells, else its region;
+- its title "FROM to TO", a loop's too ("Balmora to Balmora"), with " (alternative N)" when the library has that
+  title already, so a title the console takes keeps the route it took;
+- its file name the library's `FROM_to_TO.awpoint`: whole words of its two ends, as many as fit 22 characters before
+  `.awpoint` (other words of the ends when that name is taken); an alternative N always ends its name with `_N`, and
+  takes its plain title's name with it (`balmora_to_balmora_2.awpoint`) when that fits and is free, else another name
+  of its ends' words that fits, with `_N`: 21 of the library's 42 alternatives have a stem other than their plain
+  route's (`ghostgate_to_dagoth_2.awpoint` beside `ghostgate_to_dagoth_ur.awpoint`, whose name with `_2` would be 24
+  characters before `.awpoint`). A name without its `_N`, or longer than 22 characters before `.awpoint`, is refused.
+  The 22 is `waypoint_index.STEM_MAX`: the Amiga's classic file system holds a file name of at most 30 characters
+  (`waypoint_index.NAME_MAX`), less the 8 of `.awpoint`. Only when the title's places have no name of whole words
+  within it (the shortest word of each end, `_to_` and the `_N`) are the words cut, the longest first, each to a start
+  of at least 4 letters of a word of its place (Falensarano to Falensarano is `falensara_to_falensara.awpoint`); the
+  title keeps the full names;
+- its index description generated from its points, in the form the page writes for a path saved without a note:
+  "9120 game units (1.1 cells), 14 points, through Seyda Neen, Bitter Coast Region";
+- its head: the title, `# from:` and `# to:` with each end's cell and global X Y, `# drawn by: the map page` and the
+  line `# public route: made by tools/public_routes.py ...` that marks it.
+
+Every line of the saved index that is not retired becomes a public route, except these, which the plan names each
+with why:
+
+- a line a checked copy replaces (a line whose title says "(checked" and whose replaces column names it): only the
+  newest checked copy goes in. A line that another kind of revision replaces stays in beside it;
+- a file without an index line;
+- a path in a room (an INTERIOR line): the room's map name is the text typed on this page, which nothing checks
+  against the game's, so no route in a room is made public;
+- a path whose points are those of a route the library holds already, compared byte for byte;
+- of saved paths whose kept lines are the same (only their notes, comments or title told them apart), every one but
+  the newest.
+
+The plan holds the saved paths' own titles, ends and words, so it stays private: `plan` prints it to standard output
+only and writes no file. To keep it, put it in a private place of your own, outside the checkout; never redirect it
+into a file in the checkout, which the shell makes before the tool runs. `--out` is refused, before anything is read,
+whatever the command: no file the tool could write is sure to stay out of the checkout while it writes, since a folder
+on the way can be moved into it.
+
+To make them again from a saved folder:
+
+```sh
+python3 tools/public_routes.py plan SAVED              # what goes in, what not and why, every place name fixed
+python3 tools/public_routes.py write SAVED             # the new ones into the library, its index and the release list
+python3 tools/macro_library.py index write             # the library's README
+python3 tools/public_routes.py check                   # every public route against these rules
+```
+
+`write` adds only what the library does not hold yet (a route of the same title
+and lines is there already), so a second run on the same folder adds nothing, and the public routes already there
+never change. It stages the whole set first, each new route's file and index line checked by the rules below, and
+writes nothing when one fails; then the files (each one whole or not there), their index lines and the release list.
+Each file is written first into a temporary file of the writer's own beside it, made by an exclusive create, so a file
+there already under any name (another writer's, or one an earlier write left) is never opened, cut short or taken
+over. A new route file is never written over a file there: one that came at its name while the write ran is kept as
+it is, gets no index line, and stops the write. The writer knows each file it made by its identity and its bytes and
+reads it back through its name before and after it gives it its name or moves it into place, and every route file
+once more before the first index line: a file another writer put at one of those names while this one wrote, or
+wrote into in place, is kept, named in the error, and gets no index line and no place in the release list. Only a
+link the file system cannot make (it gives a file one name only) makes the writer create the route file in place; any
+other failure of the link stops the write. A limitation, stated as one: the library and the release list are one
+writer's while it writes. Nothing locks them; another writer there at the same time is caught only where the writer
+looks (each read-back, and the look before it takes a name away), never prevented, and between a look and the step
+after it a file can still change unseen. A write cut off on the way (a full disk) takes away its own temporary file,
+and only while that name is still its own file holding nothing but a start of what it wrote; a write that fails after
+every byte was handed to the file (at its sync) takes it away only while it holds all of it, and a file cut short
+after that is kept and named. So it leaves a state `check` refuses and no file of its own, and the next `write` of the same
+folder, in any process, completes it to exactly the files of a write never cut off: a route file without its index
+line gets its line, and every route of the folder the release list lacks is listed. A file a write killed on the way
+left (a file in the library that is no route, its index or its README, or one beside the release list named after it)
+is named by `check` and never taken away by a write. `tests/test_waypoint_library.py` holds the library to these rules: a public route whose index description
+is not the one generated from its points, whose head or lines carry anything else (an INTERIOR line included), or
+whose title or ends are not the game's place names is refused. Every route of the library is held to them but its own
+eleven routes from before the public ones (`OWN_ROUTES` in the tool), whether or not its file carries the public route
+line; the library's index holds no comment line and no route or id on two lines; and each public route is in the
+release file list exactly once. A refusal names the file and the line, never the words planted in it.
+`dbg goto waypoint list [WORD ...] [N]` prints them 20 a page, page `N`, and with words only the routes whose title,
+ends, file's name or places passed hold them, so every one can be read in the console
+([The list](WAYPOINT_PATHS.md#the-list)).
 
 ## The Issues layer
 

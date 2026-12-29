@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 10:02 UTC, in v0.0.72-dev8, a report |
-| Status reason | Not seen or checked since v0.0.72-dev8 (4 releases); the last look: a sighting, 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev8 (5 releases); the last look: a sighting, 8 December 2026. |
 | Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
 | Closed | Not closed |
 | Where | Creature records of Tribunal.esm (63) and Bloodmoon.esm (73), their placements and lists |

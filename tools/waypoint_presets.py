@@ -371,11 +371,16 @@ paths](../../../docs/WAYPOINT_PATHS.md#the-format-line-by-line).
 
 - Named by lower-case words of a-z and 0-9 joined by `_`, at most 30 characters with `.awpoint` (the game disk's
   names): after the places at its ends, `FROM_to_TO.awpoint` (`seyda_neen_to_pelagiad.awpoint`), cut to fit, or a
-  name of its own. The title holds the places in full.
+  name of its own. The title holds the places in full. A second route between the same places, titled
+  "FROM to TO (alternative N)", ends its name with `_N`, that same N (`balmora_to_balmora_2.awpoint`).
 - The head comments name the start (`# from:`), the end (`# to:`) and who drew it (`# drawn by:`, a role, never a
   person's name). Coordinates only: no game data.
 - Lines end with LF only. `python3 tools/waypoint_presets.py check` reads every file as the game reads it (the
   engine's reader and its host twin, tools/awpoint.py, are held to the same answers by tests/test_waypoint.py).
+- Most routes here are public routes: paths drawn and saved on the Toolkit map, their points as saved, their titles
+  and ends in the game's place names, their index descriptions generated from their points, and none of the words of
+  whoever drew them (`# drawn by: the map page` and a `# public route:` line in the head). `tools/public_routes.py`
+  makes them from a saved folder and checks them: [Public routes](../../../docs/TOOLKIT_MAP.md#public-routes).
 
 ## How a macro walks one
 
@@ -387,7 +392,8 @@ call quests/main/seg_waypoint seyda_neen_to_pelagiad
 reach is walked again from that point (`resume`), a fight on the way first, never skipped and never a teleport. A
 session that runs a macro carries the waypoint files its macros name (`awpoint waypoints/NAME N`, tools/macro_library.py
 session). At the console: `dbg goto waypoint ID|NAME|"TITLE" [walk|run] [path] [from N] [to M] [reverse]
-[resume] [followground on]`, `dbg goto waypoint list`, `dbg goto status`, `dbg goto stop`.
+[resume] [followground on]`, `dbg goto waypoint list [WORD ...] [N]` (the index, 20 routes a page; with words only
+the routes that hold them), `dbg goto status`, `dbg goto stop`.
 
 ## Status: from the runs, never typed
 
@@ -429,7 +435,10 @@ def render_readme(root, rows, generated_line):
             esc(f['title'] or '(no title)'), f['name'], f['name'], f['points'], state, esc(behind)))
     if not files:
         out.append('| | (none yet) | | | | | |')
-    return '\n'.join(out) + '\n'
+    # a long index gets its contents list as every long public page does (tools/doc_toc.py: 150 lines, 3 headings),
+    # written here so the page stays the generated one
+    import doc_toc
+    return doc_toc.render('\n'.join(out) + '\n')
 
 
 def problems(root):

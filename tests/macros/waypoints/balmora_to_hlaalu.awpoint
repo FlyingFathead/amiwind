@@ -1,0 +1,17 @@
+AWPOINT 1
+TITLE Balmora to Balmora, Hlaalu Council Manor
+# from: Balmora (cell -3,-2, global -21765 -12626)
+# to: Balmora, Hlaalu Council Manor (cell -4,-2, global -25047 -12502)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-21765 -12626 504
+-21958 -12617 504
+-22652 -12545 504
+-23063 -12549 676
+-23614 -12527 904
+-24079 -12607 960
+-24813 -12576 960
+-25047 -12502 960
+FIND door ref 32982

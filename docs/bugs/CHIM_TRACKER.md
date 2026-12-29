@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.77-dev6._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.77._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -63,6 +63,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-29 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
 - 2026-12-27 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.77-dev4: The performance check of a development build of v0.0.77 again failed on the world stage's validation, which ran on about five of 23 cores for almost four minutes although its frames are independent.
 - 2026-12-27 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.77-dev4: In a development build of v0.0.77 the pack step of the world stage again ran on about one core for about ten minutes after the parallel part, most of it writing the terrain records.
 - 2026-12-27 [CHIM-TERRAIN-PACK-ID-CACHE-77](CHIM-TERRAIN-PACK-ID-CACHE-77.md): seen again in v0.0.77-dev3: Seen again in a direct check of the terrain triangle lookup: a recycled list returned an old height, and a changed grid origin gave a different answer warm than cold.
@@ -72,7 +73,6 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 - 2026-12-26 [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commits 85eda79df, 962236be7 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-26 [CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76](CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76.md): shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commits 85eda79df, 962236be7 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-26 [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): seen again in v0.0.76: Seen again: the ground near the roads is a patchwork of separate squares, so the original dirt tracks (as the road north out of Seyda Neen) cannot be told apart as roads.
-- 2026-12-25 [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 4060a99e21: tests/test_build_recipe.py Presets.test_every_preset_is_its_recipe, Presets.test_every_preset_gives_the_options_its_table_row_gave (54 tests OK); tests/test_direct_start.py StartFollowsContent.test_the_arena_pit_preset_starts_inside_the_pit (33 tests OK): A tooling fault: the test names this entry and passes; the fix is in the pushed v0.0.43; the game is not involved, so no play check applies.
 
 ## Engine streaming and memory
 

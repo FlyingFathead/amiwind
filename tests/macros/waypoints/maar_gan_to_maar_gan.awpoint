@@ -1,0 +1,16 @@
+AWPOINT 1
+TITLE Maar Gan to Maar Gan
+# from: Maar Gan (cell -4,12, global -25732 100971)
+# to: Maar Gan (cell -3,12, global -20920 100222)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-25732 100971 1434
+-24907 100614 1589
+-24267 99509 1838
+-23923 99189 1867
+-23258 98979 2092
+-22113 99004 2672
+-21363 99336 2304
+-20920 100222 1852

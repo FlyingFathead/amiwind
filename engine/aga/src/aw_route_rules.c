@@ -539,6 +539,101 @@ int AW_WaypointIndexFields(char *line,char **field)
     }
     return n;
 }
+/* WAYPOINT-LIST-CONSOLE-OVERFLOW-77, the list a page at a time (aw_route_rules.h THE LIST) */
+int AW_WaypointListArgs(int n,char **words,char *filter,int *page,char *why,int size)
+{
+    int i,k,v,used=0,len;const char *w;
+    if(size>0)why[0]=0;
+    filter[0]=0;*page=1;
+    if(n>0 && words[n-1] && words[n-1][0]){   /* a whole number last: the page */
+        w=words[n-1];
+        for(k=0,v=0;w[k]>='0' && w[k]<='9';k++)if(k<5)v=v*10+(w[k]-'0');
+        if(!w[k]){
+            if(k>5){snprintf(why,size,"page %.16s: a page is a number of 1 to 5 digits",w);return 0;}
+            if(v<1){snprintf(why,size,"page %s: the first page is 1",w);return 0;}
+            *page=v;n--;
+        }
+    }
+    for(i=0;i<n;i++){   /* the words before it, one space between them: the filter */
+        if(!words[i] || !words[i][0])continue;
+        len=(int)strlen(words[i]);
+        if(used+(used?1:0)+len>AW_WAYPOINT_LIST_FILTER){
+            snprintf(why,size,"the words to look for are longer than %d characters",AW_WAYPOINT_LIST_FILTER);
+            filter[0]=0;return 0;
+        }
+        if(used)filter[used++]=' ';
+        memcpy(filter+used,words[i],(size_t)len);used+=len;filter[used]=0;
+    }
+    return 1;
+}
+/* 1 when TEXT holds WORD, case not counted (lower above) */
+static int wp_holds(const char *text,const char *word)
+{
+    int i,k;
+    if(!text)return 0;
+    for(i=0;text[i];i++){
+        for(k=0;word[k] && text[i+k] && lower((unsigned char)text[i+k])==lower((unsigned char)word[k]);k++);
+        if(!word[k])return 1;
+    }
+    return 0;
+}
+/* the list's filter: its title, from, to, file's name, or the places it passes (the description after "through ") */
+static int wp_list_match(char **field,const char *filter)
+{
+    const char *through;
+    if(!filter || !filter[0])return 1;
+    if(wp_holds(field[AW_WPI_TITLE],filter) || wp_holds(field[AW_WPI_FROM],filter) ||
+       wp_holds(field[AW_WPI_TO],filter) || wp_holds(field[AW_WPI_FILE],filter))return 1;
+    through=strstr(field[AW_WPI_DESCRIPTION],"through ");
+    return through && wp_holds(through+8,filter);
+}
+int AW_WaypointListRoute(char **field,int cut,const char *filter,int page,int *matched,char *out,int size)
+{
+    if(size>0)out[0]=0;
+    if(!wp_list_match(field,filter))return 0;
+    ++*matched;
+    if(*matched<=(page-1)*AW_WAYPOINT_LIST_PAGE || *matched>page*AW_WAYPOINT_LIST_PAGE || size<1)return 0;
+    /* each field cut at the length the index allows it (THE ROUTE INDEX), so the line is bounded whatever the file
+     * holds: 302 characters with its "goto: waypoint list: " */
+    snprintf(out,size,"%.7s %.30s \"%.80s%s\"%s%.64s%s%.64s%s%.7s",field[AW_WPI_ID],field[AW_WPI_FILE],
+             field[AW_WPI_TITLE],cut || strlen(field[AW_WPI_TITLE])>80?"...":"",field[AW_WPI_FROM][0]?", from ":"",
+             field[AW_WPI_FROM],field[AW_WPI_TO][0]?" to ":"",field[AW_WPI_TO],
+             field[AW_WPI_REPLACES][0]?", replaces ":"",field[AW_WPI_REPLACES]);
+    return 1;
+}
+void AW_WaypointListEnd(int routes,int matched,int page,const char *filter,char *out,int size)
+{
+    char held[AW_WAYPOINT_LIST_FILTER+48],again[AW_WAYPOINT_LIST_FILTER+4];
+    int pages=(matched+AW_WAYPOINT_LIST_PAGE-1)/AW_WAYPOINT_LIST_PAGE,first,last,n,spaced;
+    if(size<1)return;
+    if(!filter)filter="";
+    spaced=strchr(filter,' ')!=NULL;
+    /* the filter as the command takes it again: quoted when it holds a space (one word, its last never a page) */
+    snprintf(again,sizeof(again),"%s%s%s%s",filter[0]?" ":"",spaced?"\"":"",filter,spaced?"\"":"");
+    held[0]=0;
+    if(filter[0])snprintf(held,sizeof(held)," holding \"%s\" (of %d in the index)",filter,routes);
+    if(!routes){snprintf(out,size,"the index holds no route");return;}
+    if(!matched){
+        snprintf(out,size,"no route holds \"%s\" in its title, its ends, its file's name or the places it passes (of %d "
+                 "in the index); dbg goto waypoint list: every route, %d a page",filter,routes,AW_WAYPOINT_LIST_PAGE);
+        return;
+    }
+    if(page>pages){
+        snprintf(out,size,"page %d is past the last: %d route%s%s, %d page%s of %d; the last: dbg goto waypoint list%s %d",
+                 page,matched,matched==1?"":"s",held,pages,pages==1?"":"s",AW_WAYPOINT_LIST_PAGE,again,pages);
+        return;
+    }
+    first=(page-1)*AW_WAYPOINT_LIST_PAGE+1;last=page*AW_WAYPOINT_LIST_PAGE;
+    if(last>matched)last=matched;
+    if(first==last)n=snprintf(out,size,"route %d of %d%s, page %d of %d (%d a page)",first,matched,held,page,pages,
+                              AW_WAYPOINT_LIST_PAGE);
+    else n=snprintf(out,size,"routes %d to %d of %d%s, page %d of %d (%d a page)",first,last,matched,held,page,pages,
+                    AW_WAYPOINT_LIST_PAGE);
+    if(n<0 || n>=size)return;
+    if(page<pages)n+=snprintf(out+n,size-n,"; the next: dbg goto waypoint list%s %d",again,page+1);
+    else n+=snprintf(out+n,size-n,"; the last page");
+    if(n<size && !filter[0])snprintf(out+n,size-n,"; only the routes that hold a word: dbg goto waypoint list WORD [N]");
+}
 int AW_WaypointReadEnd(const aw_waypoint_read_t *w,char *why,int size)
 {
     if(size>0)why[0]=0;

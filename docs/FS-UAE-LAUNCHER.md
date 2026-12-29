@@ -1,6 +1,6 @@
 # Portable FS-UAE launcher
 
-_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -116,6 +116,9 @@ The launcher creates `AmiWind-vVERSION-FS-UAE.fs-uae` beside the selected HDF,
 using a matching `resources/emulators/` template if present. Otherwise it uses
 the embedded accelerated A1200/AGA, 68040/FPU/JIT, 2 MiB Chip and 32 MiB Z3 preset.
 This is the accelerated development target. Stock A1200 performance is unproven.
+A new configuration shows only the drawn 320x200 picture (`zoom = auto`), as the
+shipped presets do; a `zoom` value already in your configuration is kept, and
+`zoom = full` brings back the PAL screen's border.
 
 For each HDF launch, the launcher clears floppy image paths for DF0 through
 DF3 in the configuration it writes. It keeps the drive count, types and

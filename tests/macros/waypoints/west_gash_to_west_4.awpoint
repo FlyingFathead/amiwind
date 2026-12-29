@@ -1,0 +1,14 @@
+AWPOINT 1
+TITLE West Gash Region to West Gash Region (alternative 4)
+# from: West Gash Region (cell -6,6, global -42838 50193)
+# to: West Gash Region (cell -6,6, global -41703 53428)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-42838 50193 1470
+-42878 50887 1533
+-42330 51893 1746
+-41917 52587 1859
+-41690 53081 1866
+-41703 53428 1864

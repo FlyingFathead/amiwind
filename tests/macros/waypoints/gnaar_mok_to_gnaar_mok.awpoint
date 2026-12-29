@@ -1,0 +1,28 @@
+AWPOINT 1
+TITLE Gnaar Mok to Gnaar Mok
+# from: Gnaar Mok (cell -7,3, global -57071 29221)
+# to: Gnaar Mok (cell -8,3, global -60886 26866)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-57071 29221 158
+-57276 29147 112
+-57550 29054 32
+-57695 29018 11
+-57757 28973 0
+-57961 28845 0
+-58013 28812 0
+-58260 28723 0
+-58362 28696 20
+-58695 28663 24
+-58881 28634 13
+-58945 28636 3
+-59256 28510 9
+-59762 28384 123
+-60100 28172 218
+-60306 27819 251
+-60372 27456 237
+-60407 27189 218
+-60664 26917 219
+-60886 26866 241

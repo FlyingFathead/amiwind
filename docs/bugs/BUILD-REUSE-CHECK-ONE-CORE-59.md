@@ -2,13 +2,14 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## PERSISTING: reported 6 times; something has to be done
 
 - Reported with v0.0.62-dev2 at 2026-11-07 21:34 +0200: Seen again in the v0.0.62-dev2 builds (2026_11_07_v0.0.62-dev2_full-v0.0.62-dev2_ca39212 and its -try2): the check phase "Verifying game files, containers and reference hashes" ran on one core (100 % of 1 of 24) for over 2 min 40 s each time, the machine otherwise idle.
 - Reported with v0.0.69-dev4 at 2026-11-25 23:21 +0200: Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step.
 - Reported with v0.0.72-dev8 at 2026-12-08 03:04 +0200: Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up.
 - Reported with v0.0.75 at 2026-12-22 05:19 +0200: Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited.
 - Reported with v0.0.76-dev4 at 2026-12-24 20:18 +0200: Seen again on 24 December 2026 with the v0.0.76-dev4 build check: the reuse check ran on about one core of 24 for more than 6 minutes before any stage.
+- Reported with v0.0.77-dev6 at 2026-12-28 13:12 +0200: Seen again on the v0.0.77-dev6 build: the reuse check ran once, about seven minutes on a few cores, before the build started.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -17,8 +18,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 3 November 2026, in v0.0.59 |
-| Last checked | 24 December 2026 18:18 UTC, in v0.0.76-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
+| Last checked | 28 December 2026 11:12 UTC, in v0.0.77-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 28 December 2026, in v0.0.77-dev6. |
 | Filed | By a build check, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
 | Closed | Not closed |
 | Where | tools/build.py reuse check phase (the check container, before the stages run) |
@@ -53,6 +54,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-08 03:04 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up. |
 | 2026-12-22 05:19 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited. |
 | 2026-12-24 20:18 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again on 24 December 2026 with the v0.0.76-dev4 build check: the reuse check ran on about one core of 24 for more than 6 minutes before any stage. |
+| 2026-12-28 13:12 +0200 | v0.0.77-dev6 | seen again | - | - | - | - | - | Seen again on the v0.0.77-dev6 build: the reuse check ran once, about seven minutes on a few cores, before the build started. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -62,13 +64,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-08 03:04 +0200: seen again in v0.0.72-dev8: Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up.
 - 2026-12-22 05:19 +0200: seen again in v0.0.75: Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited.
 - 2026-12-24 20:18 +0200: seen again in v0.0.76-dev4: Seen again on 24 December 2026 with the v0.0.76-dev4 build check: the reuse check ran on about one core of 24 for more than 6 minutes before any stage.
+- 2026-12-28 13:12 +0200: seen again in v0.0.77-dev6: Seen again on the v0.0.77-dev6 build: the reuse check ran once, about seven minutes on a few cores, before the build started.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -132,9 +135,11 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-WORLD-SERIAL-TAIL-41](BUILD-CHIM-WORLD-SERIAL-TAIL-41.md): After the region frames the CHIM world conversion prepared the towns one after another and worked out 723 frames' visibility rows in turn: about 7 minutes on 1 to 5 of 24 cores
 - [BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71](BUILD-CLEAN-REFUSED-BY-OWN-EARLY-CHECKS-71.md): A clean build in a new, empty workspace is refused before its first stage: the builder's own early checks fill the cache it requires to be empty
 - [BUILD-DEV1-TAIL-STAGES-HALF-CORES-75](BUILD-DEV1-TAIL-STAGES-HALF-CORES-75.md): A development build ran on about 10 of its 24 cores for six minutes across its engine, tracker data and room stages
+- [BUILD-DIGEST-SUMMARY-DROPS-30S-RULE-77](BUILD-DIGEST-SUMMARY-DROPS-30S-RULE-77.md): The build summary says no stage time changed by more than 20 %, while its rule also needs a change of 30 s, so stages that changed by more than 20 % go unmentioned
 - BUILD-DIRECT-START-CELL-LATE-57 (no report page): A MiniWind with --direct-to-game-map cell:X,Y outside its maps fails only in the image step, 12 minutes in
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REACH-CPU-PER-UNIT-77](BUILD-DOOR-REACH-CPU-PER-UNIT-77.md): The door reach check used more CPU time per unit than in earlier builds
+- [BUILD-DOOR-REACH-CPU-PER-UNIT-BUSY-HOST-77](BUILD-DOOR-REACH-CPU-PER-UNIT-BUSY-HOST-77.md): In a build with the serial link left out, the image's door check ran again and took 57 % more processor time per frame than before while other work ran beside it, so the speed check failed
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
 - [BUILD-ENGINE-SOURCE-KEY-BROAD-36](BUILD-ENGINE-SOURCE-KEY-BROAD-36.md): Any engine source edit changes the keys of the chim and world-flora stages
 - [BUILD-ENGINE-STAGE-TWO-CORES-75](BUILD-ENGINE-STAGE-TWO-CORES-75.md): The engine stage of a build uses about two of its planned cores
@@ -323,6 +328,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [MINIWIND-NOT-MINUTES-33](MINIWIND-NOT-MINUTES-33.md): A reused MiniWind build took about two hours instead of minutes
 - [MINIWIND-NPCS-ONE-WORKER-64](MINIWIND-NPCS-ONE-WORKER-64.md): The npcs stage of a MiniWind sandbox build runs alone on 1 of its 8 workers
 - [MINIWIND-SCENE-CHAIN-WEIGHT-42](MINIWIND-SCENE-CHAIN-WEIGHT-42.md): Every MiniWind bakes all playable races and the opening rooms, and walks its whole frame stairs
+- [MODEL-CENSUS-RANKS-SOURCE-FACES-NOT-INSTALLED-77](MODEL-CENSUS-RANKS-SOURCE-FACES-NOT-INSTALLED-77.md): The model census ranks Mournhold's street lamps by an estimate from the source cell (457 faces each) instead of the faces the game stores for them (448, cut into frames), so the ranking order is wrong
 - [NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76](NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76.md): An NPC bake that needs several rounds of trims, regrowth or seam fallbacks rebuilds every part of the model again in every round, so an armoured resident costs several times the CPU of a plain one
 - [NPC-BAKE-STAGES-OVERRUN-62](NPC-BAKE-STAGES-OVERRUN-62.md): The new seam and floor character bake made every stage that bakes characters run far past its history: room batches about 2 h 40 min, actor library about 40 min, player bodies 35+ min
 - [NPC-BAKED-WHOLE-DUPLICATION-33](NPC-BAKED-WHOLE-DUPLICATION-33.md): Every NPC appearance is baked whole: shared body parts are converted again for each actor, and equipment cannot change

@@ -1,0 +1,20 @@
+AWPOINT 1
+TITLE Solstheim to Raven Rock
+# from: Solstheim (cell -22,18, global -176718 151266)
+# to: Raven Rock (cell -25,19, global -196612 159840)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-176718 151266 718
+-179977 155346 1077
+-186683 156892 1332
+-189346 157301 1078
+-189980 159481 1171
+-190661 160193 1047
+-191539 160059 1016
+-192216 160212 1024
+-193427 160383 948
+-194610 160307 904
+-196097 160050 768
+-196612 159840 752

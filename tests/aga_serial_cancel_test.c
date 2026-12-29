@@ -11,7 +11,11 @@
  * nothing of serial.device is called (every call of it is counted), through start-up, every frame, the console's prints
  * and a simulated archive round (the archived variables' text built in memory, the level checked to be absent, the
  * archived values set again; no config file is written or read); only a level or the start option -awserial opens it,
- * at the next frame (OPEN_CASES, with the broken adapters that must fail them). */
+ * at the next frame (OPEN_CASES, with the broken adapters that must fail them). Start-up has run (aw_startup's
+ * AW_SerialStartupDone) before the first frame, so a level set in the console opens the link; without -awserial
+ * nothing was left to set back (the level's default is 0).
+ * tests/aga_serial_quiet_test.c builds on this file (AGA_SERIAL_CANCEL_NO_MAIN): it counts every device call through
+ * DEV_SEEN, beside every other call the link makes. */
 #define main exec_fixture_main
 #include "aga_exec_test.c"
 #undef main
@@ -31,36 +35,38 @@ double Sys_FloatTime(void){return realtime;}
 unsigned long AvailMem(unsigned long requirements){return requirements&MEMF_CHIP?1000000UL:9000000UL;}
 
 /* serial.device: the adapter's one request; each command completes when it is sent. DEV_CALLS counts every call of
- * these (port, request, open, close, I/O): none at level 0. */
+ * these (port, request, open, close, I/O): none at level 0; DEV_SEEN, when set, is told the call's name. */
 static struct IOExtSer *dev;
 static int dev_open,dev_opens,dev_sends,dev_calls;
+static void (*dev_seen)(const char *call);
+static void dev_call(const char *call){dev_calls++;if(dev_seen)dev_seen(call);}
 static char wire_in[8192];static int in_at,in_len;    /* what the host sent that the game has not read */
 static char wire_out[32768];static int out_len;       /* what the game wrote */
 static int fault;                                     /* the next write: 1 short by a byte, 2 an error */
-struct MsgPort *CreateMsgPort(void){static struct MsgPort port;dev_calls++;return &port;}
-void DeleteMsgPort(struct MsgPort *port){(void)port;dev_calls++;}
+struct MsgPort *CreateMsgPort(void){static struct MsgPort port;dev_call("CreateMsgPort");return &port;}
+void DeleteMsgPort(struct MsgPort *port){(void)port;dev_call("DeleteMsgPort");}
 struct IORequest *CreateIORequest(struct MsgPort *port,unsigned long size)
 {
-    (void)port;dev_calls++;assert(!dev && size==sizeof(*dev));
+    (void)port;dev_call("CreateIORequest");assert(!dev && size==sizeof(*dev));
     dev=calloc(1,size);return (struct IORequest *)dev;
 }
-void DeleteIORequest(struct IORequest *io){dev_calls++;assert(io==(struct IORequest *)dev && !dev_open);free(dev);dev=NULL;}
+void DeleteIORequest(struct IORequest *io){dev_call("DeleteIORequest");assert(io==(struct IORequest *)dev && !dev_open);free(dev);dev=NULL;}
 signed char OpenDevice(const char *name,unsigned long unit,struct IORequest *io,unsigned long flags)
 {
-    dev_calls++;
+    dev_call("OpenDevice");
     assert(!strcmp(name,"serial.device") && !unit && !flags && io==(struct IORequest *)dev && !dev_open);
     dev_open=1;dev_opens++;return 0;
 }
-void CloseDevice(struct IORequest *io){dev_calls++;assert(io==(struct IORequest *)dev && dev_open);dev_open=0;}
+void CloseDevice(struct IORequest *io){dev_call("CloseDevice");assert(io==(struct IORequest *)dev && dev_open);dev_open=0;}
 signed char DoIO(struct IORequest *io)
 {
-    dev_calls++;assert(io==(struct IORequest *)dev && dev->IOSer.io_Command==SDCMD_SETPARAMS);return 0;
+    dev_call("DoIO");assert(io==(struct IORequest *)dev && dev->IOSer.io_Command==SDCMD_SETPARAMS);return 0;
 }
 void SendIO(struct IORequest *io)
 {
     struct IOStdReq *r=&dev->IOSer;
     unsigned long n,left=(unsigned long)(in_len-in_at);
-    dev_calls++;
+    dev_call("SendIO");
     assert(io==(struct IORequest *)dev && dev_open);
     n=r->io_Length;
     dev_sends++;
@@ -77,9 +83,9 @@ void SendIO(struct IORequest *io)
         memcpy(wire_out+out_len,r->io_Data,n);out_len+=(int)n;wire_out[out_len]=0;r->io_Actual=n;
     }
 }
-struct IORequest *CheckIO(struct IORequest *io){dev_calls++;return io;}
-signed char WaitIO(struct IORequest *io){dev_calls++;return io->io_Error;}
-void AbortIO(struct IORequest *io){(void)io;dev_calls++;}
+struct IORequest *CheckIO(struct IORequest *io){dev_call("CheckIO");return io;}
+signed char WaitIO(struct IORequest *io){dev_call("WaitIO");return io->io_Error;}
+void AbortIO(struct IORequest *io){(void)io;dev_call("AbortIO");}
 
 /* the host's side, as tools/aw_serial.py: @ SSSSSSSS OP hex(data) * CRC32 LF */
 static unsigned long next_seq;
@@ -298,6 +304,7 @@ static void level0_never_opens(void)
     }
 }
 
+#ifndef AGA_SERIAL_CANCEL_NO_MAIN
 int main(int argc,char **argv)
 {
     const char *c=argc>1?argv[1]:"";
@@ -308,6 +315,8 @@ int main(int argc,char **argv)
     sv.active=1;strcpy(sv.name,"seyda");cls.state=ca_connected;cls.signon=SIGNONS;svs.maxclients=1;
     world.numleafs=5;cl.worldmodel=&world;key_dest=key_game;
     assert(!dev_calls);   /* start-up calls nothing of serial.device, whatever the level */
+    AW_SerialStartupDone();   /* aw_startup, the last line of quake.rc: start-up has run */
+    assert(!contains(console,"from a start-up file not used"));   /* nothing to set back: the default is 0 */
     frame(FRAME);
     if(start_option){     /* -awserial: level 2 from start-up, the port opened at the first frame */
         cvar_t *level=Cvar_FindVar("aw_serial_debug");
@@ -337,3 +346,4 @@ int main(int argc,char **argv)
     printf("serial cancel %s: passed\n",c);
     return 0;
 }
+#endif

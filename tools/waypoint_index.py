@@ -38,6 +38,7 @@ back (the newest of an id decides, retired()):
     python3 tools/waypoint_index.py list FOLDER
 """
 import argparse
+import errno
 import os
 import re
 import sys
@@ -214,10 +215,172 @@ def find_title(rows, title):
     return max(live, key=lambda r: number(r['id']) or 0)
 
 
+# THE WRITERS' OWN FILES (private_part to create_file). A writer stages each file in a temporary file of its own and
+# takes nothing away that is not its own: it knows its file by its identity (device and inode, taken from its own open
+# descriptor when it made it) and by its bytes, reads it back through its name before it gives it a name or moves it
+# into place, and again after, and takes a name away only while that name is still its file holding exactly what it
+# wrote, or, for a write cut short before its last byte reached the file, a start of it (what that leaves). A file
+# that is not (another writer's put at that name, or this one with bytes another writer wrote into it in place, or cut
+# short after every byte of it was flushed) is never taken away, given a name or moved into place: the write stops
+# with ForeignFile, which names every path it left as it was.
+# LIMITATION, ONE WRITER AT A TIME: a folder these tools write into (the Map's saved folder, the waypoint library, the
+# release file list beside it) is one writer's while it writes. Nothing here locks it: another writer there at the same
+# time is caught only where this one looks (each read-back, each check before a name is taken away), never prevented,
+# and between a look and the step after it (a link, a move, an unlink) it can still change a file unseen.
+PART_TRIES = 1000                       # the names a writer tries for its own temporary file (private_part)
+# the errors of os.link that say the file system gives a file one name only, the one case create_file falls back on
+LINK_UNSUPPORTED = frozenset(e for e in (getattr(errno, n, None) for n in ('EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'))
+                             if e is not None)
+NOFOLLOW = getattr(os, 'O_NOFOLLOW', 0)
+BINARY = getattr(os, 'O_BINARY', 0)
+
+
+class ForeignFile(ValueError):
+    """A file this writer did not write where it staged or published its own: nothing is taken away, given a name or a
+    line; KEPT: the paths left as they are."""
+
+    def __init__(self, what, kept):
+        self.kept = [str(p) for p in kept]
+        super().__init__('%s: another writer\'s file, left as it is: %s' % (what, ', '.join(self.kept)))
+
+
+def file_id(st):
+    """The identity of a file by its stat: its device and inode."""
+    return (st.st_dev, st.st_ino)
+
+
+def holds(path, ident, data):
+    """True when PATH, read through its own name (a link not followed), is the file IDENT and holds exactly DATA."""
+    try:
+        fd = os.open(path, os.O_RDONLY | NOFOLLOW | BINARY)
+    except OSError:
+        return False
+    with os.fdopen(fd, 'rb') as f:
+        return file_id(os.fstat(f.fileno())) == ident and f.read(len(data) + 1) == data
+
+
+def take_away(path, ident, data, cut=False):
+    """PATH taken away while it still is this writer's own file IDENT holding exactly DATA, read through its name (a
+    link not followed): a write that was finished (every byte of DATA flushed to the file) and failed after it (at its
+    sync, its close, the move or the link). With CUT, for a write cut off before its last byte reached the file, a
+    start of DATA will do (what that leaves). Left as it is otherwise: another writer's file at that name, this file
+    holding other bytes (another writer's, written in place; after a finished write a start of DATA too: that it was
+    cut short is no write of this writer's), or one it cannot read as a file: its path returned then, None when taken
+    away or not there."""
+    try:
+        fd = os.open(path, os.O_RDONLY | NOFOLLOW | BINARY)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return str(path)
+    with os.fdopen(fd, 'rb') as f:
+        got = f.read(len(data) + 1)
+        own = file_id(os.fstat(f.fileno())) == ident and (data.startswith(got) if cut else got == data)
+    if not own:
+        return str(path)
+    os.unlink(path)
+    return None
+
+
+def private_part(path):
+    """A temporary file of this writer's own beside PATH, (its open binary file, its path): .NAME.PID.N.part, made by
+    an exclusive create, so a file there under that name (another writer's, or one a write cut off left) is never
+    opened, cut short or taken over: the next N is tried."""
+    path = Path(path)
+    for n in range(PART_TRIES):
+        part = path.with_name('.%s.%d.%d.part' % (path.name, os.getpid(), n))
+        try:
+            fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o644)
+        except FileExistsError:
+            continue
+        return os.fdopen(fd, 'wb'), part
+    raise FileExistsError('%s: no free name for a temporary file beside it' % path)
+
+
+def write_through(f, path, data, what):
+    """DATA written into F, this writer's own new file PATH (its descriptor open), synced and read back through PATH:
+    PATH's identity. A file that is no longer this writer's at PATH (another writer's put there, or other bytes in it)
+    is ForeignFile and is kept. A write that fails takes away PATH only while it is this writer's file (take_away):
+    holding a start of DATA when it failed before every byte was flushed (a write cut short), and exactly DATA when it
+    failed after (at the sync or the close), where a file holding anything else, a start of DATA included, is no longer
+    the one it wrote; ForeignFile with PATH kept and named otherwise."""
+    ident = file_id(os.fstat(f.fileno()))
+    flushed = False
+    try:
+        with f:
+            f.write(data)
+            f.flush()
+            flushed = True   # every byte of DATA handed to the file: from here only DATA whole is this writer's file
+            os.fsync(f.fileno())
+    except BaseException as error:
+        kept = take_away(path, ident, data, cut=not flushed)
+        if kept:
+            raise ForeignFile('%s: %s, and the file there is not the one it wrote' % (what, error), [kept]) from error
+        raise
+    if not holds(path, ident, data):
+        raise ForeignFile('%s: the file there is not the one written' % what, [path])
+    return ident
+
+
+def write_private(path, data):
+    """DATA in a finished temporary file of this writer's own beside PATH (private_part), read back through its name:
+    (its path, its identity). A write that fails (a full disk) takes away that temporary file, and only while its name
+    is still this writer's file holding what it wrote (write_through); ForeignFile, the file kept, when it is not."""
+    f, part = private_part(path)
+    return part, write_through(f, part, data, '%s: its temporary file' % path)
+
+
+def replace_file(path, data):
+    """DATA as the file PATH, whole or not at all: a finished temporary file of this writer's own (write_private)
+    moved over PATH in one step, then PATH read back. A cut-off write leaves PATH as it was and no file of its own."""
+    part, ident = write_private(path, data)
+    try:
+        os.replace(part, path)
+    except BaseException as error:
+        kept = take_away(part, ident, data)
+        if kept:
+            raise ForeignFile('%s: %s, and its temporary file is not the one it wrote' % (path, error), [kept]) \
+                from error
+        raise
+    if not holds(path, ident, data):
+        raise ForeignFile('%s: the file moved into place is not the one written' % path, [path])
+
+
+def create_file(path, data):
+    """DATA as the new file PATH, whole or not at all, and never over a file there: its identity. A finished temporary
+    file of this writer's own (write_private) is linked as PATH, which fails when PATH is there (one that came after
+    this writer looked: its bytes are kept, FileExistsError), then its temporary name taken away and PATH read back.
+    Only where the file system gives a file one name (os.link fails with LINK_UNSUPPORTED) is PATH made by an exclusive
+    create and written (write_through); any other failure of the link stops the write. ForeignFile, with every path it
+    left, when a file there is not the one this writer wrote."""
+    path = Path(path)
+    part, ident = write_private(path, data)
+    linked = False
+    try:
+        os.link(part, path)
+        linked = True
+    except OSError as error:
+        kept = take_away(part, ident, data)
+        if kept:
+            raise ForeignFile('%s: %s, and its temporary file is not the one it wrote' % (path, error), [kept]) \
+                from error
+        if isinstance(error, FileExistsError) or error.errno not in LINK_UNSUPPORTED:
+            raise
+    if linked:
+        kept = take_away(part, ident, data)
+        if kept or not holds(path, ident, data):
+            raise ForeignFile('%s: the file given its name is not the one written' % path, [path] + ([kept] if kept
+                                                                                                 else []))
+        return ident
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | BINARY, 0o644)   # one name only: made here, exclusively
+    return write_through(os.fdopen(fd, 'wb'), path, data, str(path))
+
+
 def add(folder, path_file, title, frm=None, to=None, replaces=None, desc=None):
     """The line for the route file PATH_FILE (already written into FOLDER) added to FOLDER's index, which is made when
     there is none: the new row. Refused (ValueError): a name that is not a waypoint file name, a file that is not in
-    FOLDER, a file or an id the index holds already, a replaces that names no line."""
+    FOLDER, a file or an id the index holds already, a replaces that names no line. The index is written whole or not
+    at all (replace_file): a write cut off leaves it as it was, and no temporary file of its own."""
     folder = Path(folder)
     name = Path(path_file).name
     if not FILE.match(name):
@@ -248,9 +411,7 @@ def add(folder, path_file, title, frm=None, to=None, replaces=None, desc=None):
     path = folder / INDEX
     old = path.read_text(encoding='ascii') if path.exists() else HEADER + '\n'
     text = old + ('' if old.endswith('\n') else '\n') + line + '\n'
-    part = path.with_name(INDEX + '.%d.part' % os.getpid())
-    part.write_bytes(text.encode('ascii'))
-    os.replace(part, path)
+    replace_file(path, text.encode('ascii'))
     row['line'] = text.count('\n')
     return row
 

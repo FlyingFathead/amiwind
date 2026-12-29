@@ -81,6 +81,16 @@ FPU_ARCH_FLAGS = $(if $(filter 68060,$(ENGINE_CPU)),-m68060 -mhard-float,-m68040
 # every unit that uses one, as before v0.0.75 (for a comparison only: the engine build refuses it).
 AW_SHARED_TABLES ?= 1
 ENGINE_DEFINES = -DAW_SHARED_TABLES=$(AW_SHARED_TABLES)
+# SERIAL_LINK: the serial debug link (docs/EXPERIMENTAL-SERIAL.md) compiled in (in, the default; it stays closed until
+# a local step sets its level) or left out (out: the minimal engine, every unit compiled as without the link). The
+# builder's --serial-link sets it. Each object depends on the choice file, which is rewritten only when the choice
+# changed, so a new choice rebuilds every object and the same choice nothing.
+SERIAL_LINK ?= in
+ifneq ($(filter-out in out,$(SERIAL_LINK))$(words $(SERIAL_LINK)),1)
+$(error SERIAL_LINK must be in or out, not '$(SERIAL_LINK)')
+endif
+ENGINE_DEFINES += $(if $(filter in,$(SERIAL_LINK)),-DAW_SERIAL_DEBUG=1)
+SERIAL_CHOICE = $(OBJDIR)/serial-link.choice
 ENGINE_ASM_SRCS =
 ifneq ($(filter spans turb,$(ENGINE_ASM)),)
 ENGINE_DEFINES += -DAW_ASM_DSCAN=1
@@ -255,10 +265,15 @@ build/version/amiwind_heap.h: build/version/amiwind_version.h heap-size-check
 heap-size-check:
 $(OBJDIR)/sys_amiga.o: build/version/amiwind_heap.h
 
+# the serial link's choice (SERIAL_LINK above): rewritten only when it changed
+$(SERIAL_CHOICE): serial-link-check | $(OBJDIR)
+	@if [ "$$(cat $@ 2>/dev/null)" != "$(SERIAL_LINK)" ]; then echo "$(SERIAL_LINK)" > $@; fi
+serial-link-check:
+
 # chim_version.h (CHIM's own version) comes from the same command
 build/version/chim_version.h: build/version/amiwind_version.h
 
-$(ALLOBJS): build/version/amiwind_version.h | $(OBJDIR)
+$(ALLOBJS): build/version/amiwind_version.h $(SERIAL_CHOICE) | $(OBJDIR)
 
 # FPU target (68040 with FPU)
 # Uses Quake III fast InvSqrt for math (2.3x faster than hardware sqrt on real 68040)

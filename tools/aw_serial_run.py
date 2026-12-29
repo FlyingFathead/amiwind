@@ -197,6 +197,19 @@ def log_tail(link):
     return int(counter, 16), tail
 
 
+def meter_conflict(report, later, why, carried=None, read=None):
+    """Readings of the run that cannot all be its meter's (collect_metrics): none stays the run's timing; the run's
+    readings so far, the last of them, the later one (None for a reply without the line) and, when the elapsed range
+    carried from the earlier readings missed the later one's own (READ), both ranges are kept; the receipt is
+    inconclusive."""
+    conflict = {"earlier": report.pop("frame_intervals"), "later": later, "later_poll": report.get("polls", 0),
+                "readings": report.pop("frame_meter")["readings"]}
+    if carried:
+        conflict["elapsed_half_ms"] = {"carried": carried, "read": read}
+    report["frame_intervals_conflict"] = conflict
+    raise ValueError(why)
+
+
 def collect_metrics(snapshot, report):
     if "free_bytes" in snapshot:
         # aw_serial_amiga.h link_state: "free_bytes %lu %lu", AvailMem(MEMF_FAST) and AvailMem(MEMF_CHIP)
@@ -222,8 +235,44 @@ def collect_metrics(snapshot, report):
                 and (n > 1 or worst == total)):
             raise ValueError("invalid interval readings")
         if mine:
-            report["frame_intervals"] = {"count": n, "elapsed_ms": total,
-                                         "mean_ms": round(total / n, 3), "max_ms": worst}
+            reading = {"count": n, "elapsed_ms": total, "mean_ms": round(total / n, 3), "max_ms": worst}
+            # One meter per run: serial_meter_start clears it when the run is accepted, and serial_meter_sample only
+            # adds an interval of zero or more and counts it. So between two readings of the same run the count, the
+            # elapsed time and the longest interval never go down, and while the count stands neither of the others
+            # moves. Two readings that break this are contradictory timing: neither stays the run's reading, both are
+            # kept for inspection, and the receipt is inconclusive (main). An earlier batch's reading (before the
+            # run) is never stored here, so it is never compared.
+            earlier = report.get("frame_intervals")
+            meter = report.setdefault("frame_meter", {"readings": [], "elapsed_half_ms": None})
+            # The elapsed time is rounded once, half up: a reading of T ms is a true time within [T - 0.5, T + 0.5],
+            # in half milliseconds [2T - 1, 2T + 1] (its upper end allowed too, a margin for the rounding). Its N
+            # frames are each at most the longest interval, under MAX + 0.5, so the time is also at most
+            # N (2 MAX + 1) half ms: the first reading's range too, not only what later frames add (the check above
+            # leaves its lower end within that).
+            low, high = 2 * total - 1, min(2 * total + 1, n * (2 * worst + 1))
+            read = [low, high]
+            if earlier:
+                k, d, rose = n - earlier["count"], total - earlier["elapsed_ms"], worst > earlier["max_ms"]
+                if k < 0 or d < 0 or worst < earlier["max_ms"] or (k == 0 and (d or rose)):
+                    meter_conflict(report, reading, "contradictory interval readings")
+                # The true elapsed time is carried from reading to reading, never taken afresh from each rounding:
+                # the K frames added since the last reading are each at most the longest interval, under MAX + 0.5
+                # (2 MAX + 1 half ms), and when the longest interval grew, it is one of them, at least MAX - 0.5
+                # (2 MAX - 1). The range the earlier readings leave, grown by that, must meet this reading's own.
+                carried = [meter["elapsed_half_ms"][0] + (2 * worst - 1 if rose else 0),
+                           meter["elapsed_half_ms"][1] + k * (2 * worst + 1)]
+                low, high = max(low, carried[0]), min(high, carried[1])
+                if low > high:
+                    meter_conflict(report, reading, "contradictory interval readings", carried, read)
+            if reading != earlier:
+                meter["readings"].append([report.get("polls", 0), n, total, worst])
+            meter["elapsed_half_ms"] = [low, high]
+            report["frame_intervals"] = reading
+    elif report.get("accepted") and "frame_intervals" in report:
+        # serial_meter_text writes the run's line whenever its meter holds a frame, and the meter loses its frames only
+        # to the next run's start, or to its own reset past 4,000,000 s, after which no line comes back. So a reply
+        # without the line after a reading of the run has lost the meter: contradictory timing, as above.
+        meter_conflict(report, None, "interval readings lost")
 
 
 def add_track_options(p):

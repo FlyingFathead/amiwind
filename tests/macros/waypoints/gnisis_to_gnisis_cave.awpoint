@@ -1,0 +1,11 @@
+AWPOINT 1
+TITLE Gnisis to Gnisis, Tansumiran Cave Dwelling
+# from: Gnisis (cell -11,11, global -85299 95081)
+# to: Gnisis, Tansumiran Cave Dwelling (cell -11,11, global -85517 95197)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-85299 95081 994
+-85517 95197 974
+FIND door ref 3262

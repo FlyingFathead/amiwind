@@ -1,0 +1,24 @@
+AWPOINT 1
+TITLE West Gash Region to Drulene Falen's Hut
+# from: West Gash Region (cell -6,5, global -42720 44340)
+# to: Drulene Falen's Hut (cell -7,6, global -52107 50570)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-42720 44340 1215
+-42652 44708 1260
+-42174 44752 1252
+-42174 49478 1411
+-42597 50079 1450
+-44318 50502 1430
+-45507 50407 1429
+-46395 50502 1356
+-47091 50967 1278
+-48061 50953 1331
+-48677 50911 1401
+-49557 50797 1608
+-51074 50566 1718
+-51700 50566 1555
+-52107 50570 1479
+FIND door ref 76985

@@ -1,0 +1,24 @@
+AWPOINT 1
+TITLE Ascadian Isles Region to Arvel Plantation (alternative 2)
+# from: Ascadian Isles Region (cell 4,-6, global 39912 -42691)
+# to: Arvel Plantation (cell 2,-6, global 22947 -44082)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+39912 -42691 687
+39598 -42500 685
+39147 -42525 758
+38956 -42880 683
+38655 -43112 707
+37945 -43181 710
+36688 -41992 688
+34995 -41159 691
+32468 -40708 693
+31539 -40736 674
+30774 -40763 676
+27550 -40312 680
+26280 -40790 689
+24627 -43126 653
+23207 -43987 372
+22947 -44082 332

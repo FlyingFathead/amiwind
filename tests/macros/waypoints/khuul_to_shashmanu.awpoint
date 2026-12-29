@@ -1,0 +1,12 @@
+AWPOINT 1
+TITLE Khuul to Shashmanu Camp, Anit's Yurt
+# from: Khuul (cell -9,15, global -67216 125513)
+# to: Shashmanu Camp, Anit's Yurt (cell -9,15, global -68493 125442)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-67216 125513 1325
+-67765 125597 1372
+-68493 125442 1272
+FIND door ref 274698

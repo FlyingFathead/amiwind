@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev9 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev9, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev9. |
+| Status reason | Not seen or checked since v0.0.74-dev9 (3 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By a worker, on 16 December 2026 at 23:07 UTC, in v0.0.74-dev9 |
 | Closed | Not closed |
 | Where | the console, AddItem on a person other than the player; reproduced by the automated run of the macro mechanics/casting/fighter_casts_ring (tests/macros/mechanics/casting/fighter_casts_ring.awdbg, the step at line 33; page docs/MACROS.md) |

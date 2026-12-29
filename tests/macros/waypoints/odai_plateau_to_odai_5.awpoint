@@ -1,0 +1,20 @@
+AWPOINT 1
+TITLE Odai Plateau to Odai Plateau (alternative 5)
+# from: Odai Plateau (cell -4,-4, global -29510 -29652)
+# to: Odai Plateau (cell -4,-4, global -26917 -30525)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-29510 -29652 478
+-29086 -29801 429
+-28298 -30044 409
+-28052 -30118 438
+-27920 -30173 463
+-27842 -30193 475
+-27754 -30290 487
+-27711 -30333 492
+-27533 -30345 503
+-27281 -30385 516
+-26954 -30471 550
+-26917 -30525 549

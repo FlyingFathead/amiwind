@@ -1,6 +1,6 @@
 # The Halloween scene
 
-_Last updated with AmiWind v0.0.62-dev1 (6 November 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -179,6 +179,17 @@ and `--append FILE` to collect the rows; a file already collected is not added t
 ```
 python3 tools/bench_result.py halloween-0.0.62-dev1-001.txt --machine "A1200, 68040 at 40 MHz"
 ```
+
+The reader refuses a file whose figures do not follow from its own frame lines, to the precision the file prints
+them with: the drawing and the disk frames must add up to all the frames, no more frames may show a wait than the
+disk line counts, each average must be its frames over its own seconds, the seconds the sum of the frame times, and
+the disk total (nought when no frame waited), the worst wait and the slowest frames those of the frame lines. A file
+without frame lines or frames, with a line or a name given twice, or with a value that is not a finite number or is
+below zero is refused as well. A wait under 0.005 ms prints as 0.00, so a file can count more waits than its frame
+lines show: then which frames waited cannot be told, the drawing figures are only checked to lie within what the
+frame lines allow, and the row says `"drawing_split": "unproven"`, with the number of such waits in
+`"hidden_waits"`, instead of `"proven"`; a run in which every frame waited has no drawing rate and says `"none"`.
+Drawing figures are compared between rows only when both are proven.
 
 The benchmark is deliberately a heavy scene, meant to push a machine to its limits: a full town around the roof, the
 whole dancing cast with skinned, animated models, and a moving camera that keeps changing shot. Its frame rate is

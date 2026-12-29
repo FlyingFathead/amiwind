@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev8 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev8. |
+| Status reason | Not seen or checked since v0.0.74-dev8 (3 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By a worker, on 16 December 2026 at 10:56 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | the script and console resistance functions, GetResistFire to GetResistParalysis |

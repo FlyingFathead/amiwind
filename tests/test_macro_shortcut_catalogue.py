@@ -240,7 +240,11 @@ LINES = {
              ('aw_goto ref 2098595 tp', W | T), ('dbg goto status', NONE), ('dbg goto stop', NONE)],
     'goto waypoint': [('dbg goto waypoint a_to_b run path', W), ('aw_goto waypoint a_to_b', W),
                       ('dbg goto waypoint r001 from 3 resume', W), ('dbg goto waypoint list', NONE),
-                      ('aw_goto waypoint list', NONE)],
+                      ('aw_goto waypoint list', NONE),
+                      # WAYPOINT-LIST-CONSOLE-OVERFLOW-77: a page and the words to look for still only read
+                      ('dbg goto waypoint list 2', NONE), ('dbg goto waypoint list balmora', NONE),
+                      ('dbg goto waypoint list seyda neen 2', NONE), ('aw_goto waypoint list ashlands 3', NONE),
+                      ('dbg goto waypoint lister', W)],
     'gym': [('dbg gym', T), ('dbg gym leave', T), ('aw_gym', T), ('aw_gym leave', T), ('dbg gym report', NONE),
             ('aw_gym status', NONE)],
     'gym cast': [('dbg gym cast 5', {'gym-workout'}), ('aw_gym cast 5', {'gym-workout'})],

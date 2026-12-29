@@ -1,0 +1,28 @@
+AWPOINT 1
+TITLE Moonmoth Legion Fort to Balmora
+# from: Moonmoth Legion Fort (cell -1,-3, global -4354 -22577)
+# to: Balmora (cell -3,-3, global -21253 -17043)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-4354 -22577 813
+-5446 -21398 1138
+-6710 -20187 925
+-7946 -19008 661
+-10216 -18951 626
+-11538 -18721 497
+-13233 -18635 306
+-13722 -19181 326
+-14929 -19296 336
+-15245 -19727 322
+-16874 -19865 254
+-20587 -19850 298
+-21262 -19500 236
+-21428 -19251 228
+-21985 -19183 312
+-22287 -18897 355
+-22641 -18415 415
+-22746 -17353 420
+-21411 -17043 488
+-21253 -17043 488

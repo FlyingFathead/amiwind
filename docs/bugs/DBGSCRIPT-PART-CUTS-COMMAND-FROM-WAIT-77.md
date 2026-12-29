@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 27 December 2026, in v0.0.77-dev4 |
 | Last checked | 27 December 2026, in v0.0.77-dev4, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.77 (8ad45df, branch v0.0.77-recfix), 28 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb), 29 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 27 December 2026 at 17:07 UTC, in v0.0.77-dev4 |
 | Closed | Not closed |
 | Where | the step executor (debug scripts and recorded macros); reproduced by the automated run of the macro routes/long (written by the native test itself; no library entry) (tests/aga_exec_test.c, the step at line 788; page docs/GAME_RECORDER.md) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit, gate pending | v0.0.77-dev4 (b3a62dd45, branch v0.0.77-recfix) | 2026-12-27 | tests/aga_exec_test.c routes/long (a recorded macro of 215 steps in its first part: before the fix its 4th executor part timed out on the wait) | a 64-step part that would end between a console command and the waitfor right after it ends before the command, so the next part starts with both and the wait sees the line its command printed |
 | fixed in source | a worker commit, not yet gated | v0.0.77 (8ad45df, branch v0.0.77-recfix) | 2026-12-28 | tests/test_macro_library.py RefusalTests and tests/aga_exec_test.c cut cases | the library now cuts a part around a line wait exactly as the script reader does (a wait after a plain command moves with it into the next part); 63+2, 16+2, 63+3 and 64+1 cuts agree in both |
+| shipped | the v0.0.77-dev6 snapshot build | v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb) | 2026-12-29 01:34 +0200 | the delivered build's commit 8e34dbb27 holds the fix commits b3a62dd45, 8ad45df (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-27: reported in v0.0.77-dev4
 - 2026-12-27: fixed in source: a worker's commit, gate pending, v0.0.77-dev4 (b3a62dd45, branch v0.0.77-recfix); tests/aga_exec_test.c routes/long (a recorded macro of 215 steps in its first part: before the fix its 4th executor part timed out on the wait): a 64-step part that would end between a console command and the waitfor right after it ends before the command, so the next part starts with both and the wait sees the line its command printed
 - 2026-12-28: fixed in source: a worker commit, not yet gated, v0.0.77 (8ad45df, branch v0.0.77-recfix); tests/test_macro_library.py RefusalTests and tests/aga_exec_test.c cut cases: the library now cuts a part around a line wait exactly as the script reader does (a wait after a plain command moves with it into the next part); 63+2, 16+2, 63+3 and 64+1 cuts agree in both
+- 2026-12-29 01:34 +0200: shipped: the v0.0.77-dev6 snapshot build, v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb); the delivered build's commit 8e34dbb27 holds the fix commits b3a62dd45, 8ad45df (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -141,6 +143,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DEBUG-TP-TOWN-NAMES-32](DEBUG-TP-TOWN-NAMES-32.md): dbg tp help omits new towns and has no short town names
 - [DEBUG-VIEW-PITCH-DRIFT-54](DEBUG-VIEW-PITCH-DRIFT-54.md): aw_view alone lets the pitch drift, and the greeting camera takes the view during scripted sessions
 - DEV2-REGION-LOAD-CRASH-57 (no report page): v0.0.57-dev1 dev2 image crashes with NUM_FOR_EDICT: bad pointer when a teleport loads another region (dev1 did not)
+- [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
 - [FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74](FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74.md): The automatic fight command never swings while a dead body lies in its crosshair in front of its target
@@ -210,6 +213,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [ROUTE-POINT-REACH-CUTS-CORNER-74](ROUTE-POINT-REACH-CUTS-CORNER-74.md): The test walk along a room's path grid counts a grid point reached from short of it and walks straight on into the furniture the grid goes round
 - [ROUTE-POINT-UNSTANDABLE-77](ROUTE-POINT-UNSTANDABLE-77.md): A route point on a slope too steep to stand on, or inside a rock, is not marked by the Map's route check, and the route walk fails there
 - [ROUTE-WALK-BRIDGE-STRAIGHT-77](ROUTE-WALK-BRIDGE-STRAIGHT-77.md): A route walk leaves a bridge deck and goes round below the bridge instead of crossing it
+- [ROUTE-WALK-CAMERA-SNAPS-77](ROUTE-WALK-CAMERA-SNAPS-77.md): Automated route walks turn the camera hard and suddenly at waypoints, making the walk hard to watch
 - [ROUTE-WALK-NO-WATER-LEG-77](ROUTE-WALK-NO-WATER-LEG-77.md): A route walk stops at the shore when the next route point lies on the water, because the walk's local route has no way across water
 - [ROUTE-WALK-START-UNDER-DECK-77](ROUTE-WALK-START-UNDER-DECK-77.md): A route walk that starts on a raised deck places the player on the ground under it, because the saved point holds the ground's height
 - [ROUTE-WALK-STRIDER-STAIRS-77](ROUTE-WALK-STRIDER-STAIRS-77.md): A route walk cannot walk down the stairs of the Balmora silt strider port: the walk's local route finds no way down within its search

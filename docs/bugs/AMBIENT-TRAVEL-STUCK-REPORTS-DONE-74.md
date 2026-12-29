@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 December 2026, in v0.0.74-dev6 |
+| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 23 December 2026 07:10 UTC, in v0.0.74, a report |
-| Status reason | Seen within the last 3 releases: last seen 23 December 2026, in v0.0.74. |
+| Status reason | Not seen or checked since v0.0.74 (3 releases); the last look: a sighting, 23 December 2026. |
 | Filed | By the developer, on 15 December 2026 at 23:26 UTC, in v0.0.74-dev6 |
 | Closed | Not closed |
 | Where | people and creatures walking on a script's order; seen with Mehra Milo in the Library of Vivec; reproduced by the automated run of the macro quests/main/probe_mehra_walk_undisturbed (tests/macros/quests/main/probe_mehra_walk_undisturbed.awdbg, the step at line 39; page docs/macros/quest-main.md) |

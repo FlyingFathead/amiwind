@@ -1,9 +1,22 @@
 # Networking notes: the two-Amiga arena and future transports
 
-_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
 
-These are planning notes, not a feature. No networked mode exists in AmiWind today, and normal play never needs a
-network stack. Nothing here has been measured by AmiWind yet.
+<!-- contents start -->
+## Contents
+
+- [What the engine already has](#what-the-engine-already-has)
+- [The arena duel](#the-arena-duel)
+- [One socket interface for TCP/IP](#one-socket-interface-for-tcpip)
+- [TCP/IP stacks to evaluate](#tcpip-stacks-to-evaluate)
+- [What would be measured before choosing](#what-would-be-measured-before-choosing)
+- [The test channel](#the-test-channel)
+- [Licensing](#licensing)
+
+<!-- contents end -->
+
+Vivec Arena multiplayer is planned. Normal single-player play needs no network stack. The following
+connection options and acceptance tests describe the proposed work.
 
 **Not yet tested.** The engine's network start-up has never been run. It runs at every boot in which a TCP/IP stack
 answers (when `bsdsocket.library` opens), and three failure paths in `net_amigaudp.c` (an unchecked host-name lookup and
@@ -53,6 +66,20 @@ The order of work:
 4. Two players kept in step.
 5. Only then the arena's combat.
 
+### Starting an Arena trial on both machines
+
+For a trial of the duel between two machines, build the Arena Pit on both and start the same way on both.
+
+- The plain `--miniwind-vivec-arena-pit` preset starts at the quick character screen (it gives the image
+  `--skip-census`, as every MiniWind build without a character of its own does), so a machine can stop in character
+  creation instead of standing in the Pit.
+- For a ready-made character, add `--no-skip-census` (the Hors character) or a character of your own, for example
+  `--quick-character Nord,Barbarian,Arena` (race, class and an optional name, all of them in your game files).
+- Before measuring any link delay, check on both machines that the map resolved (`vai000`, the only cell
+  `Vivec, Arena Pit`) and that the character start completed. A start that did not happen is not a network timeout.
+- The [serial debug link](EXPERIMENTAL-SERIAL.md) is closed during any arena fight, so it does
+  not share the line with the duel.
+
 ### Dedicated Vivec Arena matches
 
 **Proposal for the second stage.** First get the two-Amiga direct duel working. Then let two Amigas join one
@@ -90,6 +117,68 @@ The inherited `-dedicated` switch in [`host.c`](../engine/aga/src/host.c) select
 AmiWind Arena server still needs implementation and testing. Resolve [NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md)
 before the network trial and verify that a machine without networking can still play locally.
 
+## One socket interface for TCP/IP
+
+The proposed expansion for Vivec Arena is to use the Amiga `bsdsocket.library` API across all IP
+connections. One 68k executable should be able to use either an emulator's implementation or a compatible
+stack on an Amiga. The menu label is **TCP/IP** because the underlying connection could be Ethernet,
+Wi-Fi or even PPP over a serial link. **Null Modem** means a direct cable with a separate game protocol.
+
+| Path | Who handles TCP/IP? | What to configure |
+| --- | --- | --- |
+| Emulated `bsdsocket.library` | The emulator passes the Amiga application's socket calls to the host stack. | Enable socket emulation. No separate Amiga stack or downloaded library file is needed. |
+| Emulated network card | A stack such as Roadshow or MiamiDX runs inside AmigaOS. | Disable socket emulation for this test. Select a virtual card such as the A2065 with its guest driver, or a SANA-II interface such as `uaenet.device`. Configure the guest stack and IP address. |
+| Physical Amiga | The installed Amiga stack provides the library. | Use a supported card and driver, or a PPP link. Check the interface before starting the game. |
+
+Choose one provider per test. Record the exact emulator build, host OS, stack, driver and address. These
+are configuration references for 68k guests. No entry certifies a working duel.
+
+| Emulator | Host sockets | Guest stack |
+| --- | --- | --- |
+| FS-UAE 3 | [`bsdsocket_library = 1`](https://fs-uae.net/docs/3/options/bsdsocket_library/) | [`network_card = a2065`](https://fs-uae.net/docs/3/options/network_card/) |
+| WinUAE | [Socket emulation](https://github.com/tonioni/WinUAE/blob/master/cfgfile.cpp) (`bsdsocket_emu`) | A2065. The [Unix port](https://github.com/tonioni/WinUAE/blob/master/README_unix.md) also describes `uaenet.device` and host backends. |
+| Amiberry | [Expansions → bsdsocket.library](https://github.com/BlitterStudio/amiberry/wiki/GUI-Expansions#bsdsocketlibrary) | [Expansions → uaenet.device](https://github.com/BlitterStudio/amiberry/wiki/GUI-Expansions#uaenetdevice) where available. Check the settings exposed by the particular firmware. |
+
+The [THEA1200 cable trial](THEA1200_STUDY.md#usb-serial-on-thea1200) explains which program owns
+`serial.device`. With PPP the stack owns it. With a raw cable the future duel driver owns it. Never run
+PPP, the serial debugger and a direct duel on the same port at once.
+
+### A proposed startup check
+
+Show what the build includes without probing the serial port or opening a listener. For example, a
+serial-enabled build could report **Serial debug off**. A minimal build could say **Serial debug omitted**.
+Show **TCP/IP unchecked** until a user requests it, or **UDP disabled** with `-noudp`. Never infer a
+connected cable, a working network or a reachable opponent from a compiled option or an open library.
+
+On request, try the selected transport and report the first failed step. Release the device or socket
+on failure. Keep solo play available and let the user retry. This would change the inherited UDP startup
+behaviour described below.
+
+### Before relying on a stack
+
+The inherited [Amiga UDP driver](../engine/aga/src/net_amigaudp.c) already opens the library at run time
+and uses nonblocking datagrams. If the library is missing, its startup message just means UDP is unavailable.
+For an offline run, `-noudp` skips this driver's library check. An installed but poorly configured stack
+can still trigger [NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md). First verify that these failures
+disable only the affected IP option and leave solo play and any independent cable path available.
+
+1. Start with two isolated emulator instances on a private network. Use explicit peer addresses and distinct
+   ports. Each container's `127.0.0.1` reaches itself. Verify that the guest can receive traffic as well as
+   send it. A NAT setup that allows browsing may still prevent a peer from joining.
+2. On each provider, exchange numbered UDP datagrams both ways while both instances keep drawing frames.
+   Count gaps, duplicates and reordering. Check nonblocking reads with no data, rebind after a clean close
+   and recover from a missing peer. Swap host and joiner.
+3. Separately try nonblocking TCP connect, accept, partial reads and writes, timeout, disconnect and
+   reconnect. Check that neither end stalls. TCP is useful for an ordered debug stream. The first candidate
+   for movement is UDP. The menu label does not require a TCP stream for every message.
+4. Repeat with mixed providers and a physical Amiga. Record round-trip times, worst frame time, packet
+   loss and memory use against the same scene offline. Verify the Pit start on both machines before
+   measuring gameplay.
+
+Older [Amiberry](https://github.com/BlitterStudio/amiberry/issues/1359) and
+[FS-UAE](https://github.com/FrodeSolheim/fs-uae/issues/327) reports are reasons to test the installed
+versions. A successful library open alone says little about a game exchanging data in both directions.
+
 ## TCP/IP stacks to evaluate
 
 Several Amiga TCP/IP stacks are in active development. The table lists them as each project describes itself on its
@@ -120,10 +209,12 @@ stack is chosen only after these numbers exist.
 
 ## The test channel
 
-Today the developer's remote console uses a shared folder (see the remote console part of
-[FS-UAE development](FS-UAE-DEVELOPMENT.md#optional-remote-interfaces)). Batching comes first. A serial or socket
-channel is considered only if measurements show the folder is the bottleneck. A native TCP/IP stack is mainly of
-interest for running the same automated tests on real Amigas over Ethernet, not for the emulator.
+Use the [shared-folder console](FS-UAE-DEVELOPMENT.md#optional-remote-interfaces) or, on a build
+that includes it, the [serial debug link](EXPERIMENTAL-SERIAL.md). FS-UAE can carry serial bytes over
+a host TCP connection while the Amiga still opens `serial.device`. A proposed native TCP debug connection
+would open a socket through `bsdsocket.library` inside AmigaOS. Keep debug commands out of all
+multiplayer packets and close the debugger during a fight. A working debugger cannot establish that
+the Arena protocol works.
 
 ## Licensing
 
@@ -132,11 +223,15 @@ interest for running the same automated tests on real Amigas over Ethernet, not 
   code are under GPL-2.0-or-later, and the AmiQuake port they build on is built and distributed under GPLv2. The
   [licence file](../LICENSE) is the GPLv3 text; the split is described in
   [Licensing, provenance and credits](LICENSING_AND_CREDITS.md).
-- **The plan.** AmiWind talks to the network only through the standard `bsdsocket.library` interface. It bundles no
-  TCP/IP stack and carries no stack's source. The player installs whichever compatible stack suits their machine: an
-  established one, or AmiNetXDuo, Riptide or AmiTCP_NG once they have been tested. Normal play needs none.
-- **If that changed.** If a stack or any of its files were ever shipped with AmiWind, each file's licence and notices
-  would be checked first.
+- **Distribution proposal.** Use the published socket interface. The player or emulator supplies the stack.
+  Keep third-party stack binaries out of the repository, HDF and release kit. Check the terms of the exact
+  SDK headers, inline code and link libraries used to build the engine. The [Roadshow SDK](https://roadshow.apc-tcp.de/index-en.php)
+  documents the interface. Its availability does not grant permission to redistribute Roadshow or MiamiDX.
+- **If a stack is ever bundled**, review that exact implementation, its dependencies and the
+  [engine licence](../engine/aga/COPYING) together. For example, [AmiTCP NG](https://github.com/MW0MWZ/AmiTCP_NG#license)
+  declares GPLv2 and retains original AmiTCP and BSD notices. Check corresponding source, build scripts,
+  written notices and any extra terms for that distribution. Do not assume runtime loading alone settles
+  GPL compatibility or that an optional third-party stack qualifies for the system library exception.
 - **For reference, AmiNetXDuo.** Its page states MIT for the project, with exceptions confined to the files it names:
   ThreadX and NetX Duo (MIT), the NE2000 core of its network driver (BSD-2-Clause), Dropbear (MIT-style), a bundled
   Installer (original Commodore-Amiga and Sylvan Technical Arts copyrights retained, separate from the MIT licence),

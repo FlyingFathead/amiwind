@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 12 December 2026, in v0.0.73-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev6 (3 releases); the last look: first noticed, 12 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev6 (4 releases); the last look: first noticed, 12 December 2026. |
 | Filed | By the developer, on 12 December 2026 at 12:52 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the NPC bake's fallback messages in the builder |

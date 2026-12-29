@@ -1,0 +1,23 @@
+AWPOINT 1
+TITLE Aharasaplit Camp, Zallay's Yurt to Dralas Ancestral Tomb
+# from: Aharasaplit Camp, Zallay's Yurt (cell 4,19, global 35636 160993)
+# to: Dralas Ancestral Tomb (cell 5,19, global 46511 160568)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+35636 160993 154
+36776 160798 197
+37629 160708 172
+38518 160603 162
+38986 160470 179
+39427 160204 179
+40077 160023 202
+42672 160323 146
+43126 160365 139
+43707 160330 98
+44189 160267 105
+44672 160330 136
+44959 160246 136
+46511 160568 331
+FIND door ref 187438

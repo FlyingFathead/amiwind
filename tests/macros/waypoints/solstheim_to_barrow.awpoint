@@ -1,0 +1,20 @@
+AWPOINT 1
+TITLE Solstheim, Lukesturm Barrow to Solstheim, Connorflenge Barrow
+# from: Solstheim, Lukesturm Barrow (cell -19,21, global -153382 175162)
+# to: Solstheim, Connorflenge Barrow (cell -18,21, global -141899 177687)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-153382 175162 966
+-152098 176575 808
+-150460 177699 897
+-148758 177891 769
+-146606 177795 704
+-145643 177185 769
+-144486 177795 847
+-143844 177827 774
+-142680 176865 458
+-141981 177317 136
+-141899 177687 57
+FIND door ref 8412345

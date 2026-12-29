@@ -1,0 +1,17 @@
+AWPOINT 1
+TITLE Falasmaryon to Kogoruhn
+# from: Falasmaryon (cell -1,14, global -6886 117875)
+# to: Kogoruhn (cell 0,14, global 4141 118830)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-6886 117875 704
+-5587 118018 704
+-3439 117694 773
+-661 117302 800
+780 116787 892
+2967 116777 879
+3998 117073 858
+4485 118429 998
+4141 118830 1140

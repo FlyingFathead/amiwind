@@ -254,5 +254,30 @@ class FastRamLauncherRunTests(unittest.TestCase):
         self.assertEqual(self.run_main(['--configure-only'])[0], 1)
 
 
+class PresetCropTests(unittest.TestCase):
+    """The shipped play presets show only the drawn 320x200 picture with the same key and value as the current
+    version's preset for that emulator (FS-UAE zoom, WinUAE gfx_auto_crop); the two measurement presets leave it out
+    on purpose."""
+    PLAY = {'AmiWind-68060-FS-UAE.fs-uae': 'zoom', 'AmiWind-68060-A4000-FS-UAE.fs-uae': 'zoom',
+            'AmiWind-68060-WinUAE.uae': 'gfx_auto_crop', 'AmiWind-68060-A4000-WinUAE.uae': 'gfx_auto_crop'}
+    MEASURE = ('AmiWind-Measure-68040-50MHz-FS-UAE.fs-uae', 'AmiWind-Measure-68060-82MHz-FS-UAE.fs-uae')
+
+    @staticmethod
+    def active(name, key):
+        # every value of KEY on a line that is not a comment, whatever its case or its '-' / '_' spelling
+        text = (ROOT / 'resources/emulators' / name).read_text(encoding='utf-8')
+        pattern = r'(?im)^[ \t]*%s[ \t]*=[ \t]*(.*?)[ \t]*$' % key.replace('_', '[_-]')
+        return re.findall(pattern, text)
+
+    def test_play_presets_crop_like_the_current_version_and_measurement_presets_do_not(self):
+        current = {'zoom': self.active('AmiWind-v%s-FS-UAE.fs-uae' % VERSION, 'zoom'),
+                   'gfx_auto_crop': self.active('AmiWind-v%s-WinUAE.uae' % VERSION, 'gfx_auto_crop')}
+        self.assertEqual(current, {'zoom': ['auto'], 'gfx_auto_crop': ['true']})
+        for name, key in self.PLAY.items():
+            self.assertEqual(self.active(name, key), current[key], name)
+        for name in self.MEASURE:
+            self.assertEqual(self.active(name, 'zoom'), [], name)
+
+
 if __name__ == '__main__':
     unittest.main()

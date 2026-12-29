@@ -1,0 +1,12 @@
+AWPOINT 1
+TITLE Solstheim to Solstheim, Kolfinna's Dwelling
+# from: Solstheim (cell -21,19, global -166763 161852)
+# to: Solstheim, Kolfinna's Dwelling (cell -21,19, global -167735 162633)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-166763 161852 139
+-166950 162540 102
+-167485 162610 0
+-167735 162633 0

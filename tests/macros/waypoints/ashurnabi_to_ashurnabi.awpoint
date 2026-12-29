@@ -1,0 +1,13 @@
+AWPOINT 1
+TITLE Ashurnabitashpi to Ashurnabitashpi
+# from: Ashurnabitashpi (cell -6,17, global -44266 146712)
+# to: Ashurnabitashpi (cell -5,17, global -37343 142453)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-44266 146712 899
+-42539 144903 925
+-39744 143456 878
+-37722 142651 840
+-37343 142453 849

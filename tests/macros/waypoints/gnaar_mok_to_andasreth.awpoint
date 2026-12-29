@@ -1,0 +1,22 @@
+AWPOINT 1
+TITLE Gnaar Mok to Andasreth
+# from: Gnaar Mok (cell -7,4, global -56410 37591)
+# to: Andasreth (cell -9,5, global -68374 45934)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-56410 37591 155
+-58332 38456 305
+-59561 38951 256
+-60340 39591 298
+-61024 40317 182
+-63490 41471 264
+-67132 41439 149
+-69025 41822 520
+-68865 43083 2015
+-68897 43937 2345
+-68822 44332 2031
+-68566 45048 1799
+-68427 45635 1983
+-68374 45934 1940

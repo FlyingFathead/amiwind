@@ -1,0 +1,27 @@
+AWPOINT 1
+TITLE Ald Sotha to Beshara
+# from: Ald Sotha (cell 6,-9, global 55371 -71320)
+# to: Beshara (cell 6,-10, global 54043 -79832)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+55371 -71320 692
+54386 -71096 701
+53700 -69976 846
+52551 -69782 966
+51776 -70050 1004
+51149 -70587 943
+50388 -71229 807
+50343 -72392 680
+51089 -74003 746
+51492 -75003 715
+50881 -75554 775
+51074 -76241 800
+51224 -77121 813
+51477 -77404 882
+53551 -78180 707
+53580 -79056 748
+53938 -79325 710
+54043 -79832 786
+FIND door ref 300697

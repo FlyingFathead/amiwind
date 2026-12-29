@@ -1,0 +1,13 @@
+AWPOINT 1
+TITLE Indoranyon to Indoranyon, Propylon Chamber
+# from: Indoranyon (cell 14,9, global 119697 76012)
+# to: Indoranyon, Propylon Chamber (cell 14,9, global 118798 76907)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+119697 76012 778
+119424 76530 869
+119052 76491 812
+118798 76907 809
+FIND door ref 114065

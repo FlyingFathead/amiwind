@@ -1,0 +1,12 @@
+AWPOINT 1
+TITLE Skaal Village to Skaal Village, The Greathall (alternative 2)
+# from: Skaal Village (cell -20,25, global -158975 212094)
+# to: Skaal Village, The Greathall (cell -20,25, global -158963 212604)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-158975 212094 2952
+-158891 212318 2939
+-158963 212604 2943
+FIND door ref 8397570

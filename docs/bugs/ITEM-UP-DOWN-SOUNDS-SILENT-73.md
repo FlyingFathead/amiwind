@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 10 December 2026 23:34 UTC, in v0.0.73-dev2, a report |
-| Status reason | Not seen or checked since v0.0.73-dev2 (3 releases); the last look: a sighting, 10 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev2 (4 releases); the last look: a sighting, 10 December 2026. |
 | Filed | By a worker, on 10 December 2026 at 22:30 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
 | Where | every item: picked up in the world, taken from or put into a container, equipped or dropped in the inventory |

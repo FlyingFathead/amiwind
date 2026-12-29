@@ -1,0 +1,16 @@
+AWPOINT 1
+TITLE Khuul to Seran Ancestral Tomb
+# from: Khuul (cell -8,16, global -64183 131323)
+# to: Seran Ancestral Tomb (cell -9,16, global -68957 132908)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-64183 131323 812
+-64948 132050 729
+-65358 132274 728
+-66645 132423 703
+-67018 132796 681
+-68379 132945 699
+-68957 132908 701
+FIND door ref 320667

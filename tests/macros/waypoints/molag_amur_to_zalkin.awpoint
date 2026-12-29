@@ -1,0 +1,25 @@
+AWPOINT 1
+TITLE Molag Amur Region to Zalkin-Sul Egg Mine
+# from: Molag Amur Region (cell 8,1, global 73166 10353)
+# to: Zalkin-Sul Egg Mine (cell 8,2, global 69680 19334)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+73166 10353 650
+73133 11020 645
+73078 12104 657
+73122 12759 697
+73275 13732 824
+73373 14256 846
+73439 14748 835
+73428 15663 812
+73034 16657 688
+72412 17324 661
+72073 17673 719
+71494 18154 911
+71035 18416 954
+70543 18733 956
+70106 19061 1047
+69680 19334 1123
+FIND door ref 70723

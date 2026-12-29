@@ -19,6 +19,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 #include "quakedef.h"
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+#include "aw_remote.h"
+#endif
 
 void CL_FinishTimeDemo (void);
 
@@ -331,6 +334,10 @@ void CL_PlayDemo_f (void)
 		return;
 	}
 
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+	/* before playback and before any of the demo is read: the serial debug link is closed for the rest of the run */
+	AW_SerialDemoStarted ();
+#endif
 	cls.demoplayback = true;
 	cls.state = ca_connected;
     if (!CL_ReadDemoTrack(cls.demofile, &cls.forcetrack)) {

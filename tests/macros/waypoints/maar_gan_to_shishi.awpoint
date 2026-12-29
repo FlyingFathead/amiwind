@@ -1,0 +1,23 @@
+AWPOINT 1
+TITLE Maar Gan to Shishi
+# from: Maar Gan (cell -2,13, global -12082 109844)
+# to: Shishi (cell -4,15, global -27369 123233)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-12082 109844 929
+-13430 111546 1186
+-14094 112379 1156
+-15041 113537 1040
+-16028 114418 791
+-18317 115615 722
+-18988 116470 704
+-20599 117679 707
+-22059 118547 704
+-22980 119165 704
+-24098 120468 743
+-25045 121152 741
+-26856 122627 797
+-27369 123233 820
+FIND door ref 148758

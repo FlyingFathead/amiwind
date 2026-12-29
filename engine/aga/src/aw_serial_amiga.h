@@ -32,11 +32,16 @@ static void link_owned(int script)
  * loopback, net_drivers[0]) closes it for the rest of the run, whatever aw_serial_debug says afterwards: nothing a
  * network peer sends reaches it, and a cable game never shares the port with it. Latched, because a server's stuffed
  * commands run in the client's command buffer and could otherwise disconnect and set aw_serial_debug again: the frame
- * hook evaluates this every frame before the command buffer runs (host.c), so the latch is set first. */
+ * hook evaluates this every frame before the command buffer runs (host.c), so the latch is set first.
+ * A demo too (SERIAL-LINK-IN-DEFAULT-BUILD-77): its stuffed commands run in the same buffer, and with `wait` lines
+ * they go on after the demo has ended, so a demo played in this run closes the link for the rest of the run as well.
+ * The demo's latch is set where it starts (AW_SerialDemoStarted, below): a demo can begin and end between two frame
+ * hooks. The look at cls.demoplayback here stays as a second guard. */
 static int serial_networked;
 static int link_multiplayer(void)
 {
-    if(!serial_networked && (svs.maxclients>1 || (cls.state==ca_connected && cls.netcon && cls.netcon->driver!=0)))
+    if(!serial_networked && (svs.maxclients>1 || cls.demoplayback ||
+                             (cls.state==ca_connected && cls.netcon && cls.netcon->driver!=0)))
         serial_networked=1;
     return serial_networked;
 }
@@ -63,6 +68,29 @@ static void link_state(char *out,int size)
 #include "aw_serial_wire.h"
 static cvar_t serial_level={"aw_serial_debug","0"};
 static int serial_attempt,serial_exit,serial_told;
+/* START-UP (SERIAL-LINK-IN-DEFAULT-BUILD-77): the link is compiled into the default engine, so a level line left in a
+ * configuration file the game runs at start-up (an autoexec.cfg kept from a debug image, say) must not open the port.
+ * Until the start-up configuration has run (aw_startup, the last line of quake.rc, calls AW_SerialStartupDone) only
+ * the start option -awserial opens the link; then a level a start-up file set without -awserial is set back to 0,
+ * with a console line that says so. From then on the level is a local step of the player's: the console, or a file
+ * the player runs with exec. */
+static int serial_started;
+void AW_SerialStartupDone(void)
+{
+    if(serial_started)return;
+    serial_started=1;
+    if(serial_level.value!=0 && !COM_CheckParm("-awserial")){
+        Con_Printf("Serial debug level %s from a start-up file not used: set it in the console, or start with -awserial\n",
+                   serial_level.string);
+        Cvar_Set("aw_serial_debug","0");
+    }
+}
+/* the level asked for: 1 to 3, else 0 (any other value; and any level before start-up has run, without -awserial) */
+static int serial_asked(void)
+{
+    int level=serial_level.value==1?1:serial_level.value==2?2:serial_level.value==3?3:0;
+    return serial_started || COM_CheckParm("-awserial")?level:0;
+}
 static int serial_normal(void)
 {
     return !link_multiplayer() && !AW_ArenaActive() && cls.state!=ca_dedicated && !cls.demoplayback &&
@@ -129,6 +157,22 @@ static void serial_stop(const char *why)
     if(cancel)AW_ExecCancel(why);
 }
 
+/* A DEMO STARTS (SERIAL-LINK-IN-DEFAULT-BUILD-77): cl_demo.c CL_PlayDemo_f calls this once the demo file is open, just
+ * before playback is set and before any of the demo's messages is read; timedemo and the start-up demo loop go through
+ * CL_PlayDemo_f too. The frame hook's look at cls.demoplayback (link_multiplayer, serial_normal) alone can miss a whole
+ * demo: before the full signon the client reads a demo to its end in the frame it started (cl_main.c), and its end
+ * (cl_demo.c CL_StopPlayback) clears demoplayback before the next frame hook, while the lines it stuffed stay in the
+ * command buffer and run after it. So the latch is set here, at once, whatever the level and the remote log say; a
+ * link that is open is told, closed and its own run cancelled here too (as the console's aw_batch cancel does, from a
+ * command); nothing opens it again in this run. */
+void AW_SerialDemoStarted(void)
+{
+    serial_networked=1;   /* latched first, whatever the level and the remote log say */
+    if(!serial_told && (serial_asked() || serial_link)){
+        serial_told=1;Con_Printf("Serial debug off for the rest of the run: a multiplayer game or a demo\n");}
+    if(serial_link || serial_run[0])serial_stop("serial debug stopped: a demo");
+}
+
 static void serial_open(void)
 {
     aw_serial_t *s;
@@ -165,9 +209,9 @@ static void serial_start(aw_serial_t *s,int cmd,char *data,unsigned long len)
 
 static void serial_frame(void)
 {
-    int level=serial_level.value==1?1:serial_level.value==2?2:serial_level.value==3?3:0;
+    int level=serial_asked();
     if(link_multiplayer() && !serial_told && (level || serial_link)){
-        serial_told=1;Con_Printf("Serial debug off for the rest of the run: a multiplayer game\n");}
+        serial_told=1;Con_Printf("Serial debug off for the rest of the run: a multiplayer game or a demo\n");}
     if(!level || !serial_normal()){
         if(serial_link || serial_run[0])serial_stop("serial debug stopped");
         /* Require explicit rearming after a mode boundary. */

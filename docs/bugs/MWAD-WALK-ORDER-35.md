@@ -203,6 +203,8 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [CACHE-KEY-LOOKUP-NO-USE-68](CACHE-KEY-LOOKUP-NO-USE-68.md): Reuse keys read by lookup (CHIM units, CHIMport cells, ocean) record no use, so the collector cannot age them
 - [CACHE-NO-PROVENANCE-36](CACHE-NO-PROVENANCE-36.md): Cache and pool entries were keyed by SHA-256 but did not record when, by which run, from which version and commit they were made, and some recorded no output hash
 - [CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77](CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77.md): The build cache's retention list put some image pass entries written by a kept build on its drop list, so its own check refused it
+- [CACHE-PRUNE-PROOF-LOST-BETWEEN-ENTRIES-77](CACHE-PRUNE-PROOF-LOST-BETWEEN-ENTRIES-77.md): Cache prune can remove the last name of a file shared by two cache entries when the file is written while the first entry is removed
+- [CACHE-PRUNE-RECOVERY-POINTS-AT-WRONG-HOLD-77](CACHE-PRUNE-RECOVERY-POINTS-AT-WRONG-HOLD-77.md): When a cache prune removal stops part way and its hold folder was moved or replaced, the recovery message points at an unrelated or missing folder
 - [CACHE-REUSE-LOG-UNBOUNDED-68](CACHE-REUSE-LOG-UNBOUNDED-68.md): The build cache's use log grows by one line per unit hit and is never trimmed (18 GB for the CHIM unit cache)
 - [CHAIN-RESUME-REBUILDS-PERF-ONLY-RUN-77](CHAIN-RESUME-REBUILDS-PERF-ONLY-RUN-77.md): A delivery resume rebuilt a commit whose earlier build had been delivered after failing only its performance guard
 - [CHAIN-RESUME-TAKES-CHECK-AS-BUILD-74](CHAIN-RESUME-TAKES-CHECK-AS-BUILD-74.md): A development build chain takes its own dry-run check's result for a finished build and skips the build
@@ -222,6 +224,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [CHIMPORT-UNITS-NOT-SHARED-WITH-BUILD-68](CHIMPORT-UNITS-NOT-SHARED-WITH-BUILD-68.md): A build module's world stage converts again every unit a CHIMport run already made for the same cells
 - [DELIVER-RESUME-NEW-COMMIT-NO-SOURCE-68](DELIVER-RESUME-NEW-COMMIT-NO-SOURCE-68.md): A delivery resumed on an earlier finished build for a newer commit stops because that commit's source export does not exist
 - [DOOR-CHECK-KNOWN-UNKEYED-54](DOOR-CHECK-KNOWN-UNKEYED-54.md): config/door-check-known.json is in no stage key: an edit to the known list never re-runs a passed image's door check
+- [GAME-MAP-KEY-FOLLOWS-CLI-DEFAULT-77](GAME-MAP-KEY-FOLLOWS-CLI-DEFAULT-77.md): The game map stage rebuilds when only a tracker file's metadata changes, because its key follows a code file name as a command and reaches that script's default input
 - [GATE-SUITE-TAIL-ONE-MODULE-77](GATE-SUITE-TAIL-ONE-MODULE-77.md): The test suite ends with one slow test module running alone on a single core
 - [JANITOR-KEEPS-RUNS-OF-FINISHED-REQUESTS-68](JANITOR-KEEPS-RUNS-OF-FINISHED-REQUESTS-68.md): The build volume's cleanup keeps old runs for ever when any earlier, finished build request named them as the source of its reused stages
 - [K-BACKUP-RUN-COPY-SYMLINKS-68](K-BACKUP-RUN-COPY-SYMLINKS-68.md): Archiving a superseded build run to the archive drive fails for runs that hold symbolic links

@@ -1,0 +1,28 @@
+AWPOINT 1
+TITLE Ald-ruhn to Ghostgate
+# from: Ald-ruhn (cell -1,5, global -8042 44857)
+# to: Ghostgate (cell 2,4, global 20801 38440)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-8042 44857 1867
+-6404 44198 1589
+-3636 43994 1366
+-2507 42695 2142
+-1415 41151 2823
+110 40342 3975
+1918 39890 4352
+4271 39626 4489
+7227 37555 3272
+9938 38045 3538
+11858 38798 3888
+13572 38346 3563
+15304 37405 2757
+16791 36576 1900
+17940 35785 1176
+18862 35334 845
+19314 35635 774
+20236 36670 855
+20519 36972 923
+20801 38440 1174

@@ -1,0 +1,10 @@
+AWPOINT 1
+TITLE Gnisis to Gnisis, Almu Cave Dwelling
+# from: Gnisis (cell -11,11, global -86765 96579)
+# to: Gnisis, Almu Cave Dwelling (cell -11,11, global -86765 96579)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-86765 96579 1574
+FIND door ref 3263

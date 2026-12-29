@@ -1,0 +1,22 @@
+AWPOINT 1
+TITLE Ascadian Isles Region to Lleran Ancestral Tomb
+# from: Ascadian Isles Region (cell -2,-6, global -10808 -44302)
+# to: Lleran Ancestral Tomb (cell -3,-6, global -19296 -48971)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+-10808 -44302 100
+-12688 -44287 320
+-14060 -45048 251
+-15134 -46629 247
+-15611 -47062 255
+-15582 -47614 190
+-16104 -47912 240
+-16536 -47927 274
+-16521 -48300 275
+-17506 -48345 360
+-17625 -48927 253
+-18953 -48986 140
+-19296 -48971 107
+FIND door ref 315557

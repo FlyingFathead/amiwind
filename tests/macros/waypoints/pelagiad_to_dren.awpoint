@@ -1,0 +1,26 @@
+AWPOINT 1
+TITLE Pelagiad to Dren Plantation
+# from: Pelagiad (cell 0,-7, global 1951 -54116)
+# to: Dren Plantation (cell 2,-7, global 21531 -53800)
+# drawn by: the map page
+# public route: made by tools/public_routes.py from a path saved on the Toolkit map, its points as saved
+EXTERIOR
+FOLLOWGROUND on
+1951 -54116 1004
+3402 -53964 1348
+4834 -53926 1425
+8529 -53945 1662
+11049 -54775 493
+12262 -55262 528
+14114 -55577 261
+14414 -55509 179
+15178 -54650 434
+15560 -54383 547
+15875 -54125 614
+16180 -54001 605
+16724 -53772 586
+17293 -53628 617
+18763 -53657 648
+20529 -53733 648
+21044 -53762 651
+21531 -53800 699
