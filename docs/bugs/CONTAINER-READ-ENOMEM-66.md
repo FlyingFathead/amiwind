@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 65 times; something has to be done
+## PERSISTING: reported 66 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -69,6 +69,7 @@
 - Reported with v0.0.77-dev3 at 2026-12-27 00:43 +0200: The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again.
 - Reported with v0.0.77-dev3 at 2026-12-27 05:10 +0200: Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows.
 - Reported with v0.0.77-dev6 at 2026-12-29 00:34 +0200: A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried.
+- Reported with v0.0.78-dev1 at 2026-12-30 04:23 +0200: Seen again during a development build: a large file copy out of a build container failed with an out-of-memory error while the host memory was mostly page cache; a retry a minute later succeeded.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -77,8 +78,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 28 December 2026 22:34 UTC, in v0.0.77-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 29 December 2026, in v0.0.77-dev6. |
+| Last checked | 30 December 2026 02:23 UTC, in v0.0.78-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev1. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -174,6 +175,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-27 00:43 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | - | The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again. |
 | 2026-12-27 05:10 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | gate | Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows. |
 | 2026-12-29 00:34 +0200 | v0.0.77-dev6 | seen again | - | - | - | - | - | A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried. |
+| 2026-12-30 04:23 +0200 | v0.0.78-dev1 | seen again | - | - | - | - | - | Seen again during a development build: a large file copy out of a build container failed with an out-of-memory error while the host memory was mostly page cache; a retry a minute later succeeded. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -244,6 +246,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-27 00:43 +0200: seen again in v0.0.77-dev3: The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again.
 - 2026-12-27 05:10 +0200: seen again in v0.0.77-dev3: Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows.
 - 2026-12-29 00:34 +0200: seen again in v0.0.77-dev6: A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried.
+- 2026-12-30 04:23 +0200: seen again in v0.0.78-dev1: Seen again during a development build: a large file copy out of a build container failed with an out-of-memory error while the host memory was mostly page cache; a retry a minute later succeeded.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -252,7 +255,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 65 times; something has to be done](#persisting-reported-65-times-something-has-to-be-done)
+- [PERSISTING: reported 66 times; something has to be done](#persisting-reported-66-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)

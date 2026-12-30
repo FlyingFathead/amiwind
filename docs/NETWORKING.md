@@ -1,6 +1,6 @@
 # Networking notes: the two-Amiga arena and future transports
 
-_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
+_Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -78,8 +78,9 @@ The order of work:
 
 ### The cable duel in v0.0.78-dev1
 
-**Experimental. Its two ends are tested against each other in native test fixtures with stand-ins, not as two complete
-game sessions; not yet played on two real Amigas or over a real cable, and its memory and timing are not measured.**
+**Experimental. Since v0.0.78-dev3 two complete games have fought it to its end, on two emulated Amigas with their
+serial ports joined; not yet played on two real Amigas or over a real cable, and its memory and timing are not
+measured.**
 
 - **Starting it.** Join two Amigas with a null-modem cable. On one, type `aw_pit host` in the console; on the other,
   `aw_pit join`. Each first shows a warning about the cable, with Cancel selected; **Cable connected** opens
@@ -88,7 +89,8 @@ game sessions; not yet played on two real Amigas or over a real cable, and its m
   from your own AmigaOS 3.x installation, as described in [the serial debug link](EXPERIMENTAL-SERIAL.md).
 - **The fight.** Both fighters use the fixed duel loadout. The inventory, equipment, stats and magic windows pause
   nothing: the fight goes on while they are open, and controls held when a window opens are let go. T throws a
-  taunt from the voice lines of your own race and sex, shown in the subtitle box. Always use best attack is left
+  taunt from the voice lines of your own race and sex, shown in the subtitle box. Both screens show and sound the
+  fight since v0.0.78-dev3: swings, hits, the health bars and the fall. Always use best attack is left
   out of the duel and shown greyed in the Preferences; the solo debug Arena keeps its options.
 - **What the duel refuses.** The journal, the map, Wait, Rest, New, Save and Load are each refused with the game's
   own box, for example "Journal is disabled in the Vivec Arena mode." The quick save and quick load keys and the

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 October 2026, in v0.0.32-dev |
 | Last checked | 24 December 2026 07:49 UTC, in v0.0.76-dev4, a report |
-| Status reason | Fixed in source in v0.0.78-dev1 (c904f00d64), 29 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c), 30 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | UDP network start-up (net_amigaudp.c) |
@@ -32,6 +32,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.78-dev1 (48690cc7, after v0.0.77) | 2026-12-29 | gate 18545 | The TCP/IP driver opens only when a network command asks for it (connect, search, listen, a dedicated server), never at boot or on a map load, and a failed start prints a console line instead of stopping the game |
 | fixed in source | a gated commit | v0.0.78-dev1 (c904f00d64) | 2026-12-29 | gate 18554 on f5c460d8c5; the network tests of netfix2 (red on the old sources, green on the new) | the network stack stays closed at a normal start and opens once on an explicit request; discovery follows a port change and a failed address lookup sends nothing; not yet seen on a real stack |
+| shipped | the v0.0.78-dev1 snapshot build | v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c) | 2026-12-30 06:15 +0200 | the delivered build's commit e65df2cf7 holds the fix commits 48690cc7, c904f00d6 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -48,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-24 09:49 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the network start-up still uses the host lookup result without a null test (`net_amigaudp.c` lines 79-80) and stops the game when its control socket cannot be opened (lines 89-90); it is compiled in and ...
 - 2026-12-29: fixed in source: a gated commit, v0.0.78-dev1 (48690cc7, after v0.0.77); gate 18545: The TCP/IP driver opens only when a network command asks for it (connect, search, listen, a dedicated server), never at boot or on a map load, and a failed start prints a console line instead of stopping the game
 - 2026-12-29: fixed in source: a gated commit, v0.0.78-dev1 (c904f00d64); gate 18554 on f5c460d8c5; the network tests of netfix2 (red on the old sources, green on the new): the network stack stays closed at a normal start and opens once on an explicit request; discovery follows a port change and a failed address lookup sends nothing; not yet seen on a real stack
+- 2026-12-30 06:15 +0200: shipped: the v0.0.78-dev1 snapshot build, v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c); the delivered build's commit e65df2cf7 holds the fix commits 48690cc7, c904f00d6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

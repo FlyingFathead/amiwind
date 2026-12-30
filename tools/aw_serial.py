@@ -1098,10 +1098,12 @@ class BridgeTimeline:
             self.stream.flush()
         self.initial = False
 
-    def close(self, reason):
+    def close(self, reason, unsent=None):
         if self.pending:
             seq, op, _, sent = self.pending
             self.event("TX", sent, seq=seq, op=op)
+        if unsent:
+            self.event("CANCELLED", text=unsent[0], reason=unsent[1])
         if reason not in ("/quit", "terminal EOF"):
             self.event("ERROR", reason=reason)
         self.event("CLOSE", reason=reason)
@@ -1189,7 +1191,9 @@ def terminal_pump(link, listener, client, reader, queued, output, script, versio
                 return "terminal EOF"
             if data:
                 queued.extend(reader.feed(data, client.sendall))
-            continue
+            if not queued:
+                continue
+            # A command just taken gets its INPUT line before the link is used again, so a failed poll cannot hide it.
         word = queued.pop(0)
         if word is None:
             say(b"Refused. Enter up to 255 printable ASCII characters.")
@@ -1330,8 +1334,12 @@ def paired_terminal(args, listener, client, reader, lines, script):
                 index.write(b"incomplete " + type(exc).__name__.encode() + b"\n")
             raise
         finally:
+            # The paired tab's command that the bridge never took. Nothing else in these logs names it.
+            unsent = client.unsent() if listener is None else None
             if timeline:
-                timeline.close(reason)
+                timeline.close(reason, unsent)
+            if unsent:
+                record(f"Cancelled before send ({unsent[1]}): {unsent[0]}")
             end = datetime.now(timezone.utc).isoformat(timespec="seconds")
             record(f"UTC {end}  PC session ended after {time.monotonic() - begin:.2f} s. {reason}. "
                    "Amiga port state unconfirmed.")

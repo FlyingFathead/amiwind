@@ -807,6 +807,9 @@ WEAK int AW_UIReadingMeasure(int size,const char *text,int *ink_left,int *ink_wi
 WEAK int AW_UIReadingText(int size,int x,int base,const char *text,int color)
 {(void)size;(void)x;(void)base;(void)text;(void)color;return 0;}
 WEAK int AW_UIBaseline(void){return 10;}
+/* ARENA-DUEL-NO-ANIMATIONS-78: a cable duel's bars and weapon (aw_ui.c): none in fixtures without it */
+WEAK int (*aw_duel_bars)(float current[3],float maximum[3]);
+WEAK const char *aw_duel_weapon;
 /* DBG-SCREEN-REPORT-73: the count box over the loot window (aw_worldui.c): the strip's part of the screen report
  * (aw_cstrip.c AW_CStripScreen) asks whether one is up; a fixture without aw_worldui.c has none */
 #include "aw_statswin.h"

@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.78-dev2 (30 December 2026)._
+_Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.78-dev3: third snapshot of v0.0.78, 30 December 2026](#v0078-dev3-third-snapshot-of-v0078-30-december-2026)
 - [v0.0.78-dev2: second snapshot of v0.0.78, 30 December 2026](#v0078-dev2-second-snapshot-of-v0078-30-december-2026)
 - [v0.0.78-dev1: first snapshot of v0.0.78, 29 December 2026](#v0078-dev1-first-snapshot-of-v0078-29-december-2026)
 - [v0.0.77: And The Seventh Brings Return, 29 December 2026](#v0077-and-the-seventh-brings-return-29-december-2026)
@@ -307,6 +308,19 @@ _Last updated with AmiWind v0.0.78-dev2 (30 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.78-dev3: third snapshot of v0.0.78, 30 December 2026
+
+The third development snapshot of v0.0.78 ([release notes](releases/notes/RELEASE-v0.0.78-dev3.md)). Emulator presets:
+`AmiWind-v0.0.78-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev3-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+- **The Vivec Arena cable duel (experimental, off by default):** it runs between two complete games now, seen from the
+  first step to the winning blow on two emulated Amigas with their serial ports joined; before, it stopped in its first
+  step. Both screens show and sound the fight: the own sword and arm, the other fighter's swings, hits and fall, the red
+  flash, both health bars, and the taunts in a box with their voice. A duel map that is started again hands the
+  player's own weapon back afterwards. Not yet played on two real Amigas or over a real cable.
+- **The serial debug link (experimental, off by default):** a command still queued when the link is disconnected is
+  cancelled before it is sent, and the Toolkit's Serial page says so.
 
 ## v0.0.78-dev2: second snapshot of v0.0.78, 30 December 2026
 

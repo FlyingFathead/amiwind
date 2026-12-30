@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.78-dev2 (30 December 2026)._
+_Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -90,10 +90,10 @@ snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWi
 
 ## Current development version
 
-The newest development snapshot is **v0.0.78-dev2** ([its notes](docs/releases/notes/RELEASE-v0.0.78-dev2.md)). Its
-emulator presets are `AmiWind-v0.0.78-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev2-WinUAE.uae`, both with 32 MB of
-Fast RAM. The game is the same as in [v0.0.78-dev1](docs/releases/notes/RELEASE-v0.0.78-dev1.md); dev2 changes how the
-builder records the version it works on.
+The newest development snapshot is **v0.0.78-dev3** ([its notes](docs/releases/notes/RELEASE-v0.0.78-dev3.md)). Its
+emulator presets are `AmiWind-v0.0.78-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev3-WinUAE.uae`, both with 32 MB of
+Fast RAM. New in it: the Vivec Arena duel over a null-modem cable runs between two complete games, and both players
+see and hear the fight. It is experimental, off until a player starts it, and not yet played on real Amigas.
 
 **What v0.0.78 is for.** v0.0.78, "Vivec Arena Is Open", is about the two-player Vivec Arena duel and the networking it
 needs: the duel over a null-modem cable first, then over TCP/IP. v0.0.79, "Slim Fit", is about the game's size: the
@@ -197,7 +197,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.78**, in development as the snapshot v0.0.78-dev2; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.78**, in development as the snapshot v0.0.78-dev3; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind

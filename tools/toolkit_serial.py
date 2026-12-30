@@ -74,7 +74,9 @@ class SerialHub:
         self.worker = None
         self.session = self.token = self.code = self.error = ""
         self.state = "idle"
-        self.busy = False
+        # The one command, and where it is: "" none, "pending" queued here, "in flight" handed to the bridge,
+        # "cancelled" never sent. Read and changed only under the lock.
+        self.command = self.stage = self.why = ""
         self.renew()
 
     def renew(self):
@@ -95,7 +97,8 @@ class SerialHub:
         self.inbox = queue.Queue(maxsize=1)
         name = datetime.now(timezone.utc).strftime("serial-%Y%m%dT%H%M%SZ-") + secrets.token_hex(4) + ".log"
         self.session = name + ".session"
-        self.state, self.error, self.busy = "opening", "", False
+        self.state, self.error = "opening", ""
+        self.command = self.stage = self.why = ""
         args = SimpleNamespace(device=self.device, port=self.port, follow=str(self.logs / name),
                                version_report=False)
         self.worker = threading.Thread(target=self.run, args=(args,), name="serial-bridge")
@@ -113,8 +116,27 @@ class SerialHub:
         finally:
             with self.lock:
                 self.state = "error" if error else "closed"
-                self.error, self.token, self.busy = error, "", False
+                self.error, self.token = error, ""
+                if self.stage == "in flight":
+                    self.stage = ""
                 self.renew()
+
+    def end(self, why):
+        """Under the lock. The end of the session cancels a command that the bridge has not taken, and no other."""
+        self.state = "closing"
+        if self.stage == "pending":
+            self.stage, self.why = "cancelled", why
+
+    def cancelled(self):
+        """Under the lock. The command cancelled before send in this session, or an empty string."""
+        return self.command if self.stage == "cancelled" else ""
+
+    def unsent(self):
+        """The bridge's last question before it closes its logs: the cancelled command and why, or None. After it no
+        command is taken. A session that nobody asked to end is one that the bridge itself has lost."""
+        with self.lock:
+            self.end("bridge error")
+            return (self.command, self.why) if self.cancelled() else None
 
     def sendall(self, data):
         # terminal_pump writes and flushes the same bytes in .session before this call.
@@ -125,24 +147,27 @@ class SerialHub:
         with self.lock:
             if self.state == "opening":
                 self.state = "live"
-            if self.inbox.empty():
-                self.busy = False
-            if self.state == "closing" or time.monotonic() - self.last_seen > 120:
-                self.state = "closing"
+            if self.stage == "in flight":
+                self.stage = ""  # The bridge is back for the next one.
+            if time.monotonic() - self.last_seen > 120:
+                self.end("no contact from the paired tab")
+            if self.state == "closing":
                 return b"/quit\n"
         try:
             data = self.inbox.get(timeout=timeout)
         except queue.Empty:
             return None
         with self.lock:
-            if self.state == "closing":
+            # Sent or cancelled is decided here, once: the session may have ended after the bytes left the queue.
+            if self.stage != "pending":
                 return b"/quit\n"
+            self.stage = "in flight"
         return data
 
     def close(self):
         with self.lock:
             if self.state in ACTIVE:
-                self.state = "closing"
+                self.end("serial helper stopped")
             worker = self.worker
         if worker:
             worker.join()
@@ -163,7 +188,8 @@ class SerialHub:
                 if self.target and self.state not in ACTIVE and time.monotonic() >= self.expiry:
                     self.renew()
                 return dict(state=self.state, target=self.target, session=self.session,
-                            owner=owner, busy=self.busy, error=self.error)
+                            owner=owner, busy=self.stage in ("pending", "in flight"), error=self.error,
+                            cancelled=self.cancelled())
             if action == "connect":
                 code = data.get("code")
                 if not isinstance(code, str) or not code.isascii():
@@ -172,9 +198,9 @@ class SerialHub:
             if not owner or self.state not in ("opening", "live"):
                 raise ValueError("Only the paired tab can control this session.")
             if action == "disconnect":
-                self.state = "closing"
-                return dict(closing=True)
-            if action != "command" or self.state != "live" or self.busy:
+                self.end("disconnect")
+                return dict(closing=True, cancelled=self.cancelled())
+            if action != "command" or self.state != "live" or self.stage:
                 raise ValueError("Wait for the live session to be ready.")
             text = data.get("text")
             if not isinstance(text, str):
@@ -184,7 +210,7 @@ class SerialHub:
             if text.startswith("/") and text not in ("/state", "/version", "/history", "/link"):
                 raise ValueError("Use /state, /version, /history or /link.")
             self.inbox.put_nowait(text.encode("ascii") + b"\n")
-            self.busy = True
+            self.command, self.stage = text, "pending"
             self.last_seen = time.monotonic()
             return dict(queued=True)
 

@@ -25,6 +25,7 @@
 #include "aw_winkeys.h"     /* the Magic window's side of dbg magic select (DBG-WINDOW-KEYS-75) */
 
 extern int (*aw_title_bar)(int x,int y,int w,const char *title);
+extern int (*aw_duel_bars)(float current[3],float maximum[3]);   /* aw_ui.c: a cable duel's own fighter */
 /* aw_worldui.c: the inventory's modal for another window; key returns 0 to close, closed runs on every close. */
 
 #define LIST_X 140
@@ -94,6 +95,7 @@ int AW_StatsSheet(aw_stats_sheet_t *s){
     for(i=0;i<3;i++){s->current[i]=c->current[i];s->maximum[i]=c->maximum[i];}
     /* Health lives on the player entity while a game runs (aw_combat.c keeps the sheet in step). */
     if(sv.active && svs.clients && svs.clients[0].edict)s->current[0]=svs.clients[0].edict->v.health;
+    if(aw_duel_bars)aw_duel_bars(s->current,s->maximum);
     if(standing_cache.standing){
         s->standing=1;s->reputation=standing_cache.reputation;s->bounty=standing_cache.bounty;
         s->factions=standing_cache.factions;memcpy(s->faction,standing_cache.faction,sizeof(s->faction));

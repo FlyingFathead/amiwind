@@ -136,6 +136,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ADDSOULGEM-FIRST-GEM-73](ADDSOULGEM-FIRST-GEM-73.md): The first AddSoulGem of a game adds the soul but no gem to the inventory
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
+- [ARENA-DUEL-GUEST-ON-OWN-BODY-78](ARENA-DUEL-GUEST-ON-OWN-BODY-78.md): A cable duel between two games stops in its first step: the host reads Host movement refused and the guest Lost peer
+- [ARENA-DUEL-NO-ANIMATIONS-78](ARENA-DUEL-NO-ANIMATIONS-78.md): A cable duel between two games is fought unseen: no swing, hit or fall on either screen, no sound, full health bars and fists instead of the sword
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
 - [ARMOUR-PIECE-NO-WEAR-73](ARMOUR-PIECE-NO-WEAR-73.md): Worn armour pieces other than the shield never lose condition when the wearer is struck
 - [ATTACK-TYPE-ANIMS-62](ATTACK-TYPE-ANIMS-62.md): With a sword and best attack off, slash, chop and thrust play the same attack animation

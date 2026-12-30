@@ -1,12 +1,21 @@
 # CACHE-PRUNE-LIST-DROPS-NAMED-WRITER-77: The build cache's retention list put some image pass entries written by a kept build on its drop list, so its own check refused it
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.77-dev4 at 2026-12-27 09:57 +0200: Seen again on the v0.0.77-dev4 line: a retention dry run listed about 100 GB of the build cache, and its own verify found 20 conflicts, so nothing was removed. Two causes were reproduced on synthetic entries. An entry's writer is recorded when it is written, but the same entry can still expire later when its file time moves on. And the apply step does not insist on a fresh passing verify of the very list it removes. Both are to be fixed before any prune.
+- Reported with v0.0.78-dev2 at 2026-12-30 12:16 +0200: The v0.0.78-dev2 retention dry run listed about 100 GB again and its own check found the same 20 conflicts (image pass entries written by a kept older build), so nothing was removed.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 27 December 2026, in v0.0.77-dev3 |
-| Last checked | 27 December 2026 07:57 UTC, in v0.0.77-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev4. |
+| Last checked | 30 December 2026 10:16 UTC, in v0.0.78-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev2. |
 | Filed | By the developer, on 27 December 2026 at 01:34 UTC, in v0.0.77-dev3 |
 | Closed | Not closed |
 | Where | the builder's cache retention step after a delivered build (tools/cache_prune.py) |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-27 | v0.0.77-dev3 | noticed | v0.0.77-dev3 | - | - | - | developer | - |
 | 2026-12-27T01:34Z | v0.0.77-dev3 | filed | - | - | - | - | the developer | - |
 | 2026-12-27 09:57 +0200 | v0.0.77-dev4 | seen again | - | - | - | - | - | Seen again on the v0.0.77-dev4 line: a retention dry run listed about 100 GB of the build cache, and its own verify found 20 conflicts, so nothing was removed. |
+| 2026-12-30 12:16 +0200 | v0.0.78-dev2 | seen again | - | - | - | - | - | The v0.0.78-dev2 retention dry run listed about 100 GB again and its own check found the same 20 conflicts (image pass entries written by a kept older build), so nothing was removed. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-27: reported in v0.0.77-dev3
 - 2026-12-27 09:57 +0200: seen again in v0.0.77-dev4: Seen again on the v0.0.77-dev4 line: a retention dry run listed about 100 GB of the build cache, and its own verify found 20 conflicts, so nothing was removed.
+- 2026-12-30 12:16 +0200: seen again in v0.0.78-dev2: The v0.0.78-dev2 retention dry run listed about 100 GB again and its own check found the same 20 conflicts (image pass entries written by a kept older build), so nothing was removed.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

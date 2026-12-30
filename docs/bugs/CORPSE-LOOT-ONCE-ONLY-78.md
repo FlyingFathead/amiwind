@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 29 December 2026, in v0.0.77 |
 | Last checked | 29 December 2026, in v0.0.77, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.78-dev1 (b9f20f3cf5, the v0.0.78-dev1line head, fast-forwarded from v0.0.78-uifix); the fix commit a51edeea81, 29 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c), 30 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 29 December 2026 at 17:28 UTC, in v0.0.77 |
 | Closed | Not closed |
 | Where | Balmora exterior, a killed townsperson's body |
@@ -37,11 +37,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.78-dev1 (b9f20f3cf5, the v0.0.78-dev1line head, fast-forwarded from v0.0.78-uifix); the fix commit a51edeea81 | 2026-12-29 | gate 18547 PASSED (all six parts exit 0) on b9f20f3cf5 | A body is searched whenever its actor is dead (aw_actorhealth.c AW_ActorIsDead, the record death too), not only while it holds a fight slot; a native test fails on the old code once the slot is let go and passes now. |
+| shipped | the v0.0.78-dev1 snapshot build | v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c) | 2026-12-30 06:15 +0200 | the delivered build's commit e65df2cf7 holds the fix commits b9f20f3cf, a51edeea8 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-29: reported in v0.0.77
 - 2026-12-29: fixed in source: a gated commit, v0.0.78-dev1 (b9f20f3cf5, the v0.0.78-dev1line head, fast-forwarded from v0.0.78-uifix); the fix commit a51edeea81; gate 18547 PASSED (all six parts exit 0) on b9f20f3cf5: A body is searched whenever its actor is dead (aw_actorhealth.c AW_ActorIsDead, the record death too), not only while it holds a fight slot; a native test fails on the old code once the slot is let go and passes now.
+- 2026-12-30 06:15 +0200: shipped: the v0.0.78-dev1 snapshot build, v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c); the delivered build's commit e65df2cf7 holds the fix commits b9f20f3cf, a51edeea8 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -68,6 +70,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ADDSOULGEM-FIRST-GEM-73](ADDSOULGEM-FIRST-GEM-73.md): The first AddSoulGem of a game adds the soul but no gem to the inventory
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
+- [ARENA-DUEL-GUEST-ON-OWN-BODY-78](ARENA-DUEL-GUEST-ON-OWN-BODY-78.md): A cable duel between two games stops in its first step: the host reads Host movement refused and the guest Lost peer
+- [ARENA-DUEL-NO-ANIMATIONS-78](ARENA-DUEL-NO-ANIMATIONS-78.md): A cable duel between two games is fought unseen: no swing, hit or fall on either screen, no sound, full health bars and fists instead of the sword
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
 - [ARMOUR-PIECE-NO-WEAR-73](ARMOUR-PIECE-NO-WEAR-73.md): Worn armour pieces other than the shield never lose condition when the wearer is struck
 - [ATTACK-TYPE-ANIMS-62](ATTACK-TYPE-ANIMS-62.md): With a sword and best attack off, slash, chop and thrust play the same attack animation

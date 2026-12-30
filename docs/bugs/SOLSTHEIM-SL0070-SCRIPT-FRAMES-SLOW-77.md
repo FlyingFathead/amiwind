@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 27 December 2026, in v0.0.77-dev5 |
-| Last checked | 27 December 2026, in v0.0.77-dev5, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev5. |
+| Last checked | 30 December 2026 12:15 UTC, in v0.0.77-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.77-dev5. |
 | Filed | By the developer, on 27 December 2026 at 23:24 UTC, in v0.0.77-dev5 |
 | Closed | Not closed |
 | Where | Solstheim, Isinfier Plains, cell -23,24 (map sl0070), after arriving there; reproduced by the automated run of the macro route_walks batch r186 (tools/route_walks.py, the step at line 1; page docs/WAYPOINT_PATHS.md) |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-27 | v0.0.77-dev5 | noticed | v0.0.77-dev5 | - | - | - | test | - |
+| 2026-12-27T23:24Z | v0.0.77-dev5 | filed | - | - | - | - | the developer | - |
+| 2026-12-30 14:15 +0200 | v0.0.77-dev5 | seen again | 2026_12_27_v0.0.77-dev5_full-v0.0.77-dev5_a050128 | - | - | - | session | Two more test walks of the same route, on the same v0.0.77-dev5 image, ended before they began: the map did not settle within 120 seconds. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-27: reported in v0.0.77-dev5
+- 2026-12-30 14:15 +0200: seen again in v0.0.77-dev5: Two more test walks of the same route, on the same v0.0.77-dev5 image, ended before they began: the map did not settle within 120 seconds.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -50,6 +69,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ADDSOULGEM-FIRST-GEM-73](ADDSOULGEM-FIRST-GEM-73.md): The first AddSoulGem of a game adds the soul but no gem to the inventory
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
+- [ARENA-DUEL-GUEST-ON-OWN-BODY-78](ARENA-DUEL-GUEST-ON-OWN-BODY-78.md): A cable duel between two games stops in its first step: the host reads Host movement refused and the guest Lost peer
+- [ARENA-DUEL-NO-ANIMATIONS-78](ARENA-DUEL-NO-ANIMATIONS-78.md): A cable duel between two games is fought unseen: no swing, hit or fall on either screen, no sound, full health bars and fists instead of the sword
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
 - [ARMOUR-PIECE-NO-WEAR-73](ARMOUR-PIECE-NO-WEAR-73.md): Worn armour pieces other than the shield never lose condition when the wearer is struck
 - [ATTACK-TYPE-ANIMS-62](ATTACK-TYPE-ANIMS-62.md): With a sword and best attack off, slash, chop and thrust play the same attack animation

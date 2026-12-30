@@ -30,12 +30,38 @@ void ED_Free(edict_t *e){e->free=1;frees++;}
 eval_t *GetEdictFieldValue(edict_t *e,char *name){return strcmp(name,"aw_source_id")?NULL:&source_id[e-edicts];}
 void SetMinMaxSize(edict_t *e,float *lo,float *hi,qboolean rotate){(void)rotate;VectorCopy(lo,e->v.mins);VectorCopy(hi,e->v.maxs);
     VectorCopy(lo,box_low);VectorCopy(hi,box_high);box_sets++;}
-void SV_LinkEdict(edict_t *e,qboolean touch){(void)e;(void)touch;}
+static int linked[16];
+void SV_LinkEdict(edict_t *e,qboolean touch){(void)touch;linked[e-edicts]=1;}
+/* A linked body as world.c SV_ClipToLinks takes it: none for MOVE_NOMONSTERS, the sliding boxes left out for
+ * MOVE_NOBODIES, a standing person's SOLID_BBOX always hit; the mover stops 1/32 before it (ARENA-DUEL-GUEST-ON-OWN-BODY-78:
+ * without bodies here the duel's guest standing on its own body was never seen). */
+static void against(trace_t *t,vec3_t a,vec3_t mi,vec3_t ma,vec3_t b,edict_t *o){
+    float enter=-1,leave=1,d,x,y,s,lo,hi;int i,axis=-1,inside=1;
+    for(i=0;i<3;i++){
+        lo=o->v.origin[i]+o->v.mins[i]-ma[i];hi=o->v.origin[i]+o->v.maxs[i]-mi[i];d=b[i]-a[i];
+        if(a[i]<=lo || a[i]>=hi)inside=0;
+        if(d==0){if(a[i]<=lo || a[i]>=hi)return;continue;}
+        x=(lo-a[i])/d;y=(hi-a[i])/d;if(x>y){s=x;x=y;y=s;}
+        if(x>enter){enter=x;axis=i;}
+        if(y<leave)leave=y;
+    }
+    if(inside){t->startsolid=1;return;}
+    if(axis<0 || enter<0 || enter>=leave)return;
+    d=b[axis]-a[axis];enter-=.03125f/(d<0?-d:d);if(enter<0)enter=0;
+    if(enter>=t->fraction)return;
+    t->fraction=enter;for(i=0;i<3;i++)t->endpos[i]=a[i]+(b[i]-a[i])*enter;
+    VectorCopy(vec3_origin,t->plane.normal);t->plane.normal[axis]=d<0?1:-1;
+}
 /* The pit floor: z -116 (original -464 x 0.25). */
 trace_t SV_Move(vec3_t a,vec3_t mi,vec3_t ma,vec3_t b,int type,edict_t *e){
-    trace_t t;float floor_z=-116-mi[2];(void)ma;(void)type;(void)e;
+    trace_t t;float floor_z=-116-mi[2];int i;
     memset(&t,0,sizeof(t));t.fraction=1;VectorCopy(b,t.endpos);
     if(b[2]<floor_z && a[2]>=floor_z){t.fraction=(a[2]-floor_z)/(a[2]-b[2]);t.endpos[2]=floor_z;t.plane.normal[2]=1;}
+    if(type!=MOVE_NOMONSTERS)for(i=2;i<sv.num_edicts;i++){
+        edict_t *o=&edicts[i];
+        if(o!=e && !o->free && linked[i] && o->v.solid!=SOLID_NOT && !(type==MOVE_NOBODIES && o->v.solid==SOLID_SLIDEBOX))
+            against(&t,a,mi,ma,b,o);
+    }
     return t;
 }
 model_t *Mod_ForName(char *name,qboolean crash){(void)crash;model_loads++;return !strncmp(name,"gallery/",8)?&gallery_model:&fighter_model;}
@@ -167,7 +193,7 @@ int AW_GlutPitPlay(edict_t *e,const unsigned short voice[2]){
 static void draw(void){drawn[0]=0;AW_ArenaDraw();}
 static void spawn_scene(const char *map){
     edict_t *e;int i;
-    strcpy(sv.name,map);sv.num_edicts=2;memset(edicts+2,0,sizeof(edict_t)*14);
+    strcpy(sv.name,map);sv.num_edicts=2;memset(edicts+2,0,sizeof(edict_t)*14);memset(linked,0,sizeof(linked));
     for(i=0;i<3;i++){
         e=ED_Alloc();e->v.classname=ED_NewString(i==2?"aw_corpse":"aw_npc")-pr_strings;e->v.modelindex=3+i;
     }

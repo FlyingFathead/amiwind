@@ -12,6 +12,11 @@
 #include "aw_msgbox.h"
 int ChimRoom_Loaded(char *name,int size,unsigned long *serial);
 #include "aw_pit_trace.h"
+#include "aw_pit_show.h"
+#include "aw_inventory.h"
+int AW_HandsCastStart(void);                                 /* aw_hands.c: the hands' attack clip */
+extern int (*aw_duel_bars)(float current[3],float maximum[3]);   /* aw_ui.c */
+extern const char *aw_duel_weapon;                           /* aw_ui.c */
 typedef struct {
     aw_pit_link_t link;
     aw_duel_host_t host;
@@ -20,11 +25,21 @@ typedef struct {
     double next,finish;
     int hosting,opened,ready,blocked_buttons;
     const char *error;
+    /* ARENA-DUEL-NO-ANIMATIONS-78: what is drawn and heard, and the hooks it holds until pit_stop */
+    aw_pit_show_t show;
+    int dressed,arms_due,weapon;
+    char sword[64],shield[64];
+    int (*was_weapon)(int *weapon,char model[64]);
+    int (*was_shield)(char id[64],char model[64]);
+    int (*was_bar)(float *fraction,float *alpha);
 } pit_game_t;
 static pit_game_t *trial;
 static int pit_pending(void){return trial!=NULL;}
+static void pit_dress(void);
+static void pit_undress(void);
 static void pit_stop(void){
     if(trial){
+        pit_undress();
         if(trial->opened)AW_PitSerialClose();
         free(trial);trial=NULL;
     }
@@ -124,6 +139,11 @@ static void pit_spawn(edict_t *p,int placed){
     set_phase(PHASE_FIGHT);
     if(!placed || strcmp(sv.name,MAP_PIT) || !ChimRoom_Loaded(room,sizeof(room),&trial->room_serial) ||
        !*room || !opponent || opponent->free){pit_error("Pit room or spawns unavailable");return;}
+    /* The rival's body is only drawn in a duel: the host's own step keeps the two fighters apart (aw_pit_trace.c contact).
+     * AW_ArenaSpawn linked it solid at the guest's spot, so the guest's floor was found on top of its own body, one body
+     * height up, and the first step began inside it: "Host movement refused" (ARENA-DUEL-GUEST-ON-OWN-BODY-78). Not solid
+     * before the spots are measured, and still so when pit_place moves it; the model stays linked for drawing. */
+    opponent->v.solid=SOLID_NOT;SV_LinkEdict(opponent,false);
     if(!AW_PitSpawns(p,spawn,yaw) || !AW_CombatLoadout("sword_shield",&sheets[0],NULL) || !(id=pit_content(room))){
         pit_error("Missing Pit rules, scene or sword_shield");return;}
     sheets[1]=sheets[0];player_preset=sheets[0];aw_combat_player_preset=&player_preset;
@@ -140,10 +160,82 @@ static void pit_spawn(edict_t *p,int placed){
                      spawn,yaw,speed,nonce,AW_PitTrace,p))){
         pit_error("Pit collision or character check failed");return;}
     trial->local.yaw=yaw[trial->hosting?0:1];
+    pit_dress();
     trial->ready=1;
 }
 static const aw_duel_state_t *pit_state(void){
     return trial->hosting?&trial->host.state:&trial->link.view;
+}
+/* ---- what a player sees and hears (ARENA-DUEL-NO-ANIMATIONS-78) ----
+ * All of it is read from the duel's state (aw_pit_show.c); nothing here changes a duel, and nothing of the campaign is
+ * written: the loadout's sword and shield are shown through the arms' own hooks and the bars through theirs, and the
+ * game's hooks come back when the duel ends. */
+static const char pit_sword[]="steel longsword",pit_shield[]="steel_shield";   /* config/arena_player.json sword_shield */
+static int pit_weapon_item(int *weapon,char model[64]){
+    if(!trial || !trial->sword[0])return 0;
+    *weapon=trial->weapon;strcpy(model,trial->sword);return 1;
+}
+static int pit_shield_item(char id[64],char model[64]){
+    if(!trial || !trial->shield[0])return 0;
+    strcpy(id,pit_shield);strcpy(model,trial->shield);return 1;
+}
+static float pit_health(int i){float h=pit_state()->player[i].health;return h>0?h:0;}
+static int pit_bars(float current[3],float maximum[3]){
+    int me;
+    if(!trial || !trial->dressed || !pit_state()->phase)return 0;
+    me=trial->hosting?0:1;
+    current[0]=pit_health(me);maximum[0]=player_preset.health_max;
+    current[1]=maximum[1]=player_preset.magicka;
+    current[2]=pit_state()->player[me].fatigue;if(!(current[2]>0))current[2]=0;
+    maximum[2]=player_preset.fatigue_max;
+    return 1;
+}
+static int pit_rival_bar(float *fraction,float *alpha){
+    if(!trial || !trial->dressed || !pit_state()->phase || !(player_preset.health_max>0))return 0;
+    *fraction=pit_health(trial->hosting?1:0)/player_preset.health_max;*alpha=1;return 1;
+}
+static void pit_dress(void){
+    aw_inventory_item_t item;model_t *m=sv.models[(int)opponent->v.modelindex];
+    if(!AW_PitShowStart(&trial->show,foe.layout,m?m->numframes:0))
+        Con_Printf("Arena: the rival's model has no fight frames; it stands still.\n");
+    if(AW_InventoryRead(pit_sword,&item) && item.weapon>0){
+        trial->weapon=item.weapon;Q_strcpy_bounded(trial->sword,item.model,sizeof(trial->sword));}
+    if(AW_InventoryRead(pit_shield,&item))Q_strcpy_bounded(trial->shield,item.model,sizeof(trial->shield));
+    if(!trial->dressed){          /* the map started again inside one duel: these are the duel's own by then */
+        trial->was_weapon=aw_hand_weapon_item;trial->was_shield=aw_hand_block_item;trial->was_bar=aw_combat_enemy_bar;}
+    aw_hand_weapon_item=pit_weapon_item;aw_hand_block_item=pit_shield_item;aw_combat_enemy_bar=pit_rival_bar;
+    aw_duel_bars=pit_bars;aw_duel_weapon=pit_sword;trial->dressed=1;
+}
+static void pit_undress(void){
+    if(!trial->dressed)return;
+    aw_hand_weapon_item=trial->was_weapon;aw_hand_block_item=trial->was_shield;aw_combat_enemy_bar=trial->was_bar;
+    aw_duel_bars=NULL;aw_duel_weapon=NULL;trial->dressed=0;
+}
+/* One frame. The state cannot tell a block from a miss, so neither is given a sound of its own: only the swing. */
+static void pit_show(edict_t *p){
+    const aw_duel_state_t *s=pit_state();int me=trial->hosting?0:1,event[2],i,k,n,sound[4];eval_t *v;
+    aw_swing_t hit;
+    AW_PitShowStep(&trial->show,s,realtime,event);
+    opponent->v.frame=(float)AW_PitShowFrame(&trial->show,1-me,realtime);
+    for(i=0;i<2;i++){
+        if(event[i]&AW_PIT_SWUNG)AW_CombatSoundPlay(AW_SND_SWISH);
+        if(event[i]&AW_PIT_HURT){
+            memset(&hit,0,sizeof(hit));hit.outcome=AW_HIT_HEALTH;
+            n=AW_CombatSwingSounds(&hit,&player_preset,0,s->tick*37UL+(unsigned long)i,sound);
+            for(k=1;k<n;k++)AW_CombatSoundPlay(sound[k]);          /* the first is the swing, played above */
+        }
+        if(event[i]&(AW_PIT_FELL|AW_PIT_DIED))AW_CombatSoundPlay(AW_SND_FALL);
+    }
+    /* the player's own arm, kept due while the last swing's clip still runs */
+    if(event[me]&AW_PIT_DRAWS)trial->arms_due=1;
+    if(trial->arms_due){
+        k=trial->show.actor[me].act;
+        if((k!=AW_PIT_WINDS && k!=AW_PIT_BLOW) || AW_HandsCastStart())trial->arms_due=0;
+    }
+    if(event[me]&AW_PIT_DIED){                                     /* the loser's own view: on the ground, hands down */
+        p->v.view_ofs[2]=-8;
+        if((v=GetEdictFieldValue(p,"aw_hand_goal"))!=NULL)v->_float=0;
+    }
 }
 int AW_PitPlaying(void){
     return trial && trial->ready && trial->opened && !trial->error &&
@@ -190,6 +282,7 @@ int AW_PitGameMove(usercmd_t *cmd,int attack){
         if(!trial->finish)trial->finish=realtime+2.0;
         if(realtime>=trial->finish || link->confirmed){
             if(trial->opened){AW_PitSerialClose();trial->opened=0;}
+            pit_show(p);                   /* the loser goes on falling after the cable's last word */
             return 1;
         }
     }
@@ -240,7 +333,7 @@ int AW_PitGameMove(usercmd_t *cmd,int attack){
         if(k<0){pit_error("Cable write failed");return 1;}
         if(k || trial->hosting)trial->local.held=0;
     }
-    if(link->status==AW_PIT_PLAY || link->status==AW_PIT_RESULT)pit_place(p);
+    if(link->status==AW_PIT_PLAY || link->status==AW_PIT_RESULT){pit_place(p);pit_show(p);}
     {unsigned short voice[2];
      if(AW_PitTakeTaunt(link,voice) && pit_taunt_ready())
          (void)AW_GlutPitPlay(opponent,voice);}

@@ -3,7 +3,10 @@
  * of the two serial ports. The fixture supplies a synthetic Pit and fighters.
  * A normal start (no -awpit, MULTIPLAYER-ARENA-DUEL-76): aw_pit host | join asks first (the cable warning, Cancel the
  * default), and nothing enters the Pit or opens a port before Cable connected: Cancel, a changed game, a still open
- * debug link and a replaced question leave it as it was; a new command asks again. */
+ * debug link and a replaced question leave it as it was; a new command asks again.
+ * What each player sees and hears (ARENA-DUEL-NO-ANIMATIONS-78): the rival walks, swings, is hit and falls, the own
+ * arm swings once per wind-up, the blows sound, the sword, the shield and both health bars are the duel's, and all of
+ * it is given back when the duel ends. The old code kept the rival on frame 0 in silence. */
 #include <unistd.h>
 #include <sys/wait.h>
 #define main solo_main
@@ -17,6 +20,25 @@
 #undef main
 #include "aw_pit_serial.h"
 #include "aw_pit_wire.h"
+#include "aw_inventory.h"
+/* the hooks as their owners define them (aw_hand_models.c, aw_ui.c), with the campaign's own behind them */
+int (*aw_hand_weapon_item)(int *weapon,char model[64]);
+int (*aw_hand_block_item)(char id[64],char model[64]);
+int (*aw_combat_enemy_bar)(float *fraction,float *alpha);
+int (*aw_duel_bars)(float current[3],float maximum[3]);const char *aw_duel_weapon;
+static int own_weapon(int *w,char m[64]){*w=1;strcpy(m,"own dagger");return 1;}
+static int own_shield(char id[64],char m[64]){(void)id;(void)m;return 0;}
+static int own_bar(float *f,float *a){(void)f;(void)a;return 0;}
+static int arm_busy,arm_swings;
+int AW_HandsCastStart(void);
+int AW_HandsCastStart(void){if(arm_busy)return 0;arm_swings++;arm_busy=20;return 1;}   /* a second of clip */
+int AW_InventoryRead(const char *id,aw_inventory_item_t *out){
+    memset(out,0,sizeof(*out));
+    if(!strcmp(id,"steel longsword")){out->weapon=2;strcpy(out->model,"progs/items/sword.mdl");return 1;}
+    if(!strcmp(id,"steel_shield")){strcpy(out->model,"progs/items/shield.mdl");return 1;}
+    return 0;
+}
+static int heard(int key){char k[8];snprintf(k,sizeof(k),"k%d ",key);return strstr(played,k)!=NULL;}
 static int opened,armed,recording,debug_open,asks;
 static unsigned long serial=1;
 /* the engine's question (aw_msgbox.c AW_MsgBoxAsk), as it behaves: a new one or a close answers the shown one 0 */
@@ -75,8 +97,9 @@ int AW_PitSerialWrite(const unsigned char *b,int n){
 }
 static void endpoint(int host,int input,int output,int visitor){
     edict_t *p=&edicts[1];int i,finished=0,sent=0,received=0;
-    float stopped[3];
-    static qsocket_t q;
+    float stopped[3],now[3],most[3],fraction,alpha;
+    int winner=host!=visitor,swung=0,walked=0,weapon=0,frame,at_death=0;char id[64],model[64];
+    aw_character_t before;static qsocket_t q;
     usercmd_t cmd;
     cls.signon=SIGNONS;cls.state=ca_connected;cls.netcon=&q;
     pr_strings=strings;vid.width=320;vid.height=200;key_dest=key_game;
@@ -89,6 +112,7 @@ static void endpoint(int host,int input,int output,int visitor){
     aw_combat_settings.fCombatAngleXY=45;aw_combat_settings.fCombatAngleZ=45;
     aw_combat_settings.fFatigueBase=1;aw_combat_settings.fDamageStrengthBase=1;
     aw_combat_settings.fFatigueAttackBase=2;aw_combat_settings.fKnockDownMult=100;
+    aw_hand_weapon_item=own_weapon;aw_hand_block_item=own_shield;aw_combat_enemy_bar=own_bar;
     AW_ArenaInit();
     /* refused before any question: the debug console armed, or its link not yet shut, or the recorder on */
     have_pit=1;have_floor=1;armed=1;run("aw_pit host");assert(!asks && !enters);armed=0;
@@ -120,7 +144,15 @@ static void endpoint(int host,int input,int output,int visitor){
     assert(enters==1 && !strcmp(entered_map,"vai000") && !opened);
     strcpy(sv.modelname,"maps/vai000.bsp");spawn_scene("vai000");AW_ArenaSpawn(p);
     assert(AW_ArenaActive() && !opened);
+    /* one duel of the two starts its map again before the cable opens (the console's restart): the room and its spawn
+     * come back without an end between them, and the game's own hooks must still be the ones given back at the end */
+    if(!visitor){spawn_scene("vai000");AW_ArenaSpawn(p);assert(AW_ArenaActive() && !opened);}
     voice_slot=host;
+    /* dressed for the duel: its sword and shield, and no bars before its first state */
+    assert(aw_hand_weapon_item(&weapon,model) && weapon==2 && !strcmp(model,"progs/items/sword.mdl"));
+    assert(aw_hand_block_item(id,model) && !strcmp(id,"steel_shield") && !strcmp(model,"progs/items/shield.mdl"));
+    assert(!strcmp(aw_duel_weapon,"steel longsword") && !plays);
+    before=aw_character;
     assert(AW_ArenaKey('T',1) && !local_lines && !opened);
     memset(&cmd,0,sizeof(cmd));cmd.forwardmove=200;
     for(i=0;i<210;i++){
@@ -146,7 +178,17 @@ static void endpoint(int host,int input,int output,int visitor){
             guard=i<103;cmd.forwardmove=cmd.sidemove=0;
         }
         assert(AW_PitGameMove(&cmd,(i>=40 && i<103) || (host!=visitor && i>=110)));
-        draw();
+        draw();if(arm_busy)arm_busy--;
+        /* the rival's frames: walking to the middle, a swing seen by the one who is hit, the fall by the winner */
+        frame=(int)edicts[5].v.frame;assert(frame>=0 && frame<31);
+        if(frame>=4 && frame<10)walked++;
+        if(frame>=10 && frame<18)swung++;
+        if(frame>=25)at_death++;
+        if(i>=45 && i<100)assert(frame<4 && !plays);          /* both stand in their menus */
+        if(i==90){
+            assert(aw_duel_bars(now,most) && now[0]==10 && most[0]==10 && most[2]==50);
+            assert(aw_combat_enemy_bar(&fraction,&alpha) && fraction==1 && alpha==1);
+        }
         if(i>=40 && i<100){
             if(tx[0])sent++;
             assert(!memcmp(p->v.origin,stopped,sizeof(stopped)));
@@ -157,7 +199,11 @@ static void endpoint(int host,int input,int output,int visitor){
 
         assert(write(output,tx,sizeof(tx))==(int)sizeof(tx));tx[0]=0;
         assert(read(input,rx,sizeof(rx))==(int)sizeof(rx));
-        assert(!strstr(drawn,"failed") && !strstr(drawn,"Lost peer"));
+        assert(!strstr(drawn,"failed") && !strstr(drawn,"Lost peer") && !strstr(drawn,"refused"));
+        /* both on the floor; the rival linked and drawn, but no body for the floor probes to stand on
+         * (ARENA-DUEL-GUEST-ON-OWN-BODY-78: the old code ends in "Host movement refused" above) */
+        if(i==20)assert(fabs(p->v.origin[2]+p->v.mins[2]+116)<.01f && fabs(edicts[5].v.origin[2]+116)<.01f &&
+                        linked[5] && edicts[5].v.modelindex>0 && edicts[5].v.solid==SOLID_NOT);
         if(strstr(drawn,host!=visitor?"You won":"You lost"))finished=1;
         if(i==135){
             if(!finished || sent<55 || received<55)
@@ -168,10 +214,20 @@ static void endpoint(int host,int input,int output,int visitor){
     if(!finished)fprintf(stderr,"role=%d shown=%s log=%s\n",host,drawn,printed);
     assert(finished && !opened && !engages);
     assert(local_lines==1 && remote_lines==1);
+    /* one blow ended it: both hear the swing, the hit and the fall; the winner swung his own arm and sees the rival
+     * lie, the loser saw the swing and lies himself; the bars tell the same */
+    assert(walked && heard(AW_SND_SWISH) && heard(AW_SND_HEALTH) && heard(AW_SND_FALL));
+    assert(aw_duel_bars(now,most) && aw_combat_enemy_bar(&fraction,&alpha));
+    if(winner)assert(arm_swings>=1 && at_death && edicts[5].v.frame==30 && now[0]==10 && fraction==0 && p->v.view_ofs[2]!=-8);
+    else assert(!arm_swings && swung && !at_death && edicts[5].v.frame<4 && now[0]==0 && fraction==1 && p->v.view_ofs[2]==-8);
+    assert(!memcmp(&before,&aw_character,sizeof(before)));                /* nothing of it in the character */
     assert(AW_ArenaKey('T',1) && local_lines==1);
     assert(AW_ArenaKey(K_ESCAPE,1) && leaves==1);AW_ArenaEnd();
     assert(!AW_ArenaKey('t',1));
     assert(!AW_PitGameMove(&cmd,0) && !AW_ArenaActive());
+    assert(aw_hand_weapon_item==own_weapon && aw_hand_block_item==own_shield && aw_combat_enemy_bar==own_bar);
+    assert(!aw_duel_bars && !aw_duel_weapon);
+    assert(aw_hand_weapon_item(&weapon,model) && weapon==1 && !strcmp(model,"own dagger"));
     close(input);close(output);
 }
 static void duel(int visitor){

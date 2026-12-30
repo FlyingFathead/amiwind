@@ -38,7 +38,7 @@ const local = location.protocol === 'http:' && ['127.0.0.1','localhost'].include
 const base = 'http://127.0.0.1:2381/';
 let status = {}, token = '', live = true, logName = '', file = null, recent = [], paused = false;
 let chunk = {text:'', start:0, offset:0, size:0}, position = -1, version = 0, pending = false, focus = false;
-let refreshing = false, lastList = 0, unavailable = false;
+let refreshing = false, lastList = 0, unavailable = false, told = '';
 if (local && location.origin !== 'http://localhost:8090') $('example').textContent += ' --origin ' + location.origin;
 
 async function call(action, data = {}) {
@@ -52,6 +52,7 @@ async function call(action, data = {}) {
   } finally { clearTimeout(timer); }
 }
 function notice(message) { $('notice').textContent = message; }
+function unsent(text) { return 'Cancelled before send: “' + text + '”. The game did not receive it.'; }
 function render() {
   $('log').textContent = viewText(chunk.text, logName.endsWith('.timeline'), $('filter').value);
   $('log').dataset.empty = !logName ? (live ? 'Connect to the game or select a recent log.' : 'Choose a capture or open a local file.') :
@@ -159,6 +160,10 @@ function showStatus(s) {
     choose(true, s.session);
     lastList = 0;
   }
+  if (live && s.cancelled && told !== s.session) { // once per session, however it ended
+    told = s.session;
+    notice(unsent(s.cancelled));
+  }
   controls();
 }
 
@@ -206,13 +211,15 @@ async function act(action, body) {
       notice('Pairing accepted. Waiting for the game.');
     } else if (action === 'disconnect') {
       token = '';
+      if (result.cancelled) told = status.session;
       status = {state:'closing'};
-      notice('Closing the PC session. Use aw_serial_debug 0 on the Amiga to close its port.');
+      notice((result.cancelled ? unsent(result.cancelled) + ' ' : '') +
+        'Closing the PC session. Use aw_serial_debug 0 on the Amiga to close its port.');
     } else {
       status.busy = true;
       $('text').value = '';
       focus = true;
-      notice('Sent to the bridge. Check the console for a reply from the game.');
+      notice('Queued for the bridge. Check the console for a reply from the game.');
     }
   } catch (e) {
     notice(e.name === 'AbortError' || e instanceof TypeError ?

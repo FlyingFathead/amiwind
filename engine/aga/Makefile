@@ -248,7 +248,7 @@ SRCS += $(CHIM_SRCS)
 # endpoint's static block (aw_pit_serial.c: its 384 + 96 byte buffers and three pointers), and one
 # AW_PitGameMove call per input frame in cl_input.c that returns at once with no duel.
 ENGINE_DEFINES += -DAW_PIT_LINK=1
-SRCS += aw_duel_host.c aw_pit_wire.c aw_pit_serial.c aw_pit_trace.c
+SRCS += aw_duel_host.c aw_pit_wire.c aw_pit_serial.c aw_pit_trace.c aw_pit_show.c
 
 # AmiWind's own files: the stricter warning set (WARN_FLAGS above).
 OWN_FILES = $(filter aw_%.c chim/%.c,$(SRCS))

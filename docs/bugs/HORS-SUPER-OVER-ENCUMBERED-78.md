@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 29 December 2026, in v0.0.77 |
 | Last checked | 29 December 2026, in v0.0.77, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.78-dev1 (1bafce723a), 29 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c), 30 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 29 December 2026 at 17:05 UTC, in v0.0.77 |
 | Closed | Not closed |
 | Where | Engine: the debug command that loads the super test character (Tyravel Manor) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.78-dev1 (1bafce723a) | 2026-12-29 | gate 18554 on f5c460d8c5; tests/aga_hors_preset_test.c and test_dbg_save_load | the full preset no longer gives the imported character a second outfit: its outfit mark goes into the waiting load only, so the character carries what the original save carries; not yet seen in play |
+| shipped | the v0.0.78-dev1 snapshot build | v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c) | 2026-12-30 06:15 +0200 | the delivered build's commit e65df2cf7 holds the fix commit 1bafce723 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-29: reported in v0.0.77
 - 2026-12-29: fixed in source: a gated commit, v0.0.78-dev1 (1bafce723a); gate 18554 on f5c460d8c5; tests/aga_hors_preset_test.c and test_dbg_save_load: the full preset no longer gives the imported character a second outfit: its outfit mark goes into the waiting load only, so the character carries what the original save carries; not yet seen in play
+- 2026-12-30 06:15 +0200: shipped: the v0.0.78-dev1 snapshot build, v0.0.78-dev1 (e65df2cf7, build 2026_12_30_v0.0.78-dev1_full-v0.0.78-dev1_e65df2c); the delivered build's commit e65df2cf7 holds the fix commit 1bafce723 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

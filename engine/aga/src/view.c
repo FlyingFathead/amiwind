@@ -562,9 +562,18 @@ static float	damage_drop = 150;	/* 256ths a second the damage shift fades: Quake
 static int		hit_health = -32768;
 static double	hit_time;
 static struct model_s	*hit_world;
+/* ARENA-DUEL-NO-ANIMATIONS-78: in a cable duel the health is the duel fighter's (aw_ui.c), else the player's */
+extern int (*aw_duel_bars)(float current[3], float maximum[3]);
+static int V_Health (void)
+{
+    float now[3], most[3];
+    if (aw_duel_bars && aw_duel_bars (now, most))
+        return now[0] > 0 && now[0] < 1 ? 1 : (int)now[0];
+    return cl.stats[STAT_HEALTH];
+}
 static void V_HitHue (void)
 {
-    int health = cl.stats[STAT_HEALTH];
+    int health = V_Health ();
     if (hit_health != -32768 && cl.worldmodel == hit_world && health < hit_health && cl.time >= hit_time
         && cl.time - hit_time < 1)
     {
@@ -1198,7 +1207,7 @@ void V_CalcViewRoll (void)
         v_dmg_time -= host_frametime;
     }
 
-    if (cl.stats[STAT_HEALTH] <= 0 && !(aw_view_camera && chase_active.value))
+    if (V_Health () <= 0 && !(aw_view_camera && chase_active.value))
     {
         r_refdef.viewangles[ROLL] = 80;	// dead view angle (kept by the first-person death view)
         return;

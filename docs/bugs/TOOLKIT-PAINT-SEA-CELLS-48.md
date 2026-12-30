@@ -52,6 +52,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [ACTOR-METHODS-BASE-MASTER-72](ACTOR-METHODS-BASE-MASTER-72.md): The actor methods tool run by hand leaves out every expansion creature: it plans from the base game file alone
 - [ACTOR-MODEL-ERROR-UNNAMED-48](ACTOR-MODEL-ERROR-UNNAMED-48.md): The actor model decoder's stops name neither the model nor the refused field
 - ACTOR-RECEIPT-01 (no report page): Windows actor-audit receipt hash did not match the CRLF-written file
+- [AFTER-PUSH-KIT-REF-MISSING-78](AFTER-PUSH-KIT-REF-MISSING-78.md): The after-push step marked no fixes shipped for a development snapshot packaged straight from its development line
 - [ASKS-LEDGER-FILING-OVERWRITTEN-70](ASKS-LEDGER-FILING-OVERWRITTEN-70.md): A request filed while the request ledger was being collected was written over and showed as unfiled again
 - [AW-CHIMPORT-ONE-NEGATIVE-CELL-68](AW-CHIMPORT-ONE-NEGATIVE-CELL-68.md): A CHIM import request for one cell whose coordinate starts with a minus sign is refused: the converter reads the cell as an option
 - [AW-CHIMPORT-REGION-NO-PALETTE-66](AW-CHIMPORT-REGION-NO-PALETTE-66.md): aw chimport-region passes a palette, qbsp and SDK the builder image does not hold: every cell fails in seconds
@@ -159,6 +160,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PERF-DB-CHIMPORT-NO-WALL-67](PERF-DB-CHIMPORT-NO-WALL-67.md): The performance database records the master builder's CHIM import runs without their times, so it cannot answer how long such a run takes
 - [PKG-STALE-RUNTIME-32](PKG-STALE-RUNTIME-32.md): The sealed v0.0.31 playtest contains a stale launcher preset folder
 - [PLAYTEST-KNOWN-ISSUES-STALE-54](PLAYTEST-KNOWN-ISSUES-STALE-54.md): The v0.0.54 playtest package's KNOWN-ISSUES list was made from the register of the build commit, older than the release's register
+- [PLAYTEST-PUBLISH-SLIM-ZIP-UNHASHED-78](PLAYTEST-PUBLISH-SLIM-ZIP-UNHASHED-78.md): The playtest publish step checks the full Pi image's checksum but uploads the slim Pi image on its recorded metadata alone, without hashing its bytes
 - [PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77](PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77.md): The automated playthrough's progress is not shown in the tracker, and a batch run's results reach the tries ledger only when filed by hand
 - PREFLIGHT-DISK-FIGURE-53 (no report page): The release preflight does not check the shipped disk figure, so the final commit failed its gate on it (gate 4078)
 - PREFLIGHT-PERSISTING-PARSE-53 (no report page): The release preflight counted only persisting bugs whose line ended in NOT SCHEDULED, so lapsed deferrals printed 0 bugs and half a list
@@ -170,6 +172,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [RECALL-BACKUP-BLOCKS-SCAN-73](RECALL-BACKUP-BLOCKS-SCAN-73.md): The private search index stops scanning for about half an hour while its 12-hourly backup is compressed
 - [RECALL-INDEX-REDACTS-PROSE-70](RECALL-INDEX-REDACTS-PROSE-70.md): The project's search index blanked ordinary words that followed words such as secret, token or password
 - [RECALL-QUERY-CRASH-COPIES-COUNT-72](RECALL-QUERY-CRASH-COPIES-COUNT-72.md): A query of the project's search index stopped once with an error while counting the copies of a hit; the same query answered when it was repeated
+- [RECALL-QUEUE-WAITS-BEHIND-SCAN-78](RECALL-QUEUE-WAITS-BEHIND-SCAN-78.md): The search index watcher reads newly edited files only after its full scan and binary hashing finish, so edits wait over ten minutes behind a long scan
 - [RECALL-WATCH-NO-BEAT-DURING-SCAN-76](RECALL-WATCH-NO-BEAT-DURING-SCAN-76.md): The search index watcher is restarted in the middle of its long scans because it writes no heartbeat while scanning
 - [RECALL-WATCH-REPLACE-DENIED-73](RECALL-WATCH-REPLACE-DENIED-73.md): The search index watcher stops on a briefly refused file write and waits two minutes behind its own lock before restarting
 - [REGISTER-ADD-NO-RELEASE-ROW-48](REGISTER-ADD-NO-RELEASE-ROW-48.md): bug_register.py add does not list a new report page in tools/release-files.json or write its contents list: the v0.0.48 final gate failed on both
@@ -207,6 +210,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [ROUTE-WALK-SWIM-POINT-NO-WAY-77](ROUTE-WALK-SWIM-POINT-NO-WAY-77.md): The route checker finds no way to the first point in the water off the Khuul dock, so swimming routes stop there
 - [SANDBOX-GUARD-SAME-COMMIT-SECOND-CLONE-76](SANDBOX-GUARD-SAME-COMMIT-SECOND-CLONE-76.md): The sandbox check reports work beyond a sandbox's branch when a second clone lists that same branch at the same commit
 - [SCRIPT-EDITOR-SAVEAS-OVERFLOW-OVERWRITES-77](SCRIPT-EDITOR-SAVEAS-OVERFLOW-OVERWRITES-77.md): Save As in the script editor can write over the original file when the new name is longer than the field allows
+- [SERIAL-DISCONNECT-DROPS-QUEUED-COMMAND-78](SERIAL-DISCONNECT-DROPS-QUEUED-COMMAND-78.md): Closing the Toolkit's serial link right after queuing a console command can drop that command without sending it or saying so
 - [SESSION-AW-VIEW-IN-SOLID-54](SESSION-AW-VIEW-IN-SOLID-54.md): The session tooling's aw_view puts the camera outside the room or inside a wall without a warning
 - [SESSION-CONFIG-END-KEY-IS-HELP-77](SESSION-CONFIG-END-KEY-IS-HELP-77.md): Test sessions map the End key to Amiga Help because their emulator configuration leaves out the preset's key lines
 - [SETTLEMENT-SWEEP-TABLE-VERSION-68](SETTLEMENT-SWEEP-TABLE-VERSION-68.md): The settlement sweep check reads only the first version of the teleport place table, so it refuses the table every image has written since v0.0.66

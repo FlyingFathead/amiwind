@@ -28,6 +28,7 @@ function element() {
 }
 for (const match of html.matchAll(/ id="([^"]+)"/g)) fields[match[1]] = element();
 const requests = [], ticks = [], status = {target:'Emulator 127.0.0.1:1234',state:'idle',session:''};
+let session = 0, answer = 'dbg status';
 const env = {
   location:{protocol:'http:',hostname:'localhost',origin:'http://localhost:8090'},
   document:{getElementById:id=>fields[id],querySelectorAll:()=>[],createElement:element},
@@ -37,12 +38,13 @@ const env = {
     assert.equal(opts.method,'POST');
     const action = url.split('/').pop(), data = JSON.parse(opts.body);
     requests.push({action,data});
-    if (action==='connect') Object.assign(status,{state:'live',session:'active.session'});
+    if (action==='connect') Object.assign(status,{state:'live',session:'active'+(session++||'')+'.session',error:'',cancelled:''});
+    if (action==='disconnect') Object.assign(status,{state:'closed',cancelled:answer});
     const body = {
       status:{...status,owner:data.token==='token'},
       logs:{logs:[{name:'old.session',mtime:1000,size:8}]},
       read:{start:0,offset:malicious.length,size:malicious.length,text:malicious},
-      connect:{token:'token'},command:{queued:true}
+      connect:{token:'token'},command:{queued:true},disconnect:{closing:true,cancelled:answer}
     }[action];
     assert(body);
     return {ok:true,json:async()=>body};
@@ -79,5 +81,33 @@ const submit = {preventDefault(){}};
   assert(requests.filter(r=>r.data.code).every(r=>r.action==='connect'));
   fields.pause.onclick();
   assert(fields.send.disabled);
-  console.log('Serial console, history, filtering, timing, command gating and passive viewing passed');
+  fields.pause.onclick();
+  // Queued is not sent. A disconnect that cancels the queued command says so, and the next status leaves it there.
+  assert.match(fields.notice.textContent,/^Queued for the bridge\./);
+  fields.disconnect.onclick();
+  await flush();
+  assert.match(fields.notice.textContent,/^Cancelled before send: “dbg status”\. The game did not receive it\. Closing/);
+  await ticks.shift()();
+  assert.equal(fields.state.textContent,'Disconnected');
+  assert.match(fields.notice.textContent,/^Cancelled before send: “dbg status”\./);
+  // A session that ends by itself says it from the status, once. Its text is shown as text.
+  fields.code.value='012345abcdef';
+  fields.pair.onsubmit(submit);
+  await flush();
+  Object.assign(status,{state:'error',error:'Serial session ended (EOFError).',cancelled:'echo '+malicious});
+  await ticks.shift()();
+  assert.equal(fields.notice.textContent,'Cancelled before send: “echo '+malicious+'”. The game did not receive it.');
+  assert.equal(fields.info.textContent,'Serial session ended (EOFError).');
+  fields.notice.textContent='later';
+  await ticks.shift()();
+  assert.equal(fields.notice.textContent,'later');
+  // Without a cancelled command a disconnect only closes.
+  fields.code.value='012345abcdef';
+  fields.pair.onsubmit(submit);
+  await flush();
+  answer = '';
+  fields.disconnect.onclick();
+  await flush();
+  assert.match(fields.notice.textContent,/^Closing the PC session\./);
+  console.log('Serial console, history, filtering, timing, command gating, cancelled commands and passive viewing passed');
 })().catch(err=>{ console.error(err); process.exitCode=1; });

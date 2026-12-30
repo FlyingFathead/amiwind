@@ -1912,6 +1912,7 @@ void AW_UIEnemyBar(float fraction,float alpha) {
 }
 /* The interim authored marks (v0.0.40-dev1, HUD-STATS-29): a fist or a generic
  * weapon mark and an empty-magic dash. Kept selectable: aw_hud_icons 0. */
+extern const char *aw_duel_weapon;   /* below: a cable duel's own weapon */
 void AW_UIHudPlaceholders(int y,int boxes) {
     static const byte fist[8]={0x38,0x7c,0x7c,0x3e,0x3e,0x1c,0x18,0x18};
     static const byte weapon[8]={0x03,0x06,0x0c,0x58,0x30,0x78,0x84,0x00};
@@ -1920,7 +1921,7 @@ void AW_UIHudPlaceholders(int y,int boxes) {
     if((int)vid.width<140 || y<0 || y+24>(int)vid.height)return;
     color=AW_UIColor(210,184,121);
     if(boxes&AW_HUD_WEAPON){
-        if(AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) && item.category==AW_INV_WEAPON)
+        if(aw_duel_weapon || (AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) && item.category==AW_INV_WEAPON))
             shape=weapon;
         AW_UIBox(88,y,24,24);AW_UIFill(91,y+3,18,18,black);
         for(yy=0;yy<8;yy++)for(xx=0;xx<8;xx++)
@@ -1939,6 +1940,11 @@ static void hud_equipment_boxes(int y,int boxes) {
     AW_UIHudPlaceholders(y,boxes);
 }
 int (*aw_combat_enemy_bar)(float *fraction,float *alpha);   /* aw_combat.c */
+/* ARENA-DUEL-NO-ANIMATIONS-78: while a cable duel runs (aw_pit_game.inc sets both, NULL otherwise) the player's bars are
+ * the duel fighter's, not the campaign character's, and the weapon box shows the duel's weapon by its record id. The
+ * readers (here, aw_statswin.c, view.c, aw_icons.c) declare them themselves: quakedef.h keys the world build. */
+int (*aw_duel_bars)(float current[3],float maximum[3]);
+const char *aw_duel_weapon;
 int (*aw_breath_bar)(float *fraction,int *flashing);        /* aw_breath.c (UNDERWATER-BREATH-62) */
 int (*aw_combat_guard_marker)(void);   /* aw_combat.c: the player guards (hold to block) */
 /* HUD-ACTIVE-EFFECTS-ROW-64 (aw_fxrow.c): the active effects' icons right of the boxes, under the view */
@@ -1966,6 +1972,7 @@ void AW_UIHud(void) {
     }
     if(sv.active && svs.maxclients==1 && svs.clients && svs.clients[0].edict)
         current[0]=svs.clients[0].edict->v.health;
+    if(aw_duel_bars)aw_duel_bars(current,maximum);
     boxes=AW_DebugTestInputActive()?AW_HUD_ALL:AW_StoryHudChannels();
     if(boxes&AW_HUD_STATS)
         for(i=0;i<3;i++)AW_UIBar(8,y+i*8,75,7,i,maximum[i]>0?current[i]/maximum[i]:0);

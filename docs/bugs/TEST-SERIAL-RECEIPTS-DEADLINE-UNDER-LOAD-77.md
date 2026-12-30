@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 28 December 2026, in v0.0.77-dev6 |
 | Last checked | 28 December 2026, in v0.0.77-dev6, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.77 (7d968d0c), 29 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.77 (7d968d0c1), 29 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 28 December 2026 at 16:06 UTC, in v0.0.77-dev6 |
 | Closed | Not closed |
 | Where | The serial runner's receipt tests in the test suite |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.77 (7d968d0c) | 2026-12-29 | gate 18541 | The serial receipts deadline test runs under load and passed on the cleared head; shipped in v0.0.77. |
+| shipped | the v0.0.77 release build | v0.0.77 (7d968d0c1) | 2026-12-29 16:48 +0200 | the delivered build's commit 7d968d0c1 holds the fix commit 7d968d0c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-28: reported in v0.0.77-dev6
 - 2026-12-29: fixed in source: a gated commit, v0.0.77 (7d968d0c); gate 18541: The serial receipts deadline test runs under load and passed on the cleared head; shipped in v0.0.77.
+- 2026-12-29 16:48 +0200: shipped: the v0.0.77 release build, v0.0.77 (7d968d0c1); the delivered build's commit 7d968d0c1 holds the fix commit 7d968d0c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -19,8 +19,9 @@ class PitLink(unittest.TestCase):
             'aga_arena_test.c': scene + ['mathlib.c'],
             'aga_duel_host_test.c': combat,
             'aga_pit_trace_test.c': combat + ['aw_pit_trace.c'],
+            'aga_pit_show_test.c': combat + ['aw_pit_show.c', 'aw_format.c'],
             'aga_pit_wire_test.c': wire,
-            'aga_pit_game_test.c': scene + wire + ['aw_pit_trace.c'],
+            'aga_pit_game_test.c': scene + wire + ['aw_pit_trace.c', 'aw_pit_show.c'],
         }
         with tempfile.TemporaryDirectory() as d:
             exe = Path(d) / 'trial'

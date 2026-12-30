@@ -1,6 +1,6 @@
 # Experimental serial debug channel
 
-_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
+_Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -378,7 +378,10 @@ and timing files as the local terminal. Run a single controller. Close other ser
 5. Choose **Disconnect**, wait for the session to close, then use `aw_serial_debug 0` on the
    Amiga. Closing the PC session leaves the game's setting alone. A lost controller expires
    after two minutes without contact. Reloading loses the pairing. Use a new host code after
-   the previous session ends.
+   the previous session ends. A command that is still queued when the session ends is cancelled
+   before it is sent and never replayed: the page says so, and the transcript and the timeline
+   (`CANCELLED`) record it. A command the bridge has already taken is never reported as
+   cancelled: look for its reply in the transcript.
 
 The helper listens on `127.0.0.1:2381` and accepts one local Toolkit origin. The emulator
 target is also on loopback. Keep both ports private. Use a dedicated private folder outside

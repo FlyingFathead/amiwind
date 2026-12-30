@@ -221,6 +221,7 @@ static int hud_were_hand(int x,int y) {
     if(hud_were_hand_state)AW_IconDraw(t,x,y);
     return hud_were_hand_state;
 }
+extern const char *aw_duel_weapon;   /* aw_ui.c: a cable duel's own weapon, else NULL */
 static int hud_original_boxes(int y,int boxes) {
     aw_inventory_item_t item;char key[72];int x;
     if((int)vid.width<140 || y<0 || y+HUD_BOX+HUD_BAR>(int)vid.height)return 1;
@@ -234,7 +235,8 @@ static int hud_original_boxes(int y,int boxes) {
         int tool=got && (item.flags&AW_INV_TOOL) && (item.tool_kind==AW_TOOL_PICK || item.tool_kind==AW_TOOL_PROBE);
         int armed=got && (item.category==AW_INV_WEAPON || tool);
         x=85;if(!hud_frame(x,y))return 0;
-        if(armed)sprintf(key,"item:%s",item.id);else strcpy(key,"skill:26");
+        if(aw_duel_weapon){armed=1;tool=0;item.health=0;sprintf(key,"item:%.60s",aw_duel_weapon);}
+        else if(armed)sprintf(key,"item:%s",item.id);else strcpy(key,"skill:26");
         if(armed || !aw_move_werewolf || !hud_were_hand(x+1,y+1))hud_icon(SLOT_WEAPON,key,x+1,y+1);
         if(armed)hud_track(SLOT_TRACK_WEAPON,"hud:track:weapon",x+1,y+HUD_BOX+1,
                            tool?AW_InventorySlotCondition(&aw_state,AW_SLOT_RIGHT):
