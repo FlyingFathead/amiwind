@@ -21,7 +21,7 @@ class SaveRefusalTests(unittest.TestCase):
             work = Path(tmp)
             (work / 'saves/p00000002').mkdir(parents=True)
             binary = work / 'save-refusal'
-            built = subprocess.run(['cc', '-std=gnu99', '-O1', '-g', '-ffunction-sections', '-fdata-sections',
+            built = subprocess.run(['cc', '-std=gnu99', '-DAW_PIT_LINK', '-O1', '-g', '-ffunction-sections', '-fdata-sections',
                                     '-Wl,--gc-sections', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                                     '-I' + str(src), str(ROOT / 'tests/aga_save_refusal_test.c'),
                                     *(str(src / n) for n in ('aw_character.c', 'aw_state.c', 'aw_save_codec.c',

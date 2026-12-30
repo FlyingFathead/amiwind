@@ -40,9 +40,10 @@ void AW_ItemInfoCaption(const aw_inventory_item_t *it,int count,char *out,int si
     if(count>1)snprintf(out,(size_t)size,"%s (%d)",name,count);
     else snprintf(out,(size_t)size,"%s",name);
 }
-int AW_ItemInfoCompose(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x,char *out,int size,int left[4]){
+static int compose_lines(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x,char *out,int size,int left[4],int *stolen_at){
     char t[160],w[24];int at=0,type,i;
     static const aw_iteminfo_extra_t none;
+    if(stolen_at)*stolen_at=-1;
     if(left)for(i=0;i<4;i++)left[i]=-1;
     if(!out || size<1)return 0;
     out[0]=0;
@@ -100,6 +101,16 @@ int AW_ItemInfoCompose(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *
     }
     /* the value: left out at 0 (ToolTips::getValueString), and gold has none */
     if(it->value!=0 && !is_gold(it->id)){snprintf(t,sizeof(t),"Value: %d",it->value);add_line(out,size,&at,t);}
+    /* Only inventory boxes request this property. Keep the offset so a book or effect with the same
+     * words never gets the colour. Do not expose an owner's name or change the sorted item name. */
+    if(stolen_at && x->stolen>0 && x->count>0){
+        *stolen_at=at;
+        if(x->count==1)add_line(out,size,&at,"Stolen");
+        else{
+            snprintf(t,sizeof(t),"Stolen: %d of %d",x->stolen,x->count);
+            add_line(out,size,&at,t);
+        }
+    }
     /* an enchantment: its kind follows the lines (createToolTip), then its effects, left-aligned (createEffectWidgets
      * for an enchantment), then the charge */
     if(it->enchant_kind>AW_ENCH_NONE && it->enchant_kind<=AW_ENCH_CONSTANT){
@@ -127,6 +138,9 @@ int AW_ItemInfoCompose(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *
     }
     while(at>0 && out[at-1]=='\n')out[--at]=0;
     return at;
+}
+int AW_ItemInfoCompose(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x,char *out,int size,int left[4]){
+    return compose_lines(it,x,out,size,left,NULL);
 }
 int AW_ItemInfoText(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x,char *out,int size){
     return AW_ItemInfoCompose(it,x,out,size,NULL);
@@ -256,7 +270,7 @@ aw_iteminfo_t *AW_ItemInfoOpen(const aw_inventory_item_t *it,const aw_iteminfo_e
     if(size>AW_ITEMINFO_TEXT_MAX)size=AW_ITEMINFO_TEXT_MAX;
     if(!(b=(aw_iteminfo_t *)AW_TryCalloc(1,sizeof(*b))))return NULL;
     if(!(b->text=(char *)AW_TryMalloc((unsigned long)size))){free(b);return NULL;}
-    AW_ItemInfoCompose(it,x,b->text,size,b->left);
+    compose_lines(it,x,b->text,size,b->left,&b->stolen_at);
     AW_ItemInfoCaption(it,x?x->count:1,b->title,sizeof(b->title));
     snprintf(b->action,sizeof(b->action),"%s",action?action:"");
     room=room_for_lines();
@@ -319,7 +333,7 @@ aw_iteminfo_t *AW_ItemTipOpen(const aw_inventory_item_t *it,const aw_iteminfo_ex
     if(!(b=(aw_iteminfo_t *)AW_TryCalloc(1,sizeof(*b))))return NULL;
     b->tip=1;
     if(!(b->text=(char *)AW_TryMalloc((unsigned long)size))){free(b);return NULL;}
-    AW_ItemInfoCompose(it,&t,b->text,size,b->left);
+    compose_lines(it,&t,b->text,size,b->left,&b->stolen_at);
     AW_ItemInfoCaption(it,t.count,b->title,sizeof(b->title));
     copy_icons(b,&t);
     AW_UISmallBegin();b->title_w=AW_UIWidth(b->title);AW_UISmallEnd();
@@ -400,7 +414,8 @@ void AW_ItemInfoDraw(const aw_iteminfo_t *b,int mouse_x,int mouse_y){
              * lists; the effects of an enchantment without icons and the written text at the left */
             if(mark)x=t[0]+AW_ITEMINFO_FX_TEXT;
             else x=left_aligned(b,b->line[k])?t[0]:t[0]+(t[2]-m*AW_ITEMINFO_CHAR+1)/2;
-            AW_SmallStringColor(x,y+(h==AW_ITEMINFO_FX_ROW?4:1),m*AW_ITEMINFO_CHAR,row,gold);
+            AW_SmallStringColor(x,y+(h==AW_ITEMINFO_FX_ROW?4:1),m*AW_ITEMINFO_CHAR,row,
+                                b->line[k]==b->stolen_at?AW_UIColor(214,112,102):gold);
         }
         y+=h;
     }

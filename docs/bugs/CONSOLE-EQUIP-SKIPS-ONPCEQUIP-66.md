@@ -116,6 +116,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
+- [DBG-VER-BUILD-LINE-NEVER-WRITTEN-78](DBG-VER-BUILD-LINE-NEVER-WRITTEN-78.md): dbg ver always says the build's commit and date are not recorded, because no build step writes them into the image
 - [DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75](DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75.md): A debug script at the watchable pace timed out waiting for a result line that had already been printed
 - [DBGSCRIPT-LINE-UNSEEN-SILENT-74](DBGSCRIPT-LINE-UNSEEN-SILENT-74.md): A debug script run with the console silent never sees a console line its waits and checks name
 - [DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77](DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77.md): A script of more than 64 steps can stop on a wait that times out, when its part of 64 steps ends right after a console command and the wait for that command's reply begins the next part
@@ -167,6 +168,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - HORS-FROM-MENU-58 (no report page): dbg aw hors cannot be started from the main menu
 - [HORS-FROM-MENU-REGRESSED-68](HORS-FROM-MENU-REGRESSED-68.md): From the main menu, dbg aw hors 0 stops on a loading screen and returns to the main menu
 - [HORS-IN-PLAY-NO-NEW-GAME-RESET-67](HORS-IN-PLAY-NO-NEW-GAME-RESET-67.md): dbg aw hors 0 started during play keeps the game before's script state: revealed map places, the explored map, the scripts' instances
+- [HORS-SUPER-OVER-ENCUMBERED-78](HORS-SUPER-OVER-ENCUMBERED-78.md): The super test character preset loads over its carry limit and cannot walk
 - [HUD-GLOBAL-NO-REGIONS-33](HUD-GLOBAL-NO-REGIONS-33.md): The debug HUD said "GLOBAL XYZ: unavailable" on a CHIM town on a disk without the world directory (MiniWind)
 - [INSPECT-ACTOR-HEALTH-ZERO-67](INSPECT-ACTOR-HEALTH-ZERO-67.md): The inspect line shows health 0.0 for every living actor: it printed the engine's own health field, which holds the player's health only
 - [INSPECT-CHIM-PLACEMENT-UNNAMED-42](INSPECT-CHIM-PLACEMENT-UNNAMED-42.md): Inspect pin on a placed mesh in a CHIM frame reports only worldspawn, no mesh or reference
@@ -208,6 +210,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [ROUTE-WALK-NO-WATER-LEG-77](ROUTE-WALK-NO-WATER-LEG-77.md): A route walk stops at the shore when the next route point lies on the water, because the walk's local route has no way across water
 - [ROUTE-WALK-START-UNDER-DECK-77](ROUTE-WALK-START-UNDER-DECK-77.md): A route walk that starts on a raised deck places the player on the ground under it, because the saved point holds the ground's height
 - [ROUTE-WALK-STRIDER-STAIRS-77](ROUTE-WALK-STRIDER-STAIRS-77.md): A route walk cannot walk down the stairs of the Balmora silt strider port: the walk's local route finds no way down within its search
+- [SERIAL-CONSOLE-ROUNDTRIP-SLOW-78](SERIAL-CONSOLE-ROUNDTRIP-SLOW-78.md): The local serial terminal takes about 0.6 s from a typed command to its output, because the game side handles one serial step per frame
 - [SESSION-FAST-MB-NOT-POWER-OF-TWO-74](SESSION-FAST-MB-NOT-POWER-OF-TWO-74.md): A session with 48 MB of Fast RAM cannot boot
 - [SESSION-PLAYER-ATTACK-CONSOLE-71](SESSION-PLAYER-ATTACK-CONSOLE-71.md): A scripted test session cannot make the player attack: the attack command typed into the console starts no swing
 - [SMITE-ARMED-AFTER-LOAD-77](SMITE-ARMED-AFTER-LOAD-77.md): Loading a save while the debug kill aid is switched on could let a clean save gain aided kills without the debug-use mark

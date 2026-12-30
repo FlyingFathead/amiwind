@@ -78,7 +78,8 @@ int AW_StatsSheet(aw_stats_sheet_t *s){
     s->level_progress=c->level_progress;s->level_total=aw_stats_level_total;
     if(c->race>=0 && c->race<aw_race_count)copy(s->race,sizeof(s->race),aw_races[c->race].name);
     if(c->birth>=0 && c->birth<aw_birth_count)copy(s->birth,sizeof(s->birth),aw_births[c->birth].name);
-    if(c->clas>=0 && c->clas<aw_class_count){
+    /* STATS-CUSTOM-CLASS-DASH-78: the validated custom slot follows the catalogue. */
+    if(c->clas>=0 && c->clas<AW_CharacterClassCount()){
         const aw_class_t *k=&aw_classes[c->clas];
         copy(s->clas,sizeof(s->clas),k->name);
         /* CLDT skill pairs: [i][0] minor, [i][1] major (OpenMW esm::Class mSkills; AW_CharacterRebuild). */

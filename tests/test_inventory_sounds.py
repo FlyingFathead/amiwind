@@ -3,8 +3,9 @@ original's sound for it, by the game's own sound records.
 
 The rule (OpenMW 0.51 apps/openmw, read for it): equipping plays the item's up sound (an ActionEquip with
 setSound(getUpSoundId): mwclass/weapon.cpp 311-313, armor.cpp 402-404, clothing.cpp 233-235); the one-step use of a worn
-item drops it back with its down sound (mwgui/inventorywindow.cpp equipItem 467-484); a one-step drop plays the pick's up
-sound and the drop's down sound (dropItem 454-465); a left press on a button plays Menu Click (mwinput/mousemanager.cpp
+item drops it back with its down sound (mwgui/inventorywindow.cpp equipItem 467-484). A world drop
+of a potion or ingredient makes no item sound. Other successful drops play the down sound alone. A left press
+on a button plays Menu Click (mwinput/mousemanager.cpp
 178-185). The ids per item kind and what the window asks for are proven in tests/aga_inventory_ui_test.c; these tests
 hold the wiring between the engine's table of ids, the script stage that interns them in the compiled sound table, and
 the engine's player that finds a row by its id.
@@ -66,7 +67,16 @@ class InventorySoundTests(unittest.TestCase):
         self.assertIn('if(ok){AW_CombatEquipmentChanged();inventory_sound(sound);', equip)
         self.assertEqual(equip.count('inventory_sound('), 1)
         drop = action[action.index('}else if(action==2 && inventory_droppable(item)){'):]
-        self.assertLess(drop.index('ok=AW_InventoryDropHere(item,1);'), drop.index('if(ok){inventory_sound(up);inventory_sound(down);}'))
+        # The two consumable categories suppress even a single handling cue.
+        self.assertIn('item->category==AW_INV_POTION || item->category==AW_INV_INGREDIENT', drop)
+        self.assertIn('?NULL:AW_InventoryItemSound(item,0);', drop)
+        self.assertIn('if(!id)return;', body(ui, 'static void inventory_sound(const char *id){'))
+        self.assertLess(drop.index('ok=AW_InventoryDropHere(item,1);'), drop.index('if(ok)inventory_sound(down);'))
+        self.assertEqual(drop.count('inventory_sound('), 1)
+        self.assertNotIn('AW_InventoryItemSound(item,1)', drop)
+        # and it says what was done, the item named (DROP-NAME-ONLY-BOX-78)
+        self.assertIn('"Dropped %s.",name', drop)
+        self.assertNotIn('Dropped one item.', drop)
         key = body(ui, 'static void inventory_key(int key){')
         self.assertIn('inventory_sound("Menu Click");inventory_action(what[row]);return;', key)
         self.assertIn('inventory_sound("Menu Click");\n                    inventory->category=i;', key)
@@ -79,6 +89,18 @@ class InventorySoundTests(unittest.TestCase):
         alchemy = code('aw_alchemy.c')
         self.assertIn('sound(d,S_DRINK);', alchemy)
         self.assertIn('sound(d,S_SWALLOW);', alchemy)
+
+    def test_a_world_drop_says_what_was_done(self):
+        """DROP-NAME-ONLY-BOX-78: both world drops (the change list's and the map's) say "Dropped NAME." through
+        aw_ui.c AW_UIDropped, never the item's name alone in the box."""
+        inv = code('aw_inventory.c')
+        self.assertEqual(inv.count('AW_UIDropped(item->name,count,2);return 1;'), 2)
+        self.assertNotIn('AW_UIPickupNotice(item->name,2)', inv)
+        ui = code('aw_ui.c')
+        dropped = body(ui, 'void AW_UIDropped(const char *name,int count,double duration) {')
+        self.assertIn('"Dropped %ld %s."', dropped)
+        self.assertIn('"Dropped %s."', dropped)
+        self.assertIn('!pickup_message.value', dropped)
 
 
 class DebugCostsNothingTests(unittest.TestCase):

@@ -515,6 +515,50 @@ static void test_disk(void)
     key_dest=key_game;
 }
 
+/* HORS-SUPER-OVER-ENCUMBERED-78: a running game's named facts (aw_state_fact_get / aw_state_fact_set) that already hold
+ * the outfit mark; the outfit's own writes are counted */
+static int live_has_outfit,live_outfit_sets;static int32_t live_outfit_value;
+static int live_get(const char *id,int32_t *out){
+    if(strcmp(id,"amiwind:inventory:outfit") || !live_has_outfit)return 0;
+    if(out)*out=live_outfit_value;
+    return 1;
+}
+static int live_set(const char *id,int32_t value){
+    if(!strcmp(id,"amiwind:inventory:outfit")){live_outfit_sets++;live_has_outfit=1;live_outfit_value=value;}
+    return 1;
+}
+static int32_t inline_global(const aw_state_t *s,const char *id){
+    int i;
+    for(i=0;i<s->count[AW_GLOBAL];i++)if(!strcmp(s->values[AW_GLOBAL][i].id,id))return s->values[AW_GLOBAL][i].value;
+    return -1;
+}
+/* the full preset's outfit mark goes into the waiting load's own table, never the running game's facts: with that fact
+ * already there, again, and refused with the table full (nothing written anywhere) */
+static void test_outfit_mark(void)
+{
+    static aw_state_t s;int i;
+    int (*was_get)(const char *,int32_t *)=aw_state_fact_get;int (*was_set)(const char *,int32_t)=aw_state_fact_set;
+    aw_state_fact_get=live_get;aw_state_fact_set=live_set;
+    live_has_outfit=1;live_outfit_value=0;live_outfit_sets=0;
+    /* the route it replaces: AW_StateSet hands the name to the running game and leaves the load's table empty */
+    memset(&s,0,sizeof s);
+    assert(AW_StateSet(&s,AW_GLOBAL,"amiwind:inventory:outfit",1)==1);
+    assert(live_outfit_sets==1 && live_outfit_value==1 && !s.count[AW_GLOBAL]);
+    live_outfit_value=0;live_outfit_sets=0;
+    assert(pending_global_mark(&s,"amiwind:inventory:outfit",1) && s.count[AW_GLOBAL]==1);
+    assert(inline_global(&s,"amiwind:inventory:outfit")==1 && !live_outfit_sets && live_outfit_value==0);
+    assert(pending_global_mark(&s,"amiwind:inventory:outfit",1) && s.count[AW_GLOBAL]==1 && !live_outfit_sets);
+    memset(&s,0,sizeof s);
+    for(i=0;i<AW_STATE_VALUES;i++){
+        snprintf(s.values[AW_GLOBAL][i].id,sizeof(s.values[AW_GLOBAL][i].id),"filler%d",i);s.values[AW_GLOBAL][i].value=i;
+    }
+    s.count[AW_GLOBAL]=AW_STATE_VALUES;
+    assert(!pending_global_mark(&s,"amiwind:inventory:outfit",1) && s.count[AW_GLOBAL]==AW_STATE_VALUES);
+    assert(inline_global(&s,"amiwind:inventory:outfit")==-1 && !live_outfit_sets && live_outfit_value==0);
+    for(i=0;i<AW_STATE_VALUES;i++)assert(s.values[AW_GLOBAL][i].value==i);
+    aw_state_fact_get=was_get;aw_state_fact_set=was_set;
+}
+
 int main(int argc,char **argv)
 {
     static const char *bad[]={"","a.b","../up","a/b","a\\b","a b","x:y","dh0:x","name.aws","\xe4","1234567890123456789012345"};
@@ -584,6 +628,7 @@ int main(int argc,char **argv)
     assert(!AW_SaveWriteFile("noclip"));
     player.v.movetype=MOVETYPE_WALK;
     test_disk();
+    test_outfit_mark();
     printf("save file ok\n");
     return 0;
 }

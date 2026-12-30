@@ -8,7 +8,7 @@ of the License, or (at your option) any later version.
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
 See the GNU General Public License for more details.
 
@@ -28,6 +28,7 @@ net_driver_t net_drivers[MAX_NET_DRIVERS] =
 	"Loopback",
 	false,
 	Loop_Init,
+	NULL,			// the loopback needs nothing from the system
 	Loop_Listen,
 	Loop_SearchForHosts,
 	Loop_Connect,
@@ -45,6 +46,7 @@ net_driver_t net_drivers[MAX_NET_DRIVERS] =
 	"Datagram",
 	false,
 	Datagram_Init,
+	Datagram_Start,	// NET-UDP-INIT-CRASH-32: the LAN drivers start on the first network request
 	Datagram_Listen,
 	Datagram_SearchForHosts,
 	Datagram_Connect,

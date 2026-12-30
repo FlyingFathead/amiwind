@@ -97,8 +97,10 @@ int AW_SkyHazeNow(void) {
  * 4 (v0.0.73, WEATHER-RAIN-67) the falling weather on (aw_atmos_migrate, aw_atmos.c): a configuration saved while it was
  * off by default holds aw_atmos 2, which no menu set; its smoke bit stays as it was.
  * 5 (v0.0.75, RENDER-FOG-RAY-SKIP-75) the fog pass by rows on: a configuration saved by v0.0.75-dev12 while it was off by
- * default holds aw_fog_rows 0. Each level runs once. */
-#define DEFAULTS_LEVEL 5
+ * default holds aw_fog_rows 0.
+ * 6 (v0.0.78, BEST-ATTACK-OPTION-62) "Always use best attack" off, the original's default again (aw_defaults_migrate,
+ * aw_combat.c): a configuration saved while it was on by default holds aw_combat_best_attack 1. Each level runs once. */
+#define DEFAULTS_LEVEL 6
 static cvar_t aw_horizon_defaults={"aw_horizon_defaults","0",true};
 void (*aw_defaults_migrate)(int level);
 void (*aw_atmos_migrate)(int level);

@@ -231,7 +231,7 @@
              {"kind": "OPENMW", "where": "mwworld/store\\.cpp:\\d+$"}],
    "state": "partial",
    "plays_at": [["engine/aga/src/aw_worldui.c", "if(ok){AW_CombatEquipmentChanged();inventory_sound(sound);inventory_did(worn?\"Unequipped\":\"Equipped\",1,name);}"],
-                ["engine/aga/src/aw_worldui.c", "if(ok){inventory_sound(up);inventory_sound(down);}"],
+                ["engine/aga/src/aw_worldui.c", "if(ok)inventory_sound(down);"],
                 ["engine/aga/src/aw_mwhost.c", "Con_DPrintf(\"Hands: %s %s\\n\",id,ui_sound(id)"],
                 ["engine/aga/src/aw_inventory.c", "taken_sound(item.id);"],
                 ["engine/aga/src/aw_cstrip.c", "if(moved)strip_sound(e->id,0);"],
@@ -548,9 +548,9 @@
    "event": "An item picked up in a window and laid down in another one or in the world",
    "sites": [{"file": "mwgui/draganddrop\\.cpp"}],
    "state": "plays",
-   "plays_at": [["engine/aga/src/aw_worldui.c", "if(ok){inventory_sound(up);inventory_sound(down);}"],
+   "plays_at": [["engine/aga/src/aw_worldui.c", "if(ok)inventory_sound(down);"],
                 ["engine/aga/src/aw_cstrip.c", "if(moved)strip_sound(e->id,0);"]],
-   "note": "the windows move things by keys and buttons, with no dragging: the inventory's Drop plays both sounds, the container window its move's"
+   "note": "Inventory Drop is silent for potions and ingredients. Other items play one put-down sound on success. The container window keeps its move sound."
   },
   {
    "key": "barter",

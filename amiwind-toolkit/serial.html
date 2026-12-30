@@ -1,0 +1,120 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AmiWind Toolkit · Serial</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101923;color:#edf3fa;font:14px system-ui,sans-serif;color-scheme:dark}
+[hidden]{display:none!important}
+main{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:12px;padding:12px 14px}
+section,details{background:#162433;border:1px solid #2c4256;border-radius:8px;padding:12px;min-width:0}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+h2{font-size:15px;margin:0;color:#ffe28a}
+p{margin:8px 0;line-height:1.45}
+button,input,select,.pick{font:inherit;padding:7px 9px;border:1px solid #456;border-radius:5px;
+ background:#203346;color:#edf3fa;min-width:0;max-width:100%}
+button,.pick,summary,input[type=checkbox]{cursor:pointer}
+button:hover:not(:disabled),.pick:hover{background:#2c4d67}
+button[aria-pressed=true],button.primary{background:#316182;border-color:#8bd5ff}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+input:not([type=checkbox]){background:#0d1721}
+input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,.pick:focus-within{outline:2px solid #ffe28a}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.grow{flex:1 1 115px;min-width:0}
+.muted,small{color:#b4c6d7;font-size:12px}
+#bar{padding:9px 14px;background:#13202d;border-bottom:1px solid #345}
+#target,#title,#notice,#file{overflow-wrap:anywhere}
+#state{display:flex;align-items:center;gap:7px;font-weight:700}
+#state:before{content:"";width:9px;height:9px;border-radius:50%;background:#97acbd}
+#state[data-state=live]:before{background:#7dffa6}
+#state[data-state=error]:before{background:#ff8585}
+#state[data-state=opening]:before,#state[data-state=closing]:before{background:#ffe28a}
+#notice,.warning{color:#ffcf95}
+#files{display:grid;gap:5px;max-height:38vh;overflow:auto;margin:10px 0}
+#files button{text-align:left;width:100%;overflow-wrap:anywhere}
+#files small{display:block;margin-top:3px}
+#terminal{display:flex;flex-direction:column;gap:10px}
+#log,code,#text{font:13px/1.5 ui-monospace,Consolas,monospace}
+#log{margin:0;height:clamp(270px,56vh,750px);overflow:auto;background:#0b121a;border:1px solid #2c4256;
+ border-radius:6px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+#log:empty:before{content:attr(data-empty);color:#9fb3c8}
+#text{flex:1 1 140px;color:#e6f4ff}
+#pair{margin-top:12px}
+#page{font-variant-numeric:tabular-nums}
+small{display:block}
+code{overflow-wrap:anywhere;color:#bde4ff;user-select:all}
+summary{color:#ffe28a}
+.pick{display:inline-block;position:relative}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+@media(max-width:820px){main{grid-template-columns:1fr}aside{display:contents}#terminal{grid-row:2}#log{height:42vh}#files{max-height:25vh}}
+</style>
+<script src="header.js"></script>
+<script src="auto-refresh.js"></script>
+</head>
+<body>
+<div class="row" id="bar">
+  <button id="live" aria-pressed="true">Live</button>
+  <button id="recent" aria-pressed="false">Recent logs</button>
+  <span id="state" role="status">Checking host</span>
+  <span id="target" class="grow"></span><span id="access">Read only</span>
+</div>
+<main>
+<aside>
+  <section id="connection">
+    <h2>Serial connection</h2>
+    <p id="info">Waiting for the local serial helper.</p>
+    <p class="muted">38400 baud · 8 data bits · no parity · 1 stop bit</p>
+    <form id="pair" hidden>
+      <label for="code">One-time code from the host</label>
+      <div class="row"><input id="code" class="grow" type="password" maxlength="12" autocomplete="off" required>
+      <button class="primary" id="connect">Connect</button></div>
+    </form>
+    <button id="disconnect" hidden>Disconnect</button>
+    <p id="cable" class="warning" hidden>If you are using a real Amiga, turn off both computers before connecting or disconnecting the cable. Connect it first, then turn both computers on and restart the game.</p>
+  </section>
+  <section>
+    <div class="row"><h2 class="grow">Recent logs</h2><button id="refresh">Refresh</button></div>
+    <div id="files"></div>
+    <label class="pick"><input id="open" type="file" accept=".session,.timeline,.log,.txt">Open local log…</label>
+    <p class="muted">Local files stay in this browser. Viewing a log never sends commands.</p>
+  </section>
+  <details id="setup">
+    <summary>Set up a local session</summary>
+    <p>On the PC running the emulator, start the helper from the project folder.</p>
+    <code id="example">python3 tools/toolkit_serial.py --logs serial-logs --port 1234</code>
+    <p>For a real Amiga on Linux, replace <code>--port 1234</code> with <code>--device /dev/ttyUSB0</code>. Omit both for logs only.</p>
+    <p>In single-player, enter <code>aw_serial_debug 1</code> for output or <code>aw_serial_debug 2</code> for commands. Use <code>aw_serial_debug 0</code> on the Amiga when finished.</p>
+  </details>
+</aside>
+<section id="terminal">
+  <div class="row"><h2 id="title" class="grow">Live console</h2>
+    <select id="kind" aria-label="Capture view"><option value="session">Console</option><option value="timeline">Timeline · UTC</option></select>
+    <button id="pause" aria-pressed="false">Pause view</button>
+  </div>
+  <div class="row">
+    <input id="filter" type="search" class="grow" aria-label="Filter displayed lines" placeholder="Filter displayed lines">
+    <button id="previous">Earlier</button><button id="next">Later</button>
+    <button id="tail">Latest</button>
+    <label><input id="follow" type="checkbox" checked> Follow</label>
+  </div>
+  <pre id="log" tabindex="0" aria-label="Serial output" data-empty="Waiting for a session."></pre>
+  <div class="row muted"><span id="file" class="grow"></span><span id="page"></span></div>
+  <form id="command" class="row">
+    <input id="text" maxlength="255" autocomplete="off" spellcheck="false" aria-label="Game command" placeholder="Read only" disabled>
+    <button id="send" class="primary" disabled>Send</button>
+  </form>
+  <div class="row" id="actions" hidden>
+    <button data-command="/state">State</button><button data-command="/version">Version</button>
+    <button data-command="/link">Link</button><button data-command="/history">History</button>
+    <span class="muted">One command at a time</span>
+  </div>
+  <small id="notice" role="status"></small>
+</section>
+</main>
+<script>if (window.AmiWindToolkitHeader) window.AmiWindToolkitHeader.mount('Serial');</script>
+<script src="serial.js"></script>
+</body>
+</html>

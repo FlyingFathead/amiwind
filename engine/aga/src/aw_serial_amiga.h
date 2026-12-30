@@ -67,6 +67,8 @@ static void link_state(char *out,int size)
 #include "aw_script.h"
 #include "aw_serial_wire.h"
 static cvar_t serial_level={"aw_serial_debug","0"};
+static cvar_t serial_poll_mode={"aw_serial_poll","2"};
+static int serial_poll_active,serial_poll_skip;
 static int serial_attempt,serial_exit,serial_told;
 /* START-UP (SERIAL-LINK-IN-DEFAULT-BUILD-77): the link is compiled into the default engine, so a level line left in a
  * configuration file the game runs at start-up (an autoexec.cfg kept from a debug image, say) must not open the port.
@@ -173,6 +175,12 @@ void AW_SerialDemoStarted(void)
     if(serial_link || serial_run[0])serial_stop("serial debug stopped: a demo");
 }
 
+static int serial_poll_setting(void)
+{
+    const char *p=serial_poll_mode.string;
+    return p && p[0]>='0' && p[0]<='4' && !p[1]?p[0]-'0':1;
+}
+
 static void serial_open(void)
 {
     aw_serial_t *s;
@@ -188,8 +196,11 @@ static void serial_open(void)
     io->IOSer.io_Command=SDCMD_SETPARAMS;
     if(DoIO((struct IORequest *)io) || (!serial_exit && atexit(serial_close)))goto fail;
     serial_exit=1;memset(&link_meter,0,sizeof(link_meter));
+    serial_poll_active=serial_poll_setting();
+    serial_poll_skip=0;
     s->wire.next=1;s->wire.readonly=serial_level.value==1;
-    Con_Printf("Serial debug level %d ready, exclusive with aw_remote\n",serial_attempt);
+    Con_Printf("Serial debug level %d ready, exclusive with aw_remote\n"
+               "aw_serial_poll %d (0 slow, 1 normal, 2-4 fast)\n",serial_attempt,serial_poll_active);
     return;
 fail:
     serial_close();
@@ -232,6 +243,19 @@ static void serial_frame(void)
              Sys_FloatTime()-serial_link->last_activity>30.0){
         link_file_close(&serial_link->wire);
         if(serial_link->wire.script)link_discard(&serial_link->wire);
+    }
+    /* Always run permission checks, cancellation and timers at full rate. */
+    {
+        int mode=serial_poll_setting();
+        if(mode!=serial_poll_active){
+            serial_poll_active=mode;
+            serial_poll_skip=0;
+            Con_Printf("aw_serial_poll %d (0 slow, 1 normal, 2-4 fast)\n",mode);
+        }
+        if(!mode){
+            serial_poll_skip=!serial_poll_skip;
+            if(!serial_poll_skip)return;
+        }
     }
     serial_poll();
 }

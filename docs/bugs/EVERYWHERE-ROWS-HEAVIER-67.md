@@ -29,6 +29,20 @@
 
 _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 
+<!-- contents start -->
+## Contents
+
+- [Status: 17 November 2026](#status-17-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it could happen](#how-it-could-happen)
+- [Reproduction](#reproduction)
+- [The check (17 November 2026)](#the-check-17-november-2026)
+- [Repair](#repair)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 ## Status: 17 November 2026
 
 Not a bug of the builder: checked against the build's own tables, every row checked makes its model lighter in
@@ -101,6 +115,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 - [COMBAT-START-SHEET-READS-61](COMBAT-START-SHEET-READS-61.md): Several NPCs starting a fight at once hold the frame for over half a second
 - [CONSOLE-UP-FRAME-RATE-LOW-73](CONSOLE-UP-FRAME-RATE-LOW-73.md): With the console open over the game every sampled frame time is at its 100 ms limit, against 14 to 28 ms in play
 - [CONVERT-HEAVIER-THAN-ORIGINAL-67](CONVERT-HEAVIER-THAN-ORIGINAL-67.md): Some models convert to many more faces than their source triangles: surfaces whose texture repeats hundreds of times are split again and again at the texture extent limit
+- [DAEDRIC-RUINS-FRAME-RATE-78](DAEDRIC-RUINS-FRAME-RATE-78.md): The frame rate falls in the Daedric ruins of the wilderness
 - [DEATH-WINDOW-FRAME-RATE-DROPS-74](DEATH-WINDOW-FRAME-RATE-DROPS-74.md): With "Try the fight again?" open after a death, the game runs at one to four frames a second
 - [DEMOWIND-54](DEMOWIND-54.md): Requested: DemoWind, a small fullscreen AGA build with only cheap animated effects, browsed one by one
 - [DISTRICT-FRAME-RATE-LOW-67](DISTRICT-FRAME-RATE-LOW-67.md): Mournhold's districts draw at 8 to 16 frames a second: the Temple courtyard 8.1, the Great Bazaar 10.7, the Royal Palace courtyard 16

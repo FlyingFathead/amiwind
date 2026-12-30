@@ -1,6 +1,6 @@
 # AmiWind documentation
 
-_Generated from `docs/README.topics.json` with AmiWind v0.0.77._
+_Generated from `docs/README.topics.json` with AmiWind v0.0.78-dev2._
 
 Every document of the project, by topic, with the version and date of its last update. A document marked "needs a refresh" predates the current state of its subject and is due for a review; its facts may be out of date. Release notes and whitespace baselines are listed in [releases](releases/README.md); one-off records and replaced documents in [history](history/README.md).
 
@@ -9,17 +9,17 @@ Every document of the project, by topic, with the version and date of its last u
 | Document | Title | Last updated |
 | --- | --- | --- |
 | [ABOUT.md](ABOUT.md) | About AmiWind, licences and credits | v0.0.77-dev1 (26 December 2026), needs a refresh |
-| [FAQ.md](FAQ.md) | AmiWind FAQ | v0.0.77 (29 December 2026) |
+| [FAQ.md](FAQ.md) | AmiWind FAQ | v0.0.78-dev1 (29 December 2026) |
 | [BUILDING_AND_PLAYING.md](BUILDING_AND_PLAYING.md) | Building and playing | v0.0.77-dev6 (28 December 2026) |
 | [REAL_HARDWARE.md](REAL_HARDWARE.md) | Running AmiWind on real Amiga hardware | v0.0.76-dev1 (22 December 2026) |
-| [NETWORKING.md](NETWORKING.md) | Networking notes: the two-Amiga arena and future transports | v0.0.77 (29 December 2026) |
+| [NETWORKING.md](NETWORKING.md) | Networking notes: the two-Amiga arena and future transports | v0.0.78-dev1 (29 December 2026) |
 | [PISTORM_RTG_STUDY.md](PISTORM_RTG_STUDY.md) | Study: AmiWind on a PiStorm-equipped Amiga 500 (RTG backend or AGA-STORM) | v0.0.68 (24 November 2026) |
 | [THEA1200_STUDY.md](THEA1200_STUDY.md) | Study: the THEA1200 as an AmiWind target | v0.0.77 (29 December 2026) |
 | [PI_BOOT_IMAGE.md](PI_BOOT_IMAGE.md) | Your own AmiWind boot stick for the Raspberry Pi | v0.0.77-dev5 (28 December 2026) |
 | [68060.md](68060.md) | AmiWind on the 68060 | v0.0.75-dev6 (19 December 2026) |
 | [MORROWIND_EDITIONS.md](MORROWIND_EDITIONS.md) | Morrowind editions: what the builder reads | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [GAME_INPUT_LAYOUT.md](GAME_INPUT_LAYOUT.md) | Installed Morrowind game inputs | v0.0.66-dev2 (13 November 2026), needs a refresh |
-| [GALLERY.md](GALLERY.md) | AmiWind gallery | no line, needs a refresh |
+| [GALLERY.md](GALLERY.md) | AmiWind gallery | v0.0.77 (29 December 2026), needs a refresh |
 | [GAMEPLAY_MEDIA.md](GAMEPLAY_MEDIA.md) | Gameplay media | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [LICENSING_AND_CREDITS.md](LICENSING_AND_CREDITS.md) | Licensing, provenance and credits | v0.0.77-dev1 (26 December 2026) |
 | [CONTENT_POLICY.md](CONTENT_POLICY.md) | Original game content stays outside this repository | v0.0.42-dev1 (17 October 2026), needs a refresh |
@@ -32,7 +32,7 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [AW.md](AW.md) | aw: the master builder command line | v0.0.67-dev1 (17 November 2026) |
+| [AW.md](AW.md) | aw: the master builder command line | v0.0.78-dev1 (30 December 2026) |
 | [AGA_BUILD.md](AGA_BUILD.md) | AGA checkpoint build and controls | v0.0.57 (30 October 2026) |
 | [BUILD_CACHE.md](BUILD_CACHE.md) | Build cache: resuming and reusing work safely | v0.0.77-dev6 (28 December 2026) |
 | [BUILD_DEPENDENCIES.md](BUILD_DEPENDENCIES.md) | Dependency checks and reference versions | v0.0.76-dev1 (22 December 2026) |
@@ -77,8 +77,8 @@ Every document of the project, by topic, with the version and date of its last u
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture | v0.0.76-dev1 (22 December 2026) |
 | [AGA_RUNTIME.md](AGA_RUNTIME.md) | AmiWind AGA runtime source | v0.0.76-dev1 (22 December 2026), needs a refresh |
 | [ENGINE_PROFILES.md](ENGINE_PROFILES.md) | Engine profiles | v0.0.46 (20 October 2026) |
-| [EXPERIMENTAL_FLAGS.md](EXPERIMENTAL_FLAGS.md) | Experimental flags | v0.0.77 (29 December 2026) |
-| [EXPERIMENTAL-SERIAL.md](EXPERIMENTAL-SERIAL.md) | Experimental serial debug channel | v0.0.77 (29 December 2026) |
+| [EXPERIMENTAL_FLAGS.md](EXPERIMENTAL_FLAGS.md) | Experimental flags | v0.0.78 (30 December 2026) |
+| [EXPERIMENTAL-SERIAL.md](EXPERIMENTAL-SERIAL.md) | Experimental serial debug channel | v0.0.78-dev1 (29 December 2026) |
 | [CRASH_REPORTING.md](CRASH_REPORTING.md) | Fatal error reports | v0.0.28 (4 October 2026), needs a refresh |
 | [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.77 (28 December 2026) |
 | [DEBUG_SCREEN_REPORT.md](DEBUG_SCREEN_REPORT.md) | The screen report (dbg screen, schema aw-screen 1) | v0.0.76-dev3 (23 December 2026) |
@@ -89,7 +89,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [MACROS.md](MACROS.md) | The macro library | generated (v0.0.77-dev2) |
 | [WAYPOINT_PATHS.md](WAYPOINT_PATHS.md) | Waypoint paths | v0.0.77-dev6 (28 December 2026) |
 | [ROUTE_RECOVERY.md](ROUTE_RECOVERY.md) | Route recovery | v0.0.77-dev2 (26 December 2026) |
-| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.77) |
+| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.78-dev2) |
 | [CONSOLE_COMMANDS_MORROWIND.md](CONSOLE_COMMANDS_MORROWIND.md) | The original game's console commands in AmiWind | v0.0.76-dev3 (23 December 2026) |
 | [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.77-dev3 (27 December 2026) |
 | [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.73-dev7 (13 December 2026) |
@@ -137,9 +137,9 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.77 (14 December 2026) |
+| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.78-dev2 (14 December 2026) |
 | [game-features.json](game-features.json) | game-features.json | data file |
-| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.77 (29 December 2026) |
+| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.78-dev2 (30 December 2026) |
 | [WORLD_MECHANISMS.md](WORLD_MECHANISMS.md) | World mechanisms | v0.0.64-dev1 (10 November 2026) |
 | [OPENING_SEQUENCE.md](OPENING_SEQUENCE.md) | The opening, step by step | v0.0.72-dev2 (4 December 2026) |
 | [mwscript-features.json](mwscript-features.json) | mwscript-features.json | data file |
@@ -208,7 +208,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [PLAYER_BODY.md](PLAYER_BODY.md) | The player's body: parts per race and sex, first and third person | v0.0.72-dev1 (3 December 2026) |
 | [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.76 (22 December 2026) |
 | [MOVEMENT_SPEED_STUDY.md](MOVEMENT_SPEED_STUDY.md) | Movement speed study | v0.0.68 (24 November 2026) |
-| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.77-dev5 (28 December 2026) |
+| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.78-dev1 (29 December 2026) |
 | [MECHANICS_PARITY.md](MECHANICS_PARITY.md) | Mechanics parity: every actor by its own stats | v0.0.76-dev4 (24 December 2026) |
 | [RESTING.md](RESTING.md) | Resting and waiting | v0.0.77-dev4 (27 December 2026) |
 | [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.77-dev1 (26 December 2026) |
@@ -238,7 +238,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [VOICED_DIALOGUE.md](VOICED_DIALOGUE.md) | Voiced dialogue: event lookup and runtime plan | v0.0.66-dev12 (16 November 2026) |
 | [DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) | Dialogue, character confirmation and waiting — v0.0.23-dev4 | v0.0.76 (24 December 2026), needs a refresh |
 | [DIALOGUE_DESIGN.md](DIALOGUE_DESIGN.md) | Dialogue: design (topics, conditions, choices, disposition, journal) | v0.0.75-dev3 (18 December 2026) |
-| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.77 (24 December 2026) |
+| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.78-dev2 (24 December 2026) |
 | [dialogue-features.json](dialogue-features.json) | dialogue-features.json | data file |
 | [dialogue-choices.json](dialogue-choices.json) | dialogue-choices.json | data file |
 | [VOICE_FEATURES.md](VOICE_FEATURES.md) | Voices and sounds | v0.0.67-dev2 (19 November 2026) |
@@ -252,7 +252,7 @@ Every document of the project, by topic, with the version and date of its last u
 | --- | --- | --- |
 | [HUD.md](HUD.md) | HUD: weapon and magic boxes | v0.0.76 (24 December 2026), needs a refresh |
 | [HUD_ACTIVE_EFFECTS.md](HUD_ACTIVE_EFFECTS.md) | Active-effect HUD, icons and magic indicators | v0.0.64-dev5 (11 November 2026), needs a refresh |
-| [KEYMAPS.md](KEYMAPS.md) | Keyboard and command reference | v0.0.77-dev5 (28 December 2026) |
+| [KEYMAPS.md](KEYMAPS.md) | Keyboard and command reference | v0.0.78-dev1 (29 December 2026) |
 | [IN_GAME_BUTTONS.md](IN_GAME_BUTTONS.md) | In-game action buttons | v0.0.29-dev4 (6 October 2026), needs a refresh |
 | [INTERACTION_LAYOUTS.md](INTERACTION_LAYOUTS.md) | Interaction layouts | v0.0.75-dev3 (18 December 2026), needs a refresh |
 | [PAPER_FONT_OPTIONS.md](PAPER_FONT_OPTIONS.md) | Paper font conversion options | v0.0.76-dev3 (23 December 2026), needs a refresh |
@@ -299,14 +299,14 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.77) |
+| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.78-dev2) |
 
 ## Releases
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.77 (29 December 2026) |
-| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.77-dev5 (28 December 2026) |
+| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.78-dev2 (30 December 2026) |
+| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.78-dev1 (29 December 2026) |
 | [complete-game.json](complete-game.json) | complete-game.json | data file |
 | [complete-game.schema.json](complete-game.schema.json) | complete-game.schema.json | data file |
 | [feature-moves.json](feature-moves.json) | feature-moves.json | data file |

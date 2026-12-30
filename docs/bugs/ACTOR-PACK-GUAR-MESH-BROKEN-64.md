@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.67 at 2026-11-20 16:16 +0200: Seen again in the v0.0.67 release: the plain guar and the named guars are drawn with their parts apart as well; every guar kind is checked and fixed together.
 - Reported with v0.0.77-dev3 at 2026-12-27 04:58 +0200: Measured again: the reduced pack guar keeps its outer size but loses five pieces and much of its least girth.
 - Reported with v0.0.77-dev3 at 2026-12-27 05:14 +0200: Correction to the line before: its numbers are the stored baseline row read again, not a new measurement of the current build.
+- Reported with v0.0.77 at 2026-12-29 20:00 +0200: Seen again in the v0.0.77 release image: a wild guar lying dead in the wilderness shows a large opening under its belly, where the underside is not drawn.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 November 2026, in v0.0.64 |
-| Last checked | 27 December 2026 03:14 UTC, in v0.0.77-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev3. |
+| Last checked | 29 December 2026 18:00 UTC, in v0.0.77, a report |
+| Status reason | Seen within the last 3 releases: last seen 29 December 2026, in v0.0.77. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | Not closed |
 | Where | Ahemmusa Camp (Azura's Coast): Pack Guar guar_pack, ref 129885, model c_2f9da5e7f0c6.mdl |
@@ -50,6 +51,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-20 16:16 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in the v0.0.67 release: the plain guar and the named guars are drawn with their parts apart as well; every guar kind is checked and fixed together. |
 | 2026-12-27 04:58 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | review | Measured again: the reduced pack guar keeps its outer size but loses five pieces and much of its least girth. |
 | 2026-12-27 05:14 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | review | Correction to the line before: its numbers are the stored baseline row read again, not a new measurement of the current build. |
+| 2026-12-29 20:00 +0200 | v0.0.77 | seen again | - | - | - | - | - | Seen again in the v0.0.77 release image: a wild guar lying dead in the wilderness shows a large opening under its belly, where the underside is not drawn. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -57,13 +59,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-20 16:16 +0200: seen again in v0.0.67: Seen again in the v0.0.67 release: the plain guar and the named guars are drawn with their parts apart as well; every guar kind is checked and fixed together.
 - 2026-12-27 04:58 +0200: seen again in v0.0.77-dev3: Measured again: the reduced pack guar keeps its outer size but loses five pieces and much of its least girth.
 - 2026-12-27 05:14 +0200: seen again in v0.0.77-dev3: Correction to the line before: its numbers are the stored baseline row read again, not a new measurement of the current build.
+- 2026-12-29 20:00 +0200: seen again in v0.0.77: Seen again in the v0.0.77 release image: a wild guar lying dead in the wilderness shows a large opening under its belly, where the underside is not drawn.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -215,6 +218,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-JOINTS-APART-78](DREMORA-JOINTS-APART-78.md): The Dremora is drawn with its joints apart while it fights
 - [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight

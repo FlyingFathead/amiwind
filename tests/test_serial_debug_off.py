@@ -61,7 +61,15 @@ LEVEL = 'aw_serial_debug'
 # the files that may name the start option or the level: the link itself, its docs, its tools and their tests (the
 # builder is scanned like every other tool since the link is compiled in by default: what it writes into an image, a
 # launcher or an emulator configuration is in its own text)
-START_OPTION_FILES = {'engine/aga/src/aw_serial_amiga.h', 'engine/aga/src/aw_remote.c', 'docs/EXPERIMENTAL-SERIAL.md',
+# (aw_serial_files.h: the link's own macro reader, included only by its wire header aw_serial_wire.h, names the per-macro
+# start option
+# -awserialexport=NAME, which the armed link alone reads)
+# (config/debug-commands.txt: the dbg help catalogue, whose two serial rows name the level as the setting that
+# "dbg serial" and "dbg serial poll" change when the player types them; nothing in it runs at start, and
+# test_the_debug_catalogue_names_the_level_in_its_serial_rows_only pins those two rows as the only lines)
+DEBUG_CATALOGUE = 'config/debug-commands.txt'
+START_OPTION_FILES = {'engine/aga/src/aw_serial_amiga.h', 'engine/aga/src/aw_serial_files.h', 'engine/aga/src/aw_remote.c',
+                      DEBUG_CATALOGUE, 'docs/EXPERIMENTAL-SERIAL.md',
                       'docs/EXPERIMENTAL_FLAGS.md', 'docs/performance/DEBUG_COST.md', 'tools/aw_serial.py',
                       'tools/aw_serial_run.py', 'tests/test_serial_debug_off.py'}
 # what the off branch of aw_serial_source.h must be: the stdio calls the script reader made before the link
@@ -354,6 +362,12 @@ class CompiledInByDefaultMinimalWithout(unittest.TestCase):
                 if START_OPTION in text or LEVEL in text:
                     found.append(rel)
         self.assertEqual(found, [])
+
+    def test_the_debug_catalogue_names_the_level_in_its_serial_rows_only(self):
+        # the catalogue may name the level only as the handler of "dbg serial" (typed by the player, never run at
+        # start) and the start option only in that row's help; any other line naming either fails
+        named = [line for line in read(DEBUG_CATALOGUE).splitlines() if START_OPTION in line or LEVEL in line]
+        self.assertEqual([line.split('|')[:3] for line in named], [['DIAGNOSTICS', 'serial', LEVEL]])
 
 
 class OpenedOnlyWhenAsked(unittest.TestCase):

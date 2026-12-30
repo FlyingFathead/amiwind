@@ -1,6 +1,6 @@
 # Networking notes: the two-Amiga arena and future transports
 
-_Last updated with AmiWind v0.0.77 (29 December 2026)._
+_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,14 +15,21 @@ _Last updated with AmiWind v0.0.77 (29 December 2026)._
 
 <!-- contents end -->
 
-Vivec Arena multiplayer is planned. Normal single-player play needs no network stack. The following
-connection options and acceptance tests describe the proposed work.
+A first two-player Vivec Arena duel over a null-modem serial cable is in v0.0.78-dev1 as an experimental test, off
+until a player starts it ([below](#the-cable-duel-in-v0078-dev1)). Multiplayer over TCP/IP is planned. Normal
+single-player play needs no network stack and no serial driver. The following connection options and acceptance tests
+describe the proposed work.
 
-**Not yet tested.** The engine's network start-up has never been run. It runs at every boot in which a TCP/IP stack
-answers (when `bsdsocket.library` opens), and three failure paths in `net_amigaudp.c` (an unchecked host-name lookup and
-two start-up errors) end the game instead of carrying on without networking. It needs testing before any arena work
-starts: first with an emulator's `bsdsocket.library`, then with a real stack, then repaired so that the game carries on.
-See [NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md).
+**Repaired in the source, not yet run on a stack.** Since v0.0.78 the engine opens nothing of the network at start-up:
+no `bsdsocket.library`, no name lookup and no socket through boot, a map load and the game's own local connection. The
+UDP driver starts on the first request for the network: `connect` to another machine, `listen 1` (or `maxplayers`
+above 1), a server search (`slist`), `test` or `test2`, and `-listen` or a dedicated server at start-up. Nothing in it
+ends the game any more: no stack, a machine name the stack gives no address, a socket it will not open and a port
+already in use are each a console line, and the same request can be made again later, for example once an emulator's
+socket emulation is switched on. At quit every open connection is closed before the drivers and the library go. A
+host-side test (`tests/test_net_start.py`) runs the real network code over a stand-in `bsdsocket.library` that counts
+every call. The new start-up has not yet been run against an emulator's `bsdsocket.library` or a real stack, and
+TCP/IP multiplayer itself is not implemented. See [NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md).
 
 ## What the engine already has
 
@@ -32,8 +39,9 @@ The engine still carries the network code it inherited from Quake and its Amiga 
 - The loopback driver (`net_loop.c`), the driver list (`net_bsd.c`) and UDP over `bsdsocket.library`
   (`net_amigaudp.c`).
 - Quake's serial driver is not kept: only its header (`net_ser.h`) is in the source and the build does not compile a
-  serial driver. A null-modem link therefore means SLIP or PPP through a stack, or a new serial driver under the same
-  datagram layer.
+  serial driver. The cable duel of v0.0.78-dev1 has its own serial path instead
+  ([below](#the-cable-duel-in-v0078-dev1)): the duel's messages go straight over `serial.device`, with no network
+  stack.
 
 The existing reliable and unreliable layer is audited and reused before anything new is designed.
 
@@ -60,11 +68,35 @@ per message and how closely each player's view tracks the match.
 
 The order of work:
 
-1. NET-UDP-INIT-CRASH-32 repaired, and the kept network code audited.
+1. NET-UDP-INIT-CRASH-32 repaired (in the source since v0.0.78: nothing at start-up, no failure that ends the game, a
+   shutdown that closes every connection), run against an emulator's `bsdsocket.library` and a real stack, and the
+   kept network code audited.
 2. Two AmiWind instances exchange one packet through the existing code, with no game involved.
 3. Reliable messages through the datagram layer.
 4. Two players kept in step.
 5. Only then the arena's combat.
+
+### The cable duel in v0.0.78-dev1
+
+**Experimental. Its two ends are tested against each other in native test fixtures with stand-ins, not as two complete
+game sessions; not yet played on two real Amigas or over a real cable, and its memory and timing are not measured.**
+
+- **Starting it.** Join two Amigas with a null-modem cable. On one, type `aw_pit host` in the console; on the other,
+  `aw_pit join`. Each first shows a warning about the cable, with Cancel selected; **Cable connected** opens
+  `serial.device` unit 0 at 38400 baud, 8 data bits, 1 stop bit. Nothing of the link opens before that.
+- **The serial driver.** AmigaOS must be able to open `serial.device`. AmiWind does not include it. Put it in `DEVS:`
+  from your own AmigaOS 3.x installation, as described in [the serial debug link](EXPERIMENTAL-SERIAL.md).
+- **The fight.** Both fighters use the fixed duel loadout. The inventory, equipment, stats and magic windows pause
+  nothing: the fight goes on while they are open, and controls held when a window opens are let go. T throws a
+  taunt from the voice lines of your own race and sex, shown in the subtitle box. Always use best attack is left
+  out of the duel and shown greyed in the Preferences; the solo debug Arena keeps its options.
+- **What the duel refuses.** The journal, the map, Wait, Rest, New, Save and Load are each refused with the game's
+  own box, for example "Journal is disabled in the Vivec Arena mode." The quick save and quick load keys and the
+  console's load and save commands do nothing to the campaign. The Esc menu says the duel goes on; Leave Arena asks
+  first, with Cancel selected. A game without the duel pauses as before.
+- **Not yet in it.** No inventory or spell effects are kept in step between the two machines, and the duel uses only
+  the cable. The duel starts only with the serial debug link already off and its port closed, so the two never share
+  the line.
 
 ### Starting an Arena trial on both machines
 
@@ -114,8 +146,10 @@ losing the server. Both players must be able to return to the menu with no inven
 Repeat on two physical Amigas and record round-trip times, frame times, traffic and server load.
 
 The inherited `-dedicated` switch in [`host.c`](../engine/aga/src/host.c) selects a Quake server mode. A working
-AmiWind Arena server still needs implementation and testing. Resolve [NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md)
-before the network trial and verify that a machine without networking can still play locally.
+AmiWind Arena server still needs implementation and testing. A dedicated server opens the network at start-up, as it
+is asked to; a port already in use leaves it running without accepting players, and `listen 1` tries again. Before the
+network trial, run the repaired start-up of [NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md) on an emulator's
+library and a real stack, and verify that a machine without networking can still play locally.
 
 ## One socket interface for TCP/IP
 
@@ -151,16 +185,27 @@ Show **TCP/IP unchecked** until a user requests it, or **UDP disabled** with `-n
 connected cable, a working network or a reachable opponent from a compiled option or an open library.
 
 On request, try the selected transport and report the first failed step. Release the device or socket
-on failure. Keep solo play available and let the user retry. This would change the inherited UDP startup
-behaviour described below.
+on failure. Keep solo play available and let the user retry. Since v0.0.78 the inherited UDP start-up works
+this way, with console lines (described below); the status line itself is not implemented.
 
 ### Before relying on a stack
 
-The inherited [Amiga UDP driver](../engine/aga/src/net_amigaudp.c) already opens the library at run time
-and uses nonblocking datagrams. If the library is missing, its startup message just means UDP is unavailable.
-For an offline run, `-noudp` skips this driver's library check. An installed but poorly configured stack
-can still trigger [NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md). First verify that these failures
-disable only the affected IP option and leave solo play and any independent cable path available.
+The inherited [Amiga UDP driver](../engine/aga/src/net_amigaudp.c) opens the library at the first request
+for the network and uses nonblocking datagrams. Each failure is one console line, and solo play goes on:
+
+| What fails | The line |
+| --- | --- |
+| No `bsdsocket.library` | `OpenLibrary("bsdsocket.library") failed, no networking available` |
+| The stack gives the machine no name, or no IPv4 address for it | `UDP disabled: ...`, naming the step |
+| The control socket cannot be opened, or its address read | `UDP disabled: ...`, naming the step; the library is closed again |
+| The listening port is in use | `UDP: cannot listen on port 26000 (in use?); listen 1 tries again` and `Not accepting players over the network; listen 1 tries again`; connecting out still works |
+| `-noudp` | `UDP disabled with -noudp`; the library is never opened |
+
+`-nolan` leaves the whole LAN layer out, UDP included. `listen` with no value shows what was asked and, when the port
+could not be had, that no players are accepted. These lines come from the host-side test; an installed but poorly
+configured stack can still behave in ways it does not model ([NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md)).
+First verify on each provider that these failures disable only TCP/IP and leave solo play and any independent cable
+path available.
 
 1. Start with two isolated emulator instances on a private network. Use explicit peer addresses and distinct
    ports. Each container's `127.0.0.1` reaches itself. Verify that the guest can receive traffic as well as
@@ -183,7 +228,7 @@ versions. A successful library open alone says little about a game exchanging da
 
 Several Amiga TCP/IP stacks are in active development. The table lists them as each project describes itself on its
 own page (read on 11 December 2026). **As each project describes itself; not yet measured by AmiWind.** Nothing is
-chosen.
+chosen yet; the order of the trial is below the table.
 
 | Stack | Licence | CPU and OS | Provides | Its own stated status |
 | --- | --- | --- | --- | --- |
@@ -194,6 +239,17 @@ chosen.
 | warpSOCKET, in the [CS-Lab Warp firmware pack 3.076](https://amiga-news.de/en/news/AN-2026-11-00145-EN.html) | the vendor's firmware | Warp accelerators; the page names a Warp560 | runs the TCP/IP stack on the board's Wi-Fi module and replaces `bsdsocket.library`, so the 68k does no TCP/IP work; Wi-Fi only; added in firmware 3.074; the vendor reports 20.5 Mbit/s at 44 % CPU on a Warp560 at 100 MHz, against 10 to 18 Mbit/s at 65 to 90 % CPU for Roadshow | marked new on the page; no stability label |
 
 Blank cells are facts not checked here. The throughput figures are the vendor's and were not reproduced.
+
+**The order of the trial (proposed, 29 December 2026).** On an emulator, try its own `bsdsocket.library` emulation
+first: it needs no Amiga stack at all. For a stack inside AmigaOS, AmiNetXDuo is the first to try: its licence allows
+redistribution with its notices, it runs on any 68000, and its project page reports measurements on A1200
+accelerators, PCMCIA network cards and 68030 and 68060 machines, and UDP tests under Amiberry. Its small profiles
+(Micro and the slightly larger Minimal, which covers more of the socket interface) are measured against each other on
+the 32 MB Fast RAM target before one is picked. AmiTCP_NG, a mature BSD-derived stack with a Roadshow-compatible
+interface, is the alternative. Riptide's TCP algorithms matter little to a duel and it is less proven on real
+hardware, so it is tried last. AmiNetXDuo has no SLIP or PPP, and none is needed: those carry IP over a serial line
+(a modem, or a cable to another machine), while the cable duel sends its own messages straight over the serial port
+and TCP/IP runs over Ethernet or Wi-Fi. IP over a serial line or a modem could come later; it is not planned now.
 
 ## What would be measured before choosing
 
@@ -223,8 +279,14 @@ the Arena protocol works.
   code are under GPL-2.0-or-later, and the AmiQuake port they build on is built and distributed under GPLv2. The
   [licence file](../LICENSE) is the GPLv3 text; the split is described in
   [Licensing, provenance and credits](LICENSING_AND_CREDITS.md).
-- **Distribution proposal.** Use the published socket interface. The player or emulator supplies the stack.
-  Keep third-party stack binaries out of the repository, HDF and release kit. Check the terms of the exact
+- **What ships with AmiWind.** A driver or library the game needs but does not contain (`serial.device`, a TCP/IP
+  stack and its `bsdsocket.library`) is put in the AmiWind package only when the licence of that exact release allows
+  it, with its notices and, for a GPL component, its matching source. Otherwise the documentation links to where to
+  get it and says where to put it. `serial.device` is part of AmigaOS and is not shipped. The licence is checked file
+  by file and written down before anything is bundled; a working driver in a test copy proves nothing about the right
+  to ship it.
+- **Distribution proposal.** Use the published socket interface. Until a stack is cleared for the package, the player
+  or emulator supplies it, and third-party stack binaries stay out of the repository, HDF and release kit. Check the terms of the exact
   SDK headers, inline code and link libraries used to build the engine. The [Roadshow SDK](https://roadshow.apc-tcp.de/index-en.php)
   documents the interface. Its availability does not grant permission to redistribute Roadshow or MiamiDX.
 - **If a stack is ever bundled**, review that exact implementation, its dependencies and the

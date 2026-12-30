@@ -29,8 +29,10 @@ class DialogueWindowOpening(unittest.TestCase):
 
     def test_opener_allows_the_registration_from_the_papers_on(self):
         body = function_body('aw_worldui.c', 'int AW_WorldUIOpenDialoguePanel(')
-        self.assertIn('allowed_in_play()', body)
-        self.assertNotIn('allowed()', body.replace('allowed_in_play()', ''), 'the menus\' rule shuts the window again')
+        # allowed_in_play(0): the play rule for a window that is not the player's own panel (the gallery's duel rule,
+        # MULTIPLAYER-ARENA-DUEL-76, passes the kind of window)
+        self.assertIn('allowed_in_play(0)', body)
+        self.assertNotIn('allowed()', body.replace('allowed_in_play(0)', ''), 'the menus\' rule shuts the window again')
         # the census office's one rule for takes and talk (the papers on the table unlock both)
         self.assertIn('aw_census_take_refused()', body, 'the talk is not unlocked with the takes')
 

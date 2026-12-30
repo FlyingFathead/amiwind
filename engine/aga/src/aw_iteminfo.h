@@ -102,6 +102,7 @@ typedef struct {
                                                ones, one per line; at most AW_ITEMINFO_EFFECTS), 0 none */
     const unsigned char *effect_icon;       /* their icons, AW_ITEMINFO_FX_PIXELS bytes each (NULL: none read) */
     const unsigned char *effect_ok;         /* 1 for each icon read (a 0: the empty framed place the lists draw) */
+    int stolen;                  /* carried units marked stolen, zero hides the hint */
 } aw_iteminfo_extra_t;
 
 /* The box's text: the properties, one per line, then the enchantment, the effects and the written text, as above.
@@ -135,6 +136,7 @@ typedef struct {
     unsigned char effect_icon[AW_ITEMINFO_EFFECTS][AW_ITEMINFO_FX_PIXELS];
     int tip;                     /* 1: the tip (AW_ItemTipOpen): no picture, no buttons, no scroll bar, at the pointer */
     int cut;                     /* the tip's wrapped lines left out: they did not fit the screen's height */
+    int stolen_at;               /* offset of the generated hint in text, -1 when absent */
 } aw_iteminfo_t;
 enum {AW_ITEMINFO_KEEP,AW_ITEMINFO_CLOSE,AW_ITEMINFO_ACTION};
 /* Open the box for IT (X its extras, NULL none; ACTION the action button's word, NULL or "" for OK alone): the text

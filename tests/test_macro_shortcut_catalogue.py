@@ -52,7 +52,7 @@ ROWS = {
     'combattest': 'teleport', 'companion': 'state-set', 'companiontest': 'state-set', 'completegamerestart': 'newgame',
     'condition': 'state-set', 'consume': 'consume', 'creatures': 'calm', 'cycleitems': 'teleport',
     'daycycle gallery': 'display', 'dbattack': 'state-set', 'dbgtorch': 'give-items', 'debugtorch': 'give-items',
-    'demowind': 'display', 'despawn': 'kill', 'difficulty': 'setting', 'fightallhostiles': 'played', 'focus': 'read',
+    'demowind': 'display', 'despawn': 'kill', 'difficulty': 'setting', 'duel': 'played', 'fightallhostiles': 'played', 'focus': 'read',
     'gallery': 'teleport', 'gear': 'give-items', 'give': 'give-items', 'give coin': 'give-items',
     'give dbgtorch': 'give-items', 'give debugtorch': 'give-items', 'give money': 'give-items',
     'give rich': 'give-items', 'give spell': 'give-items', 'give weapons': 'give-items', 'goto': 'waypoint',
@@ -156,6 +156,7 @@ ROWS = {
     'logtofile': 'record', 'npcfloors': 'read', 'npclod': 'display', 'npcs': 'force-target', 'overlay': 'display',
     'pos': 'read', 'pose16': 'display', 'probe': 'read', 'quietconsole': 'setting', 'rcount': 'read',
     'rigidhead': 'display', 'save status': 'read', 'savelogs': 'record', 'screenshot': 'record', 'sealevel': 'display',
+    'serial': 'setting', 'serial poll': 'setting',
     'show fps': 'display', 'showram': 'display', 'speech': 'read', 'status': 'read', 'sweep': 'read',
     'transactionlog': 'record', 'verbose': 'setting',
 }

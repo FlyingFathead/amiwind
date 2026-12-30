@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager
 import errno
+import json
 import os
 from pathlib import Path
 import select
@@ -48,8 +49,9 @@ def decode(line):
 
 
 class Link:
-    def __init__(self, sock):
+    def __init__(self, sock, timeline=None):
         self.sock = sock
+        self.timeline = timeline
         self.seq = 0
         self.seq = int(self.request(b"?"), 16)
         if not self.seq:
@@ -58,10 +60,15 @@ class Link:
     def request(self, op, payload=b""):
         if len(payload) > 256 or self.seq > 0xffffffff:
             raise ValueError("request too large or sequence exhausted")
-        self.sock.sendall(frame(self.seq, op, payload))
+        packet = frame(self.seq, op, payload)
+        if self.timeline:
+            self.timeline.sending(self.seq, op, payload)
+        self.sock.sendall(packet)
         data = bytearray()
         while len(data) <= 1044:
             chunk = self.sock.recv(1045 - len(data))
+            if self.timeline and b"\n" in chunk:
+                received = self.timeline.stamp()
             if not chunk:
                 raise EOFError("serial link closed")
             data.extend(chunk)
@@ -70,6 +77,8 @@ class Link:
         seq, result, body = decode(bytes(data))
         if seq != self.seq or result not in (b"A", b"E"):
             raise ValueError("unexpected response")
+        if self.timeline:
+            self.timeline.response(received, result, body)
         self.seq += 1
         if result == b"E":
             raise Refused(body.decode("ascii", "replace"))
@@ -107,14 +116,47 @@ class Link:
             raise ValueError("wrong acceptance")
         return reply
 
-    def script(self, data):
+    def stage_script(self, data):
         token = self.put(data, script=True)
         if self.get(65536) != data:
             raise ValueError("script readback mismatch")
+        return token
+
+    def script(self, data):
+        token = self.stage_script(data)
         expected = b"accepted serial-" + token + b".awdbg"
         if self.request(b"X", token) != expected:
             raise ValueError("wrong script acceptance")
         return expected
+
+    def receive_script(self, macro=None):
+        """Read a complete RAM script or exactly one locally authorized macro."""
+        if macro is None:
+            header = self.request(b"H")
+            if not re.fullmatch(rb"[0-9a-f]{16}", header):
+                raise ValueError("invalid script header")
+            size, crc = int(header[:8], 16), header[8:]
+        else:
+            if len(macro) > 57 or not re.fullmatch(r"[a-z]+(?:/[A-Za-z0-9_-]+)+", macro):
+                raise ValueError("use TYPE/NAME without suffix, at most 57 characters")
+            header = self.request(b"M", macro.encode("ascii"))
+            if not re.fullmatch(rb"[0-9a-f]{8}", header):
+                raise ValueError("invalid macro header")
+            size = int(header, 16)
+        if not 1 <= size <= 65536:
+            raise ValueError("script size outside 1..65536 bytes")
+        data = bytearray()
+        op, limit = (b"G", 256) if macro is None else (b"J", 512)
+        for offset in range(0, size, limit):
+            block = self.request(op, hx(offset))
+            if len(block) != min(limit, size - offset):
+                raise ValueError("short or oversized script reply")
+            data.extend(block)
+        if macro is not None:
+            crc = self.request(b"K")
+        if hx(zlib.crc32(data)) != crc or b"\0" in data:
+            raise ValueError("script checksum mismatch or binary script")
+        return bytes(data)
 
     def history(self, cursor=None):
         """Absolute byte and LF counters, modulo 2**32. Read a fixed window."""
@@ -798,6 +840,28 @@ def script_bytes(path):
         return src.read(65537)
 
 
+def save_script(link, path, macro=None):
+    dest = Path(path)
+    if dest.suffix != ".awdbg" or os.path.lexists(dest):
+        raise ValueError("choose a new .awdbg output")
+    data = link.receive_script(macro)
+    # In a trusted local output folder, publish only after a complete readback.
+    # A competing destination causes the link to fail without overwriting it.
+    with tempfile.TemporaryDirectory(prefix=".aw-script-", dir=dest.parent) as folder:
+        staged = Path(folder) / "received"
+        with private(staged) as out:
+            if out.write(data) != len(data):
+                raise OSError("short local script write")
+            out.flush()
+            os.fsync(out.fileno())
+            ours = os.fstat(out.fileno())
+        with open_ours(staged, ours) as stream:
+            if stream.read(len(data) + 1) != data:
+                raise ValueError("local script readback mismatch")
+        os.link(staged, dest, follow_symlinks=False)
+    print(f"received {len(data)} bytes, CRC32 {zlib.crc32(data):08x}, no execution")
+
+
 def dispatch(args, link):
     if args.action == "dump":
         # Held back unless this invocation asked for it (DUMP_OPT_IN): refused before any request otherwise.
@@ -823,6 +887,12 @@ def dispatch(args, link):
         print(link.request(b"R", args.token.encode("ascii")).decode())
     elif args.action == "cmd":
         print(link.command(args.command).decode())
+    elif args.action == "script-put":
+        data = script_bytes(args.path)
+        link.stage_script(data)
+        print(f"staged {len(data)} bytes, CRC32 {zlib.crc32(data):08x}, no execution")
+    elif args.action == "script-get":
+        save_script(link, args.output, args.macro)
     elif args.action == "script":
         print(link.script(script_bytes(args.path)).decode())
     elif args.action == "get":
@@ -859,6 +929,441 @@ def capture(args, link, track, meta):
         stream(link, interactive=True, duration=args.seconds, track=track, meta=meta)
 
 
+# One trusted local terminal. The game still uses the original checked frames.
+def terminal_address(value):
+    match = re.fullmatch(r"(127\.0\.0\.1|\[::1\]):([0-9]{1,5})", value)
+    if not match or not 1 <= int(match[2]) <= 65535:
+        raise ValueError("use 127.0.0.1:PORT or [::1]:PORT (1..65535)")
+    return match[1].strip("[]"), int(match[2])
+
+
+class TerminalInput:
+    """Bounded ASCII lines. Ignore subnegotiation, decline options, never echo."""
+    def __init__(self):
+        self.line = bytearray()
+        self.mode = self.option = 0
+        self.cr = self.bad = False
+
+    def feed(self, data, send):
+        for b in data:
+            if self.mode == 1:
+                self.mode = 0
+                if b in (251, 252, 253, 254):
+                    self.option, self.mode = b, 2
+                elif b == 250:
+                    self.mode = 3
+                elif b == 255:
+                    self.bad = True
+                elif b in (244, 248):
+                    self.line.clear()
+                    self.bad = False
+                elif b == 247 and self.line:
+                    self.line.pop()
+                continue
+            if self.mode == 2:
+                if self.option in (251, 253):
+                    send(bytes((255, 254 if self.option == 251 else 252, b)))
+                self.mode = 0
+                continue
+            if self.mode == 3:
+                if b == 255:
+                    self.mode = 4
+                continue
+            if self.mode == 4:
+                self.mode = 0 if b == 240 else 3
+                continue
+            if b == 255:
+                self.mode = 1
+                continue
+            if self.cr and b in (0, 10):
+                self.cr = False
+                continue
+            self.cr = b == 13
+            if b in (10, 13):
+                value = None if self.bad else self.line.decode("ascii").strip()
+                self.bad = False
+                self.line.clear()
+                yield value
+            elif b in (8, 127):
+                if self.line:
+                    self.line.pop()
+            elif not 32 <= b < 127 or len(self.line) >= 255:
+                self.bad = True
+            else:
+                self.line.append(b)
+
+
+def terminal_text(data):
+    # Console data cannot introduce a terminal escape, a carriage return or an IAC.
+    return "".join(chr(b) if 32 <= b < 127 or b == 9 else "\r\n" if b == 10
+                   else f"\\x{b:02x}" for b in data.replace(b"\r\n", b"\n")).encode("ascii")
+
+
+def terminal_read(listener, client, seconds):
+    if listener is None:  # The paired Toolkit tab supplies a bounded input queue.
+        return client.receive(seconds)
+    ready = select.select([listener, client], [], [], seconds)[0]
+    if listener in ready:
+        other, _ = listener.accept()
+        with other:
+            other.settimeout(.2)
+            try:
+                other.sendall(b"Busy. One local terminal only.\r\n")
+            except OSError:
+                pass
+    if client in ready:
+        return client.recv(1024)
+    return None
+
+
+def terminal_tty_profile(fd):
+    """A kernel readback, not a measurement of the wire or the other serial port."""
+    import termios as t
+    a = t.tcgetattr(fd)
+    if (a[4:6] != [t.B38400, t.B38400] or (a[2] & t.CSIZE) != t.CS8 or
+            a[2] & (t.PARENB | t.CSTOPB | t.CRTSCTS) or a[0] & (t.IXON | t.IXOFF | t.IXANY)):
+        raise ValueError("local tty did not retain 38400 8N1 with flow control off")
+    return b"Linux tty readback OK. XON/XOFF off, RTS/CTS off."
+
+
+class BridgeTimeline:
+    """PC observations only. Keep the ordinary console and wire formats unchanged."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.start = time.monotonic_ns()
+        self.pending = None
+        self.ranges = []
+        self.initial = True
+        self.polls = 0
+        self.longest_poll = 0
+
+    @staticmethod
+    def stamp():
+        return time.monotonic_ns(), time.time_ns()
+
+    def event(self, event, at=None, **fields):
+        mono, wall = at or self.stamp()
+        seconds, fraction = divmod(wall, 1_000_000_000)
+        utc = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(seconds))
+        row = dict(utc=f"{utc}.{fraction // 1000:06d}Z",
+                   elapsed_ms=(mono - self.start) / 1_000_000, event=event, **fields)
+        self.stream.write((json.dumps(row, ensure_ascii=True) + "\n").encode("ascii"))
+
+    def sending(self, seq, op, payload):
+        self.pending = (seq, op.decode("ascii"), bool(payload), self.stamp())
+
+    def response(self, at, result, body):
+        seq, op, has_data, sent = self.pending
+        self.pending = None
+        rtt = (at[0] - sent[0]) / 1_000_000
+        if op == "D" and result == b"A":
+            # Only publish ranges once the whole window and line count check out.
+            if has_data:
+                self.ranges.append((seq, sent, at, len(body)))
+            else:
+                self.longest_poll = max(self.longest_poll, rtt)
+                self.polls += 1
+                self.header = (seq, sent, at)
+            return
+        self.event("TX", sent, seq=seq, op=op)
+        self.last_reply = at
+        detail = {"reply": body.decode("latin-1")} if op == "S" or result == b"E" else {}
+        self.event("ACK" if result == b"A" else "REFUSED", at, seq=seq, op=op, rtt_ms=rtt, **detail)
+        self.stream.flush()
+
+    def received(self, offset, data, line, lost, partial):
+        if data:
+            seq, sent, at = self.header
+            self.event("POLL", at, seq=seq, polls=self.polls, max_poll_ms=self.longest_poll,
+                       initial=self.initial, rtt_ms=(at[0] - sent[0]) / 1_000_000, lost=lost, partial=partial)
+            start = 0
+            for seq, sent, at, size in self.ranges:
+                end = start + size
+                pos = start
+                while pos < end:
+                    lf = data.find(b"\n", pos, end)
+                    stop = end if lf < 0 else lf + 1
+                    self.event("RX", at, seq=seq, initial=self.initial, line=(line + 1) & 0xffffffff,
+                               start=offset + pos, end=offset + stop, complete=lf >= 0,
+                               rtt_ms=(at[0] - sent[0]) / 1_000_000,
+                               text=data[pos:stop].decode("latin-1"))
+                    if lf >= 0:
+                        line = (line + 1) & 0xffffffff
+                    pos = stop
+                start = end
+            self.ranges.clear()
+            self.polls = 0
+            self.longest_poll = 0
+            self.stream.flush()
+        self.initial = False
+
+    def close(self, reason):
+        if self.pending:
+            seq, op, _, sent = self.pending
+            self.event("TX", sent, seq=seq, op=op)
+        if reason not in ("/quit", "terminal EOF"):
+            self.event("ERROR", reason=reason)
+        self.event("CLOSE", reason=reason)
+        self.stream.flush()
+
+
+@contextmanager
+def terminal_link(args, timeline=None):
+    if args.device:
+        if os.name != "posix":
+            raise ValueError("physical serial needs a Linux tty on this version")
+        from aw_serial_run import serial_port, Transport
+        with serial_port(args.device) as fd:
+            profile = terminal_tty_profile(fd)
+            yield Link(Transport(fd, float("inf")), timeline), profile
+    else:
+        with socket.create_connection(("127.0.0.1", args.port), timeout=8) as sock:
+            yield Link(sock, timeline), b"Emulator loopback. No physical UART readback."
+
+
+def terminal_pump(link, listener, client, reader, queued, output, script, version, now, status):
+    cursor = None
+    history = []
+    carry = b""
+    raw, index, transcript = output
+    timeline = link.timeline
+    first = True
+
+    def show(data):
+        if transcript:
+            transcript.write(data)
+            transcript.flush()
+        client.sendall(data)
+
+    def say(data):
+        show(terminal_text(data.rstrip(b"\r\n") + b"\n"))
+
+    def heading():
+        say(b"----------------")
+        say(("PC session start  " + now.astimezone().isoformat(timespec="seconds")).encode())
+        say(("UTC session start " + now.isoformat(timespec="seconds")).encode())
+        say(b"AmigaOS clock     not in the serial header")
+        say(status)
+        say(b"----------------")
+
+    def update():
+        nonlocal cursor, carry
+        cursor, data, line, lost, partial = link.history(cursor)
+        if raw:
+            offset = raw.tell()
+            start_line = line
+            if offset == 0 and data:
+                index.write(f"first {line+1} discarded {line} partial {int(partial)}\n".encode())
+            raw.write(data)
+            for i, byte in enumerate(data):
+                if byte == 10:
+                    line = (line + 1) & 0xffffffff
+                    index.write(f"{line} {offset+i+1}\n".encode())
+            raw.flush()
+            index.flush()
+            timeline.received(offset, data, start_line, lost, partial)
+        if lost:
+            say(b"INCOMPLETE before attach. See the line index for discarded output.")
+        if data:
+            data = carry + data
+            carry = b"\r" if data.endswith(b"\r") else b""
+            if carry:
+                data = data[:-1]
+            if data:
+                show(terminal_text(data))
+
+    heading()
+    say(b"AmiWind console. /link  /state  /history  /version  /script NAME  /quit")
+    if version:
+        queued.insert(0, "dbg ver")
+    due = 0
+    while True:
+        if first or time.monotonic() >= due:
+            update()
+            first = False
+            due = time.monotonic() + .10
+        if not queued:
+            data = terminal_read(listener, client, max(0, due - time.monotonic()))
+            if data == b"":
+                return "terminal EOF"
+            if data:
+                queued.extend(reader.feed(data, client.sendall))
+            continue
+        word = queued.pop(0)
+        if word is None:
+            say(b"Refused. Enter up to 255 printable ASCII characters.")
+            continue
+        if not word:
+            continue
+        if timeline:
+            started = timeline.stamp()
+            timeline.event("INPUT", started, text=word)
+            timeline.stream.flush()
+        if word == "/quit":
+            if carry:
+                show(terminal_text(carry))
+            say(b"Closing PC session. To disable serial debug, enter aw_serial_debug 0 on the Amiga.")
+            return "/quit"
+        if transcript:
+            transcript.write(b"> " + word.encode() + b"\r\n")
+            transcript.flush()
+        try:
+            if word == "/link":
+                say(status)
+                continue
+            if word == "/history":
+                for i, item in enumerate(history, 1):
+                    say(f"{i} {item}".encode())
+                continue
+            if word == "/state":
+                say(link.request(b"S"))
+                continue
+            if word == "/version":
+                heading()
+                word = "dbg ver"
+            if word.startswith("/script "):
+                if script is None or word[8:] != script[0]:
+                    say(b"Refused. Only the script selected at bridge launch is available.")
+                    continue
+                response = link.script(script[1])
+            elif word.startswith("/"):
+                say(b"/link  /state  /history  /version  /script NAME  /quit")
+                continue
+            else:
+                try:
+                    validate_command(word)
+                except ValueError as exc:
+                    say(str(exc).encode())
+                    continue
+                history.append(word)
+                history = history[-100:]
+                response = link.command(word)
+            # Finish the synchronous request and poll once before consuming a queued /quit.
+            if timeline:
+                accepted = timeline.last_reply
+                timeline.event("ACCEPTED", accepted, reply=response.decode("ascii"),
+                               command_ms=(accepted[0] - started[0]) / 1_000_000)
+                timeline.stream.flush()
+            say(response)
+            update()
+            due = time.monotonic() + .10
+        except Refused as exc:
+            say(b"Refused by game: " + str(exc).encode("ascii", "replace"))
+
+
+def terminal_session(args, listener, client, code, script=None):
+    client.settimeout(3)
+    reader = TerminalInput()
+    end = time.monotonic() + 90
+    client.sendall(b"AmiWind local console. Enter the one-time code from the host window:\r\n")
+    while True:
+        remaining = end - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("terminal pairing expired")
+        data = terminal_read(listener, client, remaining)
+        if data == b"":
+            return
+        if not data:
+            continue
+        lines = list(reader.feed(data, client.sendall))
+        if lines:
+            if not secrets.compare_digest(lines.pop(0) or "", code):
+                client.sendall(b"Pairing refused.\r\n")
+                return
+            break
+    return paired_terminal(args, listener, client, reader, lines, script)
+
+
+def paired_terminal(args, listener, client, reader, lines, script):
+    """Run one already paired local terminal with the same capture and protocol."""
+    from contextlib import ExitStack
+    with ExitStack() as stack:
+        files = [None] * 3
+        timeline = None
+        if args.follow:
+            paths = [args.follow + suffix for suffix in ("", ".lines", ".session", ".timeline")]
+            if any(os.path.lexists(path) for path in paths):
+                raise ValueError("choose a new log name, including .lines, .session and .timeline")
+            files = [stack.enter_context(private(path)) for path in paths]
+            timeline = BridgeTimeline(files.pop())
+        from datetime import datetime, timezone
+        _, index, transcript = files
+        now = datetime.now(timezone.utc)
+        begin = time.monotonic()
+        target = "Linux tty" if args.device else f"emulator 127.0.0.1:{args.port}"
+        settings = "Fixed profile 38400 baud, 8N1 (8 data bits, no parity, 1 stop bit)."
+
+        def record(message):
+            if transcript:
+                transcript.write(("\r\n" + message + "\r\n").encode("ascii"))
+                transcript.flush()
+            print(message, flush=True)
+
+        record(f"UTC {now.isoformat(timespec='seconds')}  Opening {target}. {settings}")
+        stage = "open or handshake"
+        reason = "unexpected interruption"
+        try:
+            if timeline:
+                timeline.event("OPEN", target=target, profile=settings)
+                timeline.stream.flush()
+            with terminal_link(args, timeline) as (link, profile):
+                elapsed = (time.monotonic() - begin) * 1000
+                stage = "session"
+                if timeline:
+                    timeline.event("READY", open_ms=elapsed, profile=profile.decode("ascii"))
+                    timeline.stream.flush()
+                status = (f"{target}. {settings}\n{profile.decode('ascii')}\n"
+                          f"Serial handshake OK. Open and handshake took {elapsed:.1f} ms.").encode("ascii")
+                print(status.decode("ascii"), flush=True)
+                reason = terminal_pump(link, listener, client, reader, lines, files, script,
+                                       args.version_report, now, status)
+                stage = "host close"
+        except KeyboardInterrupt:
+            reason = f"operator interrupt during {stage}"
+            if index:
+                index.write(b"stopped by operator\n")
+            raise
+        except (EOFError, OSError, ValueError) as exc:
+            reason = f"{stage} failed ({type(exc).__name__})"
+            if index:
+                index.write(b"incomplete " + type(exc).__name__.encode() + b"\n")
+            raise
+        finally:
+            if timeline:
+                timeline.close(reason)
+            end = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            record(f"UTC {end}  PC session ended after {time.monotonic() - begin:.2f} s. {reason}. "
+                   "Amiga port state unconfirmed.")
+        if index:
+            index.write(b"stopped\n")
+
+
+def terminal_bridge(args):
+    host, port = terminal_address(args.listen)
+    if not args.device and host == "127.0.0.1" and port == args.port:
+        raise ValueError("use different terminal and emulator ports")
+    script = None
+    if args.allow_script:
+        name = Path(args.allow_script).name
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+\.awdbg", name):
+            raise ValueError("select a local .awdbg file with a simple name")
+        data = script_bytes(args.allow_script)
+        if not 1 <= len(data) <= 65536 or b"\0" in data:
+            raise ValueError("invalid script")
+        script = name, data
+    with socket.socket(socket.AF_INET6 if host == "::1" else socket.AF_INET) as listener:
+        listener.bind((host, port))
+        listener.listen(1)
+        listener.settimeout(90)
+        code = secrets.token_hex(6)
+        print(f"Local terminal {args.listen}   One-time code {code}   Connect within 90 seconds.", flush=True)
+        client, _ = listener.accept()
+        with client:
+            terminal_session(args, listener, client, code, script)
+
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     target = p.add_mutually_exclusive_group()
@@ -868,6 +1373,11 @@ def main():
     for op in ("state", "get"):
         sub.add_parser(op)
     from aw_serial_run import add_track_options
+    bridge = sub.add_parser("bridge", allow_abbrev=False, help="one local Raw or Telnet terminal")
+    bridge.add_argument("--listen", default="127.0.0.1:2323", help="127.0.0.1:PORT or [::1]:PORT")
+    bridge.add_argument("--follow", metavar="FILE", help="new raw log, .lines index, .session transcript and .timeline timing log")
+    bridge.add_argument("--allow-script", metavar="FILE.awdbg", help="make one named local script available")
+    bridge.add_argument("--version-report", action="store_true", help="ask the game for dbg ver after pairing")
     watch = sub.add_parser("watch", help="sample position for the Toolkit map")
     add_track_options(watch)
     watch.add_argument("--build")
@@ -884,6 +1394,10 @@ def main():
     sub.add_parser("dump", add_help=False,
                    help=f"held back: dump {DUMP_OPT_IN} NAME [-o FILE] downloads one known guest log in this run")
     sub.add_parser("script", help="verify then execute a trusted .awdbg file").add_argument("path")
+    sub.add_parser("script-put", help="stage a script in guest RAM without running it").add_argument("path")
+    receive = sub.add_parser("script-get", allow_abbrev=False, help="save the staged script or an approved guest macro")
+    receive.add_argument("--macro", metavar="TYPE/NAME", help="exact -awserialexport=TYPE/NAME approved at guest start")
+    receive.add_argument("-o", "--output", required=True, metavar="NEW.awdbg")
     sub.add_parser("put").add_argument("path")
     sub.add_parser("run").add_argument("token")
     sub.add_parser("cmd").add_argument("command")
@@ -907,6 +1421,8 @@ def main():
         args.port = 1234
     if not 1 <= args.port <= 65535:
         p.error("invalid port")
+    if args.action == "bridge":
+        return terminal_bridge(args)
     if getattr(args, "seconds", None) is not None and (args.seconds < 1 or
             (args.action == "log" and not args.follow)):
         p.error("use a positive --seconds with --follow or console")

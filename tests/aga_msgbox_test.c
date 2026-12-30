@@ -1,10 +1,82 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * aw_msgbox_rules.c alone: MWScript's message text (OpenMW formatMessage), how long a box without buttons stays,
+ * aw_msgbox_rules.c and aw_msgbox.c: MWScript's message text (OpenMW formatMessage), how long a box without buttons stays,
  * a box with buttons (keys, the choice read once, a new box replacing a shown one). */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 #include "aw_msgbox.h"
+
+/* The engine's real key routing, callbacks and layout. Render into a silent 320 by 200 display. */
+#include "quakedef.h"
+const char *AW_MsgBoxText(void);
+keydest_t key_dest=key_game;
+viddef_t vid;
+int scr_copyeverything;
+int (*aw_msgbox_key)(int),(*aw_msgbox_active)(void),(*aw_msgbox_mouse)(int,int);
+void (*aw_msgbox_draw)(void);
+void Con_DPrintf(char *fmt,...){}
+int AW_WorldUIActive(void){return 0;}
+void AW_ExpandDialogue(char *out,int cap,const char *s){snprintf(out,cap,"%s",s);}
+void AW_UIPickupNotice(const char *s,double seconds){}
+int AW_UIHeight(void){return 8;}
+int AW_UIWidth(const char *s){return 4*(int)strlen(s);}
+const char *AW_UILine(const char *s,int w,char *line,int cap){snprintf(line,cap,"%s",s);return NULL;}
+int AW_UIColor(int r,int g,int b){return 1;}
+int AW_UICursor(int x,int y){return 1;}
+void AW_UIBox(int x,int y,int w,int h){}
+void AW_UIFill(int x,int y,int w,int h,int c){}
+static int target_x,target_y;
+void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){
+    if(!strcmp(s,"Cable connected")){target_x=x+w/2;target_y=y+h/2;}
+}
+void AW_SmallStringColor(int x,int y,int w,const char *s,int c){}
+void AW_UICenteredLinesUpTo(int x,int y,int w,int h,const char *s,int n){}
+
+static int is_valid,answers,answer;
+static int valid(void){return is_valid;}
+static void chosen(int i){answers++;answer=i;}
+static void question(int click){
+    const char *buttons[]={"Cancel","Cable connected"};
+    is_valid=1;answers=0;answer=-1;target_x=target_y=-1;
+    AW_MsgBoxAsk("Check cable",buttons,2,chosen,valid);
+    assert(AW_MsgBoxAskOpen());
+    aw_msgbox_draw();
+    if(click){
+        assert(target_x>=0 && target_y>=0);
+        assert(aw_msgbox_mouse(target_x-160,target_y-100));
+    }
+}
+static void expired_question(void){
+    const int keys[]={K_ENTER,'2',K_MOUSE1,K_ESCAPE,K_RIGHTARROW};
+    const char *buttons[]={"Yes","No"};
+    int script,i;
+    vid.width=320;vid.height=200;
+    for(script=0;script<2;script++)for(i=0;i<5;i++){
+        if(script)AW_MsgBoxShow("Script",buttons,2);
+        question(keys[i]==K_MOUSE1);
+        is_valid=0;  /* expired since draw, with the previous frame still on screen */
+        assert(aw_msgbox_key(keys[i]));
+        assert(answers==1 && answer==0 && !AW_MsgBoxAskOpen());
+        assert(AW_MsgBoxActive()==script && AW_MsgBoxPressed()==-1);
+        if(script){
+            /* The same script and selection are waiting for a fresh key. */
+            assert(!strcmp(AW_MsgBoxText(),"Script"));
+            assert(aw_msgbox_key(K_ENTER) && AW_MsgBoxPressed()==0 && AW_MsgBoxPressed()==-1);
+        }
+    }
+    /* A previously chosen script button still belongs to the script. */
+    AW_MsgBoxShow("Script",buttons,2);
+    assert(aw_msgbox_key('2'));
+    question(0);is_valid=0;
+    assert(aw_msgbox_key(K_ENTER) && answers==1 && answer==0);
+    assert(AW_MsgBoxPressed()==1 && AW_MsgBoxPressed()==-1);
+    question(0);
+    assert(aw_msgbox_key(K_ESCAPE) && answers==1 && answer==0);
+    question(1);
+    assert(aw_msgbox_key(K_MOUSE1) && answers==1 && answer==1);
+    assert(AW_MsgBoxPressed()==-1);
+}
+
 
 static const char *fmt(const char *format,const float *v,int n) {
     static char out[AW_MSGBOX_TEXT];
@@ -15,6 +87,7 @@ static const char *fmt(const char *format,const float *v,int n) {
 int main(void) {
     float v[3]={1.5f,42.75f,-3.0f};char small[8];aw_msgbox_t m;
     const char *yes_no[2]={"Yes","No"},*many[14]={"1","2","3","4","5","6","7","8","9","10","11","12","13","14"};
+    expired_question();
     /* the conversions, in order; precision and width; %% a percent sign */
     assert(!strcmp(fmt("%.1f and %d",v,2),"1.5 and 42"));
     assert(!strcmp(fmt("%.0f gold",v+1,1),"43 gold"));

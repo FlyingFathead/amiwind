@@ -90,9 +90,18 @@ int main(int argc,char **argv){
         assert(!AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ready"));
         assert(!AW_ActorDeadCount(AW_ActorFind("dagoth_ur_1")));
     }
+    /* HORS-SUPER-OVER-ENCUMBERED-78: the running game already holds the outfit fact; the full preset's mark goes into
+     * the waiting load's own table and never there (aga_save_file_test.c live_get / live_set) */
+    aw_state_fact_get=live_get;aw_state_fact_set=live_set;live_has_outfit=1;live_outfit_value=0;live_outfit_sets=0;
     assert(AW_SaveHorsPreset(0)==1 && loading && !strcmp(command,"map bmtyravel\n"));
+    assert(inline_global(&pending.state,"amiwind:inventory:outfit")==1 && !live_outfit_sets && live_outfit_value==0);
     assert(!AW_SaveHorsPreset(1));strcpy(sv.name,"bmtyravel");AW_SaveSpawn();
     assert(!loading && !world.profile && !strcmp(aw_story.name,"Hors"));sheet();
+    /* after the spawn: the mark is the game's own, so the spawn's bootstrap adds no second shirt, pants and shoes
+     * (the item count stays the save's, checked in sheet()); the old fact was never written */
+    assert(inline_global(&aw_state,"amiwind:inventory:outfit")==1 && !live_outfit_sets && live_outfit_value==0);
+    aw_state_fact_get=NULL;aw_state_fact_set=NULL;
+    assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:inventory:outfit")==1);
     assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:days")==471);
     assert(AW_DebugUseWord() & (1U<<AW_DEBUG_USE_TELEPORT));
     assert(player.v.origin[0]==29.2281036376953125f && player.v.origin[1]==205.958465576171875f);

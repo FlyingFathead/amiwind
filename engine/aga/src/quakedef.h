@@ -779,6 +779,8 @@ int AW_UISubtitleIs(const char *text);
 void AW_UIPickupNotice(const char *text,double duration);
 /* PICKUP-NAME-ONLY-BOX-67: "Picked up NAME." / "Picked up COUNT NAME." (aw_pickup_message 1, the default; 0 none) */
 void AW_UIPickupTaken(const char *name,int count,double duration);
+/* DROP-NAME-ONLY-BOX-78: "Dropped NAME." / "Dropped COUNT NAME." (the same setting) */
+void AW_UIDropped(const char *name,int count,double duration);
 void AW_UICenterMessage(const char *);
 void AW_UIDraw(void);
 int AW_UIDialogueMethod(void);
@@ -793,6 +795,7 @@ void AW_UITextBoxTypeSet(int type);
 int AW_DialTopicColours(void);          /* aw_dialwin.c: OpenMW's topic colours on (TOPIC-COLOURS-62) */
 void AW_DialTopicColoursToggle(void);
 void AW_UIVoiceSubtitle(const char *name,const char *text,double duration);
+void AW_UIArenaSubtitle(const char *name,const char *text,double duration);
 #define AW_UI_THIN_LINE 1
 void AW_UIThinInner(int x,int y,int w,int h,int *ix,int *iy,int *iw,int *ih);
 void AW_UIThinBox(int x,int y,int w,int h,int lit);

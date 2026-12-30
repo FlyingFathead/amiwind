@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
+_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -68,9 +68,9 @@ quit the current game, warning that unsaved progress will be lost, and on Yes
 leaves for the title menu; New Game asks whether to start a new game and lose the
 current one; loading a saved game asks whether to load it and lose the current
 game. The title menu keeps its own rows and questions: New game, Load game,
-Options, Credits and Exit game, and a greyed Extras row below them, where the
-Vivec Arena Pit will be: the scroll shows it, but the keys, the wheel, the
-pointer and a click never select it. Credits opens a choice of credits: Morrowind plays
+Options, Credits, a greyed Extras row, and Exit game as the bottom row (since
+v0.0.78). Extras is where the Vivec Arena Pit will be: the scroll shows it, but
+the keys, the wheel, the pointer and a click never select it. Credits opens a choice of credits: Morrowind plays
 the game's credits video with the title music under it (Esc ends it), and
 AmiWind shows AmiWind's credits pages. Left, Right and Tab move between the two
 buttons, Enter or a click picks one, and Esc goes back to the title menu with
@@ -284,7 +284,7 @@ is tracked in [UI-KEY-HELP-STALE-38](bugs/UI-KEY-HELP-STALE-38.md).
 | P | `aw_stats` | Open the Stats window: health, magicka, fatigue, level, race, class, attributes, skills ([windows](INVENTORY.md#stats-and-magic-windows-23-october-2026)) |
 | O | `aw_magicmenu` | Open the Magic window (placeholder until spells exist: race and birthsign spells by name) |
 | R | `aw_magicfx ready` | Ready or lower the magic; the attack button then casts the selected spell ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)). The game's `^ActionReadyMagic` in a text names this key. In the shipped key file since v0.0.70-dev1, so Reset to defaults keeps it. |
-| T | `aw_wait` | Wait panel |
+| T | `aw_wait` | Wait panel. In the Vivec Arena cable duel (v0.0.78-dev1, [networking notes](NETWORKING.md#the-cable-duel-in-v0078-dev1)) T throws a taunt instead, from the voice lines of your own race and sex, shown in the subtitle box; waiting is refused there |
 | F1 | `aw_quick_help` | Quick help |
 | F5 / F9 | `aw_quicksave` / `aw_quickload` | Quick save / load |
 | F6 | `aw_music_next` | Next music track |

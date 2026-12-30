@@ -263,9 +263,25 @@ static void write_state(void)
 #if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
 #include "aw_serial_amiga.h"
 #endif
+/* MULTIPLAYER-ARENA-DUEL-76: 1 while the serial debug link holds serial.device (it closes in the frame after its level
+ * goes to 0); the Arena cable duel is offered only once it is shut; 0 in a build without the link */
+int AW_RemoteDebugPortOpen(void)
+{
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+    return serial_link!=NULL;
+#else
+    return 0;
+#endif
+}
 void AW_RemotePoll(void)
 {
     ticks++;
+#ifdef AW_PIT_LINK
+    {extern int AW_PitOwnsInput(void);
+     /* while a cable duel holds the port (aw_pit_game.inc, from the player's Cable connected to the duel's end): no file or
+      * serial console; before and after it both run as in any game, and the serial debug link needs its own new arming */
+     if(AW_PitOwnsInput())return;}
+#endif
 #if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
     serial_frame();
 #endif
@@ -314,6 +330,7 @@ void AW_RemoteInit(void)
     Cvar_RegisterVariable(&aw_remote_period);
 #if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
     Cvar_RegisterVariable(&serial_level);
+    Cvar_RegisterVariable(&serial_poll_mode);
     if(COM_CheckParm("-awserial"))Cvar_Set("aw_serial_debug","2");
 #endif
 }

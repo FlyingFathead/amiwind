@@ -123,4 +123,11 @@ void AW_MsgBoxSmallTextDraw(const int frame[4],const char *text,int width,int sh
 void AW_MsgBoxSmallLabelDraw(const int rect[4],const char *label,int colour);
 int AW_MsgBoxPressed(void);
 void AW_MsgBoxClear(void);
+/* MULTIPLAYER-ARENA-DUEL-76: the engine's own question (the Arena cable warning): drawn and keyed as a script's box and
+ * over it, button 0 selected; CHOSEN gets the button pressed (Esc: 0), never GetButtonPressed; VALID (may be NULL) is asked
+ * every frame whether it still stands, else it closes as button 0, as it does when another question or a script's box with
+ * buttons replaces it or AW_MsgBoxAskClose is called. A script's open box and its pending choice are left alone. */
+void AW_MsgBoxAsk(const char *text,const char *const *buttons,int count,void (*chosen)(int button),int (*valid)(void));
+void AW_MsgBoxAskClose(void);
+int AW_MsgBoxAskOpen(void);
 #endif

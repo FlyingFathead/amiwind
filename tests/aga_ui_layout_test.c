@@ -672,6 +672,13 @@ int main(void){
     pickup_setting->value=0;AW_UIPickupTaken("Candle",1,3);assert(AW_UISubtitleIs("Picked up 3 Bottle."));
     pickup_setting->value=1;
     printf("pick-up line: Picked up NAME. / Picked up COUNT NAME.; none with aw_pickup_message 0 ok\n");
+    /* DROP-NAME-ONLY-BOX-78: a drop says what was done (before: the item's name alone in the box), the same setting */
+    AW_UIDropped("Bargain Restore Health",1,2);assert(AW_UISubtitleIs("Dropped Bargain Restore Health."));
+    assert(!AW_UISubtitleIs("Bargain Restore Health"));
+    AW_UIDropped("Arrow",4,2);assert(AW_UISubtitleIs("Dropped 4 Arrow."));
+    pickup_setting->value=0;AW_UIDropped("Candle",1,2);assert(AW_UISubtitleIs("Dropped 4 Arrow."));
+    pickup_setting->value=1;
+    printf("drop line: Dropped NAME. / Dropped COUNT NAME.; none with aw_pickup_message 0 ok\n");
     printf("ui layout ok\n");
     return 0;
 }

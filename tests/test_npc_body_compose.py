@@ -1087,7 +1087,8 @@ class WiringTests(unittest.TestCase):
         target = body(scene, 'edict_t *AW_NPCTargetReach(')
         self.assertEqual(target.count('actor_edict(e)'), 3)
         self.assertNotIn('"aw_npc"', target)
-        self.assertIn('if(!(e=AW_ActivateActor(p,p->v.v_angle)) || AW_CombatSlotState(e,NULL)!=2)return NULL;',
+        # CORPSE-LOOT-ONCE-ONLY-78: searched by its actor's death (a body placed dead and one whose slot was let go too)
+        self.assertIn('if(!(e=AW_ActivateActor(p,p->v.v_angle)) || !AW_ActorIsDead(e))return NULL;',
                       code('aw_corpse.c'))
         self.assertIn('if((a->flags&AWL_DEAD) || AW_ActorIsDead(target))return 0;',   # ACTOR-HEALTH-STATES-74
                       body(self.host, 'int AW_MwscriptLandFrom('))   # AW_MwscriptLand's body since MAGIC-ABSORB-CASTER-GAINS-NOTHING-72

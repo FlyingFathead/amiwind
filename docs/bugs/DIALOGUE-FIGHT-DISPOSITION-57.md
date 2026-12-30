@@ -1,12 +1,21 @@
 # DIALOGUE-FIGHT-DISPOSITION-57: Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.77 at 2026-12-29 19:16 +0200: Seen in v0.0.77: a successful Taunt still never starts a fight.
+- Reported with v0.0.77 at 2026-12-29 19:19 +0200: Also in v0.0.77: an NPC insulted down to zero disposition through a topic stays peaceful.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
-| Last checked | 31 October 2026, in v0.0.57-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.57-dev4 (20 releases); the last look: first noticed, 31 October 2026. |
+| Status | Open, since 31 October 2026, in v0.0.57-dev4 |
+| Last checked | 29 December 2026 17:19 UTC, in v0.0.77, a report |
+| Status reason | Seen within the last 3 releases: last seen 29 December 2026, in v0.0.77. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | engine combat aggro and the dialogue window (DIALOGUE-57) |
@@ -26,6 +35,36 @@
 | Platform or emulator | FS-UAE 3.1.66, JIT, 32 MB Fast |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-31 | v0.0.57 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-31 | v0.0.57-dev4 | noticed | MiniWind v0.0.57-dev4 (dialogue branch) | - | - | - | maintainer | - |
+| 2026-12-29 19:16 +0200 | v0.0.77 | seen again | - | - | - | - | - | Seen in v0.0.77: a successful Taunt still never starts a fight. |
+| 2026-12-29 19:19 +0200 | v0.0.77 | seen again | - | - | - | - | - | Also in v0.0.77: an NPC insulted down to zero disposition through a topic stays peaceful. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-31: reported in v0.0.57-dev4
+- 2026-12-29 19:16 +0200: seen again in v0.0.77: Seen in v0.0.77: a successful Taunt still never starts a fight.
+- 2026-12-29 19:19 +0200: seen again in v0.0.77: Also in v0.0.77: an NPC insulted down to zero disposition through a topic stays peaceful.
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -173,6 +212,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DEAD-BODY-NO-SLOT-READS-ALIVE-74](DEAD-BODY-NO-SLOT-READS-ALIVE-74.md): A dead character can be treated as alive once its fight has ended
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-JOINTS-APART-78](DREMORA-JOINTS-APART-78.md): The Dremora is drawn with its joints apart while it fights
 - [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight

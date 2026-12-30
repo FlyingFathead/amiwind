@@ -8,7 +8,7 @@
 // At the right of the logo row the header shows what runs now and puts a dot on the pages that have something active (now(),
 // below; the main page calls it for its own buttons).
 (function (root) {
-  const VERSION_TEXT = 'Last updated with AmiWind v0.0.77';     // set by hand when the Toolkit is next updated, as in index.html
+  const VERSION_TEXT = 'Last updated with AmiWind v0.0.78';     // set by hand when the Toolkit is next updated, as in index.html
   const LOGO = '../resources/media/AmiWind_logo_name_only.png';
   const NOTE = 'Everything here runs in your browser. Views of the world are made from your own Morrowind files and build output ' +
     'on your machine; nothing is uploaded.';
@@ -53,6 +53,10 @@
        'Opened from the Map (its Vivec button) it reads the map\'s own atlas data; opened on its own it is the page tools/vivec_map.py --html writes.'], 'VIVEC_MAP.md'],
     monitor: ['Build Monitor', 'A build as it runs: stages, cores in use, logs and recent results, read only.',
       ['Pick a run to follow its stages and logs.', 'The machine view lists the jobs using the cores.'], 'AMIWIND_TOOLKIT.md'],
+    serial: ['Serial', 'Watch the game console live or open a recent serial log on this computer.',
+      ['Enable serial debugging in the game and start the local serial bridge.',
+       'You can read the output without sending commands. To type a command, enter the one-time code from the host.'],
+      'EXPERIMENTAL-SERIAL.md'],
     meshes: ['Mesh Compare', 'Two exports of the same mesh side by side (original and converted).',
       ['Pick two exports from the list.', 'Both views turn together.'], 'AMIWIND_TOOLKIT.md'],
     seam: ['Seam Check', 'The seams where neighbouring cells join, checked on a map.', ['Open a map or a cell pair to inspect its joins.'], 'AMIWIND_TOOLKIT.md'],
@@ -86,14 +90,15 @@
        'Click a column heading to sort by it; click it again for the other direction.',
        'The eye button (What to show) chooses the columns and their order, the sort and the filters. Your choice is kept in this browser; Reset to default goes back.',
        'Each bug\'s id opens its report page. The page reads the register again when it changes.'], 'DEV_TRACKER.md']};
-  const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Map': 'map', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
+  const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Map': 'map', 'Build Monitor': 'monitor', 'Monitor': 'monitor', 'Serial': 'serial',
     'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Faces': 'faces', 'Live Feed': 'live',
     'Playtest': 'playtest', 'Dev Tracker': 'tracker', 'Vivec Atlas': 'vivec'};
   // Every page of the Toolkit, in the order of the main page's buttons: a page opened on its own shows this list under its header,
   // so every page reaches every other page and the main page (index.html; a page that is a tab of it opens there by its #name).
   // tests/test_toolkit_gallery.py checks that each page here exists and mounts this header, and that index.html has a button for each.
   const PAGES = [['Main page', 'index.html', null], ['Game', 'game.html', 'game'], ['World', 'index.html#world', 'world'], ['Local', 'index.html#local', 'local'],
-    ['3D Inspector', 'map-inspector.html', 'inspector'], ['Map', 'map.html', 'map'], ['Build Monitor', 'monitor.html', 'monitor'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
+    ['3D Inspector', 'map-inspector.html', 'inspector'], ['Map', 'map.html', 'map'], ['Build Monitor', 'monitor.html', 'monitor'],
+    ['Serial', 'serial.html', 'serial'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
     ['Seam Check', 'seam-check.html', 'seam'], ['Gallery', 'gallery.html', 'gallery'], ['Faces', 'faces.html', 'faces'],
     // the Vivec atlas opens from the Map, not as a tab of the main page: listed so every page reaches it, with no tab key (the
     // Map keeps its place between the 3D Inspector and the Build Monitor, and Playtest and the Dev Tracker stay last)

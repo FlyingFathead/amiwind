@@ -546,24 +546,28 @@ static const char *source_id(edict_t *e) {
 /* The player's voice row (COMBAT-VOICES-SILENT-33): id1/npc-voice-player.txt names, per race and sex, the NPC whose
  * Hit lines are that race and sex's own (tools/greeting_lut.py player_voices); read when the player's race or sex
  * changes, nothing kept but the row. -1 when the build has no file or no line for the player. */
-static int player_row(void) {
-    static int cached=-2,cached_race=-1,cached_female=-1;
+static int profile_row(int race,int female,int remote) {
+    static int profile[2]={-1,-1},row[2]; /* the player and a Pit rival each keep their own lookup */
+    int code;
     FILE *f=NULL;char line[160],want[72];int n;
-    if(aw_character.race<0 || aw_character.race>=aw_race_count)return -1;
-    if(cached!=-2 && cached_race==aw_character.race && cached_female==aw_character.female)return cached;
-    cached=-1;cached_race=aw_character.race;cached_female=aw_character.female;
-    want[0]=0;strncat(want,aw_races[aw_character.race].id,63);strcat(want,aw_character.female?"\tf\t":"\tm\t");
+    if(race<0 || race>=aw_race_count || race>=(int)(sizeof(aw_races)/sizeof(aw_races[0])) ||
+       (female!=0 && female!=1))return -1;
+    code=2*race+female;
+    if(profile[remote]==code)return row[remote];
+    profile[remote]=code;row[remote]=-1;
+    want[0]=0;strncat(want,aw_races[race].id,63);strcat(want,female?"\tf\t":"\tm\t");
     for(n=0;want[n];n++)if(want[n]>='A' && want[n]<='Z')want[n]+=32;
     if(COM_FOpenFile("npc-voice-player.txt",&f)<0 || !f)return -1;
     if(!fgets(line,sizeof(line),f) || strncmp(line,"AWPV1",5)){fclose(f);return -1;}
     while(fgets(line,sizeof(line),f)){
         line[strcspn(line,"\r\n")]=0;
         for(n=0;line[n] && line[n]!='\t';n++)if(line[n]>='A' && line[n]<='Z')line[n]+=32;
-        if(!strncmp(line,want,strlen(want))){cached=AW_GlutFind(&table,line+strlen(want));break;}
+        if(!strncmp(line,want,strlen(want))){row[remote]=AW_GlutFind(&table,line+strlen(want));break;}
     }
     fclose(f);
-    return cached;
+    return row[remote];
 }
+static int player_row(void){return profile_row(aw_character.race,aw_character.female,0);}
 int AW_GlutNpcOf(edict_t *e) {
     int n,row;const char *id;
     if(!e || e->free || !lut_on.value || !load())return -1;
@@ -775,6 +779,49 @@ static void line_of(edict_t *e,int row,int entry,char *out,int capacity) {
     char raw[1024];
     if(!read_text(entry,raw,sizeof(raw))){out[0]=0;return;}
     AW_GlutFill(e,row,raw,out,capacity);
+}
+/* Arena taunts draw only from this race and sex's Attack lines. Random100 is variety:
+ * the taunt sequence cycles those variants without touching either game's random stream.
+ * Omit lines gated on the campaign, health, or any other live condition. An unconditional
+ * line ends the list as in AW_GlutPick. Both machines check the same bounded set. */
+static int pit_lines(int row,int *entries){
+    int k,n,kept=0;
+    n=AW_GlutCandidates(&table,row,AW_GLUT_ATTACK,entries,AW_GLUT_MAX_PICKS);
+    for(k=0;k<n;k++){
+        int entry=entries[k],sound,j;
+        const unsigned char *e=table.entry+12*entry;
+        sound=(int)rd16(e+8);
+        for(j=0;j<e[10];j++)if(table.cond[8*(rd32(e+4)+j)]!=AW_GLUT_OP_RANDOM100)break;
+        if(j==e[10] && AW_GlutSoundMapped(&table,sound)>0 && AW_GlutTextOffset(&table,entry)>=0)
+            entries[kept++]=entry;
+        if(e[11]&1)break;
+    }
+    return kept;
+}
+int AW_GlutPitPick(unsigned sequence,unsigned short voice[2]){
+    int row,n,entries[AW_GLUT_MAX_PICKS];
+    if(!voice || !lut_on.value || cls.state!=ca_connected || !load())return 0;
+    row=player_row();
+    if(row<0 || !(n=pit_lines(row,entries)))return 0;
+    voice[0]=(unsigned short)(2*aw_character.race+aw_character.female);
+    voice[1]=(unsigned short)entries[sequence%(unsigned)n];
+    return 1;
+}
+int AW_GlutPitPlay(edict_t *actor,const unsigned short voice[2]){
+    int row,i,n,entries[AW_GLUT_MAX_PICKS],local;
+    unsigned char hash[8];char text[256];
+    if(!voice || !actor || actor->free || !lut_on.value || cls.state!=ca_connected ||
+       svs.maxclients<1 || !load())return 0;
+    local=actor==EDICT_NUM(1);
+    row=profile_row(voice[0]>>1,voice[0]&1,!local);
+    if(row<0 || (local && (aw_character.race!=(voice[0]>>1) || aw_character.female!=(voice[0]&1))))return 0;
+    n=pit_lines(row,entries);
+    for(i=0;i<n && entries[i]!=voice[1];i++){}
+    if(i==n || !AW_GlutSound(&table,entries[i],hash))return 0;
+    line_of(actor,row,entries[i],text,sizeof(text));
+    if(!text[0] || !AW_VoicePlay(actor,hash))return 0;
+    AW_UIArenaSubtitle(local?"You":"Rival",text,3);
+    return 1;
 }
 int AW_GlutSay(edict_t *e,int topic,int talked) {
     int row=AW_GlutNpcOf(e),entry;aw_glut_state_t s;unsigned char hash[8];

@@ -378,7 +378,8 @@ float AW_CombatBlockShown(void);
 extern const aw_fighter_t *aw_combat_player_preset;
 void AW_CombatInit(void);
 /* A saved configuration's defaults level (aw_fog.c aw_horizon_defaults) before the current one: the combat options whose
- * default changed since take the new default (BEST-ATTACK-OPTION-62: best attack on from level 2). */
+ * default changed since take the new default (BEST-ATTACK-OPTION-62: best attack on from level 2, off again from
+ * level 6, the original's default). */
 void AW_CombatDefaultsMigrate(int level);
 void AW_CombatPhysics(void);
 int AW_CombatHurtPlayer(float damage,const char *cause);  /* world damage (lava, falls, drowning); 1 = died now; none in god mode */

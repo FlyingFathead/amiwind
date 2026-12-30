@@ -49,6 +49,8 @@ REQUIREMENTS = tuple(package.requirement for package in PACKAGES)
 OUTSIDE_BUILD = {
     'matplotlib': 'src/mwad/preview.py: the mwad preview command only, never a build stage',
     'playtest_readmes': 'tools/emulator_configs.py: private playtest packaging, imported only when present',
+    'serial': 'tools/pit_client.py: the Arena test client\'s live serial mode only (pySerial, imported when asked); '
+              'its offline replay and every build stage run without it',
 }
 
 FS_UAE_URL = 'https://fs-uae.net/'

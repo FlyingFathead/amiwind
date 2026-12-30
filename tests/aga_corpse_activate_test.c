@@ -32,6 +32,13 @@ eval_t *GetEdictFieldValue(edict_t *e,char *field){return e==&entities[2] && !st
 edict_t *AW_ActivateActor(edict_t *player,vec3_t angles){(void)player;(void)angles;return &entities[2];}
 edict_t *AW_NPCTarget(edict_t *player,vec3_t angles){(void)player;(void)angles;return &entities[2];}
 int AW_CombatSlotState(edict_t *e,float *health){(void)health;return e==&entities[2]?state:0;}
+/* CORPSE-LOOT-ONCE-ONLY-78: the actor's death as aw_actorhealth.c gives it: a fight's body (its slot dead), or a body
+ * whose fight slot was let go (no slot) with its death on its record */
+static int record_dead;
+int AW_ActorIsDead(edict_t *e){
+    if(!e || e->free || e!=&entities[2])return 0;
+    return state==2 || (state==0 && record_dead);
+}
 int ChimActors_ListsValid(const unsigned char *s,unsigned long bytes,unsigned bases){(void)s;(void)bytes;(void)bases;return 0;}
 int ChimActors_LevelledPick(const unsigned char *s,unsigned index,int level,unsigned *st){(void)s;(void)index;(void)level;(void)st;return -1;}
 trace_t SV_Move(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,int type,edict_t *pass){
@@ -92,5 +99,16 @@ int main(void){
     assert(aw_corpse_use() && holds==1 && opens==3 && were_asked==2);
     aw_scene_intercept=NULL;were_form=0;
     assert(aw_corpse_use() && opens==4 && were_asked==2);
+    /* CORPSE-LOOT-ONCE-ONLY-78: the body's fight slot was let go (every slot in use: aw_combat.c AW_CombatEngage hands a
+     * fallen fighter's slot to a newcomer), its death on its record: E still shows Search and searches it, again and
+     * again, and the script's Activate searches it too. Fails on the code before: no slot, no Search. */
+    state=0;record_dead=1;line[0]=0;name=NULL;
+    assert(aw_corpse_prompt(line,sizeof(line),&name) && !strcmp(line,"E: Search") && !strcmp(name,"Spriggan"));
+    assert(aw_corpse_use() && opens==5 && opened_ref==BODY);
+    assert(aw_corpse_use() && opens==6);
+    assert(AW_CorpseActivate(&entities[2],BODY) && opens==7);
+    /* alive again (no slot, no death on the record): the caller's talk, no Search */
+    record_dead=0;assert(!aw_corpse_prompt(line,sizeof(line),&name) && !aw_corpse_use() && opens==7);
+    assert(!AW_CorpseActivate(&entities[2],BODY) && opens==7);
     return 0;
 }

@@ -3,6 +3,18 @@
  "about": "Every 4000 / 4096 / 4095 in the engine and the builder's frame checks, classified against the coordinate range (CHIM-FRAME-COORD-RANGE-33, engine/aga/src/aw_coord.h): bound = follows the coordinate bound (AW_COORD_BOUND; tools/coord_range.py in the builder: wide by default since v0.0.36, narrow with --coord-range narrow); kept = about positions or distances but deliberately unchanged (why in note); unrelated = not a position. tests/test_coord_range_audit.py fails on any new occurrence that is not listed.",
  "entries": [
   {
+   "file": "engine/aga/src/aw_pit_serial.c",
+   "contains": "rx->io_RBufLen = 4096;",
+   "class": "unrelated",
+   "note": "the Arena cable duel's serial port (MULTIPLAYER-ARENA-DUEL-76): the serial.device read buffer asked for in bytes, a buffer size, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_pit_wire.c",
+   "contains": "if(!(a->health>=0 && a->health<=4095 && a->fatigue>=-2047 && a->fatigue<=2047)",
+   "class": "unrelated",
+   "note": "the Arena cable duel's wire format (MULTIPLAYER-ARENA-DUEL-76): the largest health a 12-bit field carries, a value range check, not a position"
+  },
+  {
    "file": "engine/aga/src/aw_serial_amiga.h",
    "contains": "io->io_RBufLen=4096;",
    "class": "unrelated",

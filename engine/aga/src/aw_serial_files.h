@@ -4,7 +4,45 @@
 static void link_file_close(aw_link_t *w)
 {
     if(w->file)fclose(w->file);
-    w->file=NULL;
+    w->file=NULL;w->file_script=0;
+}
+
+static int link_macro_busy(void){return AW_RecorderActive() || link_busy();}
+
+/* The local game launch must name this exact macro. No directory listing,
+ * device paths, alternate suffixes, or recursive calls into nested files.
+ * The operator keeps the game-owned awdbg tree on a trusted volume. */
+static const char *link_macro_open(aw_link_t *w,const char *key,int n)
+{
+    char option[80],path[256];
+    int i,k,folder=1,segment=0;
+    long end;
+    const char *sep;
+    if(n<3 || n>57)return "bad macro name";
+    for(i=0;i<n;i++){
+        char c=key[i];
+        if(c=='/'){
+            if(!segment)return "bad macro name";
+            folder=0;segment=0;continue;
+        }
+        if(!(c>='a' && c<='z') && (folder || (!(c>='A' && c<='Z') &&
+           !(c>='0' && c<='9') && c!='_' && c!='-')))return "bad macro name";
+        segment++;
+    }
+    if(folder || !segment)return "bad macro name";
+    k=snprintf(option,sizeof(option),"-awserialexport=%.*s",n,key);
+    if(k<1 || k>=(int)sizeof(option) || !COM_CheckParm(option))return "macro not enabled at startup";
+    if(link_macro_busy())return "recorder or executor busy";
+    if(!com_gamedir[0])return "no game folder";
+    sep=com_gamedir[strlen(com_gamedir)-1]==':'?"":"/";
+    k=snprintf(path,sizeof(path),"%s%sawdbg/%.*s.awdbg",com_gamedir,sep,n,key);
+    if(k<1 || k>=(int)sizeof(path) || !(w->file=fopen(path,"rb")))return "macro unavailable";
+    if(fseek(w->file,0,SEEK_END) || (end=ftell(w->file))<1 || end>65536L ||
+       fseek(w->file,0,SEEK_SET)){
+        link_file_close(w);return "macro unavailable or outside 1..65536 bytes";
+    }
+    w->file_size=(unsigned long)end;w->file_at=0;w->file_crc=0xffffffffUL;w->file_script=1;
+    return NULL;
 }
 
 static const char *link_file_open(aw_link_t *w,const char *key,int n)

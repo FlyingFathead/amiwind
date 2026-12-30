@@ -193,6 +193,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-JOINTS-APART-78](DREMORA-JOINTS-APART-78.md): The Dremora is drawn with its joints apart while it fights
 - [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
@@ -350,5 +351,9 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [WEREWOLF-FORM-NO-REACTION-71](WEREWOLF-FORM-NO-REACTION-71.md): The werewolf form draws neither fight nor flight from townsfolk and guards; a guard starts talking to it, and its bounty never reaches the crime level
 - [WEREWOLF-RACE-SCALE-68](WEREWOLF-RACE-SCALE-68.md): A werewolf is drawn at one size whatever the race of the player or the character turned
 - [WEST-GASH-DARK-PLANES-AT-MUDCRAB-73](WEST-GASH-DARK-PLANES-AT-MUDCRAB-73.md): Large flat black triangles are drawn across the water around a mudcrab on the West Gash shore
+
+Related bugs in other categories:
+
+- [HORS-SUPER-SEAMS-OPEN-78](HORS-SUPER-SEAMS-OPEN-78.md): With the super test preset loaded, open seams show on the character
 
 <!-- END GENERATED CATEGORY -->

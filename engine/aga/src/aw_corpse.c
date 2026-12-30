@@ -19,6 +19,13 @@
 #include "aw_textdef.h"
 #include "chim/chim_actor_table.h"
 
+/* CORPSE-LOOT-ONCE-ONLY-78: a body is searched while its actor is dead (aw_actorhealth.c, the one authority: a fight's
+ * body, a body placed dead, or a body whose fight slot was let go, its death on its record), as the original searches
+ * a dead actor every time it is used (OpenMW 0.51 mwclass/npc.cpp 846-855 activate, creature.cpp 462). Before, only a
+ * body that still held its fight slot was searched: when every slot was in use (guards joining after a kill) the
+ * fallen fighter's slot went to the newcomer (aw_combat.c AW_CombatEngage) and the body lay there with no Search.
+ * Declared here, not in a header a stage keys. */
+int AW_ActorIsDead(edict_t *e);
 static int lists_valid(const unsigned char *s,unsigned long bytes,unsigned items){
     return ChimActors_ListsValid(s,bytes,items);
 }
@@ -30,7 +37,7 @@ static edict_t *corpse_target(unsigned *reference){
     edict_t *p,*e;eval_t *v;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))return NULL;
     /* FOCUS-NPC-OVERRIDES-ITEM-62: an item lying by the body (Tarhiel's journal) is taken, not the body searched */
-    if(!(e=AW_ActivateActor(p,p->v.v_angle)) || AW_CombatSlotState(e,NULL)!=2)return NULL;
+    if(!(e=AW_ActivateActor(p,p->v.v_angle)) || !AW_ActorIsDead(e))return NULL;
     if(!(v=GetEdictFieldValue(e,"aw_ref")) || v->_float<1 || v->_float>16777215.0f)return NULL;
     *reference=(unsigned)v->_float;
     return e;
@@ -62,7 +69,7 @@ static int corpse_use(void){
  * search of its body, as E without a script (OpenMW 0.51 mwclass/npc.cpp and creature.cpp activate: a dead actor
  * opens its inventory). 1 when E is dead (searched, or no strip to open); 0 alive: the caller's talk. */
 int AW_CorpseActivate(edict_t *e,unsigned reference){
-    if(!e || e->free || AW_CombatSlotState(e,NULL)!=2)return 0;
+    if(!e || e->free || !AW_ActorIsDead(e))return 0;
     if(AW_CrimeWerewolfRefuse("actor"))return 1;   /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the class's own use refuses */
     if(aw_body_open && reference)aw_body_open(reference,e->v.netname?pr_strings+e->v.netname:"");
     return 1;
@@ -83,9 +90,9 @@ void AW_CorpseCommand(void){
     if(!sv.active || !svs.clients || !(p=svs.clients[0].edict)){Con_Printf("aw_placed body: no game running.\n");return;}
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);
-        /* a fight's body or a body placed dead (aw_corpse, dead too: NPC-STRIP-ALL-72) */
+        /* a fight's body, a body placed dead (aw_corpse, dead too: NPC-STRIP-ALL-72) or one whose slot was let go */
         if(e->free || !e->v.classname || (strcmp(pr_strings+e->v.classname,"aw_npc") &&
-           strcmp(pr_strings+e->v.classname,"aw_corpse")) || AW_CombatSlotState(e,NULL)!=2)continue;
+           strcmp(pr_strings+e->v.classname,"aw_corpse")) || !AW_ActorIsDead(e))continue;
         VectorSubtract(e->v.origin,p->v.origin,delta);d=DotProduct(delta,delta);
         if(d<nearest){nearest=d;best=e;}
     }

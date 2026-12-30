@@ -139,6 +139,13 @@ void IN_AWUseDown(void) {
      * instant its key's command runs, and a refusal drops the key (a person stepped in front, a load, the Debug Gym
      * visit ended); a player's own key meets it only in that one frame, and only the run's reading is refused */
     if (aw_use_gate && !aw_use_gate()) return;
+#ifdef AW_PIT_LINK
+    /* MULTIPLAYER-ARENA-DUEL-76: in a cable duel the use key is the duel's */
+    {
+        extern int AW_PitOwnsInput(void);
+        if (AW_PitOwnsInput()) return;
+    }
+#endif
     if (key_dest != key_game) return;
     if (AW_IntroUse()) return;
     /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: knocked down or out, or paralysed: no activation (OpenMW 0.53 player.cpp 195:
@@ -398,8 +405,14 @@ void (*aw_walkto_move)(usercmd_t *);	/* the aw_walkto test aid (aw_debug.c) */
  * keys reached the move (its auto watch, its test's keys); NULL while it is off and no test runs. NULL in fixtures */
 int (*aw_stucktest_take)(usercmd_t *);
 void (*aw_stucktest_sent)(const usercmd_t *);
+#ifdef AW_PIT_LINK
+extern int AW_PitGameMove(usercmd_t *cmd,int attack);
+#endif
 void CL_SendMove (usercmd_t *cmd)
 {
+#ifdef AW_PIT_LINK
+    int pit_owns=0;
+#endif
 	int		i;
 	int		bits;
 	sizebuf_t	buf;
@@ -417,6 +430,10 @@ void CL_SendMove (usercmd_t *cmd)
 	AW_IntroMove(cmd);
 	if (aw_stucktest_sent)
 		aw_stucktest_sent(cmd);	/* dbg stucktest: the move as sent (aw_stucktest.c) */
+#ifdef AW_PIT_LINK
+    pit_owns=AW_PitGameMove(cmd,in_attack.state & 3);
+    if(pit_owns){cmd->forwardmove=cmd->sidemove=cmd->upmove=0;in_impulse=0;}
+#endif
 	cl.cmd = *cmd;
 
 //
@@ -446,6 +463,9 @@ void CL_SendMove (usercmd_t *cmd)
 		bits |= 2;
 	in_jump.state &= ~2;
 
+#ifdef AW_PIT_LINK
+    if(pit_owns)bits=0;
+#endif
     if (aw_inspect_buttons)
         bits = aw_inspect_buttons (bits);
     if (aw_companion_buttons)

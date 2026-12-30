@@ -37,6 +37,21 @@ float anglemod(float a){return a;}
 /* AW_SaveTick's game around it (the autosave's rules are not exercised here: no autosave slots) */
 client_static_t cls;keydest_t key_dest=key_game;
 static char subtitle[256];
+#ifdef AW_PIT_LINK
+static int linked_duel;
+int AW_PitOwnsInput(void){return linked_duel;}
+void AW_UIHeldNotice(const char *why,double duration,double hold){
+    assert(duration>=hold && hold>0);
+    snprintf(subtitle,sizeof(subtitle),"%s",why);
+}
+int Cmd_Argc(void){assert(!linked_duel);return 1;}
+char *Cmd_Argv(int i){(void)i;return "";}
+int Q_atoi(char *s){return atoi(s);}
+int AW_RegionSelect(const char *s,const float *p,int n){(void)s;(void)p;(void)n;assert(0);return 0;}
+void IN_AWClearButtons(void){assert(0);}
+void Cbuf_InsertText(char *s){(void)s;assert(0);}
+int AW_SceneMapSize(const char *s,char *m,int n){(void)s;(void)m;(void)n;assert(0);return 0;}
+#endif
 void AW_UISubtitle(const char *a,const char *b,double t){(void)a;(void)t;snprintf(subtitle,sizeof(subtitle),"%s",b?b:"");}
 int AW_ModalWorldFrozen(void){return 0;}int AW_LoadingScreen(void){return 0;}int AW_PhotoModeActive(void){return 0;}
 int AW_PlayerInCombat(void){return 0;}double AW_SpeechRemaining(void){return 0;}int AW_RecorderActive(void){return 0;}
@@ -120,6 +135,16 @@ int main(int argc,char **argv){
     aw_save_objects_export=objects_export;aw_save_actors_export=actors_export;
     aw_save_ledger_rows=AW_LedgerRows;aw_save_ledger_encode=AW_LedgerEncode;aw_save_ledger_decode=AW_LedgerDecode;
     aw_save_journal_encode=AW_JHistEncode;aw_save_journal_decode=AW_JHistDecode;
+#ifdef AW_PIT_LINK
+    linked_duel=1;
+    assert(!AW_SaveAllowed());
+    quicksave();assert(!strcmp(subtitle,"Saving is disabled in the Vivec Arena mode."));
+    quickload();assert(!strcmp(subtitle,"Loading is disabled in the Vivec Arena mode."));
+    assert(!AW_SaveRead(2,0) && !AW_SaveLoadBytes(NULL,0,0,0));
+    assert(!AW_SaveReadFile("alternate") && !loading);
+    linked_duel=0;
+    assert(AW_SaveAllowed());
+#endif
     /* the previous generation: a good save (generation a) */
     assert(AW_SaveWrite(1) && world.sequence==2);
     refused_with(SCRIPT,"the scripts' state");

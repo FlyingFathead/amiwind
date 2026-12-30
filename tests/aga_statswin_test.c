@@ -14,6 +14,9 @@ viddef_t vid;server_t sv;server_static_t svs;char *keybindings[256];
 aw_story_t aw_story;aw_character_t aw_character;
 aw_race_t aw_races[16];aw_class_t aw_classes[32];aw_birth_t aw_births[16];
 int aw_race_count,aw_class_count,aw_birth_count;
+/* This fixture links the stats window alone. The chargen fixture exercises the real slot decoder. */
+static int custom_validated;
+int AW_CharacterClassCount(void){return aw_class_count+custom_validated;}
 int (*aw_title_bar)(int x,int y,int w,const char *title);
 static byte frame[320*200];
 static byte palette[256][3];static int colours;
@@ -246,6 +249,18 @@ int main(void){
     assert(panel_key(K_MWHEELUP,0,0));draw();assert(scroll_top==8);
     /* Live: a change on the sheet shows on the next frame. */
     c->current[0]=12;c->skills[10]=77;assert(panel_key(K_HOME,0,0));draw();assert(find("12/52"));row("Destruction","77",300);
+    /* STATS-CUSTOM-CLASS-DASH-78: the slot after the catalogue is valid only when the decoder accepts it. */
+    {static const unsigned char pairs[10]={5,0,4,1,7,2,8,3,9,6};
+     aw_stats_sheet_t s;
+     c->clas=aw_class_count;
+     strcpy(aw_classes[c->clas].name,"Custom class");memcpy(aw_classes[c->clas].skills,pairs,10);
+     custom_validated=1;draw();row("Class","Custom class",130);
+     assert(find("Major Skills") && find("Minor Skills"));
+     AW_StatsSheet(&s);assert(s.classed && !strcmp(s.clas,"Custom class"));
+     for(i=0;i<5;i++)assert(s.minor[i]==pairs[2*i] && s.major[i]==pairs[2*i+1]);
+     custom_validated=0;draw();row("Class","-",130);
+     assert(!find("Major Skills") && !find("Minor Skills") && find("Misc Skills"));
+     c->clas=0;}
     /* Without a class the list is Misc only (never invented groups). */
     aw_class_count=0;draw();assert(!find("Major Skills") && find("Misc Skills") && find("Class"));aw_class_count=1;
     /* Keys: P (either case) and the key bound to aw_stats close; others do not. */

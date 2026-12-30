@@ -70,6 +70,10 @@ WEAK int AW_SceneFocusKind(void){return AW_FOCUS_NONE;}
 WEAK void AW_UIPickupTaken(const char *name,int count,double duration){
     (void)count;if(AW_UIPickupNotice)AW_UIPickupNotice(name,duration);
 }
+/* DROP-NAME-ONLY-BOX-78: the drop's line the same way (aw_ui.c "Dropped NAME."; tests/aga_ui_layout_test.c) */
+WEAK void AW_UIDropped(const char *name,int count,double duration){
+    (void)count;if(AW_UIPickupNotice)AW_UIPickupNotice(name,duration);
+}
 /* TAKEN-LIGHT-FLAME-61: the effect links' users (aw_guard_torch.c, aw_lamps.c, chim/chim_chunks.c) and their source
  * (aw_inventory.c): a fixture without them has no exterior placement to hide and no link to apply. */
 WEAK void AW_StaticFlameLink(model_t *world,int ordinal,unsigned reference){(void)world;(void)ordinal;(void)reference;}

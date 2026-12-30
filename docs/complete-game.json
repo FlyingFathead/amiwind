@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.77 (34bb721a) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "4 open faults found in play (BALMORA-LF5-CACHE-32MB-73, SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76, TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75, WOLVERINE-BANK-LAND-BAKE-75).",
    "bugs": [
     "BALMORA-LF5-CACHE-32MB-73",
@@ -111,7 +111,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.77 (34bb721a) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "5 open faults found in play (HEART-CHAMBER-FLOOR-FALL-THROUGH-75, HEART-TAKES-NO-BLOW-75, OPENING-HATCH-OUT-OF-REACH-DEV1-76, ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76, ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "HEART-CHAMBER-FLOOR-FALL-THROUGH-75",
@@ -144,7 +144,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.77 (34bb721a) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -171,7 +171,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.77 (34bb721a) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -198,7 +198,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.77 (34bb721a) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (SOL-ACTORS-860-DEFERRED-76).",
    "bugs": [
     "SOL-ACTORS-860-DEFERRED-76"
@@ -227,7 +227,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.77 (34bb721a) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -280,6 +280,7 @@
     "CHIM-VIEW-FACES-33",
     "CHIM-ZONE-UNSATISFIABLE-EVICT-35",
     "CHUNK-DETAIL-CULLED-BEFORE-ITS-BUILDING-77",
+    "DAEDRIC-RUINS-FRAME-RATE-78",
     "HARVEST-WORLD-29",
     "HORIZON-HOLES-31",
     "HORIZON-POP-29",
@@ -835,6 +836,7 @@
     "COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75",
     "DEAD-BODY-NO-SLOT-READS-ALIVE-74",
     "DOCK-GUARD-WALK-HELD-AT-PIECE-JOINT-68",
+    "DREMORA-STUCK-ON-ROCK-78",
     "FOCUS-EYE-INSIDE-ACTOR-BOX-68",
     "FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74",
     "FOLLOWER-FIRST-BLOW-HOSTILE-74",
@@ -902,6 +904,7 @@
     "DISTRICT-PEOPLE-NOT-PLACED-67",
     "DISTRICT-PLACED-THINGS-NO-ROW-67",
     "DRAUGR-GHOSTS-AFTER-BARROW-72",
+    "DREMORA-JOINTS-APART-78",
     "DREMORA-SKELETAL-LOST-76",
     "FALL-LANDING-KNOCKDOWN-62",
     "INSPECT-ACTOR-HEALTH-ZERO-67",
@@ -1120,6 +1123,7 @@
    "bugs": [
     "CHIM-YAW-PLAYER-BOX-TURNS-46",
     "FP-ARMS-CUT-62",
+    "HORS-SUPER-SEAMS-OPEN-78",
     "KHAJIIT-STICK-LEGS-73",
     "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
     "PLAYER-3P-GLOVE-PART-OVER-CAP-71",
@@ -1439,6 +1443,7 @@
     "NPC-BOW-RIGHT-HAND-69",
     "NPC-GEAR-CONDITION-NOT-KEPT-73",
     "NPC-SPEAR-ATTACK-REGRESSION-39",
+    "PIT-DUEL-TAP-LOST-78",
     "PLAYER-FIRST-BLOW-STRUCK-TWICE-74",
     "PLAYER-HITS-WEAK-AT-MAX-72",
     "PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74",
@@ -1478,6 +1483,7 @@
     "BARROW-ICE-CORPSE-NOT-DRAWN-72",
     "CORPSE-CLOTHES-NOT-UPDATED-62",
     "CORPSE-DISPOSE-MISSING-65",
+    "CORPSE-LOOT-ONCE-ONLY-78",
     "CORPSE-NEEDS-FIGHT-SLOT-68",
     "CORPSE-SINKS-INTO-GROUND-70",
     "CORPSE-WEAPON-GONE-AFTER-FIGHT-69",
@@ -1749,6 +1755,7 @@
    "missing": "The inventory picture does not show a held light.",
    "bugs": [
     "ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69",
+    "BODY-WINDOW-ARROWS-PLACED-78",
     "DEBUG-TORCH-OUT-IN-WATER-73",
     "EQUIP-ACTION-REGRESSION-62",
     "EQUIP-SHARDAXE-REFUSED-61",
@@ -1806,7 +1813,8 @@
     "AIM-BOX-NO-WEIGHT-VALUE-72",
     "CARRY-CAPACITY-DROPS-GODMODE-72",
     "ENCUMBRANCE-INCOMPLETE-61",
-    "FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76"
+    "FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76",
+    "HORS-SUPER-OVER-ENCUMBERED-78"
    ],
    "measured": {},
    "todo": {
@@ -1965,6 +1973,7 @@
     "DIALOGUE-TEXT-LINKS-57",
     "DIALOGUE-WEREWOLF-CONDITIONS-UNANSWERED-69",
     "DIALOGUE-WINDOW-24-LINK-CAP-77",
+    "JOURNAL-TOPICS-NOT-FROM-SAVED-ENTRIES-78",
     "NPC-DREAMER-GREETING-DEFAULT-42",
     "NPC-GREETING-PICK-33",
     "TALK-IGNORED-4S-AFTER-WINDOW-74",
@@ -2130,6 +2139,7 @@
     "CRASH-ANCESTRAL-TOMB-AUDIO-LOOP-65",
     "CUSTOM-OST-SLOT-53",
     "DIALOGUE-SERVICE-SOUNDS-SILENT-73",
+    "DROP-PLAYS-USE-SOUND-78",
     "ENCHANT-SOUNDS-SILENT-73",
     "INVENTORY-ACTIONS-NO-SOUND-73",
     "ITEM-UP-DOWN-SOUNDS-SILENT-73",
@@ -2169,6 +2179,7 @@
    "evidence": "tests/aga_hud_test.c, tests/aga_msgbox_test.c, docs/HUD.md.",
    "missing": "The breath bar, the opponent's health bar and the type 2 text box are checked by tests and not yet seen in play; the opening's tutorial boxes name the player's own keys in one layout (the inventory's use and drop keys can be rebound, a check refuses fixed key letters), also checked by tests only.",
    "bugs": [
+    "DROP-NAME-ONLY-BOX-78",
     "FOCUS-REACH-ITEM-ORIGIN-58",
     "FONT-TTF-COVERAGE-32",
     "HUD-DEBUG-STRIP-OVER-BOXES-42",
@@ -2184,6 +2195,7 @@
     "NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70",
     "PHOTO-CROSSHAIR-51",
     "PICKUP-NAME-ONLY-BOX-67",
+    "STATS-CUSTOM-CLASS-DASH-78",
     "UI-DEATH-DAMAGE-TINT-38",
     "UI-HUD-TOGGLE-KEY-51",
     "UI-KEY-HELP-STALE-38",

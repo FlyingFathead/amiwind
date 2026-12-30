@@ -69,6 +69,8 @@ void AW_UISubtitle(const char *a,const char *b,double d){(void)a;(void)d;snprint
 /* a rest's end (aw_wait.c rest_finish: no rest runs here): the level-up after it (aw_levelup.c) and dbg events box's
  * hook (aw_msgbox.c) */
 int AW_LevelupRested(void){return 0;}
+/* the Vivec Arena duel's refusal of Wait and Rest (aw_wait.c, aw_arena.c): no duel runs here */
+int AW_ArenaActive(void){return 0;}
 void (*aw_event_box)(const char *who,const char *text,const char *const *buttons,int count);
 
 /* An actor near the player who fights nobody, as aw_ambient.c's slots hold it, read with the rule the slots' reading

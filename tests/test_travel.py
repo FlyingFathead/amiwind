@@ -123,7 +123,8 @@ class PointerTests(unittest.TestCase):
         menu = (SRC / 'aw_menu.c').read_text(encoding='utf-8')
         self.assertIn('if(AW_TravelDraw()){if(AW_TravelBoxUp())cursor_here();return;}', self.body(menu, 'void M_Draw(void){'))
         mouse = self.body(menu, 'void AW_MenuMouse(int dx,int dy){')
-        self.assertLess(mouse.index('if(AW_TravelBoxUp())return;'), mouse.index('row=mouse_row();'))
+        # the duel's notice box (MULTIPLAYER-ARENA-DUEL-76) holds the pointer the same way, in the same early return
+        self.assertLess(mouse.index('if(AW_TravelBoxUp() || pit_notice)return;'), mouse.index('row=mouse_row();'))
         hud = self.body((SRC / 'aw_ui.c').read_text(encoding='utf-8'), 'void AW_UIHud(void) {')
         self.assertLess(hud.index('AW_UIFill(0,r_refdef.vrect.y+r_refdef.vrect.height,vid.width,vid.height,black);'),
                         hud.index('if(AW_TravelBoxUp())return;'))

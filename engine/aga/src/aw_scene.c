@@ -437,6 +437,7 @@ static float npc_aim_near=-1,npc_aim_far=-1;
  * outdoor creature of the actor library by its model (progs/c_*); a room creature (progs/a_*) without a slot is taken
  * for a person (no file is read here). A few compares an actor, only for the actors the reach precheck lets through. */
 int (*aw_actor_creature)(edict_t *e);
+int AW_ActorIsDead(edict_t *e);   /* aw_actorhealth.c: declared here, not in a header a stage keys */
 static int use_box_creature(edict_t *e) {
     int c=aw_actor_creature?aw_actor_creature(e):-1;
     if(c>=0)return c;
@@ -450,7 +451,9 @@ static int actor_use_box(edict_t *e,int frames,const float *mins,const float *ma
     if(frames!=1 || !AW_ActorPersonHull(e->v.mins,e->v.maxs) || use_box_creature(e))
         return AW_ActorUseBox(frames,0,0,1,mins,maxs,out_mins,out_maxs);
     scale=GetEdictFieldValue(e,"aw_scale");
-    return AW_ActorUseBox(frames,AW_CombatSlotState(e,NULL)==2,1,scale?scale->_float:1,mins,maxs,out_mins,out_maxs);
+    /* CORPSE-LOOT-ONCE-ONLY-78: a body lying low by its actor's death (aw_actorhealth.c), a body whose fight slot was
+     * let go too, never by the slot alone */
+    return AW_ActorUseBox(frames,AW_ActorIsDead(e),1,scale?scale->_float:1,mins,maxs,out_mins,out_maxs);
 }
 /* NPC-STRIP-ALL-72: an actor's edict: a person or creature (aw_npc), or a body placed dead at the start (aw_corpse), aimed
  * at in the same box as a fight's body (it is dead: aw_combat.c placed_dead; searched by the use key, aw_corpse.c, as

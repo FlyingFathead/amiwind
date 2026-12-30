@@ -200,9 +200,11 @@ static int count_kind(int from,const char *kind,const char *name)
 }
 
 static const char *const OPEN_FIRST[]={"alloc:AW_TryCalloc","device:CreateMsgPort","device:CreateIORequest",
-    "device:OpenDevice","device:DoIO","exit:atexit","print:Con_Printf","capture:Con_Printf","device:SendIO",NULL};
+    "device:OpenDevice","device:DoIO","exit:atexit","print:Con_Printf","capture:Con_Printf","device:SendIO",
+    "device:CheckIO","device:WaitIO","device:SendIO",NULL};
 static const char *const OPEN_AGAIN[]={"alloc:AW_TryCalloc","device:CreateMsgPort","device:CreateIORequest",
-    "device:OpenDevice","device:DoIO","print:Con_Printf","capture:Con_Printf","device:SendIO",NULL};
+    "device:OpenDevice","device:DoIO","print:Con_Printf","capture:Con_Printf","device:SendIO",
+    "device:CheckIO","device:WaitIO","device:SendIO",NULL};
 static const char *const CLOSE_IDLE[]={"device:CheckIO","device:WaitIO","device:CloseDevice","device:DeleteIORequest",
     "device:DeleteMsgPort","free:null","free:block",NULL};
 static const char *const CLOSE_AFTER_ERROR[]={"device:CloseDevice","device:DeleteIORequest","device:DeleteMsgPort",

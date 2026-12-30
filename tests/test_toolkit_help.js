@@ -38,6 +38,7 @@ const p3 = H.help('monitor', anchor);
 assert(H.help('monitor', anchor) === null && p3.removed, 'the second press on the button closes it');
 // every page has a help target
 const need = {'index.html': 'id="helpbtn"', 'world-map.html': "AmiWindToolkitHeader.mount('World Map')", 'map-inspector.html': 'data-subtitle="3D Map Inspector"',
+  'serial.html': "AmiWindToolkitHeader.mount('Serial')",
   'monitor.html': "AmiWindToolkitHeader.mount('Build Monitor')", 'mesh-compare.html': "AmiWindToolkitHeader.mount('Mesh Compare')", 'seam-check.html': 'data-subtitle="Seam Check"',
   'gallery.html': "AmiWindToolkitHeader.mount('Gallery')", 'live.html': "AmiWindToolkitHeader.mount('Live Feed')", 'game.html': "AmiWindToolkitHeader.mount('Game')",
   'faces.html': "AmiWindToolkitHeader.mount('Faces')", 'playtest.html': "AmiWindToolkitHeader.mount('Playtest')",
@@ -92,6 +93,10 @@ assert(H.PAGES[1][0] === 'Game' && /class="awlinks">\s*<button role="tab" id="ta
 // the Map sits between the 3D Inspector and the Build Monitor, in the list and on the main page (the world views together)
 {
   const at = k => H.PAGES.findIndex(p => p[2] === k);
+  assert(at('serial') === at('monitor') + 1 && H.KEYS.Serial === 'serial' && H.HELP.serial[3] === 'EXPERIMENTAL-SERIAL.md');
+  assert(/id="tab-monitor"[^>]*>Build Monitor<\/button>\s*<button role="tab" id="tab-serial"[^>]*>Serial<\/button>/.test(index),
+    'Serial follows Build Monitor');
+  assert(index.includes('id="serial"') && index.includes("serial: [serialFrame, 'serial.html']"), 'Serial loads on demand');
   assert(at('map') === at('inspector') + 1 && at('monitor') === at('map') + 1, 'the list has Map between 3D Inspector and Build Monitor');
   assert(/id="tab-inspector"[^>]*>3D Inspector<\/button>\s*<button role="tab" id="tab-map"[^>]*>Map<\/button>\s*<button role="tab" id="tab-monitor"/.test(index),
     'the main page has Map between 3D Inspector and Build Monitor');

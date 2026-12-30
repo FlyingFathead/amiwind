@@ -9,6 +9,10 @@ ships with the Toolkit.
 
 Full guide: [docs/AMIWIND_TOOLKIT.md](../docs/AMIWIND_TOOLKIT.md).
 
+**Serial** opens a live console for a local emulator or a real Amiga on a Linux adapter.
+Use **Recent logs** to inspect saved console output and host timings. The
+[Serial guide](../docs/AMIWIND_TOOLKIT.md#serial) covers pairing and the local helper.
+
 Final v0.0.39 updates historical-image labels and verified RC1 inclusion data.
 The Toolkit metadata is version 0.1.3 and its header names AmiWind v0.0.39;
 the inspection controls below retain their v0.0.38 behavior.

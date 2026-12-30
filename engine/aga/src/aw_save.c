@@ -590,6 +590,21 @@ int AW_SaveGameLabel(char *out,int size){
     out[n]=0;
     return n>0;
 }
+/* The linked duel has no campaign save slot. The quick keys are separate
+ * from the pause menu and may be rebound. Leave all normal saves alone. */
+#ifdef AW_PIT_LINK
+extern int AW_PitOwnsInput(void);
+static int pit_refuses(int load){
+    const char *why;
+    if(!AW_PitOwnsInput())return 0;
+    why=load?"Loading is disabled in the Vivec Arena mode.":"Saving is disabled in the Vivec Arena mode.";
+    AW_UIHeldNotice(why,3,3);
+    Con_Printf("%s\n",why);
+    return 1;
+}
+#else
+#define pit_refuses(load) 0
+#endif
 /* SAVE-AUTOSAVE-REGRESSED-67: why no save may be taken now, NULL when one may (AW_SaveAllowed's conditions in its
  * order), so dbg save status names what holds a save instead of leaving it a guess.
  * SAVE-REFUSED-MESSAGE-WRONG-REASON-70: the same words are the cause the player reads after the game's own line when a
@@ -604,6 +619,9 @@ static const char *save_not_allowed(void)
 {
     edict_t *p;
     if(loading)return "a saved game is still loading";
+#ifdef AW_PIT_LINK
+    if(AW_PitOwnsInput())return "saving is disabled in the Vivec Arena mode";
+#endif
     if(!sv.active || svs.maxclients!=1)return "no single-player game is running";
     if(aw_story.stage!=AW_STAGE_RELEASED)return "finish the registration in the Census and Excise Office first";
     if(!aw_character.valid)return "no character has been made yet";
@@ -1042,6 +1060,7 @@ unsigned char *AW_SaveEncodeNow(int *size,uint32_t *profile,uint32_t *sequence)
 int AW_SaveLoadBytes(const unsigned char *raw,int size,uint32_t profile,uint32_t sequence)
 {
     static aw_save_t candidate;char map[40];
+    if(pit_refuses(1))return 0;
     pending_targets();
     if(!AW_CharacterLoad() || !content() || !AW_SaveDecodeChanges(raw,size,&candidate,&pending_changes)){
         pending_drop();Con_Printf("Recorder: the recording's save does not decode; current game retained.\n");return 0;
@@ -1107,6 +1126,20 @@ static int hors_gear(const byte *raw,int size)
     }
     AW_SaveChangesFree(&parts);free(s);return ok;
 }
+/* HORS-SUPER-OVER-ENCUMBERED-78: a named global set in the inline table of a waiting load's state, never anywhere else.
+ * AW_StateSet would hand a name to the running game's own facts (aw_state_fact_set, bound to the session's list) when the
+ * table is full or the running game already has that fact; the spawn then replaces that list with the load's and the
+ * mark would be lost behind an apparent success. ID is already folded (lower case). Refused (0, nothing written
+ * anywhere) when the table is full or the name does not fit. */
+static int pending_global_mark(aw_state_t *s,const char *id,int32_t value)
+{
+    int i,n=s->count[AW_GLOBAL];
+    if(n<0 || n>AW_STATE_VALUES || strlen(id)>=sizeof(s->values[AW_GLOBAL][0].id))return 0;
+    for(i=0;i<n;i++)if(!strcmp(s->values[AW_GLOBAL][i].id,id)){s->values[AW_GLOBAL][i].value=value;return 1;}
+    if(n==AW_STATE_VALUES)return 0;
+    memset(&s->values[AW_GLOBAL][n],0,sizeof(aw_value_t));strcpy(s->values[AW_GLOBAL][n].id,id);
+    s->values[AW_GLOBAL][n].value=value;s->count[AW_GLOBAL]=n+1;return 1;
+}
 int AW_SaveHorsPreset(int gear)
 {
     FILE *f=NULL;int n,ok=0,size;byte *raw;
@@ -1122,6 +1155,15 @@ int AW_SaveHorsPreset(int gear)
             ok=AW_SaveLoadBytes(raw,n,0,0);
             if(ok==1)AW_SaveSetDebugMarks(&pending,AW_SaveDebugMarks(&pending)|AW_DEBUG_USE_KEPT|
                 (1U<<AW_DEBUG_USE_STATS)|(1U<<AW_DEBUG_USE_ITEMS)|(1U<<AW_DEBUG_USE_TELEPORT)|(1U<<AW_DEBUG_USE_QUEST));
+            /* HORS-SUPER-OVER-ENCUMBERED-78: the imported character is already dressed (its carried and worn items are
+             * the original save's), so the starting-outfit grant (AW_InventoryBootstrap, run by the spawn right after
+             * AW_SaveSpawn) is marked done in the waiting load: it gave a second shirt, pants and shoes on top and put
+             * him over his carry limit. Only this full preset; supergear keeps the running game's own mark, and an
+             * ordinary new game or save is unchanged. The mark goes into the waiting load's own table only
+             * (pending_global_mark), never the running game's facts. A refused mark (no room in that table) writes
+             * nothing anywhere and says so: the outfit is then granted, which only adds weight. */
+            if(ok==1 && !pending_global_mark(&pending.state,"amiwind:inventory:outfit",1))
+                Con_Printf("Hors preset: the starting outfit could not be marked as worn already; it will be added.\n");
         }
     }
     free(raw);return ok;
@@ -1145,6 +1187,7 @@ static int not_asked(int generation,const aw_save_t *candidate,long bytes,uint32
 int AW_SaveRead(uint32_t profile,int slot)
 {
     aw_save_t candidate,other;char map[40];int n,generation;
+    if(pit_refuses(1))return 0;
     pending_targets();
     /* every decoded generation owns its item table (aw_state.h OWNERSHIP): all but the one loaded are given back */
     if(!AW_CharacterLoad() || !content() || (generation=newest(profile,slot,&candidate))<0){
@@ -1521,6 +1564,7 @@ int AW_SaveWriteFile(const char *name)
 int AW_SaveReadFile(const char *name)
 {
     aw_save_t candidate,other;char filename[384],map[40];int n;FILE *f;
+    if(pit_refuses(1))return 0;
     if(!file_path(filename,sizeof(filename),name)){
         Con_Printf("Load refused: a save file's name is 1 to %d letters, digits, - and _; current game retained.\n",
                    AW_SAVE_FILE_NAME_MAX);
@@ -1689,6 +1733,7 @@ int AW_SaveDisk(const char *input,int reading,char *notice,int capacity)
     return ok;
 }
 static void quicksave(void){   /* without a profile no save is written: say so, as quickload does (QUICKSAVE-NO-PROFILE-SILENT-57) */
+    if(pit_refuses(0))return;
     if(!world.profile){Con_Printf("Choose a character in Load game first: no save without one.\n");return;}
     /* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: a quick save the game may not take now is told on screen too, the game's
      * own line and the cause (OpenMW 0.53 statemanagerimp.cpp quickSave: the message box), not only in the console */
@@ -1698,6 +1743,7 @@ static void quicksave(void){   /* without a profile no save is written: say so, 
  * a save another engine wrote (INVENTORY-ORIGINAL-LIMITS-61: the older save formats in game) */
 static void quickload(void){
     uint32_t profile=world.profile;int slot=0;const char *p;
+    if(pit_refuses(1))return;
     if(Cmd_Argc()>=2){
         p=Cmd_Argv(1);if(*p=='p' || *p=='P')p++;
         profile=(uint32_t)strtoul(p,NULL,16);

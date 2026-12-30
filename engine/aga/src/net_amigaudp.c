@@ -49,25 +49,46 @@ struct Library *SocketBase = NULL;
 
 static int net_acceptsocket = -1;		// socket for fielding new connections
 static int net_controlsocket = -1;
-static int net_broadcastsocket = 0;
+static int net_broadcastsocket = -1;		// none; 0 is a valid bsdsocket.library descriptor
 static struct qsockaddr broadcastaddr;
 
-static unsigned long myAddr;
+static struct in_addr myAddr;
 
 #include "net_udp.h"
 
 //=============================================================================
 
+/* NET-UDP-INIT-CRASH-32: NAME's IPv4 address into ADDR, 0; -1 when the stack gives no usable one (no entry, another
+ * family or length, an empty list). Copied, never read in place: the stack's address need not be aligned. */
+static int UDP_ResolveIPv4 (char *name, struct in_addr *addr)
+{
+	struct hostent *host = gethostbyname ((STRPTR)name);
+
+	if (!host || host->h_addrtype != AF_INET || host->h_length != sizeof(addr->s_addr)
+	    || !host->h_addr_list || !host->h_addr_list[0])
+		return -1;
+	Q_memcpy (&addr->s_addr, host->h_addr_list[0], sizeof(addr->s_addr));
+	return 0;
+}
+
+/*
+UDP_Init runs on the first request that needs the network (net_dgrm.c Datagram_Start), never at start-up, and again on a
+later request after it failed (NET-UDP-INIT-CRASH-32). Nothing here ends the game: no TCP/IP stack, a machine name the
+stack cannot resolve, a socket it will not open or bind is one console line, whatever was opened is given back
+(UDP_Shutdown), and the game goes on without TCP/IP. -noudp leaves UDP out altogether: the library is not opened.
+*/
 int UDP_Init (void)
 {
-	struct hostent *local;
-	char	buff[MAXHOSTNAMELEN];
+	char	buff[MAXHOSTNAMELEN + 1];
 	struct qsockaddr addr;
 	char *colon;
 
 //	Con_Printf ("UDP_Init()\n");
 	if (COM_CheckParm ("-noudp"))
+	{
+		Con_Printf ("UDP disabled with -noudp\n");
 		return -1;
+	}
 
         if ((SocketBase = OpenLibrary ("bsdsocket.library", 0)) == NULL) {
           Con_Printf ("OpenLibrary(\"bsdsocket.library\") failed, no networking available\n");
@@ -75,9 +96,27 @@ int UDP_Init (void)
         }
 
 	// determine my name & address
-	gethostname((STRPTR)buff, MAXHOSTNAMELEN);
-	local = gethostbyname((STRPTR)buff);
-	myAddr = *(int *)local->h_addr_list[0];
+	buff[0] = buff[MAXHOSTNAMELEN] = 0;
+	if (gethostname ((STRPTR)buff, MAXHOSTNAMELEN) != 0 || !buff[0])
+	{
+		Con_Printf ("UDP disabled: the TCP/IP stack gives this machine no name\n");
+		goto failed;
+	}
+	if (UDP_ResolveIPv4 (buff, &myAddr) == -1)
+	{
+		Con_Printf ("UDP disabled: no IPv4 address for this machine's name \"%s\"\n", buff);
+		goto failed;
+	}
+	if ((net_controlsocket = UDP_OpenSocket (0)) == -1)
+	{
+		Con_Printf ("UDP disabled: cannot open the control socket\n");
+		goto failed;
+	}
+	if (UDP_GetSocketAddr (net_controlsocket, &addr) == -1)
+	{
+		Con_Printf ("UDP disabled: cannot read the control socket's address\n");
+		goto failed;
+	}
 
 	// if the quake hostname isn't set, set it to the machine name
 	if (Q_strcmp(hostname.string, "UNNAMED") == 0)
@@ -86,14 +125,9 @@ int UDP_Init (void)
 		Cvar_Set ("hostname", buff);
 	}
 
-	if ((net_controlsocket = UDP_OpenSocket (0)) == -1)
-		Sys_Error("UDP_Init: Unable to open control socket\n");
-
 	((struct sockaddr_in *)&broadcastaddr)->sin_family = AF_INET;
 	((struct sockaddr_in *)&broadcastaddr)->sin_addr.s_addr = INADDR_BROADCAST;
-	((struct sockaddr_in *)&broadcastaddr)->sin_port = htons(net_hostport);
 
-	UDP_GetSocketAddr (net_controlsocket, &addr);
 	Q_strcpy(my_tcpip_address,  UDP_AddrToString (&addr));
 	colon = Q_strrchr (my_tcpip_address, ':');
 	if (colon)
@@ -103,6 +137,10 @@ int UDP_Init (void)
 	tcpipAvailable = true;
 
 	return net_controlsocket;
+
+failed:
+	UDP_Shutdown ();
+	return -1;
 }
 
 //=============================================================================
@@ -119,28 +157,45 @@ void UDP_Shutdown (void)
 		CloseLibrary (SocketBase);
 		SocketBase = NULL;
 	}
+	// NET-UDP-INIT-CRASH-32: nothing of this start left; a later request starts it again
+	net_broadcastsocket = -1;
+	myAddr.s_addr = 0;
+	my_tcpip_address[0] = 0;
+	tcpipAvailable = false;
 }
 
 //=============================================================================
 
-void UDP_Listen (qboolean state)
+static qboolean accept_failed;	// the listening socket's failure already said (UDP_CheckNewConnections)
+
+qboolean UDP_Listen (qboolean state)
 {
 //	Con_Printf ("UDP_Listen()\n");
 	// enable listening
 	if (state)
 	{
+		if (net_controlsocket == -1)
+			return false;
 		if (net_acceptsocket != -1)
-			return;
+			return true;
 		if ((net_acceptsocket = UDP_OpenSocket (net_hostport)) == -1)
-			Sys_Error ("UDP_Listen: Unable to open accept socket\n");
-		return;
+		{
+			/* NET-UDP-INIT-CRASH-32: a port in use (another program, a second copy of the game) is one console line, not
+			 * the end of the game; the control socket and the client keep working, and listen 1 tries again */
+			Con_Printf ("UDP: cannot listen on port %d (in use?); listen 1 tries again\n", net_hostport);
+			return false;
+		}
+		Con_Printf ("UDP: listening on port %d\n", net_hostport);
+		accept_failed = false;
+		return true;
 	}
 
 	// disable listening
 	if (net_acceptsocket == -1)
-		return;
+		return false;
 	UDP_CloseSocket (net_acceptsocket);
 	net_acceptsocket = -1;
+	return false;
 }
 
 //=============================================================================
@@ -158,6 +213,7 @@ int UDP_OpenSocket (int port)
 	if (IoctlSocket (newsocket, FIONBIO, (char *)&_true) == -1)
 		goto ErrorReturn;
 
+	Q_memset (&address, 0, sizeof(address));	// no stray bytes in sin_zero (a stack may refuse them)
 	address.sin_family = AF_INET;
 	address.sin_addr.s_addr = INADDR_ANY;
 	address.sin_port = htons(port);
@@ -177,7 +233,7 @@ int UDP_CloseSocket (int socket)
 {
 //	Con_Printf ("UDP_CloseSocket()\n");
 	if (socket == net_broadcastsocket)
-		net_broadcastsocket = 0;
+		net_broadcastsocket = -1;
 	return CloseSocket (socket);
 }
 
@@ -240,7 +296,7 @@ static int PartialIPAddress (char *in, struct qsockaddr *hostaddr)
 
 	((struct sockaddr_in *)hostaddr)->sin_family = AF_INET;
 	((struct sockaddr_in *)hostaddr)->sin_port = htons((short)port);
-	((struct sockaddr_in *)hostaddr)->sin_addr.s_addr = (myAddr & htonl(mask)) | htonl(addr);
+	((struct sockaddr_in *)hostaddr)->sin_addr.s_addr = (myAddr.s_addr & htonl(mask)) | htonl(addr);
 
 	return 0;
 }
@@ -263,7 +319,14 @@ int UDP_CheckNewConnections (void)
 		return -1;
 
 	if (IoctlSocket (net_acceptsocket, FIONREAD, (char *)&available) == -1)
-		Sys_Error ("UDP: ioctlsocket (FIONREAD) failed\n");
+	{
+		/* NET-UDP-INIT-CRASH-32: the stack will not say what waits on the listening socket: nothing is accepted, said
+		 * once, and the game goes on (listen 0 and listen 1 open a new socket) */
+		if (!accept_failed)
+			Con_Printf ("UDP: ioctlsocket (FIONREAD) failed, no players accepted; listen 0 and listen 1 try again\n");
+		accept_failed = true;
+		return -1;
+	}
 	if (available)
 		return net_acceptsocket;
 	return -1;
@@ -309,8 +372,12 @@ int UDP_Broadcast (int socket, byte *buf, int len)
 //	Con_Printf ("UDP_Broadcast()\n");
 	if (socket != net_broadcastsocket)
 	{
-		if (net_broadcastsocket != 0)
-			Sys_Error("Attempted to use multiple broadcasts sockets\n");
+		if (net_broadcastsocket != -1)
+		{
+			// NET-UDP-INIT-CRASH-32: never the end of the game; this search sends nothing on the second socket
+			Con_Printf("UDP: one broadcast socket only, nothing sent\n");
+			return -1;
+		}
 		ret = UDP_MakeSocketBroadcastCapable (socket);
 		if (ret == -1)
 		{
@@ -319,6 +386,8 @@ int UDP_Broadcast (int socket, byte *buf, int len)
 		}
 	}
 
+	/* A port change keeps the control socket, even with listen off. */
+	((struct sockaddr_in *)&broadcastaddr)->sin_port = htons(net_hostport);
 	return UDP_Write (socket, buf, len, &broadcastaddr);
 }
 
@@ -376,10 +445,11 @@ int UDP_GetSocketAddr (int socket, struct qsockaddr *addr)
 
 //	Con_Printf ("UDP_GetSocketAddr()\n");
 	Q_memset(addr, 0, sizeof(struct qsockaddr));
-	getsockname(socket, (struct sockaddr *)addr, (socklen_t *)&addrlen);
+	if (getsockname(socket, (struct sockaddr *)addr, (socklen_t *)&addrlen) == -1)
+		return -1;
 	a = ((struct sockaddr_in *)addr)->sin_addr.s_addr;
 	if (a == 0 || a == inet_addr((STRPTR)"127.0.0.1"))
-		((struct sockaddr_in *)addr)->sin_addr.s_addr = myAddr;
+		((struct sockaddr_in *)addr)->sin_addr.s_addr = myAddr.s_addr;
 
 	return 0;
 }
@@ -406,19 +476,15 @@ int UDP_GetNameFromAddr (struct qsockaddr *addr, char *name)
 
 int UDP_GetAddrFromName(char *name, struct qsockaddr *addr)
 {
-	struct hostent *hostentry;
-
 //	Con_Printf ("UDP_GetAddrFromName()\n");
 	if (name[0] >= '0' && name[0] <= '9')
 		return PartialIPAddress (name, addr);
 
-	hostentry = gethostbyname ((STRPTR)name);
-	if (!hostentry)
+	if (UDP_ResolveIPv4 (name, &((struct sockaddr_in *)addr)->sin_addr) == -1)
 		return -1;
 
 	((struct sockaddr_in *)addr)->sin_family = AF_INET;
 	((struct sockaddr_in *)addr)->sin_port = htons(net_hostport);
-	((struct sockaddr_in *)addr)->sin_addr.s_addr = *(int *)hostentry->h_addr_list[0];
 
 	return 0;
 }

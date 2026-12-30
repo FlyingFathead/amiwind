@@ -1,6 +1,6 @@
 # AmiWind FAQ
 
-_Last updated with AmiWind v0.0.77 (29 December 2026)._
+_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -368,18 +368,21 @@ evidence; real-machine tests will establish what those machines can do.
 
 ## Do I need bsdsocket.library or a TCP/IP stack?
 
-No. Single-player play needs no network stack. The engine keeps the UDP network code it inherited from AmiQuake, and at
-start it looks for `bsdsocket.library`. Without one it prints this line and carries on, which is expected:
+No. Single-player play needs no network stack. The engine keeps the UDP network code it inherited from AmiQuake. Since
+v0.0.78 it opens nothing of the network at start-up: `bsdsocket.library` is looked for only when you ask for the
+network (`connect` to another machine, `listen 1`, a server search, a dedicated server). Without one, that request
+prints this line and the game carries on:
 
 ```text
 OpenLibrary("bsdsocket.library") failed, no networking available
 ```
 
-AmiWind has no network game yet, so there is nothing to gain from turning networking on. Leave the emulator's socket
-emulation off (WinUAE's bsdsocket.library expansion, FS-UAE's `bsdsocket_library`) and start no TCP/IP stack for it on
-an Amiga. With one present, the inherited start-up runs a path that has never been tested and can stop the game at boot
-([NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md)); the engine's `-noudp` start option skips it. Neither emulator
-needs a library file downloaded for its socket emulation.
+AmiWind has no network game yet, so there is nothing to gain from turning networking on. You can leave the emulator's
+socket emulation off (WinUAE's bsdsocket.library expansion, FS-UAE's `bsdsocket_library`) and start no TCP/IP stack
+for it on an Amiga. With one present, the start-up no longer touches it, and a failing request is a console line
+instead of the end of the game; that path has been checked with a host-side test, not yet on an emulator's library or
+a real stack ([NET-UDP-INIT-CRASH-32](bugs/NET-UDP-INIT-CRASH-32.md)). The engine's `-noudp` start option leaves UDP
+out altogether. Neither emulator needs a library file downloaded for its socket emulation.
 
 The plans for the arena duel over a cable or TCP/IP, and for the serial debug link on machines such as the THEA1200,
 are in the [networking notes](NETWORKING.md) and the [THEA1200 study](THEA1200_STUDY.md#usb-serial-on-thea1200). The

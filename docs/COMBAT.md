@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
+_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -47,6 +47,12 @@ rematch. Development builds only; nothing here changes saved games.
 - **1v1** opens **Host Duel** and **Join Duel** for a direct match. In the proposed
   [dedicated mode](NETWORKING.md#dedicated-vivec-arena-matches), both players join
   the same server. Use agreed arena loadouts and keep personal save imports in Solo.
+- **The cable duel, a first test (v0.0.78-dev1, experimental).** Two Amigas joined by a
+  null-modem cable fight in the Arena Pit, started from the console with `aw_pit host` and
+  `aw_pit join` after a cable warning. Both use a fixed duel loadout. T taunts; the inventory,
+  stats and magic windows pause nothing; the journal, map, Wait, Rest and saving are refused
+  with a box; Always use best attack is left out of the duel (the solo Arena keeps it). Not
+  yet played on two real Amigas. Details: [networking notes](NETWORKING.md#the-cable-duel-in-v0078-dev1).
 
 The Solo picker reads a character sheet without loading the campaign. Leave equipment,
 inventory, quests, location and world changes in the save. Disable campaign saves and
@@ -330,9 +336,10 @@ your own master file when the image is built.
   attack (highest minimum + maximum), the original "Always use best attack"
   option, in Options > Prefs (`aw_combat_best_attack`, `dbg combat bestattack
   on/off`; one saved setting, the menu and the console show the same value).
-  It is on by default in AmiWind (decided for the project, 7 November 2026);
-  the original's default is off. A configuration saved before v0.0.63 is
-  switched on once. Best attack changes the damage of a blow, not its chance
+  It is off by default, as in the original (from v0.0.63 to v0.0.77 it was on
+  by default, and nearly every blade swung a chop). A configuration saved
+  before v0.0.78 is switched off once; switch it on again in Options > Prefs.
+  Best attack changes the damage of a blow, not its chance
   to hit. With fists the attack type does not change the damage. NPCs pick an attack weighted by
   its average damage. Swing strength: yours is how long you hold the attack
   button until the strike (the punch plays at once, so the hold stands in for

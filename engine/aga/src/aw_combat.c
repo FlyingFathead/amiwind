@@ -365,12 +365,26 @@ static int fighter_step(slot_t *s,float dt) {
  * defender's dodge or block), 0 = Original Morrowind (the swish/miss sound);
  * aw_combat_dice 1 = the original rolls, 0 = no dice (AmiWind extension);
  * aw_combat_best_attack 1 = "always use best attack", 0 = by movement. Options > Prefs "Always use best attack"
- * (aw_menu.c, the original's Preferences tab); ON by default, an AmiWind default (the original's is off), by decision of
- * the maintainer, 7 November 2026 (BEST-ATTACK-OPTION-62); a saved configuration from before it is switched on once
- * (AW_CombatDefaultsMigrate). */
+ * (aw_menu.c, the original's Preferences tab); OFF by default, the original's default, by decision of the maintainer,
+ * 29 December 2026 (BEST-ATTACK-OPTION-62; from 7 November 2026 it had been on by default, and every swing was the
+ * weapon's strongest attack, a chop for most blades); a saved configuration from before it is switched off once
+ * (AW_CombatDefaultsMigrate). The option stays in Options > Prefs. */
 static cvar_t miss_cvar={"aw_combat_miss","1",true};
 static cvar_t dice_cvar={"aw_combat_dice","1",true};
-static cvar_t best_cvar={"aw_combat_best_attack","1",true};
+static cvar_t best_cvar={"aw_combat_best_attack","0",true};
+/* The real Pit fixes both players to movement attacks. Keep the archived
+ * preference intact for the campaign and the separate debug arena. */
+static int best_locked(void) {
+#ifdef AW_PIT_LINK
+    extern int AW_PitOwnsInput(void);
+    return AW_PitOwnsInput();
+#else
+    return 0;
+#endif
+}
+static int player_best_enabled(void) {
+    return best_cvar.value!=0 && !best_locked();
+}
 /* COMBAT-DIFFICULTY-NOT-SCALED-69: the game's difficulty, -100 (easiest) to 100 (hardest), 0 the default: Options >
  * Prefs "Difficulty" (aw_menu.c, the original's Preferences slider) and the console's aw_difficulty are this one saved
  * value. It scales the health damage of the hits between the player and another (aw_combat_rules.c
@@ -2920,7 +2934,7 @@ static void player_strike(edict_t *p) {
     if(aw_combat_hit_attempt)aw_combat_hit_attempt(p,t);   /* SUMMONED-CREATURES-62: the same moment (npc.cpp onHit) */
     /* The attack type: by the movement at the swing's start, or the best attack
      * (character.cpp); the strength: how long the attack button was held. */
-    attack=best_cvar.value?AW_CombatBestAttackPlayer(&you):AW_CombatMovementAttack(pv.move_fwd,pv.move_side);
+    attack=player_best_enabled()?AW_CombatBestAttackPlayer(&you):AW_CombatMovementAttack(pv.move_fwd,pv.move_side);
     s->f.staggered=s->state==S_HIT || s->hit_under;
     /* RESIST-NORMAL-WEAPONS-61: the target's resistance to ordinary weapons now (its active effects, abilities
      * included) and whether the player's weapon is ordinary; asked only for an ordinary weapon */
@@ -2998,7 +3012,7 @@ static void player_strike(edict_t *p) {
 /* The player's swing now (0 chop, 1 slash, 2 thrust): the same choice player_strike makes, by the movement at the
  * swing's start or the best attack; the third-person body plays its keys (aw_view.c, WEAPONS-57). */
 int AW_CombatPlayerAttackType(void) {
-    return best_cvar.value?AW_CombatBestAttackPlayer(&you):AW_CombatMovementAttack(pv.move_fwd,pv.move_side);
+    return player_best_enabled()?AW_CombatBestAttackPlayer(&you):AW_CombatMovementAttack(pv.move_fwd,pv.move_side);
 }
 /* ATTACK-TYPE-ANIMS-62 (v0.0.76): what chose the swing's attack, for its line (aw_view.c, dbg camera swings): the
  * movement at the swing's start (-1..1, FWD and SIDE) and 1 when the best attack chose it instead (not in aw_combat.h:
@@ -3007,7 +3021,7 @@ int AW_CombatSwingChoice(float *fwd,float *side);
 int AW_CombatSwingChoice(float *fwd,float *side) {
     if(fwd)*fwd=pv.move_fwd;
     if(side)*side=pv.move_side;
-    return best_cvar.value!=0;
+    return player_best_enabled();
 }
 /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the share for the swing that starts now: a ranged weapon's release key when it is
  * known (aw_combat_shot_release), else the punch's hit moment (a melee blow, or the key not known yet) */
@@ -5727,7 +5741,7 @@ static void report(void) {
         "refused, %lu fight frames stood\n",AW_CombatPassives(),passive_engages,passive_states,passive_aggro,passive_frames);
     /* MAGIC-PARALYZE-DOES-NOT-HOLD-72 */
     Con_Printf("Paralysed fighters: %lu held, %lu fight frames held where they stood\n",held_starts,held_frames);
-    Con_Printf("Best attack: %s; hit contact: %s (swings found by the cone %ld)\n",best_cvar.value?"on":"off",
+    Con_Printf("Best attack: %s; hit contact: %s (swings found by the cone %ld)\n",player_best_enabled()?"on":"off",
         contact_on?"cone when the crosshair misses":"crosshair only",(long)totals.player_contacts);
     /* PLAYER-MELEE-MISSES-LOW-CREATURE-73 */
     Con_Printf("Melee hits: %s; blows found by the crosshair's column %lu, by its ray %lu, by the Morrowind cone %lu, by larger hitboxes %lu\n",
@@ -6011,7 +6025,9 @@ static void command(void) {
         Con_Printf("Flee by the Flee rating %s.\n",on?"on (OpenMW makeFleeDecision)":"off (only an unreachable player makes a fighter flee)");return;}
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"sounds") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){AW_CombatRule(AW_RULE_SOUNDS,on);
         Con_Printf("Combat sounds: %s.\n",on?"as OpenMW plays them (swing, armour hit, miss for your swings, two punches)":"one sound per outcome (the earlier set)");return;}
-    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"bestattack") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){Cvar_SetValue(best_cvar.name,(float)on);
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"bestattack") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){
+        if(best_locked()){Con_Printf("Always use best attack is disabled in Vivec Arena mode.\n");return;}
+        Cvar_SetValue(best_cvar.name,(float)on);
         Con_Printf("Always use best attack: %s (Options > Prefs shows the same setting).\n",on?"on (the weapon's strongest attack)":"off (the attack follows your movement)");return;}
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"contact") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){AW_CombatRule(AW_RULE_CONTACT,on);
         Con_Printf("Hit contact: %s.\n",on?"the original's hit cone when the crosshair misses (OpenMW getHitContact)":"the crosshair's ray only (the earlier rule)");return;}
@@ -6111,10 +6127,11 @@ void AW_CombatInit(void) {
     aw_items_spares=spares_of;   /* ARENA-RANGED-NO-AMMO-69: the melee weapons a ranged fighter may take up, loaded at its spawn */
 }
 /* BEST-ATTACK-OPTION-62: run once for a saved configuration of defaults level LEVEL (aw_fog.c horizon_migrate, after
- * config.cfg): before level 2 the configuration holds "Always use best attack" at the old default 0, which no menu
- * offered, so it takes the new default 1; a choice made after that stays. */
+ * config.cfg): before level 6 (v0.0.78) the configuration holds "Always use best attack" at the AmiWind default of
+ * 7 November 2026, on, which the maintainer took back on 29 December 2026, so it takes the original's default, off,
+ * once; a choice made after that stays. */
 void AW_CombatDefaultsMigrate(int level) {
-    if(level<2)Cvar_SetValue(best_cvar.name,1);
+    if(level<6)Cvar_SetValue(best_cvar.name,0);
 }
 
 #include "aw_actors.h"

@@ -107,8 +107,9 @@ void Loop_Shutdown (void)
 }
 
 
-void Loop_Listen (qboolean state)
+qboolean Loop_Listen (qboolean state)
 {
+	return state;	// the game on this machine always reaches its own server
 }
 
 

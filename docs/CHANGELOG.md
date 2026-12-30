@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.77 (29 December 2026)._
+_Last updated with AmiWind v0.0.78-dev2 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.78-dev2: second snapshot of v0.0.78, 30 December 2026](#v0078-dev2-second-snapshot-of-v0078-30-december-2026)
+- [v0.0.78-dev1: first snapshot of v0.0.78, 29 December 2026](#v0078-dev1-first-snapshot-of-v0078-29-december-2026)
 - [v0.0.77: And The Seventh Brings Return, 29 December 2026](#v0077-and-the-seventh-brings-return-29-december-2026)
 - [v0.0.77-dev6: sixth snapshot of v0.0.77, 28 December 2026](#v0077-dev6-sixth-snapshot-of-v0077-28-december-2026)
 - [v0.0.77-dev5: fifth snapshot of v0.0.77, 27 December 2026](#v0077-dev5-fifth-snapshot-of-v0077-27-december-2026)
@@ -305,6 +307,46 @@ _Last updated with AmiWind v0.0.77 (29 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.78-dev2: second snapshot of v0.0.78, 30 December 2026
+
+The second development snapshot of v0.0.78 ([release notes](releases/notes/RELEASE-v0.0.78-dev2.md)). Emulator presets:
+`AmiWind-v0.0.78-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev2-WinUAE.uae`, both with 32 MB of Fast RAM. The game is
+the same as in dev1.
+
+- **The working version record (builder):** one schema and one writer for the record of the version being worked on;
+  a publish writes it once under its own lock and reads it back (commit, version, checksum and journal) before it
+  counts, and an interrupted publication is resumed rather than written again.
+
+## v0.0.78-dev1: first snapshot of v0.0.78, 29 December 2026
+
+The first development snapshot of v0.0.78 ([release notes](releases/notes/RELEASE-v0.0.78-dev1.md)). Emulator presets:
+`AmiWind-v0.0.78-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. The changes
+still need in-game verification.
+
+- **The Vivec Arena cable duel (experimental, off by default):** a first test of a two-player duel over a null-modem
+  serial cable, `aw_pit host` and `aw_pit join` after the cable warning; taunts on T; the inventory, stats and magic
+  windows pause nothing; the journal, the map, Wait, Rest, New, Save and Load are refused with a box; Always use best
+  attack is left out of the duel; a quick attack tap from the other player between two of the host's steps still
+  swings once. Not yet played on two real Amigas.
+- **The inventory:** sort buttons, and stolen items marked (Options, Additional AmiWind settings, Quality of Life).
+- **Combat:** Always use best attack is off by default again, so a swing follows the direction of movement.
+- **Dropping items:** a drop says what was dropped and plays no use sound; potions and ingredients drop silently.
+- **The title menu:** Exit game is the last row, Extras above it.
+- **Bodies:** a body is searched as long as its actor is dead, so it can be opened again.
+- **The journal and the stats window:** topic pages list the topics of earlier entries too; a custom class name is shown.
+- **Networking:** TCP/IP starts only on request, a failed network start or server lookup no longer ends the game, and
+  quitting closes every connection.
+- **The serial debug link (experimental, off by default):** a script can be staged on the Amiga and read back without
+  being run, and an approved macro can be copied off it; `tools/aw_serial.py bridge` gives one local Telnet or Raw
+  terminal on the same computer for typing game commands and reading the console, with a timeline of every step to the
+  millisecond (tried live in the emulator; not yet over a real cable); the console setting `aw_serial_poll 0` to `4`
+  sets how many finished serial steps the game takes each frame (2 by default, 1 the earlier timing), changeable while
+  connected; in native tests a short command is accepted after 4 frames instead of 12, live times not measured yet.
+- **The Toolkit's Serial page:** a Serial tab beside the Build Monitor shows the serial debug link of an emulated Amiga
+  (its TCP serial port on the same computer) or of one on a Linux serial adapter: the live console, the session's
+  transcript and timeline, and recent logs; it opens read-only and one paired tab can type commands; tried with a
+  simulated game, not yet with a running emulator or a real Amiga.
 
 ## v0.0.77: And The Seventh Brings Return, 29 December 2026
 

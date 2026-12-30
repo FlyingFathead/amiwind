@@ -1,6 +1,181 @@
 {
  "builds": [
   {
+   "built_at": "2026-12-26T11:07:22+00:00",
+   "cells": 2555,
+   "commit": "34bb721a",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.77 (34bb721a)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-26T11:07:22+00:00",
+   "cells": 2555,
+   "commit": "8e34dbb2",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.77-dev6 (8e34dbb2)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-26T11:07:22+00:00",
+   "cells": 2555,
+   "commit": "a0501281",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.77-dev5 (a0501281)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-26T11:07:22+00:00",
+   "cells": 2555,
+   "commit": "38497c68",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.77-dev4 (38497c68)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-26T11:07:22+00:00",
+   "cells": 2555,
+   "commit": "06d4d032",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.77-dev3 (06d4d032)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-26T11:07:22+00:00",
+   "cells": 2555,
+   "commit": "67e0a782",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.77-dev2 (67e0a782)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-24T22:10:35+00:00",
+   "cells": 2555,
+   "commit": "67909eca",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.77-dev1 (67909eca)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
    "built_at": "2026-12-24T22:10:35+00:00",
    "cells": 2555,
    "commit": "5f696ee3",
@@ -4701,9 +4876,9 @@
    "sea": 0
   }
  ],
- "eligible_release": "v0.0.77",
+ "eligible_release": "v0.0.78",
  "format": "aw-progress-state-1",
- "generated": "2026-12-25T03:55:45+00:00",
+ "generated": "2026-12-29T04:57:40+00:00",
  "groups": {
   "accounted_for": 2695,
   "cells": 2695,
@@ -4711,7 +4886,7 @@
   "not_in_game": 0,
   "settled": 140
  },
- "in_game_label": "v0.0.76 (5f696ee3)",
+ "in_game_label": "v0.0.77 (34bb721a)",
  "interiors": {
   "classic_rooms": [
    {
@@ -4978,7 +5153,7 @@
     "total": 2874
    }
   },
-  "build": "v0.0.76 (5f696ee3)",
+  "build": "v0.0.77 (34bb721a)",
   "definition": "Ready = in the game on CHIM, the same for every land. Open terrain: the land's exterior cells of land or empty sea (open ocean and cells beyond the world's edge are not counted), ready when the newest ingested build holds the cell on CHIM and no audit of it failed. Rooms: every interior cell, counted for the land of its master, ready when it is in the game: on CHIM rooms, or as a room map of our own (special interiors, named under the count); a district the land presents as open terrain is counted once, under open terrain. Everything else is not ready, with its reason; a room no door leads to is a room still to build, never left out.",
   "format": "aw-land-readiness-2",
   "lands": [
@@ -5095,7 +5270,7 @@
   "terrain_complete_unlit": 931
  },
  "version_stamp": {
-  "release": "v0.0.77",
+  "release": "v0.0.78",
   "source": "the version file"
  }
 }

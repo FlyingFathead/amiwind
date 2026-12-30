@@ -70,7 +70,7 @@ class TitleMenuStyleTests(unittest.TestCase):
         for var in names:
             self.assertIn('Cvar_RegisterVariable(&%s);' % var, text)
         # the Prefs row, the last of the page
-        self.assertIn('ROW_DIFFICULTY,ROW_STREAM,ROW_TITLE};', text)
+        self.assertIn('ROW_DIFFICULTY,ROW_STREAM,ROW_TITLE,ROW_ADDITIONAL};', text)
 
 
 if __name__ == '__main__':

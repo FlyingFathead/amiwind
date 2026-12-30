@@ -116,9 +116,6 @@ src/aw_combat.c npc_strike health 1 | the player (you), struck
 src/aw_combat.c player_strike health 1 | the player (you), striking
 src/aw_combat.c shot_hit health 1 | the player (you), shot
 src/aw_combat.c you_store health 1 | the player: the fight's copy written back to his entity
-src/aw_corpse.c AW_CorpseActivate slotdead 1 | a body to search is the fight's body the slot draws (its pose, its items); a record's death with no body lying has nothing here to search
-src/aw_corpse.c AW_CorpseCommand slotdead 1 | the bodies lying here to list: a fight's bodies, as the slot draws them
-src/aw_corpse.c corpse_target slotdead 1 | the body under the crosshair: a fight's body, as the slot draws it
 src/aw_debug.c hands health 1 | the player
 src/aw_facetrack.c start health 1 | the player
 src/aw_fall.c landed slotdead 1 | a fight's body takes no fall damage; the record's death is read two lines on (AWL_DEAD)
@@ -190,7 +187,6 @@ src/aw_scene.c AW_SceneShot health 1 | the player
 src/aw_scene.c AW_SceneSpawn health 2 | the player
 src/aw_scene.c AW_SceneSpellRecall health 1 | the player
 src/aw_scene.c AW_SceneTick health 1 | the player
-src/aw_scene.c actor_use_box slotdead 1 | the use box of a body lying in its death frame, which the slot holds
 src/aw_scene.c arrival_clear_tick health 1 | the player
 src/aw_scene.c hors_census health 1 | the player
 src/aw_scene.c load_from_capture health 1 | the player

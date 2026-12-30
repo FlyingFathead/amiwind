@@ -7,6 +7,7 @@ What changed in each version: [changelog](CHANGELOG.md).
 <!-- contents start -->
 ## Contents
 
+- [v0.0.77: the menus' item details and reader](#v0077-the-menus-item-details-and-reader)
 - [v0.0.75: the new journal font](#v0075-the-new-journal-font)
 - [v0.0.73: an item's details in the inventory](#v0073-an-items-details-in-the-inventory)
 - [v0.0.72: On The Roadmap Again](#v0072-on-the-roadmap-again)
@@ -31,7 +32,19 @@ What changed in each version: [changelog](CHANGELOG.md).
 
 <!-- contents end -->
 
-_Last updated with a development build of AmiWind v0.0.75 (22 December 2026)._
+_Last updated with AmiWind v0.0.77 (29 December 2026)._
+
+## v0.0.77: the menus' item details and reader
+
+Improvements to the menu system in v0.0.77. In the inventory, an item's details open in a box while the pointer is
+over its row. Here it is the Amulet of Balyna's Antidote: weight 1, value 15, cast when used, Cure Poison 1 pt for
+1 sec on Self, charge 25 of 25. The window also shows the category tabs, the sort line and the keys along its foot.
+
+![An item's details on hover in the inventory: the Amulet of Balyna's Antidote, weight 1, value 15, cast when used, Cure Poison 1 pt for 1 sec on Self, charge 25 of 25, v0.0.77](images/amiwind-v0.0.77-an-items-details-on-hover-in-the-inventory-105407.png)
+
+The reader for scrolls and books: a scroll on page 6 of 9, with Prev, Close and Next at its foot and Esc to close.
+
+![A scroll in the reader, page 6 of 9, with Prev, Close and Next, v0.0.77](images/amiwind-v0.0.77-a-scroll-in-the-reader-8d2dec.png)
 
 ## v0.0.75: the new journal font
 

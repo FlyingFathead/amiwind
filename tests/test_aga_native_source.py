@@ -817,7 +817,7 @@ class NativeSourceTests(unittest.TestCase):
 
     def test_world_map_journal_disk_bounds_navigation_and_modal_exit(self):
         self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
-            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST','AW_PIT_LINK'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
 
     def test_world_map_first_view_and_showmap_rule_parts(self):
         # MAP-WORLD-TAB-BLANK-67 (the in-game World view's first showing in a game: on the player, the explored land in
@@ -1160,9 +1160,10 @@ class NativeSourceTests(unittest.TestCase):
             cflags=['-fsanitize=undefined','-fno-sanitize-recover=all','-Wl,--wrap=malloc,--wrap=free'])
 
     def test_wait_cancel_bounds_calendar_and_debug_time(self):
-        self.compile_run('aga_wait_test.c', [Path(SOURCE)/'src'/n for n in
-            ('aw_wait.c','aw_rest_rules.c','aw_clock.c','aw_state.c','view.c','r_sky.c','mathlib.c','aw_questbook.c')],
-            cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
+        for flags in ([],['AW_PIT_LINK']):
+            self.compile_run('aga_wait_test.c', [Path(SOURCE)/'src'/n for n in
+                ('aw_wait.c','aw_rest_rules.c','aw_clock.c','aw_state.c','view.c','r_sky.c','mathlib.c','aw_questbook.c')],
+                defines=flags, cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
 
     def test_scenery_cannot_displace_late_npcs_from_visible_list(self):
         self.compile_run('aga_visible_entities_test.c', [Path(SOURCE)/'src/r_efrag.c', Path(SOURCE)/'src/mathlib.c'],
@@ -1684,8 +1685,10 @@ class NativeSourceTests(unittest.TestCase):
         # tools/credits_text.py gives them), each run its own session (the file is read once a session)
         import test_credits_text
         with tempfile.TemporaryDirectory() as cases:
+            args = test_credits_text.native_argument_sets(cases)
+            self.compile_run("aga_menu_test.c", [ROOT/"engine/aga/src/aw_menu.c"], argument_sets=args)
             self.compile_run("aga_menu_test.c", [ROOT/"engine/aga/src/aw_menu.c"],
-                             argument_sets=test_credits_text.native_argument_sets(cases))
+                             defines=["AW_PIT_LINK=1"], argument_sets=args[:1])
 
     def test_coordinate_toggle_and_reserved_strip(self):
         self.compile_run("aga_hud_test.c", [ROOT/"engine/aga/src/aw_hud.c"])

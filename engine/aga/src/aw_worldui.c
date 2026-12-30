@@ -26,6 +26,7 @@
 #include "aw_listbox.h"
 #include "aw_msgbox.h"
 #include "aw_iteminfo.h"
+#include "aw_ledger.h"
 #include "aw_layout.h"
 #include "aw_detect.h"
 #include "aw_winkeys.h"     /* the window's side of dbg inventory use and equip (DBG-WINDOW-KEYS-75) */
@@ -77,6 +78,9 @@ static const char *const marker_keys[3]={"amiwind:map:marker:x","amiwind:map:mar
 #define INV_CLOSE_X 132
 #define INV_CLOSE_W 44
 #define INV_SORT_KEY 'o'      /* the window's own sort key; the line names it by this code (PROMPT-KEYS-BOUND-75) */
+#define INV_SORT_Y 44
+#define INV_SORT_MODES 4
+#define INV_SORT_DIR INV_SORT_MODES
 #define INV_PREVIEW_X 7
 /* the picture starts under the burden bar (ENCUMBRANCE-INCOMPLETE-61: OpenMW openmw_inventory_window.layout puts the
  * EncumbranceBar above the Avatar) */
@@ -89,17 +93,17 @@ static const char *const marker_keys[3]={"amiwind:map:marker:x","amiwind:map:mar
 #define INV_BURDEN_Y 21
 #define INV_BURDEN_H 9
 /* INVENTORY-ORIGINAL-LIMITS-61: the window lists every kind carried (no fixed limit) and keeps little per kind: a
- * 40-byte sort key for each (its item row, value, weight, category and the first 23 letters of its name, read when the
+ * sort key for each (its item row, value, weight, category and the first 23 letters of its name, read when the
  * window opens or the list changes); the whole record (about 520 bytes) only for the rows in view and one page either
  * side (INV_PAGE), read again when the view leaves them. */
 #define INV_PAGE (3*INV_VISIBLE)
-typedef struct {int state_row,value,file_row;float weight;unsigned char category,known;char name[24];} inv_key_t;
+typedef struct {int state_row,value,file_row;int32_t count;float weight;unsigned char category,known;char name[24];} inv_key_t;
 typedef struct {
     inv_key_t *keys;int nkeys;                 /* every kind carried (heap) */
     int *rows;                                 /* list row -> key (the category's, sorted; heap) */
     aw_inventory_item_t page[INV_PAGE];unsigned char page_known[INV_PAGE];int page_first;   /* -1: none read */
     aw_inventory_item_t one;int one_row;       /* a row outside the page (the selection out of view) */
-    int count,selected,top,category,sort,context,context_x,context_y;
+    int count,selected,top,category,sort,sort_reverse,context,context_x,context_y;
     int icon_row[INV_VISIBLE],icon_ok[INV_VISIBLE];
     byte icons[INV_VISIBLE][1024];
     char message[96];float angle;
@@ -139,7 +143,7 @@ typedef struct {
      * it carried (it is made again when any of them changes, never per frame); TIP_KEYS 1 after a key of the keyboard,
      * until the pointer moves (the keys' selection is then what the window is about, as the barter window's info box) */
     aw_iteminfo_t *tip;
-    int tip_row,tip_keys;long tip_count;unsigned long tip_hash;
+    int tip_row,tip_keys,tip_stolen;long tip_count;unsigned long tip_hash;
     byte preview[INV_PREVIEW_W*INV_PREVIEW_H];
 } inventory_panel_t;
 #define INV_CONFIRM_X 140
@@ -376,12 +380,28 @@ const char *AW_WorldUIName(void){
     return modal>=0 && modal<=4?names[modal]:"window";
 }/* A button released outside the window must not leave a modal drag held. */
 void AW_WorldUICancelDrag(void){drag=marker_click=0;}
-static int allowed_in_play(void){
+/* The live Pit shares the gallery. Only its player's inventory (including equipment),
+ * Stats and Magic may open there. Keep map, dialogue, debug gallery and other panels shut. */
+#ifdef AW_PIT_LINK
+extern int AW_PitOwnsInput(void);
+extern int AW_PitPlaying(void);
+#endif
+static int gallery_blocks(int player_panel){
+    if(!AW_GalleryActive())return 0;
+#ifdef AW_PIT_LINK
+    if(player_panel && AW_PitPlaying())return 0;
+#else
+    (void)player_panel;
+#endif
+    return 1;
+}
+static int player_menu(int menu){return menu==AW_MENU_STATS || menu==AW_MENU_MAGIC;}
+static int allowed_in_play(int player_panel){
     return !modal && key_dest==key_game && sv.active && svs.maxclients==1 && svs.clients &&
         svs.clients[0].edict && cls.state==ca_connected &&
-        !AW_ReaderActive() && !AW_CharacterActive() && !AW_GalleryActive();
+        !AW_ReaderActive() && !AW_CharacterActive() && !gallery_blocks(player_panel);
 }
-static int allowed(void){return allowed_in_play() && !AW_StoryRestricted();}
+static int allowed(void){return allowed_in_play(0) && !AW_StoryRestricted();}
 /* MAP-MENU-BLOCKED-COURTYARD-65: a window the opening's scripts switched on (EnableMapMenu, EnableStatsMenu,
  * EnableMagicMenu: CharGenFatigueBarrel, the census office) opens while the opening still restricts the rest, as the
  * inventory does (aw_story.c AW_StoryInventoryAllowed); before, M stayed shut after "You now have a map menu". */
@@ -390,25 +410,25 @@ int (*aw_worldui_werewolf)(void);
 static int werewolf_now(void){return aw_worldui_werewolf && aw_worldui_werewolf();}
 static int menu_allowed(int menu){
     if(menu==AW_MENU_MAGIC && werewolf_now())return 0;
-    return allowed_in_play() && (!AW_StoryRestricted() || (AW_StoryMenus()&menu));
+    return allowed_in_play(player_menu(menu)) && (!AW_StoryRestricted() || (AW_StoryMenus()&menu));
 }
 /* DBG-WINDOW-KEYS-75 (aw_winkeys.h): what the last ask of the inventory, and of a window the opening's scripts can switch
  * on (the Stats and Magic windows), met: the asks counted, and the first of the opening's checks that kept it shut, in
  * the order the opening asks them (NULL when it opened). dbg inventory use and dbg magic select name it when the
  * window's own key opened nothing. One count and one pointer each, written per ask (an event), nothing a frame. */
 static unsigned long inventory_asks,menu_asks;static const char *inventory_shut,*menu_shut;
-static const char *play_shut(void){
+static const char *play_shut(int player_panel){
     if(modal)return "another window is open";
     if(key_dest!=key_game)return "the console or a menu has the keys";
     if(AW_ReaderActive())return "a book or scroll is open";
     if(AW_CharacterActive())return "the character screen is open";
-    if(AW_GalleryActive())return "the gallery is open";
+    if(gallery_blocks(player_panel))return "the gallery is open";
     return "no game is in play";
 }
 /* the inventory's checks other than the health (AW_InventoryOpen below asks the health between the controls and the
  * werewolf form): the first that fails, NULL when none does (a refusal then is the health's) */
 static const char *inventory_shut_check(void){
-    if(!allowed_in_play())return play_shut();
+    if(!allowed_in_play(1))return play_shut(1);
     if(!AW_StoryInventoryAllowed())return "the story keeps the inventory shut";
     if(!AW_ControlAllowed(AW_CONTROL_PLAYER))return "the player's controls are off";
     if(werewolf_now())return "the player is a werewolf (the inventory stays shut)";
@@ -417,7 +437,7 @@ static const char *inventory_shut_check(void){
 /* menu_allowed's checks in its order: the first that fails, NULL when none does */
 static const char *menu_shut_check(int menu){
     if(menu==AW_MENU_MAGIC && werewolf_now())return "the player is a werewolf (the Magic window stays shut)";
-    if(!allowed_in_play())return play_shut();
+    if(!allowed_in_play(player_menu(menu)))return play_shut(player_menu(menu));
     if(AW_StoryRestricted() && !(AW_StoryMenus()&menu))return "the story keeps this window shut";
     return NULL;
 }
@@ -457,7 +477,7 @@ int AW_WorldUIOpenDialoguePanel(void (*draw)(void),int (*key)(int key,int mouse_
      * (aw_opening.c AW_OpeningTakeRefused: census type amiwind, before the papers' stage), shuts the window as it shuts
      * the takes; from the papers on the table the clerk, the hall guard and Sellus Gravius talk in it, and Sellus takes
      * the papers in it */
-    if(!draw || !key || !allowed_in_play() || (aw_census_take_refused && aw_census_take_refused()))return 0;
+    if(!draw || !key || !allowed_in_play(0) || (aw_census_take_refused && aw_census_take_refused()))return 0;
     panel_draw=draw;panel_key=key;panel_closed=closed;opened(4);return 1;
 }
 /* the same for a window a script can switch on in the opening (MENU: AW_MENU_STATS, AW_MENU_MAGIC) */
@@ -471,7 +491,7 @@ void AW_InventoryOpen(void){
     inventory_asks++;inventory_shut=inventory_shut_check();   /* DBG-WINDOW-KEYS-75: the reason a refusal below gives */
     /* the inventory opens during the registration from the papers on, as in the original (aw_story.c
      * AW_StoryInventoryAllowed, CHARGEN-INVENTORY-LOCKED-60); the map and journal keep the released-game rule */
-    if(!allowed_in_play() || !AW_StoryInventoryAllowed() || !AW_ControlAllowed(AW_CONTROL_PLAYER) ||
+    if(!allowed_in_play(1) || !AW_StoryInventoryAllowed() || !AW_ControlAllowed(AW_CONTROL_PLAYER) ||
        svs.clients[0].edict->v.health<=0 || werewolf_now())return;
     inventory=(inventory_panel_t *)AW_TryCalloc(1,sizeof(*inventory));
     if(!inventory){inventory_shut="not enough memory for the window";Con_Printf("Inventory: not enough memory.\n");return;}
@@ -497,12 +517,23 @@ static int inventory_read_key(const inv_key_t *k,aw_inventory_item_t *out){
     if(k->file_row>=0 && aw_inventory_read_row && aw_inventory_read_row(k->file_row,out))return 1;
     return inventory_read(k->state_row,out);
 }
+static const char *const inv_sort_names[INV_SORT_MODES]={"Name","Value","Weight","Count"};
+/* The same half-open rectangles serve drawing, clicks and the screen reader. */
+static const struct {int x,width;const char *id;} inv_sort_buttons[INV_SORT_MODES+1]={
+    {130,36,"sort-name"},{167,40,"sort-value"},{208,44,"sort-weight"},{253,41,"sort-count"},{295,19,"sort-reverse"}
+};
+static int inventory_sort_up(void){return (inventory->sort==0)!=inventory->sort_reverse;}
 static int inventory_sort_mode;
+static int inventory_sort_stamp(void){
+    return inventory->sort+INV_SORT_MODES*inventory->sort_reverse;
+}
 static int inventory_order(const void *a,const void *b){
     const inv_key_t *x=&inventory->keys[*(const int *)a],*y=&inventory->keys[*(const int *)b];int cmp;
     if(inventory_sort_mode==1)cmp=x->value<y->value?1:x->value>y->value?-1:0;
     else if(inventory_sort_mode==2)cmp=x->weight<y->weight?1:x->weight>y->weight?-1:0;
+    else if(inventory_sort_mode==3)cmp=x->count<y->count?1:x->count>y->count?-1:0;
     else cmp=AW_InventoryCompare(x->name,y->name);
+    if(inventory->sort_reverse && cmp)cmp=cmp<0?1:-1;
     return cmp?cmp:x->state_row-y->state_row;   /* the same order every time */
 }
 /* one carried kind's sort key from its record (NULL: the id as the name, Misc) */
@@ -526,6 +557,27 @@ static void inventory_seen(void){
     memcpy(inventory->seen_worn,aw_state.inventory.equipped,sizeof(inventory->seen_worn));
     inventory_kinds(&inventory->seen_kinds,&inventory->seen_kinds_sum);
 }
+static int inventory_focus(void){
+    return inventory->count?inventory->keys[inventory->rows[inventory->selected]].state_row:-1;
+}
+/* AW_ITEM rows keep their identity when a stack changes. Keep the selection
+ * and its position in the visible page whenever the item is still listed. */
+static void inventory_restore(int state_row,int offset){
+    int i;
+    for(i=0;i<inventory->count && state_row>=0;i++)
+        if(inventory->keys[inventory->rows[i]].state_row==state_row){
+            inventory->selected=i;
+            inventory->top=minmax(i-offset,0,inventory->count>INV_VISIBLE?inventory->count-INV_VISIBLE:0);
+            break;
+        }
+}
+static void inventory_resort(void){
+    int keep=inventory_focus(),offset=inventory->selected-inventory->top;
+    inventory_filter();
+    inventory_restore(keep,offset);
+    inventory->held_row=-1;
+    if(inventory->message_row>=0)inventory->message[0]=0;
+}
 /* every frame the window is open: a worn set changed elsewhere renders the picture and the armour rating again (the
  * list's marks are read at each draw), a carried kind gained or lost elsewhere reads the list again. OpenMW redraws
  * its preview and list on any change of the container store (mwgui/inventorywindow.cpp updateItemView and
@@ -538,10 +590,19 @@ static void inventory_watch(void){
     }
     inventory_kinds(&kinds,&sum);
     if(kinds!=inventory->seen_kinds || sum!=inventory->seen_kinds_sum)inventory_refresh();
+    else if(inventory->sort==3){
+        int i,total=AW_ItemCount(&aw_state);
+        for(i=0;i<inventory->nkeys;i++){
+            const inv_key_t *k=&inventory->keys[i];
+            if(k->state_row>=total){inventory_refresh();break;}
+            if(k->count!=AW_ITEM_ROW(&aw_state,k->state_row)->value){inventory_resort();break;}
+        }
+    }
 }
 static void inventory_refresh(void){
-    int i,kinds=AW_ItemCount(&aw_state);aw_inventory_item_t item;
+    int i,keep,offset,kinds=AW_ItemCount(&aw_state);aw_inventory_item_t item;
     if(!inventory)return;
+    keep=inventory_focus();offset=inventory->selected-inventory->top;
     free(inventory->keys);free(inventory->rows);inventory->keys=NULL;inventory->rows=NULL;inventory->nkeys=0;
     inventory->count=0;inventory->page_first=-1;inventory->one_row=-1;
     if(kinds>0){
@@ -567,6 +628,7 @@ static void inventory_refresh(void){
         AW_InventoryBatchEnd();
     }
     inventory_filter();
+    inventory_restore(keep,offset);
     inventory_seen();
 }
 /* DBG-WINDOW-TARGETS-73: the list's layout generation, for a scripted click (dbg invrows): it moves whenever what row
@@ -578,9 +640,9 @@ static unsigned long inv_gen,inv_filters,inv_seen_filters;
 static int inv_seen_top=-1,inv_seen_count=-1,inv_seen_category=-1,inv_seen_sort=-1;
 static void inventory_layout(void){
     if(inventory->top==inv_seen_top && inventory->count==inv_seen_count && inventory->category==inv_seen_category &&
-       inventory->sort==inv_seen_sort && inv_filters==inv_seen_filters)return;
+       inventory_sort_stamp()==inv_seen_sort && inv_filters==inv_seen_filters)return;
     inv_gen++;inv_seen_top=inventory->top;inv_seen_count=inventory->count;inv_seen_category=inventory->category;
-    inv_seen_sort=inventory->sort;inv_seen_filters=inv_filters;
+    inv_seen_sort=inventory_sort_stamp();inv_seen_filters=inv_filters;
 }
 /* the category's rows of the keys, sorted (Tab, the sort key and the category tabs: no record read again) */
 static void inventory_filter(void){
@@ -591,6 +653,13 @@ static void inventory_filter(void){
     for(i=n=0;i<inventory->nkeys;i++)
         if(!inventory->category || inventory->keys[i].category==inventory->category)inventory->rows[n++]=i;
     inventory_sort_mode=inventory->sort;
+    if(inventory_sort_mode==3){
+        int total=AW_ItemCount(&aw_state);
+        for(i=0;i<inventory->nkeys;i++){
+            inv_key_t *k=&inventory->keys[i];
+            k->count=k->state_row<total?AW_ITEM_ROW(&aw_state,k->state_row)->value:0;
+        }
+    }
     if(n>1)qsort(inventory->rows,n,sizeof(int),inventory_order);
     inventory->count=n;
     inventory->selected=minmax(inventory->selected,0,n?n-1:0);
@@ -718,6 +787,14 @@ cvar_t aw_key_inv_info={"aw_key_inv_info","P",true};
  * both. Cost: two console variables; the tip only while it is shown (aw_iteminfo.h THE TIP). */
 cvar_t aw_inventory_style={"aw_inventory_style","2",true};
 cvar_t aw_key_inv_close={"aw_key_inv_close","Q",true};
+/* Only the display changes. A theft can outlast the stack in hand. */
+static cvar_t aw_stolenhint={"aw_stolenhint","1",true};
+static int inventory_stolen(const char *id,long carried){
+    int n;
+    if(!aw_stolenhint.value || !aw_ledger_on || !aw_ledger.stolen_count || carried<=0)return 0;
+    n=AW_LedgerStolenCount(&aw_ledger,id,NULL,0);
+    return n>carried?(int)carried:n;
+}
 static int inventory_style2(void){return (int)aw_inventory_style.value!=1;}
 #define INV_INFO_MAGIC 1024
 /* what the box and the tip show beyond the catalogue row, read once when either is made: how many are carried, the
@@ -735,6 +812,7 @@ static void inventory_extras(const aw_inventory_item_t *item,inv_extras_t *e,int
     aw_iteminfo_extra_t *x=&e->x;
     memset(e,0,sizeof(*e));
     x->count=(int)AW_StateGet(&aw_state,AW_ITEM,item->id);
+    x->stolen=inventory_stolen(item->id,x->count);
     if(aw_worldui_condition)x->condition_known=aw_worldui_condition(item->id,&x->condition);
     if(item->category==AW_INV_ARMOUR && item->shield_class>=0 && item->shield_class<=2 && aw_worldui_player_skill){
         static const int class_skill[3]={AW_SK_LIGHT,AW_SK_MEDIUM,AW_SK_HEAVY};
@@ -976,20 +1054,23 @@ static void inventory_action(int action){
         if(!aw_worldui_read(id))Con_Printf("%s cannot be read.\n",id);
         return;
     }else if(action==2 && inventory_droppable(item)){
-        /* First stage drops one real item; repeated actions preserve stack count.
-         * No deletion occurs when the world placement/model/entity is refused. SOUND PARITY (DBG-WINDOW-TARGETS-73): a
-         * drop in one step sounds as OpenMW's (mwgui/inventorywindow.cpp dropItem 454-465): the pick, its up sound
-         * (draganddrop.cpp startDrag 67-70), and the drop into the world, its down sound (hud.cpp dropDraggedItem
-         * 167-176, draganddrop.cpp drop 100-105); none on a refusal. */
-        const char *up=AW_InventoryItemSound(item,1),*down=AW_InventoryItemSound(item,0);
+        /* DROP-PLAYS-USE-SOUND-78: the bottle noise can read as drinking
+         * even on its own. A potion or ingredient leaves the inventory
+         * silently on a world drop. Keep the put-down cue for other items.
+         * Read the category before placement can move the selected item.
+         * A refused placement keeps the item and makes no item sound.
+         * The button click and actual use sounds stay separate. */
+        const char *down=(item->category==AW_INV_POTION || item->category==AW_INV_INGREDIENT)
+                         ?NULL:AW_InventoryItemSound(item,0);
         ok=AW_InventoryDropHere(item,1);
-        if(ok){inventory_sound(up);inventory_sound(down);}
+        if(ok)inventory_sound(down);
         /* DROP-REFUSED-CENSUS-ROOM-67: the refusal's reason (which check, "kept.") only with the debug HUD on (dbg all);
          * the player reads a plain line (the console's aw_inventory drop always prints the reason); a bound item's
          * refusal is the original's own line (MAGIC-BOUND-ITEMS-NOT-GIVEN-72: sBarterDialog12) */
         if(!ok && (bound=AW_InventoryBoundLine(item->id))!=NULL)
             Q_strcpy_bounded(inventory->message,bound,sizeof(inventory->message));
-        else strcpy(inventory->message,ok?"Dropped one item.":AW_DebugOverlaysEnabled()?AW_InventoryDropReason():
+        else if(ok)Q_snprintf(inventory->message,sizeof(inventory->message),"Dropped %s.",name);   /* DROP-NAME-ONLY-BOX-78 */
+        else strcpy(inventory->message,AW_DebugOverlaysEnabled()?AW_InventoryDropReason():
                     "This item cannot be dropped here.");
     }
     inventory->context=0;inventory_refresh();inventory_said();
@@ -1230,19 +1311,20 @@ static void inventory_tip_close(void){
     AW_ItemInfoClose(inventory->tip);inventory->tip=NULL;inventory->tip_row=-1;
 }
 static void inventory_tip_update(void){
-    aw_inventory_item_t *item;inv_extras_t e;int row;long count;unsigned long hash,magic;
+    aw_inventory_item_t *item;inv_extras_t e;int row,stolen;long count;unsigned long hash,magic;
     if(!inventory)return;
     row=inventory_style2() && !inventory->tip_keys?inventory_hover(NULL):-1;
     if(row<0 || !(item=inventory_item(row,NULL))){if(inventory->tip_row>=0)inventory_tip_close();return;}
     count=(long)AW_StateGet(&aw_state,AW_ITEM,item->id);hash=inventory_tip_hash(item->id);
-    if(inventory->tip_row!=row || inventory->tip_hash!=hash || inventory->tip_count!=count){
+    stolen=inventory_stolen(item->id,count);
+    if(inventory->tip_row!=row || inventory->tip_hash!=hash || inventory->tip_count!=count || inventory->tip_stolen!=stolen){
         inventory_tip_close();
         inventory_extras(item,&e,0);
         inventory->tip=AW_ItemTipOpen(item,&e.x);
         magic=e.x.magic?(unsigned long)strlen(e.x.magic):0UL;
         inventory_extras_free(&e);
         /* kept for the row even when there was no memory, so that it is not asked again each frame */
-        inventory->tip_row=row;inventory->tip_hash=hash;inventory->tip_count=count;
+        inventory->tip_row=row;inventory->tip_hash=hash;inventory->tip_count=count;inventory->tip_stolen=stolen;
         if(inventory->tip){
             inv_tips_made++;
             inv_tip_bytes=(unsigned long)sizeof(aw_iteminfo_t)+(unsigned long)AW_ITEMINFO_TIP_TEXT+magic+
@@ -1250,6 +1332,24 @@ static void inventory_tip_update(void){
         }
     }
     AW_ItemTipPlace(inventory->tip,mouse_x,mouse_y);
+}
+/* INVENTORY-SORT-CHOOSER-78. The current button and the arrow both reverse
+ * direction. A new button starts A-Z or largest first. O cycles all four. */
+static int inventory_sort_hit(void){
+    int i;
+    if(mouse_y>=INV_SORT_Y && mouse_y<INV_LIST_Y)
+        for(i=0;i<=INV_SORT_DIR;i++)
+            if(mouse_x>=inv_sort_buttons[i].x && mouse_x<inv_sort_buttons[i].x+inv_sort_buttons[i].width)return i;
+    return -1;
+}
+static void inventory_sort_choose(int mode,int click){
+    if(mode==INV_SORT_DIR)mode=inventory->sort;
+    inventory_watch();
+    inventory->sort_reverse=mode==inventory->sort && !inventory->sort_reverse;
+    inventory->sort=mode;
+    inventory_resort();
+    inventory_tip_close();
+    if(click)inventory_sound("Menu Click");
 }
 static void inventory_key(int key){
     int i,x,y,row,top;aw_inventory_item_t *item=inventory_selected();
@@ -1275,7 +1375,10 @@ static void inventory_key(int key){
         inventory_sound("Menu Click");
         inventory->category=(inventory->category+1)%8;inventory->selected=inventory->top=0;inventory_filter();
     }
-    if(key==INV_SORT_KEY){inventory->sort=(inventory->sort+1)%3;inventory_filter();}
+    if(key==INV_SORT_KEY){
+        if(!inventory->context)inventory_sort_choose((inventory->sort+1)%INV_SORT_MODES,0);
+        return;
+    }
     /* INVENTORY-EQUIP-HINTS-67: the use key does the item's one action (Equip, Unequip, Use, a scroll's cast, Read), the
      * double-click's call (INVENTORY-USE-NO-RESULT-NOTICE-72) */
     if(win_key(aw_key_inv_use.string,key)){inventory_use_selected();return;}
@@ -1305,6 +1408,8 @@ static void inventory_key(int key){
                     inventory_sound("Menu Click");inventory_action(what[row]);return;}
             inventory->context=0;return;
         }
+        i=inventory_sort_hit();
+        if(i>=0){inventory_sort_choose(i,1);return;}
         top=AW_UIScrollHit(mouse_x,mouse_y,INV_SCROLL_X,INV_LIST_Y,
             INV_SCROLL_H,inventory->count,INV_VISIBLE,inventory->top);
         if(top>=0){
@@ -1611,6 +1716,82 @@ static void inventory_keyline(const aw_inventory_item_t *item,int gold){
     /* the information key on the first row, after the category key, while an item is chosen */
     if(item){inventory_info_words(token,sizeof(token));inventory_text(252,INV_CONTROLS_Y,60,5,token,gold);}
 }
+/* Original AmiWind inventory artwork. The high 11 bits give coverage.
+ * Each pair of shade bits from the low end selects one of four gold tones. */
+static void inventory_sort_icon(int mode,int x,const int brush[4]){
+    static const uint16_t masks[INV_SORT_MODES][10]={
+        {0x0000,0x0000,0x40e0,0xa020,0xee40,0xa080,0xa0e0,0x0000,0x0000,0x0000} /* Name */,
+        {0x0000,0x0000,0x3f80,0xffe0,0xffe0,0xffe0,0xffe0,0x3f80,0x0000,0x0000} /* Value */,
+        {0x0e00,0x1100,0x1100,0x0e00,0x3f80,0x7fc0,0x7fc0,0x7fc0,0x3f80,0x1f00} /* Weight */,
+        {0x2a80,0x2ac0,0x2a80,0x2b80,0x2a80,0x2e80,0x2a80,0x3a80,0x6a80,0x2a80} /* Count */
+    };
+    static const uint32_t tones[INV_SORT_MODES][10]={
+        {0x000000UL,0x000000UL,0x050004UL,0x000001UL,0x000100UL,0x000020UL,0x200022UL,0x000000UL,0x000000UL,0x000000UL} /* Name */,
+        {0x000000UL,0x000000UL,0x000550UL,0x200005UL,0x380009UL,0x33aab1UL,0x333331UL,0x03bbb0UL,0x000000UL,0x000000UL} /* Value */,
+        {0x000100UL,0x008040UL,0x008000UL,0x002000UL,0x020050UL,0x080014UL,0x0a0004UL,0x0a8000UL,0x03a000UL,0x00ea00UL} /* Weight */,
+        {0x011110UL,0x040000UL,0x010000UL,0x024000UL,0x021000UL,0x002400UL,0x002100UL,0x000240UL,0x000210UL,0x022220UL} /* Count */
+    };
+    int i,j,start;
+    for(i=0;i<10;i++){
+        uint32_t shade=tones[mode][i];
+        for(j=0;j<11;){
+            unsigned int tone;
+            if(!(masks[mode][i]&(0x8000u>>j))){j++;continue;}
+            start=j;
+            tone=(unsigned int)((shade>>(2*j))&3u);
+            j++;
+            while(j<11 && (masks[mode][i]&(0x8000u>>j)) && ((shade>>(2*j))&3u)==tone)j++;
+            AW_UIFill(x+start,INV_SORT_Y+i,j-start,1,brush[tone]);
+        }
+    }
+}
+static void inventory_sort_arrow(int x,int y,int ink){
+    int i,up=inventory_sort_up();
+    if(!up)y+=2;
+    for(i=0;i<3;i++)AW_UIFill(x+2-i,y+(up?i:2-i),1+2*i,1,ink);
+    AW_UIFill(x+2,y+(up?3:-2),1,2,ink);
+}
+static void inventory_sort_draw(int gold,int muted){
+    int i,x,w,selected,hover,brush[4],lit=AW_UIColor(243,237,221);
+    int normal=AW_UIColor(39,30,18),active=AW_UIColor(89,67,35),over=AW_UIColor(67,51,30);
+    int hit=(inventory->context || count_box.open || inventory->info)?-1:inventory_sort_hit();
+    brush[0]=AW_UIColor(232,197,131);brush[1]=AW_UIColor(255,240,172);
+    brush[2]=AW_UIColor(188,136,55);brush[3]=AW_UIColor(137,83,29);
+    for(i=0;i<INV_SORT_MODES;i++){
+        x=inv_sort_buttons[i].x;w=inv_sort_buttons[i].width;
+        selected=i==inventory->sort;hover=i==hit;
+        AW_UIFill(x,INV_SORT_Y,w,10,selected?active:hover?over:normal);
+        if(selected || hover){
+            int edge=selected?AW_UIColor(255,224,154):muted;
+            AW_UIFill(x,INV_SORT_Y,1,10,edge);AW_UIFill(x+w-1,INV_SORT_Y,1,10,edge);
+            AW_UIFill(x+15,INV_LIST_Y-1,w-16,1,selected?AW_UIColor(255,223,152):muted);
+        }
+        inventory_sort_icon(i,x+2,brush);
+        inventory_text(x+16,INV_SORT_Y,w-16,10,inv_sort_names[i],selected?lit:gold);
+    }
+    x=inv_sort_buttons[INV_SORT_DIR].x;
+    AW_UIFill(x,INV_SORT_Y,inv_sort_buttons[INV_SORT_DIR].width,10,AW_UIColor(81,67,40));
+    inventory_sort_arrow(x+7,INV_SORT_Y+2,lit);
+}
+/* Match the last column to the selected order. The details still give exact
+ * unit prices and weights. Use the usual quantity column for Name and Count. */
+static void inventory_amount(const aw_inventory_item_t *item,char *line,int size){
+    if(inventory->sort==2){
+        float weight=item->weight;
+        if(weight>=10000.0f)Q_strcpy_bounded(line,"9999+",size);
+        else if(weight>0.0f && weight<0.01f)Q_strcpy_bounded(line,"<0.01",size);
+        else{
+            char *end;
+            Q_snprintf(line,size,weight>=99.995f?"%.0f":"%.2f",weight);
+            if(strchr(line,'.')){
+                end=line+strlen(line);
+                while(end>line && end[-1]=='0')*--end=0;
+                if(end>line && end[-1]=='.')*--end=0;
+            }
+        }
+    }else AW_InventoryCountText(inventory->sort==1?(long)item->value:
+                            (long)AW_StateGet(&aw_state,AW_ITEM,item->id),line,size);
+}
 static void inventory_draw(void){
     int i,j,x,row,index,right=inventory_list_right();aw_inventory_item_t *item;char line[160];
     int gold=AW_UIColor(223,199,144),muted=AW_UIColor(150,135,104),hover,over,lit;
@@ -1635,11 +1816,7 @@ static void inventory_draw(void){
             inventory_text(x+1,20+row*12,width-2,11,inventory_categories[i],gold);x+=width;
         }
     }
-    {   char o[16];   /* PROMPT-KEYS-BOUND-75: the window's own sort key by its key code, never a fixed letter */
-        Q_snprintf(line,sizeof(line),"Sort: %s (%s)",inventory->sort==1?"Value":inventory->sort==2?"Weight":"Name",
-                   AW_TextKeyName(INV_SORT_KEY,o,sizeof(o)));
-    }
-    inventory_text(132,44,180,10,line,muted);
+    inventory_sort_draw(gold,muted);
     if(!inventory->count)inventory_text(134,73,174,38,"No carried items in this category.",muted);
     for(i=0;i<INV_VISIBLE && (row=inventory->top+i)<inventory->count;i++){
         int worn;
@@ -1649,18 +1826,24 @@ static void inventory_draw(void){
         inventory_icon(i,row,132,INV_LIST_Y+i*INV_ROW_H);
         /* INVENTORY-EQUIPPED-LABEL-67: a worn or held item says "Equipped" in the highlight colour at the end of its
          * name's column (the name gives it the room; it was a "* " before the name) */
-        inventory_text(151,INV_LIST_Y+i*INV_ROW_H,right-24-151-(worn?INV_EQUIPPED_W:0),11,item->name,row==hover?lit:gold);
+        inventory_text(151,INV_LIST_Y+i*INV_ROW_H,right-24-151-(worn?INV_EQUIPPED_W:0),11,item->name,
+                       aw_stolenhint.value && aw_ledger_on && aw_ledger.stolen_count &&
+                       AW_LedgerStolenCount(&aw_ledger,item->id,NULL,0)>0?
+                       (row==hover?AW_UIColor(255,166,152):AW_UIColor(214,112,102)):(row==hover?lit:gold));
         if(worn)inventory_text(right-24-INV_EQUIPPED_W+4,INV_LIST_Y+i*INV_ROW_H,INV_EQUIPPED_W-4,11,"Equipped",
                                INV_EQUIPPED_COLOUR);
         /* DBG-GIVE-MONEY-62: four characters at most (1000000 gold: "1m"), the column holds five */
-        AW_InventoryCountText((long)AW_StateGet(&aw_state,AW_ITEM,item->id),line,sizeof(line));
+        inventory_amount(item,line,sizeof(line));
         inventory_text(right-22,INV_LIST_Y+i*INV_ROW_H,22,11,line,row==hover?lit:gold);
     }
     if(inventory->count>INV_VISIBLE)
         AW_UIScrollbar(INV_SCROLL_X,INV_LIST_Y,INV_SCROLL_H,inventory->count,INV_VISIBLE,inventory->top);
     index=0;item=inventory->count?inventory_item(inventory->selected,&index):NULL;
     if(item){
-        if(index)sprintf(line,"Weight %.2f  Value %ld",item->weight,(long)item->value);
+        if(index && (inventory->sort==1 || inventory->sort==2))
+            Q_snprintf(line,sizeof(line),"Weight %.2f  Value %ld  Count %ld",item->weight,(long)item->value,
+                       (long)AW_StateGet(&aw_state,AW_ITEM,item->id));
+        else if(index)sprintf(line,"Weight %.2f  Value %ld",item->weight,(long)item->value);
         else strcpy(line,"Item details unavailable");
         inventory_text(132,INV_DETAILS_Y,180,8,line,muted);
         {   /* the status line: an action's result for a few seconds (INVENTORY-EQUIP-HINTS-67), else whether the right
@@ -1681,7 +1864,11 @@ static void inventory_draw(void){
     /* Frame bottom pixels are 192..195: all footer glyphs finish by188. */
     AW_UIFill(132,INV_CONTROLS_Y-2,180,1,muted);
     inventory_text(INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,5,inventory_close_words(line,sizeof(line)),gold);
-    inventory_text(192,INV_CONTROLS_Y,120,5,"Tab category",gold);
+    inventory_text(178,INV_CONTROLS_Y,48,5,"Tab category",gold);
+    {   char o[16];
+        Q_snprintf(line,sizeof(line),"%s sort",AW_TextKeyName(INV_SORT_KEY,o,sizeof(o)));
+        inventory_text(227,INV_CONTROLS_Y,24,5,line,gold);
+    }
     inventory_keyline(item,gold);
     /* INVENTORY-DOUBLECLICK-62: the count box over the list, else the short notice of what an action did
      * (INVENTORY-USE-NO-RESULT-NOTICE-72) */
@@ -2352,8 +2539,21 @@ static void open_map(void){
     free(map_data);map_data=map_pixels=NULL;lava_pools=lava_points=NULL;lava_count=0;
     Con_Printf("World map missing, invalid, or not enough memory.\n");
 }
+#ifdef AW_PIT_LINK
+/* Rebound keys reach the same commands. The game-font box can be seen
+ * in a full view and never takes focus from the ongoing match. */
+static int pit_window_refused(const char *line){
+    if(!AW_PitOwnsInput())return 0;
+    AW_UIHeldNotice(line,2.5,2.0);
+    if(key_dest==key_console)Con_Printf("%s\n",line);
+    return 1;
+}
+#endif
 /* M follows the current HUD preference; explicit teleport remains independent. */
 static void open_normal_map(void){
+#ifdef AW_PIT_LINK
+    if(pit_window_refused("Map is disabled in the Vivec Arena mode."))return;
+#endif
     /* a script's DisablePlayerControls keeps the player's own windows shut (OpenMW playercontrols.lua uiAllowed) */
     if(!menu_allowed(AW_MENU_MAP) || !AW_ControlAllowed(AW_CONTROL_PLAYER))return;
     Cvar_SetValue(aw_map_mode.name,AW_DebugOverlaysEnabled() && map_debug_enabled()?0:1);
@@ -3301,6 +3501,9 @@ static void open_journal(void){
     int n;
     /* aw_journal topic NAME (dbg journal topic): a topic page's entries printed, the book left shut */
     if(Cmd_Argc()>1 && !Q_strcasecmp(Cmd_Argv(1),"topic")){topic_page_report();return;}
+#ifdef AW_PIT_LINK
+    if(pit_window_refused("Journal is disabled in the Vivec Arena mode."))return;
+#endif
     if(!allowed() || !AW_ControlAllowed(AW_CONTROL_PLAYER))return;
     book=(book_t *)AW_TryCalloc(1,sizeof(*book));if(!book){Con_Printf("Journal reader: not enough memory.\n");return;}
     book->link_hover=book->link_pressed=-1;
@@ -3332,20 +3535,20 @@ static void open_journal(void){
  * when the item has none or its token does not fit) and both rows. Composed by the draw's own functions only when
  * asked: nothing kept, nothing per frame. */
 static void inventory_keys_report(void){
-    char row[96],action[48],close[24],info[40];aw_inventory_item_t *item;
+    char row[96],action[48],close[24],info[40],o[16];aw_inventory_item_t *item;
     if(modal!=3 || !inventory){Con_Printf("Inv keys: none (the inventory is not open)\n");return;}
     item=inventory_selected();
     inventory_keyline_row(item,row,sizeof(row),action,sizeof(action));
     inventory_close_words(close,sizeof(close));
     if(!item){
-        Con_Printf("Inv keys: no item (the %s list is empty), action none; line \"%s\"; top \"%s   Tab category\"\n",
-                   inventory_categories[inventory->category],row,close);
+        Con_Printf("Inv keys: no item (the %s list is empty), action none; line \"%s\"; top \"%s   Tab category   %s sort\"\n",
+                   inventory_categories[inventory->category],row,close,AW_TextKeyName(INV_SORT_KEY,o,sizeof(o)));
         return;
     }
     inventory_info_words(info,sizeof(info));
-    Con_Printf("Inv keys: row %d id \"%s\" (%s%s), action %s; line \"%s\"; top \"%s   Tab category   %s\"\n",
+    Con_Printf("Inv keys: row %d id \"%s\" (%s%s), action %s; line \"%s\"; top \"%s   Tab category   %s sort   %s\"\n",
                inventory->selected,item->id,inventory_categories[inventory->category],
-               AW_InventoryEquipped(&aw_state,item->id)?", worn":"",action[0]?action:"none",row,close,info);
+               AW_InventoryEquipped(&aw_state,item->id)?", worn":"",action[0]?action:"none",row,close,AW_TextKeyName(INV_SORT_KEY,o,sizeof(o)),info);
 }
 static void inventory_command(void){
     if(Cmd_Argc()==2 && !Q_strcasecmp(Cmd_Argv(1),"keys")){inventory_keys_report();return;}
@@ -3392,13 +3595,14 @@ static void inventory_sound_report(void){
                "no sound player",inv_sounds_asked);
 }
 static void inventory_rows_command(void){
-    static const char *const sorts[]={"name","value","weight"};
+    static const char *const sorts[]={"name","value","weight","count"};
     int i,row,right;aw_inventory_item_t *it;
     if(modal!=3 || !inventory){Con_Printf("Inv rows: no inventory open\n");inventory_sound_report();return;}
-    inventory_layout();right=inventory_list_right();
+    inventory_watch();inventory_layout();right=inventory_list_right();
     Con_Printf("Inv rows: generation %lu, category %d %s, sort %s, %d items, top %d, selection %d\n",inv_gen,
-               inventory->category,inventory_categories[inventory->category&7],sorts[inventory->sort>=0 && inventory->sort<3?inventory->sort:0],
+               inventory->category,inventory_categories[inventory->category&7],sorts[inventory->sort>=0 && inventory->sort<INV_SORT_MODES?inventory->sort:0],
                inventory->count,inventory->top,inventory->count?inventory->selected:-1);
+    Con_Printf("Inv sort: %s\n",inventory_sort_up()?"ascending":"descending");
     for(i=0;i<INV_VISIBLE && (row=inventory->top+i)<inventory->count;i++){
         if(!(it=inventory_item(row,NULL)))break;
         Con_Printf("Inv row %d: %d %d %d %d count %ld worn %d id \"%s\" name \"%s\"\n",row,130,INV_LIST_Y+i*INV_ROW_H,
@@ -3590,6 +3794,7 @@ void AW_WorldUIInit(void){aw_journal_entry_exists=journal_entry_exists;AW_Invent
     Cvar_RegisterVariable(&aw_journal_buttons);   /* READING-PAPER-BACKGROUNDS-75 D2b */
     Cvar_RegisterVariable(&aw_map_picture);   /* MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75) */
     Cvar_RegisterVariable(&aw_inventory_style);Cvar_RegisterVariable(&aw_key_inv_close);   /* INVENTORY-ITEM-INFO-STYLE2-66 */
+    Cvar_RegisterVariable(&aw_stolenhint);
     Cmd_AddCommand("aw_map_debug",map_debug_command);Cmd_AddCommand("aw_map_type",map_type_command);
     Cmd_AddCommand("aw_teleport_map",open_teleport_map);Cmd_AddCommand("aw_worldmap",open_normal_map);Cmd_AddCommand("aw_journal",open_journal);Cmd_AddCommand("aw_inventory",inventory_command);
     Cmd_AddCommand("aw_inv_rows",inventory_rows_command);}   /* DBG-WINDOW-TARGETS-73 */
@@ -4490,14 +4695,18 @@ static byte *journal_palette(void){
  * a topic page (entry -2) has its own line, its page of its pages; it fell to a quest entry's line before, "-1/71". */
 static void journal_hint(char *line,size_t size){
     if(!book->index_mode && book->entry==BOOK_DATED)
-        snprintf(line,size,"Page %ld/%ld  Q quests T topics J close",(long)(book->jv.pages?book->spread+1:0),(long)book->jv.pages);
+        snprintf(line,size,book->jv.pages<100?"Page %ld/%ld  Q quests T topics J close":
+                 book->jv.pages<1000?"Page %ld/%ld Q quests T topics J close":"Page %ld/%ld Q T J close",
+                 (long)(book->jv.pages?book->spread+1:0),(long)book->jv.pages);
     else if(book->index_mode==2 && journal_buttons_layout()==5)   /* v5's keys (v5_keys) */
         snprintf(line,size,book->letter?"Arrows Enter A-Z  Esc letters  J close":"A-Z Arrows Enter  Q quests  Esc back");
     else if(book->index_mode==2 && !book->letter)snprintf(line,size,"T/Tab journal  Q quests  J close");
     else if(book->index_mode==2)snprintf(line,size,"Tab letters  T journal  J close");
     else if(book->index_mode)snprintf(line,size,"Q/Tab journal  T topics  J close");
     else if(book->entry==-2)
-        snprintf(line,size,"Page %ld/%ld  Tab list Q journal J close",(long)(book->spread+1),(long)book->count);
+        /* Only this topic's pages. Q restores the saved journal spread. */
+        snprintf(line,size,book->count<100?"Topic %ld/%ld Tab list Q journal J close":
+                 "Topic %ld/%ld Tab list Q back J close",(long)(book->spread+1),(long)book->count);
     else snprintf(line,size,"%ld/%ld  Tab list Q journal J close",(long)(book->entry+1),(long)book->qb.entries);
 }
 /* one page of the dated journal at X: the day headings in the header red, the journal's topic names in the entries as
@@ -4778,6 +4987,12 @@ void AW_InventoryScreen(const aw_screen_sink_t *k){
             k->target(k->report,"inventory","tab","tab",inventory_categories[i],r,inventory_categories[i],NULL,1,
                       inv_screen_on(r),i==inventory->category,NULL);
         }
+    for(i=0;i<=INV_SORT_DIR;i++){
+        inv_screen_rect(r,inv_sort_buttons[i].x,INV_SORT_Y,inv_sort_buttons[i].width,INV_LIST_Y-INV_SORT_Y);
+        k->target(k->report,"inventory","button","button",inv_sort_buttons[i].id,r,
+                  i==INV_SORT_DIR?(inventory_sort_up()?"Ascending":"Descending"):inv_sort_names[i],
+                  NULL,1,inv_screen_on(r),i==inventory->sort,NULL);
+    }
     right=inventory_list_right();hover=inventory_hover(NULL);
     for(i=0;i<INV_VISIBLE && (row=inventory->top+i)<inventory->count;i++){
         if(!(it=inventory_item(row,NULL)))break;
@@ -4796,7 +5011,7 @@ unsigned long AW_InventoryScreenMark(void){
     unsigned long m=2166136261UL;const char *s;int i;
     int v[14];
     if(modal!=3 || !inventory)return 0;
-    v[0]=(int)inv_filters;v[1]=inventory->count;v[2]=inventory->top;v[3]=inventory->category;v[4]=inventory->sort;
+    v[0]=(int)inv_filters;v[1]=inventory->count;v[2]=inventory->top;v[3]=inventory->category;v[4]=inventory_sort_stamp();
     v[5]=inventory->selected;v[6]=inventory->context;v[7]=inventory->context_x;v[8]=inventory->context_y;
     v[9]=count_box.open;v[10]=count_box.count;v[11]=inventory->info!=NULL;
     v[12]=!count_box.open && inventory->notice[0] && Sys_FloatTime()<inventory->notice_until;

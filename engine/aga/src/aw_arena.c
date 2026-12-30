@@ -29,7 +29,23 @@
 #include "aw_anim.h"
 #include "aw_actors.h"
 #include "aw_items.h"
+#include "aw_glut.h"
+#include "aw_msgbox.h"
 
+#ifdef AW_PIT_LINK
+static int pit_pending(void);
+static int pit_taunt_ready(void);
+static void pit_taunt_send(const unsigned short voice[2]);
+static void pit_command(void);
+static void pit_spawn(edict_t *p,int placed);
+static void pit_draw(void);
+static void pit_stop(void);
+static void pit_error(const char *reason);
+void AW_PitDisconnect(void);
+int AW_PitOwnsInput(void);
+int AW_PitPlaying(void);
+int AW_PitGameMove(usercmd_t *cmd,int attack);
+#endif
 #define MAP_PIT "vai000"
 #define MAP_FLOOR "charplane"
 enum {PHASE_NONE,PHASE_SETUP,PHASE_TITLE,PHASE_FIGHT,PHASE_RESULT};
@@ -379,8 +395,13 @@ static void spot(int k,float *x,float *y,float *you_x,float *you_y) {
     *you_x=0;*you_y=-150;*y=150;
     *x=mode==MODE_GROUP?((float)k-(float)(cast_count-1)*.5f)*48:0;
 }
+static unsigned taunt_sequence;
+static double taunt_next;
 void AW_ArenaSpawn(edict_t *p) {
     vec3_t you_at,foe_at[FOES],back,back_angles,forward,right,up;int placed=0,k,n=0;float x,y,yx,yy,z=0;
+#ifdef AW_PIT_LINK
+    if(pit_pending() && (!opponent || opponent->free)){set_phase(PHASE_RESULT);pit_error("Missing fighter");return;}
+#endif
     if(!opponent || opponent->free){Con_Printf("Arena: no opponent spawned.\n");return;}
     for(k=0;k<FOES;k++)if(opponents[k] && !opponents[k]->free)n=k+1;
     /* The pit floor (original z -464, x -1142..1170, y -918..920): the duel's two
@@ -442,7 +463,10 @@ void AW_ArenaSpawn(edict_t *p) {
         p->v.health=aw_character.maximum[0];
     }else p->v.health=aw_combat_player_preset?player_preset.health_max:100;
     AW_GalleryHandsDrawn(p);
-    help=0;result_line[0][0]=0;
+    help=0;result_line[0][0]=0;taunt_sequence=0;taunt_next=realtime;
+#ifdef AW_PIT_LINK
+    if(pit_pending()){pit_spawn(p,placed);return;}
+#endif
     set_phase(aw_arena_setup?PHASE_SETUP:PHASE_TITLE);
 }
 static void setup_done(void) {if(phase==PHASE_SETUP)set_phase(PHASE_TITLE);}
@@ -569,6 +593,9 @@ static int choose_cast(int m,int argc,char **argv) {
 void AW_ArenaCommand(int argc,char **argv) {
     char spec[96];int i,n=0,m;const char *a=argc>1?argv[1]:"";
     if(argc==2 && !Q_strcasecmp((char *)a,"exit")){AW_GalleryArenaLeave();return;}
+#ifdef AW_PIT_LINK
+    if(pit_pending()){Con_Printf("Leave the cable duel first.\n");return;}
+#endif
     if(argc==2 && !Q_strcasecmp((char *)a,"list")){list();return;}
     if(argc==2 && !Q_strcasecmp((char *)a,"modes")){modes();return;}
     if(argc>=2 && (!Q_strcasecmp((char *)a,"creature") || !Q_strcasecmp((char *)a,"creatures"))){creatures();return;}
@@ -662,6 +689,9 @@ static void dbgmode(void) {
 static void testarena(void) {command();}
 void AW_ArenaInit(void) {
     Cvar_RegisterVariable(&arena_player);
+#ifdef AW_PIT_LINK
+    Cmd_AddCommand("aw_pit",pit_command);    /* every game; it asks first (aw_pit_game.inc pit_command) */
+#endif
     Cmd_AddCommand("aw_arenapit",command);
     Cmd_AddCommand("dbgmode",dbgmode);
     Cmd_AddCommand("testarena",testarena);
@@ -670,6 +700,9 @@ void AW_ArenaInit(void) {
 /* aw_gallery.c: the session ended or the map is not ours any more. */
 void AW_ArenaEnd(void) {
     int k;
+#ifdef AW_PIT_LINK
+    pit_stop();
+#endif
     if(phase==PHASE_NONE)return;
     if(mode==MODE_ANIM)AW_AnimKitStop();
     flee_rule(0);sounds_rule(0);
@@ -677,9 +710,34 @@ void AW_ArenaEnd(void) {
     for(k=0;k<FOES;k++)opponents[k]=NULL;
 }
 
+/* The player's race and sex select the voice. A taunt is cosmetic and cannot roll a new combat result. */
+static void arena_taunt(void){
+    unsigned short voice[2];
+    edict_t *p;
+    if(phase!=PHASE_FIGHT || mode==MODE_ANIM || mode==MODE_SOUNDS || help || realtime<taunt_next ||
+       cls.signon!=SIGNONS || AW_LoadingScreen() || AW_MsgBoxActive() || !svs.clients ||
+       !(p=svs.clients[0].edict) || p->free)return;
+#ifdef AW_PIT_LINK
+    if(pit_pending() && !pit_taunt_ready())return;
+#endif
+    taunt_next=realtime+3.0;
+    if(!AW_GlutPitPick(taunt_sequence++,voice) || !AW_GlutPitPlay(p,voice))return;
+#ifdef AW_PIT_LINK
+    if(pit_pending())pit_taunt_send(voice);
+#endif
+}
 /* ---- keys and drawing ---- */
 int AW_ArenaKey(int key,int down) {
     if(phase==PHASE_NONE || key_dest!=key_game)return 0;
+    /* T is reserved for taunts throughout the Arena, including cooldown and the results screen. */
+    if(key=='t' || key=='T'){if(down)arena_taunt();return 1;}
+#ifdef AW_PIT_LINK
+    if(pit_pending()){
+        /* A live duel uses the normal menu. Ctrl+X is handled by the gallery. */
+        if(key==K_ESCAPE && !AW_PitPlaying()){if(down)AW_GalleryArenaLeave();return 1;}
+        return 0;
+    }
+#endif
     if(key==K_F1){if(down)help=!help;return 1;}
     if(help){if(down && key==K_ESCAPE)help=0;return 1;}
     if(phase!=PHASE_RESULT)return 0;            /* the fight: normal movement and hands */
@@ -728,6 +786,9 @@ void AW_ArenaDraw(void) {
     char text[96];int h=AW_ConsoleCharHeight(),y;double t=realtime-phase_started;
     extern int scr_copyeverything;
     if(phase==PHASE_NONE)return;
+#ifdef AW_PIT_LINK
+    if(pit_pending()){if(cls.signon==SIGNONS && !AW_LoadingScreen())pit_draw();return;}
+#endif
     /* The title card's clock starts at its first drawn frame, not while the
      * map still loads (a slow disk would otherwise skip the card). */
     if(cls.signon!=SIGNONS || AW_LoadingScreen())drawn_once=0;      /* still loading: the clock waits */
@@ -790,6 +851,7 @@ void AW_ArenaDraw(void) {
         text_at(8,8,"Vivec Arena - debug combat minigame");
         text_at(8,8+2*h,"Attack: punch (F raises hands)");
         text_at(8,8+3*h,"WASD + mouse: move; keep in reach");
+        text_at(8,8+4*h,"T: taunt (every 3 seconds)");
         text_at(8,8+5*h,"dbgmode arenapit list / next / prev");
         text_at(8,8+6*h,"dbgmode arenapit <name, ID or #>");
         text_at(8,8+7*h,"dbgmode arenapit seed N (replay)");
@@ -800,3 +862,7 @@ void AW_ArenaDraw(void) {
     }
     scr_copyeverything=1;
 }
+
+#ifdef AW_PIT_LINK
+#include "aw_pit_game.inc"
+#endif

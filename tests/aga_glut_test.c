@@ -180,6 +180,11 @@ const aw_fighter_t *AW_CombatPlayer(void){return NULL;}
 #include "aw_character.h"
 aw_character_t aw_character;aw_race_t aw_races[16];int aw_race_count;
 static const char *player_file;
+static int pit_subtitles;
+void AW_UIArenaSubtitle(const char *who,const char *line,double duration){
+    assert(!strcmp(who,pit_subtitles?"Rival":"You") && !strcmp(line,"Die!") && duration>0);
+    pit_subtitles++;
+}
 
 static int add_string(const char *s){int at=string_at;strcpy(strings+at,s);string_at+=(int)strlen(s)+1;return at;}
 void Cvar_RegisterVariable(cvar_t *c){c->value=(float)atof(c->string);if(!strcmp(c->name,"aw_npc_voice_lut"))lut_cvar=c;if(!strcmp(c->name,"aw_player_footsteps"))steps_cvar=c;}
@@ -384,6 +389,27 @@ int main(int argc,char **argv){
     assert(AW_GlutPrep(&edicts[4]) && fields[4].hello._float==0);
     live_edict=-1;actor(4,"mage","Edwinna","npc/a_town.wav",30);assert(AW_GlutPrep(&edicts[4]) && fields[4].hello._float==30);
     aw_glut_live_hello=NULL;
+    /* Pit voice and matching subtitle on both ends. The remote actor has a different
+     * NPC record and the receiving player has a different race. Neither chooses the line. */
+    {unsigned short v[2],bad[2];char heard[64];int next;
+     aw_character.race=0;aw_character.female=0;
+     realtime=700;before=played;
+     srand(17);next=rand();srand(17);
+     assert(AW_GlutPitPick(7,v) && v[0]==0 && AW_GlutPitPlay(&edicts[1],v));
+     strcpy(heard,last_sound);
+     assert(played==before+1 && pit_subtitles==1 && last_channel==2);
+     assert(!AW_GlutPitPlay(&edicts[1],v));    /* already speaking */
+     aw_character.female=1;
+     assert(!AW_GlutPitPick(8,bad) && !AW_GlutPitPlay(&edicts[1],v));
+     aw_character.race=1;realtime=720;
+     assert(!AW_GlutPitPick(8,bad) && AW_GlutPitPlay(&edicts[3],v));
+     assert(!strcmp(heard,last_sound) && last_channel==2 && rand()==next);
+     realtime=740;bad[0]=0;bad[1]=65535;
+     assert(!AW_GlutPitPlay(&edicts[3],bad));
+     bad[0]=65535;bad[1]=v[1];assert(!AW_GlutPitPlay(&edicts[3],bad));
+     bad[0]=1;assert(!AW_GlutPitPlay(&edicts[3],bad));
+     lut_cvar->value=0;assert(!AW_GlutPitPlay(&edicts[3],v));
+     assert(played==before+2 && pit_subtitles==2);}
     printf("glue ok\n");
     return 0;
 }

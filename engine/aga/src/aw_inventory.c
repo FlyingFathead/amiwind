@@ -2240,12 +2240,12 @@ int AW_InventoryDropHere(const aw_inventory_item_t *item,int32_t count){
         if(!(key=AW_LedgerDrop(&aw_state,&aw_ledger,item,count,at,where,game,yaw))){
             ED_Free(e);drop_reason="Inventory transfer refused; kept.";return 0;}
         map_drop_add(key,e,item->name);ledger_drop_entity(e,model,position,yaw);AW_CombatEquipmentChanged();
-        AW_UIPickupNotice(item->name,2);return 1;
+        AW_UIDropped(item->name,count,2);return 1;   /* DROP-NAME-ONLY-BOX-78: "Dropped NAME.", not the name alone */
     }
     e=ED_Alloc();index=AW_InventoryDrop(&aw_state,item,count,sv.name,position,yaw);
     if(index<0){ED_Free(e);drop_reason="Inventory transfer refused; kept.";return 0;}
     strcpy(drop_label[index],item->name);inv_entity(e,index,model);AW_CombatEquipmentChanged();
-    AW_UIPickupNotice(item->name,2);return 1;
+    AW_UIDropped(item->name,count,2);return 1;   /* DROP-NAME-ONLY-BOX-78 */
 }
 
 /* gfx/hud-settings.txt lines "<GMST> <value>" (tools/prepare_icons.py hud_settings), the file read once. */

@@ -192,15 +192,10 @@ class Refused(aw.AwError):
 # --------------------------------------------------------------------------
 # The published integration head (the builder head broadcast)
 
-def published_integration(config):
-    """The newest PUBLISHED entry of the configured integration-head file: {'head', 'note', 'contains'} or None."""
-    path = config.get('integration_head_file')
-    if not path:
-        return None
-    try:
-        lines = Path(path).read_text(encoding='utf-8').splitlines()
-    except OSError:
-        return None
+def published_entry(text, path=None):
+    """The newest PUBLISHED entry of the head-note TEXT: {'head', 'note', 'contains', 'file', 'line'} or None. LINE
+    is the exact line the entry was read from, so a reader that compares entries compares what this parser chose."""
+    lines = text.splitlines()
     for index, line in enumerate(lines):
         match = re.match(r'PUBLISHED\b[^:]*:\s+([0-9a-f]{7,40})\b\s*(.*)$', line.strip())
         if not match:
@@ -210,8 +205,21 @@ def published_integration(config):
             if not follow.strip() or follow.startswith('PUBLISHED') or follow.startswith('PREVIOUS'):
                 break
             contains.append(follow.strip())
-        return {'head': match.group(1), 'note': match.group(2).strip(), 'contains': contains, 'file': str(path)}
+        return {'head': match.group(1), 'note': match.group(2).strip(), 'contains': contains,
+                'file': None if path is None else str(path), 'line': line}
     return None
+
+
+def published_integration(config):
+    """The newest PUBLISHED entry of the configured integration-head file (published_entry) or None."""
+    path = config.get('integration_head_file')
+    if not path:
+        return None
+    try:
+        text = Path(path).read_text(encoding='utf-8')
+    except OSError:
+        return None
+    return published_entry(text, path)
 
 
 # --------------------------------------------------------------------------

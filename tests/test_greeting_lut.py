@@ -560,6 +560,7 @@ class NativeVoiceTable(unittest.TestCase):
         sys.path.insert(0, str(ROOT / 'tests'))
         from test_aga_native_source import tree_project_version
         sound, lengths = sound_fixture()
+        lengths[voice_pool_name('vo\\d\\m\\atk_dm.mp3')[6:22]] = 120  # the Pit taunt in this fixture
         cls.raw, _ = G.build(kinds(), TOPICS, sound=sound, lengths=lengths)
         cls.t = G.read(cls.raw)
         cls.tmp = tempfile.TemporaryDirectory(prefix='amiwind-glut-c-')

@@ -377,6 +377,38 @@ extern int (*aw_worldui_alchemy_lines)(const aw_inventory_item_t *it,char *out,i
  * as the information box, its caption, no buttons; made once for each row the pointer comes to, never per frame; gone
  * when the pointer leaves the list, the item menu opens or a key of the keyboard is pressed (back when the pointer
  * moves); a potion with more effect lines than the screen holds shows those it holds, above the pointer on the last row */
+/* The hint follows the ledger total, never an owner string or the sort key. */
+static void stolen_section(void){
+    int px,py;
+    char id[40],name[96];
+    const layout_text_t *line;
+    kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;
+    memset(&aw_state,0,sizeof(aw_state));
+    assert(AW_ItemAdd(&aw_state,"a_ring",1) && AW_ItemAdd(&aw_state,"c_potion",10));
+    assert(aw_ledger_on && !aw_ledger.stolen_count);
+    assert(AW_LedgerStolenAdd(&aw_ledger,"a_ring","testOwner",0,1)==1);
+    assert(AW_LedgerStolenAdd(&aw_ledger,"c_potion","guild",1,1)==1);
+    inventory_style(2);AW_InventoryOpen();
+    tip_point("a_ring",&px,&py);tip_frame();
+    line=layout_is("Stolen");assert(line && line->color==AW_UIColor(214,112,102));
+    assert(!layout_find("testOwner") && !layout_find("Stolen:"));
+    assert(AW_InventoryWindowRow(0,id,sizeof(id),name,sizeof(name)) && !strcmp(id,"a_ring") && !strcmp(name,"A Ring"));
+    tip_point("c_potion",&px,&py);tip_frame();
+    assert(layout_is("Stolen: 1 of 10") && !layout_find("guild"));
+    Cvar_SetValue("aw_stolenhint",0);tip_frame();assert(!layout_find("Stolen"));
+    assert(AW_LedgerStolenCount(&aw_ledger,"c_potion",NULL,0)==1);
+    Cvar_SetValue("aw_stolenhint",1);tip_frame();assert(layout_is("Stolen: 1 of 10"));
+    assert(AW_LedgerStolenAdd(&aw_ledger,"c_potion","other",0,2)==2);
+    tip_frame();assert(layout_is("Stolen: 3 of 10"));
+    AW_WorldUIKey('i',1);AW_WorldUIKey('i',0);tip_frame();
+    line=layout_is("Stolen: 3 of 10");assert(AW_InventoryWindowBox() && line && line->color==AW_UIColor(214,112,102));
+    AW_WorldUIKey('q',1);AW_WorldUIKey('q',0);
+    assert(AW_LedgerStolenAdd(&aw_ledger,"c_potion","other",0,15)==17);
+    tip_point("a_ring",&px,&py);tip_point("c_potion",&px,&py);tip_frame();assert(layout_is("Stolen: 10 of 10"));
+    AW_LedgerClear(&aw_ledger);tip_frame();assert(!layout_find("Stolen"));
+    AW_WorldUIKey(K_ESCAPE,1);AW_WorldUIKey(K_ESCAPE,0);
+    assert(!AW_InventoryActive());kinds_mode=layout_capture=0;
+}
 static void tip_section(void){
     int i,px,py,row,lines,cut,box[4];unsigned long made,made0,reads,reads0;char why[96];
     kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=520;
@@ -527,9 +559,9 @@ static void keys_section(void){
         snprintf(head,sizeof(head),"Inv keys: row %d id \"%s\" (All), action %s;",i,kinds[i].id,want[i]?want[i]:"none");
         assert(!strncmp(p,head,strlen(head)));
         if(!want[i] || strcmp(want[i],"equip"))assert(!strstr(line,"equip"));   /* never equip on what is not put on */
-        assert(strstr(p,"top \"Q/Esc close   Tab category   I info\""));
+        assert(strstr(p,"top \"Q/Esc close   Tab category   O sort   I info\""));
         inventory_style(1);layout_draw();t=layout_find("Up/Down select");         /* style 1: the same second row */
-        assert(t && !strcmp(line,t->value) && strstr(keys_read(),"top \"I/Esc close   Tab category   P info\""));
+        assert(t && !strcmp(line,t->value) && strstr(keys_read(),"top \"I/Esc close   Tab category   O sort   P info\""));
         inventory_style(2);
     }
     /* worn: unequip */
@@ -541,7 +573,7 @@ static void keys_section(void){
     /* an empty tab (Weapons): no item, the list keys alone */
     AW_WorldUIKey(K_TAB,1);
     p=keys_read();assert(strstr(p,"Inv keys: no item (the Weapons list is empty), action none; line \"Up/Down select"));
-    assert(strstr(p,"top \"Q/Esc close   Tab category\"") && !strstr(p,"info"));
+    assert(strstr(p,"top \"Q/Esc close   Tab category   O sort\"") && !strstr(p,"info"));
     AW_WorldUIKey('q',1);assert(!AW_InventoryActive());
     aw_worldui_use=NULL;aw_worldui_read=NULL;aw_worldui_cast=NULL;kinds_mode=layout_capture=0;
     puts("inventory key line read back per kind: equip, unequip when worn, drink, use, read, none, eat, alchemy; never equip on what is not put on; the same second row in style 1; an empty tab pass");
@@ -582,7 +614,7 @@ int main(void){
     AW_WorldUIKey('i',1);assert(!AW_InventoryActive() && key_dest==key_game);
     story_restricted=story_inventory=0;preview_calls=0;
     AW_InventoryOpen();assert(AW_InventoryActive() && key_dest==key_menu);draw();assert(preview_calls==1);
-    assert(strstr(drawn,"Fixture Ring") && strstr(drawn,"Sort: Name"));
+    assert(strstr(drawn,"Fixture Ring") && strstr(drawn,"Name") && strstr(drawn,"Value") && strstr(drawn,"Weight") && strstr(drawn,"Count"));
     /* the burden bar above the picture (OpenMW inventorywindow.cpp: ceil(encumbrance) / capacity on the blue bar) */
     assert(!bar_calls);aw_worldui_encumbrance=test_burden;draw();
     assert(bar_calls==1 && bar_colour==1 && bar_x==8 && bar_y==21 && bar_w==114 && bar_h==9 && bar_y+bar_h<=32);
@@ -662,7 +694,7 @@ int main(void){
     /* Insertion order deliberately opposes name order; exercise the rendered
      * modal and real sort keys, not just the comparator in isolation. */
     memset(&aw_state,0,sizeof(aw_state));sorting=1;
-    assert(AW_ItemAdd(&aw_state,"sort_z",1));assert(AW_ItemAdd(&aw_state,"sort_a",1));assert(AW_ItemAdd(&aw_state,"sort_m",1));
+    assert(AW_ItemAdd(&aw_state,"sort_z",1));assert(AW_ItemAdd(&aw_state,"sort_a",3));assert(AW_ItemAdd(&aw_state,"sort_m",2));
     AW_InventoryOpen();draw();
     assert(strstr(drawn,"alpha") && strstr(drawn,"Middle") && strstr(drawn,"Zulu"));
     assert(strstr(drawn,"alpha")<strstr(drawn,"Middle") && strstr(drawn,"Middle")<strstr(drawn,"Zulu"));
@@ -670,6 +702,47 @@ int main(void){
     assert(strstr(drawn,"Zulu")<strstr(drawn,"Middle") && strstr(drawn,"Middle")<strstr(drawn,"alpha"));
     AW_WorldUIKey('o',1);draw();
     assert(strstr(drawn,"Middle")<strstr(drawn,"alpha") && strstr(drawn,"alpha")<strstr(drawn,"Zulu"));
+    /* INVENTORY-SORT-CHOOSER-78. No overlay. A repeated press or the arrow
+     * reverses. Selection follows the item when the stack changes. */
+    AW_WorldUIKey('o',1);draw();
+    assert(strstr(drawn,"alpha")<strstr(drawn,"Middle") && strstr(drawn,"Middle")<strstr(drawn,"Zulu"));
+    assert(AW_InventoryWindowSelected()==0);
+    assert(AW_ItemAdd(&aw_state,"sort_z",5));draw();
+    assert(strstr(drawn,"Zulu")<strstr(drawn,"alpha") && strstr(drawn,"alpha")<strstr(drawn,"Middle"));
+    assert(AW_InventoryWindowSelected()==1);
+    layout_point(253,44);click();draw();
+    assert(!AW_InventoryWindowBox() && strstr(drawn,"Middle")<strstr(drawn,"alpha") && strstr(drawn,"alpha")<strstr(drawn,"Zulu"));
+    layout_point(313,53);click();draw();
+    assert(strstr(drawn,"Zulu")<strstr(drawn,"alpha") && strstr(drawn,"alpha")<strstr(drawn,"Middle"));
+    layout_point(130,44);click();draw();
+    assert(strstr(drawn,"alpha")<strstr(drawn,"Middle") && strstr(drawn,"Middle")<strstr(drawn,"Zulu"));
+    layout_point(165,53);click();draw();
+    assert(strstr(drawn,"Zulu")<strstr(drawn,"Middle") && strstr(drawn,"Middle")<strstr(drawn,"alpha"));
+    assert(AW_InventoryWindowSelected()==2);
+    layout_point(166,48);click();draw();    /* gap */
+    assert(AW_InventoryWindowSelected()==2);
+    layout_point(207,48);click();layout_point(252,48);click();layout_point(294,48);click();layout_point(314,48);click();
+    console_log[0]=0;inv_rows_command();assert(strstr(console_log,"sort name") && strstr(console_log,"Inv sort: descending"));
+    layout_point(167,49);click();layout_capture=1;layout_draw();
+    assert(layout_find("30") && layout_find("30")->y==57 && layout_find("Count 3"));
+    layout_capture=0;
+    console_log[0]=0;inv_rows_command();assert(strstr(console_log,"sort value") && strstr(console_log,"Inv sort: descending"));
+    assert(strstr(drawn,"Zulu")<strstr(drawn,"Middle") && strstr(drawn,"Middle")<strstr(drawn,"alpha"));
+    layout_point(206,49);click();draw();
+    assert(strstr(drawn,"alpha")<strstr(drawn,"Middle") && strstr(drawn,"Middle")<strstr(drawn,"Zulu"));
+    layout_point(208,49);click();layout_capture=1;layout_draw();
+    assert(layout_find("3") && layout_find("3")->y==57 && layout_find("Count 3"));
+    layout_capture=0;
+    assert(strstr(drawn,"Middle")<strstr(drawn,"alpha") && strstr(drawn,"alpha")<strstr(drawn,"Zulu"));
+    layout_point(251,49);click();draw();
+    assert(strstr(drawn,"Zulu")<strstr(drawn,"alpha") && strstr(drawn,"alpha")<strstr(drawn,"Middle"));
+    layout_point(293,49);click();draw();
+    assert(AW_InventoryActive() && !AW_InventoryWindowBox());
+    console_log[0]=0;inv_rows_command();assert(strstr(console_log,"sort count") && strstr(console_log,"Inv sort: descending"));
+    layout_point(295,49);click();draw();
+    assert(strstr(drawn,"Middle")<strstr(drawn,"alpha") && strstr(drawn,"alpha")<strstr(drawn,"Zulu"));
+    AW_WorldUIKey('o',1);draw();
+    assert(strstr(drawn,"alpha")<strstr(drawn,"Middle") && strstr(drawn,"Middle")<strstr(drawn,"Zulu"));
     AW_WorldUIKey('i',1);
     /* An earned harvest award must reach the actual panel, not a second UI
      * inventory. Opening/closing discards panel caches, never ownership. */
@@ -1201,7 +1274,7 @@ int main(void){
         puts("inventory information box: P, Esc, I, Enter keeps the worn ring, OK, the use key's action, the right button's Info, a book's text and its scroll pass");
     }
     /* INVENTORY-HOVER-NO-ITEM-INFO-73 / INVENTORY-ITEM-INFO-STYLE2-66: style 2's tip and keys, style 1 kept */
-    tip_section();style2_keys_section();style1_kept_section();keys_section();inventory_style(1);
+    stolen_section();tip_section();style2_keys_section();style1_kept_section();keys_section();inventory_style(1);
     /* SCRIPTED-ITEMS-IN-PLAY-70 (BOOK-USE-SKIPS-SCRIPT-70): a book's Read and a Cast Once scroll's Use ask the item's
      * script first (OpenMW 0.53 mwgui/inventorywindow.cpp useItem): when it takes the use (its PCSkipEquip, the hook's
      * phase AW_EQUIP_SCRIPT_BOOK answering 1) nothing is read or cast and the window stays; else the book is read and
@@ -1278,7 +1351,7 @@ int main(void){
         assert(p && sscanf(p,"generation %lu",&gen1)==1 && gen1==gen0);
         AW_WorldUIKey('o',1);console_log[0]=0;inv_rows_command();p=strstr(console_log,"generation ");
         assert(p && sscanf(p,"generation %lu",&gen1)==1 && gen1!=gen0 && strstr(console_log,"sort value"));
-        AW_WorldUIKey('o',1);AW_WorldUIKey('o',1);test_clock+=1;
+        AW_WorldUIKey('o',1);AW_WorldUIKey('o',1);AW_WorldUIKey('o',1);test_clock+=1;
         /* the scripted click: a double-click at the centre of the rectangle reported for row 1 equips B Ring */
         console_log[0]=0;inv_rows_command();p=strstr(console_log,"Inv row 1: ");
         assert(p && sscanf(p,"Inv row 1: %d %d %d %d",&x,&y,&w,&h)==4 && strstr(p,"id \"b_ring\""));
@@ -1321,19 +1394,31 @@ int main(void){
         /* the right button's menu: Menu Click on the entry, then its action's sound (none for Info) */
         test_clock+=1;menu_choose("Info");assert(sound_count==13 && !strcmp(sound_ids[12],"Menu Click"));
         AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive());
-        /* a drop in one step: the pick's up sound, then the drop's down sound (dropItem 454-465); a refused drop none */
+        /* DROP-PLAYS-USE-SOUND-78: a drop plays the item's down sound once, the put-down; never the pick's up sound
+         * before it (before: Item Misc Up then Item Misc Down; a potion's pair read as drinking it); a refused drop none */
         test_clock+=1;assert(rows_rect("f_rock",&x,&y,&w,&h));layout_point(x+w/2,y+h/2);click();
         placement=0;AW_WorldUIKey('d',1);assert(sound_count==13 && AW_StateGet(&aw_state,AW_ITEM,"f_rock")==1);
         placement=1;AW_WorldUIKey('d',1);assert(AW_StateGet(&aw_state,AW_ITEM,"f_rock")==0);
-        assert(sound_count==15 && !strcmp(sound_ids[13],"Item Misc Up") && !strcmp(sound_ids[14],"Item Misc Down"));
+        assert(sound_count==14 && !strcmp(sound_ids[13],"Item Misc Down"));
+        for(i=0;i<sound_count;i++)assert(!strstr(sound_ids[i]," Up") || i<13);
         console_log[0]=0;inv_rows_command();assert(strstr(console_log,"Inv sound: last \"Item Misc Down\" played, "));
-        assert(sounds_asked()==asked0+15);
+        assert(sounds_asked()==asked0+14);
+        /* A potion and an ingredient each leave the inventory with no use
+         * or handling cue. The rock above proves the sound hook is active. */
+        for(i=2;i<=6;i+=4){
+            test_clock+=1;assert(rows_rect(kinds[i].id,&x,&y,&w,&h));
+            layout_point(x+w/2,y+h/2);click();
+            assert(AW_StateGet(&aw_state,AW_ITEM,kinds[i].id)==1);
+            AW_WorldUIKey('d',1);
+            assert(AW_StateGet(&aw_state,AW_ITEM,kinds[i].id)==0);
+            assert(sound_count==14 && sounds_asked()==asked0+14);
+        }
         AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
         console_log[0]=0;inv_rows_command();
         assert(strstr(console_log,"Inv rows: no inventory open") && strstr(console_log,"Inv sound: last \"Item Misc Down\""));
         aw_worldui_sound=NULL;kinds_mode=layout_capture=0;
         puts("inventory row under the pointer: over, pressed while held, none beside the list or under the menu; dbg invrows rectangles, ids, generation and a double-click at a reported row's centre pass");
-        puts("inventory sounds: equip up, unequip down, a one-step drop up then down, Menu Click on a tab and a menu entry, none on a select click or a refusal; dbg invrows names the last pass");
+        puts("inventory sounds: equip up, unequip down, a rock down once, potion and ingredient drops silent, Menu Click on a tab and a menu entry, none on a select click or a refusal; dbg invrows names the last pass");
     }
     /* SOUND PARITY (DBG-WINDOW-TARGETS-73): every kind's up and down sound, the ids OpenMW 0.51 names (aw_inventory.c) */
     {

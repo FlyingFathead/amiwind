@@ -24,10 +24,43 @@ def code(name):
 @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
 class RuleTests(unittest.TestCase):
     def test_format_seconds_keys_and_the_choice_once(self):
-        native.NativeSourceTests().compile_run('aga_msgbox_test.c', [SRC / 'aw_msgbox_rules.c'], cflags=UBSAN)
+        native.NativeSourceTests().compile_run(
+            'aga_msgbox_test.c', [SRC / 'aw_msgbox_rules.c', SRC / 'aw_msgbox.c'], cflags=UBSAN)
 
 
 class EngineWiringTests(unittest.TestCase):
+    def test_the_engines_question_never_reaches_a_script(self):
+        # MULTIPLAYER-ARENA-DUEL-76: the engine's question (the Arena cable warning) takes the screen's box while a
+        # script's box and its pending choice wait aside; its answer goes to its own callback, never GetButtonPressed
+        box = code('aw_msgbox.c')
+        ask = box[box.index('void AW_MsgBoxAsk('):box.index('void AW_MsgBoxAskClose(void)')]
+        self.assertLess(ask.index('if(asking)ask_end(0);'), ask.index('held=box;'))
+        self.assertLess(ask.index('held=box;'), ask.index('AW_MsgBoxOpen(&box,text,buttons,count);opened++;asking=1;'))
+        end = box[box.index('static void ask_end(int button) {'):box.index('static int ask_check(void)')]
+        self.assertLess(end.index('box=held;AW_MsgBoxReset(&held);asking=0;'), end.index('if(chosen)chosen('))
+        self.assertIn('int AW_MsgBoxPressed(void) {return ready?AW_MsgBoxTake(asking?&held:&box):-1;}', box)
+        self.assertIn('void AW_MsgBoxClear(void) {if(ready)AW_MsgBoxReset(asking?&held:&box);}', box)
+        key = box[box.index('int AW_MsgBoxGameKey(int key) {'):box.index('static int box_frame(')]
+        # A question that expires on this key restores the script box. Only a fresh key may answer it.
+        self.assertLess(key.index('if(ask_check())return 1;'), key.index('if(!AW_MsgBoxActive()'))
+        self.assertIn('if(asking && key==K_ESCAPE){ask_end(0);return 1;}', key)
+        self.assertLess(key.index('if(asking){if(AW_MsgBoxKey(&box,k)>=0)ask_end(AW_MsgBoxTake(&box));return 1;}'),
+                        key.index('if(AW_MsgBoxKey(&box,k)>=0){'))
+        show = box[box.index('void AW_MsgBoxShow('):box.index('int AW_MsgBoxActive(void)')]
+        self.assertLess(show.index('if(asking)ask_end(0);'), show.index('AW_MsgBoxOpen(&box,text,buttons,count);'))
+        self.assertIn('ask_check();', box[box.index('void AW_MsgBoxDraw(void) {'):])
+        # the Pit asks before anything changes, with Cancel first, and checks again at the answer
+        pit = code('aw_pit_game.inc')
+        command = pit[pit.index('static void pit_command(void){'):]
+        self.assertIn('AW_MsgBoxAsk(pit_warning,pit_buttons,2,pit_answer,pit_ask_valid);', command)
+        self.assertNotIn('AW_GalleryArenaEnter', command)
+        self.assertNotIn('COM_CheckParm', command)
+        self.assertIn('static const char *const pit_buttons[2]={"Cancel","Cable connected"};', pit)
+        answer = pit[pit.index('static void pit_answer(int button){'):pit.index('void AW_PitDisconnect(void){')]
+        self.assertIn('int host=pit_ask_host,still=pit_ask_valid();', answer)
+        self.assertLess(answer.index('if(button!=1)'), answer.index('pit_begin(host);'))
+        self.assertLess(answer.index('if(!still)'), answer.index('pit_begin(host);'))
+
     def test_hooks_set_at_the_first_box_and_called_beside_the_death_prompt(self):
         box = code('aw_msgbox.c')
         self.assertIn('aw_msgbox_key=AW_MsgBoxGameKey;aw_msgbox_draw=AW_MsgBoxDraw;aw_msgbox_active=AW_MsgBoxActive;',

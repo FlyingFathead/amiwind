@@ -2012,6 +2012,12 @@ class DiagnosticOutputTests(unittest.TestCase):
         for path in sorted((ROOT / 'tools').rglob('*.py')):
             relative = path.relative_to(ROOT).as_posix()
             for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+                # The Serial page names a fresh console capture for the bridge. Only this output
+                # name is exempt. Any log read added elsewhere in the helper must still fail.
+                if relative == 'tools/toolkit_serial.py' and line.strip() == (
+                        'name = datetime.now(timezone.utc).strftime("serial-%Y%m%dT%H%M%SZ-") + '
+                        'secrets.token_hex(4) + ".log"'):
+                    continue
                 if re.search(r"""\.log['"]""", line) and not writes.search(line) and relative not in reviewed:
                     found.append(f'{relative}:{number}: {line.strip()}')
         self.assertEqual(found, [])

@@ -1,6 +1,6 @@
 # aw: the master builder command line
 
-_Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
+_Last updated with AmiWind v0.0.78-dev1 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -32,7 +32,9 @@ gate as green. Python 3.10 or newer, standard library only, no game data.
     python3 tools/aw.py [--config FILE] announce --kind builder-bug|builder-update --ids ID,... --summary TEXT [--hold]
     python3 tools/aw.py [--config FILE] inbox [--job NAME] [--all]
     python3 tools/aw.py [--config FILE] reply MSG_ID --none | --proposal TEXT | --commit REPO:SHA | --defer TEXT
-    python3 tools/aw.py [--config FILE] publish --commit SHA --contains TEXT [--fixes ID,...] [--closes MSG_ID,...]
+    python3 tools/aw.py [--config FILE] publish --commit SHA --contains TEXT [--repo PATH] [--fixes ID,...]
+                                        [--closes MSG_ID,...] [--dry-run] [--json]
+    python3 tools/aw.py [--config FILE] publish --resume [--commit SHA] [--json]
     python3 tools/aw.py [--config FILE] sync-version
 
 ## Config
@@ -79,8 +81,10 @@ line and the `CONTAINS ...` lines under it. `build` is needed only for build req
 [perf database step](#perf-database-step).
 
 `state_dir` holds the lease register (`aw-state.json`), its lock file, the result files
-(`results/`), console logs (`logs/`) and the trial log (`aw-trials.jsonl`, one JSON line
-per request, result, lease, renewal, release and broken stale lock).
+(`results/`), console logs (`logs/`), the trial log (`aw-trials.jsonl`, one JSON line
+per request, result, lease, renewal, release and broken stale lock), the record of the
+last publish attempt (`aw-publication.json`), the record of the last finished publication
+(`aw-published.json`) and the publication lock (`aw-publication.lock`; see "Broadcast").
 
 ## Leases
 
@@ -376,23 +380,150 @@ recipient's read time and replies, and each recipient gets a copy in `inbox/<job
   when"`. The answer is recorded under the message and, when `broadcast.merge_queue_file` is
   set, one line is appended to that file: host time, version, job, message, answer.
 - **Publish:** `aw publish --commit SHA --contains "what it brings"` (only the requesters in
-  `broadcast.publishers`, when that list is set) checks first that the commit passed a gate:
-  the newest passed gate result of that commit in the trial log, whose file must still have
-  the SHA-256 recorded when the gate wrote it, with no failures, no engine warnings and no
-  uncommitted files (`--gate-result FILE --gate-sha256 HEX` names one explicitly). It also
-  refuses a commit that does not contain the current integration head. Then it moves the
-  integration ref (compare-and-swap), writes a `PUBLISHED (aw gate N PASSED)` entry with the
-  `CONTAINS` line on top of the integration head note, updates the working-version record
-  (version from the commit's `VERSION`, head, time) and writes the same bytes to every
-  `broadcast.pool_working_version_files` copy in the build volume (one container per file,
-  `--pull never`, no network, the build user; each copy read back by its SHA-256). Calls
-  whose bug IDs are all in `--fixes` or named in `--contains`, and calls named in
-  `--closes`, are closed and their holds lifted. Finally a `new-builder` message goes to
-  every lease holder: the new head, what it contains, the proposals received (or "no fix
-  proposals came in: well, here is the new version"), and how to merge it or reply. A
-  publish that closes a `builder-bug` or held call, or is given `--hold-level`, is a
-  hold-level builder fix. If a build volume copy could not be written, the publish reports
-  failed (exit 1) and `aw sync-version` writes the copies again.
+  `broadcast.publishers`, when that list is set) runs in four steps.
+  1. **Checks, writing nothing.** The checkout's own git admin folder is found from its two
+     pointers (below) before the first git command, and every git command of the publish
+     names that folder (`git --git-dir=...`): the commit lookup, the gate ids, the branch tip,
+     the ancestry checks and the move of the integration ref. A hex commit id must name
+     exactly one object of that repository and that object must be a commit; an ambiguous
+     or unknown id is refused ("give more digits"). The commit must have passed a gate: the
+     newest passed gate result of that commit in the trial log, whose file must still have
+     the SHA-256 recorded when the gate wrote it, with no failures, no engine warnings and
+     no uncommitted files (`--gate-result FILE --gate-sha256 HEX` names one explicitly).
+     Every commit and head id in that result must resolve, in the same repository, to
+     exactly one object, the published commit (a unique short id such as a 7-digit receipt
+     counts; an ambiguous one does not), and the version the gate ran on must be the
+     commit's `VERSION` (each compared after removing at most one leading `v`). The commit
+     must contain the published integration head and the integration ref (a publish only
+     moves forward). The record, the head note entry and the copies are derived and checked
+     here (below), and the build volume is asked, in one read-only container, whether every
+     copy can be written there.
+  2. **Staging.** The record and the head note as they will be are written beside their
+     places (`<file>.aw-staged`) and read back, and the publication record
+     `aw-publication.json` in the state folder (form `aw-publication-1`: the commit, the
+     gate, the checkout, its admin folder, the exact record bytes and their SHA-256, the head
+     note entry, the copies and the state) is saved. A failure here moves nothing and puts
+     nothing in service (a staged file may be left beside its place; it is never read as the
+     record).
+  3. **The integration ref** moves (compare-and-swap). When `update-ref` gives no answer (a
+     refusal, a failure or a timeout), the ref is read again: at the commit, the publish goes
+     on; elsewhere, the attempt is abandoned; unreadable, the attempt is held as `ref-unknown`
+     (nothing else is published meanwhile) until `--resume` can read it. From here on every
+     failure is caught and named; none escapes as an error.
+  4. **Into service, then the announcement.** The record is put in place and read back
+     (SHA-256 and schema), then the same bytes go to every
+     `broadcast.pool_working_version_files` copy in the build volume (one container per file,
+     `--pull never`, no network, the build user; each copy read back by its SHA-256), and
+     only then the `PUBLISHED (aw gate N PASSED)` entry with its `CONTAINS` line goes on top
+     of the integration head note: the head note names a commit only once its record and
+     copies are verified. Then one `new-builder` message for every lease holder is recorded
+     (pending, under one message id): the new head, what it contains, the proposals received
+     (or "no fix proposals came in: well, here is the new version"), and how to merge it or
+     reply. Each holder's inbox file is written and read back before its delivery is recorded
+     (an undelivered message is not in that holder's `aw inbox`). Only when every holder has
+     it are the calls whose bug IDs are all in `--fixes` or named in `--contains`, and the
+     calls named in `--closes`, closed and their holds lifted, and the publication recorded
+     as finished (`aw-published.json` in the state folder: the commit, version, line,
+     worktree and record SHA-256 of the last finished publication, kept apart from the
+     attempts). A publish that closes a `builder-bug` or held call, or is given
+     `--hold-level`, is a hold-level builder fix.
+  Publish, `--resume` and `aw sync-version` hold one publication lock
+  (`aw-publication.lock`, apart from the register's own lock) from their first check to
+  their last write; another one waits `broadcast.publication_lock_wait_s` (default 30) and
+  is then refused, writing nothing. The publication record of an attempt is never
+  overwritten by another attempt.
+- **A publish that fails after the ref moved:** when the record cannot be written or does
+  not read back as written, a copy cannot be written, reads back other bytes or is cut off,
+  or the head note cannot be written, the publish reports failed (exit 1, a `PARTIAL UPDATE`
+  line naming what and why, and `NOT FINISHED`). Nothing is announced: no `new-builder`
+  message, no call closed, no hold lifted. A holder whose inbox file could not be written is
+  named (`INCOMPLETE ANNOUNCEMENT`); the message stays pending, no call is closed and no hold
+  lifted, and a resume delivers only the missing files. When only the record of the finished
+  publication cannot be written, the failure says what was done (the message, to whom, the
+  calls closed and the holds left), and a resume of that announced publication is read only
+  apart from that record. The announcement is saved with the attempt when it goes out, and
+  that copy is the reference. The resume checks that the working-version record reads back
+  byte for byte; that the newest `PUBLISHED` entry of the head note, read with the same
+  parser `aw status` and `aw sync-version` use, is the line the publication wrote, with its
+  commit, `VERSION` and gate; that the register holds exactly one message under the
+  announced id and one `new-builder` message of this commit and gate, equal to the saved
+  announcement (the message, posted, the attempt, every holder's worktree and delivery
+  stamp; a holder's later read or reply is not compared, and a job that was never sent it
+  but answered later with `aw reply` is kept and not counted as a holder); that each holder's inbox file is
+  the whole message as it was delivered; and that the calls it closed are the ones recorded,
+  each closed by it and no longer held. Then it writes that record alone. Missing, unreadable
+  or different evidence is refused and nothing is recreated: no copy, inbox file, register
+  change or message is written again, the record of the finished publication is not
+  written, and the report keeps the message, its holders, the calls closed and the holds as
+  announced. The failed attempt is a `publish` line with status
+  `failed` in the trial log, and the publication record says `failed`. No copy is written of
+  a record that is not in place. Until it is finished, every other publish is refused, and
+  `aw sync-version` refuses to copy the record. `aw publish --resume` (with `--commit SHA`
+  it must be that publication) finishes that same checked publication. Before it changes
+  anything, the attempt's own state included, it checks that the sender may publish and
+  that the config still sends the writes where they were staged to
+  (the integration ref, the record and head note files, the build volume, its mount and the
+  copies), that the checkout names the same admin folder and, derived afresh, is still on
+  the same branch at the commit with the commit's `VERSION`, the same line and worktree,
+  that the integration ref is still at the commit,
+  that the staged record bytes are the ones checked (schema, SHA-256, the same commit,
+  version, line and worktree) and that the volume says the copies can be written; then writes
+  what is missing, reads everything back and announces it once. A finished publication is
+  left exactly as it is: a second `--resume` changes nothing and says so (exit 0), and a
+  `new-builder` message already posted for that commit and gate is never posted again.
+  A partial update is never reported as a pass.
+- **The build volume copies** (`broadcast.pool_working_version_files`) are refused before
+  the ref moves, all problems named at once, unless each is a canonical absolute POSIX file
+  path strictly below the build mount (`build.mount`, itself canonical): no `.` or `..`
+  part, no doubled or trailing `/`, no backslash, not the mount itself, each file named
+  once after normalisation. Copies need `working_version_file` as their source, and
+  `build.image` and `build.volume`. The read-only check in the volume resolves each copy's
+  folder (following symbolic links) and refuses a folder that leads out of the mount, a
+  missing folder or a copy that is a folder; each write checks its folder again in the same
+  way.
+- **The working-version record:** one JSON object in the form of
+  `config/schemas/aw-working-version-1.json`: `working_version` (X.Y.Z, X.Y.Z-devN or
+  X.Y.Z-rcN), `line` (the branch the commit was published from), `worktree` (that
+  checkout's folder), `head` (the commit), `updated` (the time of the publish), and
+  optionally `note` and `line_worktree_note`; no other field. A publish derives every field
+  afresh and carries nothing over from the record it replaces: the version and head from the
+  commit, the line and worktree from the checkout given with `--repo`, read from its own git
+  pointers (its `.git` names its git admin folder, and that folder's `gitdir` must point back
+  at it; the admin folder is never guessed from the checkout's folder name), so a new line,
+  a new checkout or a branch switch within one version is always the one recorded. Before
+  the integration ref moves, the publish checks that the checkout is on a branch whose tip is
+  exactly the gated commit (an older commit of a branch that moved on is refused), that its
+  `VERSION` file is the commit's, that the new record matches the schema and that every
+  build volume copy can be written (above); any refusal writes nothing (no staged file, ref,
+  note, record, copy, message or trial line). After the write the record is read back
+  and checked again (SHA-256 and schema), and only those bytes go to the build volume copies.
+  `aw publish --dry-run` is a mode of its own: it makes every one of these checks (the build
+  volume is asked read-only) and prints the record it would write with its SHA-256, the head
+  note entry it would add and the copies it would make, writing nothing; its answer counts
+  as a success only in that mode. `--json` prints the whole answer, the exact record text
+  (`record_text`) included. Schema validity alone does not make a record the right one (a
+  record of one version can validly name another version's checkout), so `aw sync-version`
+  copies the record only when it is the published one: it refuses while a publication is
+  not finished, when the record's bytes are not the ones the last finished publication
+  wrote (`aw-published.json`; an abandoned or failed attempt never replaces it) or that
+  publication is not the newest `PUBLISHED` entry, when its head is not the head of the
+  newest `PUBLISHED` entry or its version not that entry's `VERSION`, and when there is no
+  `PUBLISHED` entry at all. With no finished publication recorded yet, the record's own
+  checkout must confirm it: read from its own pointers, on the branch the record names, at
+  the commit it names, with the configured integration ref at that commit, and with the
+  same version in the commit itself (its `VERSION` as git reads it), in the checkout's
+  `VERSION` file and in the record; commit data that is missing or cannot be read is a
+  refusal, decided before the build volume is used. It also refuses a record that does not match
+  the schema. A tool that needs the record afterwards (a copy of
+  its own, an index scope) reads it from the publish answer or from the publication record
+  and does not write the record itself, so publish stays its one writer.
+  A checkout seen under
+  another mount point than the one its git pointers were written with (a container that
+  mounts the same folders elsewhere) is described by `broadcast.path_aliases`, a list of
+  `[written, local]` folder pairs: a pointer path that starts with the written folder is
+  read at the local one (in both pointers, before the first git command, and that one local
+  admin folder is used for every git command), and the record names the checkout in the
+  written form.
 - **Stale bases:** after a publish, `aw gate` and `aw request` refuse a commit that does not
   contain the published head (`STALE BUILDER`, with the merge command and the reply
   command). A worker that cannot merge yet answers the new-builder message with `--defer

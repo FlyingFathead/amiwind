@@ -10,6 +10,10 @@ opens any map without picking a folder. Python standard library only. Its only
 writes: the Faces page's rankings file, only when started with --faces SET, and
 the Playtest page's start, retry and stop requests, only with --playtest DIR.
 
+  --serial-logs DIR   Also serve the local Serial tab's capture list through a separate loopback helper.
+               Add --serial-port PORT for an emulator on 127.0.0.1 or --serial-device TTY for a Linux adapter.
+               No guest contact until you pair. See docs/EXPERIMENTAL-SERIAL.md.
+
   --data DIR   world-progress.json and the local layers (island.png/.json,
                island-world.png/.json, island-cells.json); missing ones are skipped
   --maps DIR   built maps (*.bsp), served on demand
@@ -3382,6 +3386,10 @@ def main(argv=None):
     p.add_argument('--maps', type=Path)
     p.add_argument('--metrics', type=Path, help='Map metrics layer, or a world estimate metrics.json/.csv')
     p.add_argument('--progress', type=Path, help='CHIM Progress Tracker folder (tools/cell_progress.py --out) or its cell-progress.json')
+    p.add_argument('--serial-logs', type=Path, help='Serial: private transcript and timeline folder')
+    serial_target = p.add_mutually_exclusive_group()
+    serial_target.add_argument('--serial-port', type=int, help='Serial: emulator TCP serial port on 127.0.0.1')
+    serial_target.add_argument('--serial-device', help='Serial: dedicated Linux tty')
     p.add_argument('--builds', type=Path, help='Monitor: the folder holding your build runs')
     p.add_argument('--monitor-docker', metavar='VOLUME[:PATH]',
                    help='Monitor: builds in a Docker volume (default PATH build), read by a read-only container')
@@ -3747,7 +3755,11 @@ def main(argv=None):
     Handler.map_service = map_serve.MapService(map_serve.Folders(fixed, a.settings or default_settings()), route,
                                                refusal=page_write_refusal, may_write=Handler.map_writer)
     map_given = a.game_map or a.map_inbox or a.map_library or a.map_runs or a.map_notify or route
-    if (not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build
+    if (a.serial_port is not None or a.serial_device) and not a.serial_logs:
+        p.error('a serial target requires --serial-logs DIR')
+    if a.serial_logs and a.bind not in ('127.0.0.1', 'localhost'):
+        p.error('serve Serial only on 127.0.0.1')
+    if (not a.serial_logs and not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build
             and not a.gallery and not a.faces and not a.live and not a.playtest and not a.tracker_todo
             and not a.tracker_register and not a.stalemate_file and not map_given):
         p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, '
@@ -3897,6 +3909,21 @@ def main(argv=None):
         threading.Thread(target=Handler.gallery_posters, name='toolkit-gallery-posters', daemon=True).start()
     else:
         Handler.posters_status = {'on': False, 'every': 0}
+    serial_server = None
+    if a.serial_logs:
+        import toolkit_serial
+        try:
+            a.serial_logs.mkdir(mode=0o700, parents=True, exist_ok=True)
+            hub = toolkit_serial.SerialHub(a.serial_logs, a.serial_port, a.serial_device)
+            serial_server = toolkit_serial.make_server(hub, url.rstrip('/'))
+        except (ValueError, OSError) as exc:
+            server.server_close()
+            if registration:
+                toolkit_supervisor.mark_stopped(registration, Handler.server_info)
+            p.error('Serial: ' + str(exc))
+        threading.Thread(target=serial_server.serve_forever, name='toolkit-serial', daemon=True).start()
+        url += 'amiwind-toolkit/index.html?served=1#serial'
+        print('  Serial: %s' % url, flush=True)
     if a.open:
         webbrowser.open(url)
     if a.instances:
@@ -3917,6 +3944,10 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
+        if serial_server:
+            serial_server.shutdown()
+            serial_server.server_close()
+            hub.close()
         if isinstance(Handler.builds, Cached) and isinstance(Handler.builds.source, CommandBuilds):
             Handler.builds.source.stop()
         if registration:

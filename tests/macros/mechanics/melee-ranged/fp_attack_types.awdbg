@@ -258,8 +258,8 @@ dbg camera first
 echo fp attack types: every weapon kind and the fists played the attack chosen, in both views
 dbg ready none
 waitfor line "dbg ready: none: OK" timeout 30
-dbg combat bestattack on
-waitfor line "Always use best attack: on" timeout 10
+dbg combat bestattack off
+waitfor line "Always use best attack: off" timeout 10
 dbg camera swings off
 waitfor line "Swing lines: off" timeout 10
 dbg combat on

@@ -117,10 +117,11 @@ class CombatNativeTests(unittest.TestCase):
         native.NativeSourceTests().compile_run('aga_combat_rules_test.c', [SRC / 'aw_combat_rules.c'], cflags=UBSAN)
 
     def test_engine_layer_chase_swings_punch_bar_music_death_and_residents(self):
-        native.NativeSourceTests().compile_run(
-            'aga_combat_test.c', [SRC / n for n in ('aw_combat.c', 'aw_combat_rules.c', 'aw_move_rules.c', 'aw_npcpath.c',
-                                                    'mathlib.c', 'aw_anim.c', 'aw_cast_rules.c', 'aw_effects.c')],
-            defines=('AW_ANIM_HOST_TEST',), cflags=UBSAN)
+        for flags in (('AW_ANIM_HOST_TEST',), ('AW_ANIM_HOST_TEST', 'AW_PIT_LINK')):
+            native.NativeSourceTests().compile_run(
+                'aga_combat_test.c', [SRC / n for n in ('aw_combat.c', 'aw_combat_rules.c', 'aw_move_rules.c', 'aw_npcpath.c',
+                                                        'mathlib.c', 'aw_anim.c', 'aw_cast_rules.c', 'aw_effects.c')],
+                defines=flags, cflags=UBSAN)
 
     def test_actual_no_dice_readout_and_negative_sentinels(self):
         native.NativeSourceTests().compile_run(
@@ -367,15 +368,18 @@ class CombatSourceContractTests(unittest.TestCase):
         self.assertIn('"Combat: %s cannot reach you and flees (at %ld %ld %ld, you at %ld %ld %ld; gap %ld, "', lost)
         self.assertIn('(long)gap,(long)dz', lost)
 
-    def test_best_attack_on_by_default_in_prefs_and_migrated_once(self):
-        # BEST-ATTACK-OPTION-62: on by default (an AmiWind default), one saved value shown on Options > Prefs, and a
-        # configuration saved before it (defaults level below 2) takes the new default once.
-        self.assertIn('static cvar_t best_cvar={"aw_combat_best_attack","1",true};', code('aw_combat.c'))
+    def test_best_attack_off_by_default_in_prefs_and_migrated_once(self):
+        # BEST-ATTACK-OPTION-62: off by default (the original's default, the maintainer's decision of 29 December 2026),
+        # one saved value shown on Options > Prefs, and a configuration saved while it was on by default (defaults
+        # level below 6) takes the default off once.
+        self.assertIn('static cvar_t best_cvar={"aw_combat_best_attack","0",true};', code('aw_combat.c'))
+        self.assertIn('void AW_CombatDefaultsMigrate(int level) {\n    if(level<6)Cvar_SetValue(best_cvar.name,0);\n}',
+                      code('aw_combat.c'))
         menu = code('aw_menu.c')
         # PLANT-PICK-DIRECT-DEFAULT-69 beside it; the difficulty after them (COMBAT-DIFFICULTY-NOT-SCALED-69), then
         # the console stream (DEBUG-TEXT-STREAM-SWITCH-73), then the title menu's style, the last row
         # (TITLE-MENU-STYLE-SETTING-77)
-        self.assertIn('ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,\n    ROW_DIFFICULTY,ROW_STREAM,ROW_TITLE};', menu)
+        self.assertIn('ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,\n    ROW_DIFFICULTY,ROW_STREAM,ROW_TITLE,ROW_ADDITIONAL};', menu)
 
     def test_the_difficulty_scales_the_players_hits(self):
         # COMBAT-DIFFICULTY-NOT-SCALED-69 (OpenMW 0.53 combat/common.lua adjustDamageForDifficulty): one saved value
@@ -397,8 +401,9 @@ class CombatSourceContractTests(unittest.TestCase):
         self.assertIn('\nPLAYTESTING|difficulty|aw_difficulty|', catalogue)
         self.assertIn('Cvar_SetValue("aw_combat_best_attack",Cvar_VariableValue("aw_combat_best_attack")?0:1)', menu)
         self.assertIn('aw_defaults_migrate=AW_CombatDefaultsMigrate;', code('aw_combat.c'))
-        # the defaults level 2 hands a configuration to the combat options; level 4 (v0.0.70) the falling weather on
-        self.assertIn('#define DEFAULTS_LEVEL 5',(SRC / 'aw_fog.c').read_text(encoding='utf-8'))
+        # the defaults level 2 hands a configuration to the combat options; level 4 (v0.0.70) the falling weather on;
+        # level 6 (v0.0.78) best attack off again
+        self.assertIn('#define DEFAULTS_LEVEL 6',(SRC / 'aw_fog.c').read_text(encoding='utf-8'))
 
     def test_settings_names_match_the_builder(self):
         names = re.findall(r'"(\w+)"', code('aw_combat_rules.c').split('names[AW_COMBAT_SETTING_COUNT]={')[1].split('};')[0])

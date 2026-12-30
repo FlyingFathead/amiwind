@@ -45,7 +45,7 @@ iframe.active{display:block}
 <body>
 <header>
   <img src="../resources/media/AmiWind_logo_name_only.png" alt="AmiWind">
-  <h1>Toolkit<button type="button" class="note" id="helpbtn" title="Help for this page. Everything here runs in your browser. Views of the world are made from your own Morrowind files and build output on your machine; nothing is uploaded." aria-label="Help for this page" aria-haspopup="dialog" aria-expanded="false">?</button><small id="toolkit-version" title="Set by hand when the Toolkit is next updated">Last updated with AmiWind v0.0.77</small></h1>
+  <h1>Toolkit<button type="button" class="note" id="helpbtn" title="Help for this page. Everything here runs in your browser. Views of the world are made from your own Morrowind files and build output on your machine; nothing is uploaded." aria-label="Help for this page" aria-haspopup="dialog" aria-expanded="false">?</button><small id="toolkit-version" title="Set by hand when the Toolkit is next updated">Last updated with AmiWind v0.0.78</small></h1>
   <div id="pages"><button type="button" class="awburger" id="navburger" aria-label="Toolkit pages" aria-expanded="false" title="Toolkit pages">&#9776;</button>
   <nav role="tablist" class="awlinks">
     <button role="tab" id="tab-game" aria-selected="false">Game</button>
@@ -54,6 +54,7 @@ iframe.active{display:block}
     <button role="tab" id="tab-inspector" aria-selected="false">3D Inspector</button>
     <button role="tab" id="tab-map" aria-selected="false">Map</button>
     <button role="tab" id="tab-monitor" aria-selected="false">Build Monitor</button>
+    <button role="tab" id="tab-serial" aria-selected="false">Serial</button>
     <button role="tab" id="tab-meshes" aria-selected="false">Mesh Compare</button>
     <button role="tab" id="tab-seam" aria-selected="false">Seam Check</button>
     <button role="tab" id="tab-gallery" aria-selected="false">Gallery</button>
@@ -69,6 +70,7 @@ iframe.active{display:block}
   <iframe id="inspector" title="3D Map Inspector"></iframe>
   <iframe id="map" title="Map: the game's map from your own game files, its coordinates and paths drawn on it"></iframe>
   <iframe id="monitor" title="Monitor: follow a build"></iframe>
+  <iframe id="serial" title="Serial console and recent logs"></iframe>
   <iframe id="meshes" title="Mesh Compare: two meshes side by side"></iframe>
   <iframe id="game" title="Game: the features of the game"></iframe>
   <iframe id="seam" title="Seam Check: where neighbouring cells join"></iframe>
@@ -96,10 +98,11 @@ const frame = document.getElementById('world'), inspector = document.getElementB
   seamFrame = document.getElementById('seam'), galleryFrame = document.getElementById('gallery'), liveFrame = document.getElementById('live'),
   gameFrame = document.getElementById('game'), facesFrame = document.getElementById('faces'),
   playtestFrame = document.getElementById('playtest'), trackerFrame = document.getElementById('tracker'),
-  mapFrame = document.getElementById('map');
-const TABS = ['game', 'world', 'local', 'inspector', 'map', 'monitor', 'meshes', 'seam', 'gallery', 'faces', 'live', 'playtest', 'tracker'];
+  mapFrame = document.getElementById('map'), serialFrame = document.getElementById('serial');
+const TABS = ['game', 'world', 'local', 'inspector', 'map', 'monitor', 'serial', 'meshes', 'seam', 'gallery', 'faces', 'live', 'playtest', 'tracker'];
 // the Map (map.html) beside the 3D Inspector: the world views together, the build tools after them
-const SIMPLE = {game: [gameFrame, 'game.html'], map: [mapFrame, 'map.html'], seam: [seamFrame, 'seam-check.html'], gallery: [galleryFrame, 'gallery.html'],
+const SIMPLE = {game: [gameFrame, 'game.html'], map: [mapFrame, 'map.html'],
+  serial: [serialFrame, 'serial.html'], seam: [seamFrame, 'seam-check.html'], gallery: [galleryFrame, 'gallery.html'],
   faces: [facesFrame, 'faces.html'], live: [liveFrame, 'live.html'], playtest: [playtestFrame, 'playtest.html'],
   tracker: [trackerFrame, 'tracker.html']};
 frame.src = 'world-map.html' + location.search;  // ?served=1 from tools/toolkit_serve.py

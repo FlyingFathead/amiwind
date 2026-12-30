@@ -540,6 +540,11 @@ int AW_ActorItem(int item,aw_item_t *out){
     return 1;
 }
 static struct {char *name;xcommand_t f;} commands[8];static int command_count;
+int AW_CombatSwingChoice(float *fwd,float *side);
+#ifdef AW_PIT_LINK
+static int pit_active;
+int AW_PitOwnsInput(void){return pit_active;}
+#endif
 static cvar_t *cvars[16];static int cvar_count;
 void Cmd_AddCommand(char *name,xcommand_t f){commands[command_count].name=name;commands[command_count++].f=f;}
 void Cvar_RegisterVariable(cvar_t *v){v->value=(float)atof(v->string);cvars[cvar_count++]=v;}
@@ -903,12 +908,31 @@ int main(void){
      large_target=NULL;
      run("aw_combat_cmd melee exact");p->v.v_angle[1]=0;
      aw_combat_pc_hit=NULL;column_target=NULL;target=npc;}
-    /* BEST-ATTACK-OPTION-62: on by default; a configuration from before level 2 takes it once */
+    /* BEST-ATTACK-OPTION-62: off by default (the original's, 29 December 2026); a configuration from before level 6 (saved
+     * while it was on by default) is switched off once; a later choice stays */
     {int i,found=0;
-     for(i=0;i<cvar_count;i++)if(!strcmp(cvars[i]->name,"aw_combat_best_attack")){found=1;assert(!strcmp(cvars[i]->string,"1"));
-         Cvar_SetValue("aw_combat_best_attack",0);AW_CombatDefaultsMigrate(1);assert(cvars[i]->value==1);
-         Cvar_SetValue("aw_combat_best_attack",0);AW_CombatDefaultsMigrate(2);assert(cvars[i]->value==0);
-         run("aw_combat_cmd bestattack on");assert(cvars[i]->value==1);}
+     for(i=0;i<cvar_count;i++)if(!strcmp(cvars[i]->name,"aw_combat_best_attack")){found=1;assert(!strcmp(cvars[i]->string,"0"));
+         Cvar_SetValue("aw_combat_best_attack",1);AW_CombatDefaultsMigrate(1);assert(cvars[i]->value==0);
+         Cvar_SetValue("aw_combat_best_attack",1);AW_CombatDefaultsMigrate(5);assert(cvars[i]->value==0);
+         Cvar_SetValue("aw_combat_best_attack",1);AW_CombatDefaultsMigrate(6);assert(cvars[i]->value==1);
+         run("aw_combat_cmd bestattack off");assert(cvars[i]->value==0);
+         run("aw_combat_cmd bestattack on");assert(cvars[i]->value==1);
+         assert(AW_CombatSwingChoice(NULL,NULL));
+#ifdef AW_PIT_LINK
+         {float forward,side;
+          pit_active=1;
+          assert(!AW_CombatSwingChoice(&forward,&side));
+          assert(AW_CombatPlayerAttackType()==AW_CombatMovementAttack(forward,side));
+          run("aw_combat_cmd bestattack off");assert(cvars[i]->value==1);
+          pit_active=0;
+          assert(AW_CombatSwingChoice(NULL,NULL));
+          Cvar_SetValue("aw_combat_best_attack",0);
+          pit_active=1;run("aw_combat_cmd bestattack on");assert(cvars[i]->value==0);
+          Cvar_SetValue("aw_combat_best_attack",1);
+          assert(!AW_CombatSwingChoice(NULL,NULL));
+          pit_active=0;assert(AW_CombatSwingChoice(NULL,NULL));}
+#endif
+     }
      assert(found);}
 
     /* the opponent dies: result won, explore music again */

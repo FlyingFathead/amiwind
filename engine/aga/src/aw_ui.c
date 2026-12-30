@@ -245,6 +245,7 @@ static cvar_t dialogue_method={"aw_dialogue_box_display_method","3",true};
 static cvar_t dialogue_layout={"aw_dialogue_box_layout","3",true};
 static cvar_t voice_names={"aw_show_speaker_name_during_voiceovers","0",true};
 static cvar_t voice_style={"aw_voice_dialogue_display_style","2",true};
+#define ARENA_VOICE 2 /* a voice line also visible in the Arena's full-screen view */
 static int subtitle_voice;
 static int subtitle_pickup;
 static cvar_t animate_item_pickups={"aw_animate_item_pickups","1",true};
@@ -1852,9 +1853,22 @@ void AW_UIPickupTaken(const char *name,int count,double duration) {
     else Q_snprintf(line,sizeof(line),"Picked up %s.",name);
     AW_UIPickupNotice(line,duration);
 }
+/* DROP-NAME-ONLY-BOX-78 (the maintainer, 29 December 2026): a drop says what was done, "Dropped NAME." or "Dropped COUNT
+ * NAME.", not the item's name alone in the box; the same setting as the pick-up line (0: no line, as the original). */
+void AW_UIDropped(const char *name,int count,double duration) {
+    char line[160];
+    if(!name || !*name || !pickup_message.value)return;
+    if(count>1)Q_snprintf(line,sizeof(line),"Dropped %ld %s.",(long)count,name);
+    else Q_snprintf(line,sizeof(line),"Dropped %s.",name);
+    AW_UIPickupNotice(line,duration);
+}
 void AW_UIVoiceSubtitle(const char *name,const char *text,double duration) {
     AW_UISubtitle(name,text,duration);
     if(pending)pending_voice=1;else subtitle_voice=1;
+}
+void AW_UIArenaSubtitle(const char *name,const char *text,double duration) {
+    AW_UISubtitle(name,text,duration);
+    if(pending)pending_voice=ARENA_VOICE;else subtitle_voice=ARENA_VOICE;
 }
 void AW_UICenterMessage(const char *text) {
     char name[80];const char *p=strchr(text,'\n');int n;double duration=AW_SpeechRemaining();int voiced=duration>0;
@@ -2256,8 +2270,8 @@ void AW_UIDraw(void) {
      * dialogue window): the notice box rises over the bottom of the screen the same way */
     if(aw_ui_over_window && h<72)h=72;
     /* SKILL-RAISE-NOT-SEEN-62: a full view with no strip under it (the third-person and idle cameras) shows no
-     * line, except a held notice (the skill raise): it rises over the bottom of the view, as in photo mode */
-    if(h<24 && subtitle_held)h=72;
+     * ordinary line. A held notice or an Arena taunt rises over the bottom of the view, as in photo mode. */
+    if(h<24 && (subtitle_held || subtitle_voice==ARENA_VOICE))h=72;
     if(h<24)return;
     legacy=AW_UIDialogueMethod()==1;centered=!legacy && dialogue_layout.value!=1;
     show_name=speaker[0] && (!subtitle_voice || AW_UIVoiceNames());

@@ -40,9 +40,9 @@ static int cyan_pixels,cyan_left,cyan_right,cyan_top,cyan_bottom,button_x,button
 /* eleven since READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons (map_vars[10]) */
 /* twelve since MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): aw_map_picture (map_vars[11]) */
 /* fourteen since INVENTORY-ITEM-INFO-STYLE2-66: the inventory's style and its close key (aw_inventory_style,
- * aw_key_inv_close), registered last (map_vars[12], map_vars[13]) */
-static cvar_t *map_vars[14];static int map_var_count,debug_overlays=1;
-void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<14);v->value=atof(v->string);map_vars[map_var_count++]=v;}
+ * aw_key_inv_close), (map_vars[12], map_vars[13]), followed by aw_stolenhint */
+static cvar_t *map_vars[15];static int map_var_count,debug_overlays=1;
+void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<15);v->value=atof(v->string);map_vars[map_var_count++]=v;}
 void Cvar_SetValue(char *name,float value){int i;for(i=0;i<map_var_count;i++)if(!strcmp(name,map_vars[i]->name)){map_vars[i]->value=value;return;}assert(0);}
 int AW_DebugOverlaysEnabled(void){return debug_overlays;}
 /* the console's words for the map's commands (MAP-VERSION-2-DEFAULT-68: dbg dbgmap, dbg maptype); 1 word otherwise */
@@ -103,7 +103,25 @@ static int count_panel_key(int key,int x,int y){(void)key;(void)x;(void)y;panel_
 static void count_ok(int count){counted=count;counted_calls++;}
 int AW_ReaderActive(void){return 0;}
 int AW_CharacterActive(void){return 0;}
+#ifdef AW_PIT_LINK
+static int gallery,pit_owned,pit_playing,pit_notices,map_notices;
+int AW_GalleryActive(void){return gallery;}
+int AW_PitOwnsInput(void){return pit_owned;}
+int AW_PitPlaying(void){return pit_playing;}
+void AW_UIHeldNotice(const char *text,double duration,double hold){
+    if(!strcmp(text,"Map is disabled in the Vivec Arena mode.")){
+        assert(hold>0 && duration>=hold);map_notices++;return;
+    }
+    assert(!strcmp(text,"Journal is disabled in the Vivec Arena mode."));
+    assert(hold>0 && duration>=hold);pit_notices++;
+}
+void AW_InventoryOpen(void);
+void AW_WorldUIClose(void);
+const char *AW_InventoryShutReason(void);
+const char *AW_WorldUIMenuShutReason(void);
+#else
 int AW_GalleryActive(void){return 0;}
+#endif
 int AW_WorldToSource(const char *name,const float *local,float *world){
  int i;if(strcmp(name,"vf0000"))return 0;
  for(i=0;i<3;i++)world[i]=local[i]*4;world[0]+=4096;world[2]+=2048;return 1;
@@ -1209,7 +1227,7 @@ static void journal_links_test(void){
     /* pressed and let go over it: the topic's page, "Earned Event" (its name in the header red, ink 240 here) */
     pointer_to(LEFT_TEXT_X+6,44);draw();AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
     assert(strstr(drawn,"Caius: About Earned Event.") && !strstr(drawn,"16 Last Seed (Day 1)"));
-    assert(drawn_colour("Earned Event")==240 && hint_is("Page 1/1  Tab list Q journal J close"));
+    assert(drawn_colour("Earned Event")==240 && hint_is("Topic 1/1 Tab list Q journal J close"));
     /* Q: the dated journal; Tab: the quest list; Enter: the quest's newest entry, its topic name a link too */
     AW_WorldUIKey('q',1);draw();assert(strstr(drawn,"16 Last Seed (Day 1)"));
     AW_WorldUIKey(K_TAB,1);AW_WorldUIKey(K_ENTER,1);draw();
@@ -1355,7 +1373,10 @@ static void journal_index_test(void){
     assert(drawn_colour("We")==link && colour_x==LEFT_TEXT_X);
     pointer_to(LEFT_TEXT_X+1,colour_y+3);draw();assert(drawn_colour("We")==over && drawn_colour("lco")==over);
     AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
-    assert(!strncmp(hint,"Page ",5) && strstr(hint,"  Tab list Q journal J close") && !index_shown());
+    assert(!strncmp(hint,"Topic ",6) && strstr(hint," Tab list Q journal J close") && !index_shown());
+    /* Following the link changed only the view. Q returns to this spread with the full count. */
+    AW_WorldUIKey('q',1);draw();
+    sprintf(expect,"Page 1/%d  Q quests T topics J close",pages);assert(hint_is(expect));
     AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
     line_chars=0;
     aw_journal_heard_count=NULL;aw_journal_heard_at=NULL;aw_journal_topic_name=NULL;aw_journal_entry_text=NULL;
@@ -1556,7 +1577,7 @@ static void journal_index_v5_keys_test(void){
     AW_WorldUIKey(K_DOWNARROW,1);draw();assert(drawn_colour("Earned Event")==ink && word_colour[3]==hot);
     AW_WorldUIKey(K_UPARROW,1);draw();assert(drawn_colour("Earned Event")==hot && word_colour[3]==brown);
     AW_WorldUIKey(K_SPACE,1);draw();
-    assert(strstr(drawn,"Caius: About Earned Event.") && hint_is("Page 1/1  Tab list Q journal J close"));
+    assert(strstr(drawn,"Caius: About Earned Event.") && hint_is("Topic 1/1 Tab list Q journal J close"));
     /* Escape: the topic's page to E's page (its row highlighted), the letters, the dated journal, then closed */
     AW_WorldUIKey(K_ESCAPE,1);draw();assert(hint_is(page) && drawn_colour("Earned Event")==hot && AW_WorldUIActive());
     AW_WorldUIKey(K_ESCAPE,1);draw();assert(hint_is(grid) && letter_colour[4]==ink && AW_WorldUIActive());
@@ -1774,7 +1795,7 @@ int main(int argc,char **argv){
      * version 1's, the map before it, kept as it was (aw_map_version 1); map_v2_test checks version 2 */
     /* READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons, registered after it, saved; 5 by default since v5 (3 before);
      * the journal tests below are v3's, the layout before it, kept as it was; journal_index_v5_test checks v5 */
-    assert(map_var_count==14 && !strcmp(map_vars[10]->name,"aw_journal_buttons") && !strcmp(map_vars[10]->string,"5") &&
+    assert(map_var_count==15 && !strcmp(map_vars[10]->name,"aw_journal_buttons") && !strcmp(map_vars[10]->string,"5") &&
            map_vars[10]->archive);
     /* MAP-LOCAL-PICTURE: aw_map_picture, the room's picture on the local map by default, saved */
     assert(!strcmp(map_vars[11]->name,"aw_map_picture") && !strcmp(map_vars[11]->string,"1") && map_vars[11]->archive);
@@ -1782,6 +1803,7 @@ int main(int argc,char **argv){
      * tests (aga_inventory_ui_test.c) set style 1 for the window of before and check style 2 apart */
     assert(!strcmp(map_vars[12]->name,"aw_inventory_style") && !strcmp(map_vars[12]->string,"2") && map_vars[12]->archive);
     assert(!strcmp(map_vars[13]->name,"aw_key_inv_close") && !strcmp(map_vars[13]->string,"Q") && map_vars[13]->archive);
+    assert(!strcmp(map_vars[14]->name,"aw_stolenhint") && map_vars[14]->value==1 && map_vars[14]->archive);
     Cvar_SetValue("aw_journal_buttons",3);
     assert(!strcmp(map_vars[9]->name,"aw_map_version") && !strcmp(map_vars[9]->string,"2") &&
            map_vars[9]->value==2);
@@ -1838,6 +1860,29 @@ int main(int argc,char **argv){
       cl.viewangles[YAW]=0;arrow_on=0;draw();assert(marker_x==x && marker_y==y);}
      AW_WorldUIKey('m',1);strcpy(sv.name,"balmora");player.v.origin[0]=player.v.origin[1]=player.v.origin[2]=0;
     }
+#ifdef AW_PIT_LINK
+    {int before=paper_opens;float hp=player.v.health;
+     gallery=pit_owned=1;player.v.health=100;
+     journal_command();assert(pit_notices==1 && !AW_WorldUIActive() && key_dest==key_game);
+     AW_InventoryOpen();assert(!AW_WorldUIActive());   /* before the first live tick */
+     pit_playing=1;
+     journal_command();assert(pit_notices==2 && !AW_WorldUIActive() && key_dest==key_game);
+     key_dest=key_console;journal_command();assert(pit_notices==3 && !AW_WorldUIActive() && key_dest==key_console);
+     key_dest=key_game;map_command();assert(map_notices==1 && !AW_WorldUIActive() && key_dest==key_game);
+     assert(!AW_WorldUIOpenPanel(menu_panel_draw,menu_panel_key,NULL));
+     AW_InventoryOpen();assert(AW_WorldUIActive() && !AW_InventoryShutReason() && key_dest==key_menu);
+     journal_command();assert(pit_notices==4 && !AW_InventoryShutReason() && key_dest==key_menu);
+     AW_WorldUIClose();assert(key_dest==key_game);
+     assert(AW_WorldUIOpenMenuPanel(menu_panel_draw,menu_panel_key,NULL,AW_MENU_STATS));
+     assert(!AW_WorldUIMenuShutReason());AW_WorldUIClose();
+     assert(AW_WorldUIOpenMenuPanel(menu_panel_draw,menu_panel_key,NULL,AW_MENU_MAGIC));
+     assert(!AW_WorldUIMenuShutReason());AW_WorldUIClose();
+     pit_playing=pit_owned=0;   /* debug gallery keeps its usual rules */
+     journal_command();assert(!AW_WorldUIActive() && pit_notices==4 && paper_opens==before);
+     AW_InventoryOpen();assert(!AW_WorldUIActive() && !strcmp(AW_InventoryShutReason(),"the gallery is open"));
+     assert(!AW_WorldUIOpenMenuPanel(menu_panel_draw,menu_panel_key,NULL,AW_MENU_MAGIC));
+     gallery=0;player.v.health=hp;}
+#endif
     journal_command();draw();assert(strstr(drawn,"No entries yet."));AW_WorldUIKey('j',1);
     assert(AW_JournalAdd(&aw_state,"quest",1));assert(AW_JournalAdd(&aw_state,"quest",10));
     /* the book reads the dated history on the world change list (aw_jhist.h), as the engine's Journal writes it */
@@ -1875,8 +1920,8 @@ int main(int argc,char **argv){
      assert(strstr(drawn,"Caius: About bed.") && !index_shown());
      /* a topic page: its page of its pages and its keys (it read "-1/2  Tab list ..." on the engine before v0.0.75-dev13,
       * a quest entry's line); Home and End keep to its pages (they loaded a quest entry over it) */
-     assert(hint_is("Page 1/1  Tab list Q journal J close"));
-     AW_WorldUIKey(K_HOME,1);draw();assert(strstr(drawn,"Caius: About bed.") && hint_is("Page 1/1  Tab list Q journal J close"));
+     assert(hint_is("Topic 1/1 Tab list Q journal J close"));
+     AW_WorldUIKey(K_HOME,1);draw();assert(strstr(drawn,"Caius: About bed.") && hint_is("Topic 1/1 Tab list Q journal J close"));
      AW_WorldUIKey(K_END,1);draw();assert(strstr(drawn,"Caius: About bed.") && !strstr(drawn,"Welcome Hors."));
      AW_WorldUIKey(K_TAB,1);draw();assert(strstr(drawn,"Topics: B") && strstr(drawn,"bed"));   /* back to its letter */
      AW_WorldUIKey(K_ENTER,1);draw();assert(strstr(drawn,"About bed."));     /* bed still selected */

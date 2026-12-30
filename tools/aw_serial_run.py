@@ -4,7 +4,6 @@
 import argparse
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
-import fcntl
 import hashlib
 import json
 import math
@@ -14,9 +13,7 @@ import select
 import socket
 import stat
 import sys
-import termios
 import time
-import tty
 
 from aw_serial import Link, private
 
@@ -63,6 +60,11 @@ class Transport:
 
 @contextmanager
 def serial_port(path):
+    if os.name != "posix":
+        raise ValueError("physical serial requires a Linux tty")
+    import fcntl
+    import termios
+    import tty
     # Allow stable /dev/serial/by-id links. Exclude the system console.
     path = os.path.realpath(path)
     if not re.fullmatch(r"/dev/(?:tty(?:USB|ACM|AMA|S|THS|O|SC|mxc)|pts/)[0-9]+", path):

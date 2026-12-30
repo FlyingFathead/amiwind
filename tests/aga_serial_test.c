@@ -20,7 +20,13 @@ static const char *mode,*previous,*receipt,*intervals,*free_text;
 static aw_serial_meter_t meter;
 static void link_started(const char *id){serial_meter_start(&meter,id,1.0);}
 static aw_exec_batch_t staged;
-static int link_busy(void){return 0;}
+static int link_busy(void){return mode && !strcmp(mode,"exec-busy");}
+static int AW_RecorderActive(void){return mode && !strcmp(mode,"macro-busy");}
+static int COM_CheckParm(char *parm)
+{
+    const char *allow=getenv("AW_SERIAL_FIXTURE_EXPORT");
+    return allow && !strcmp(allow,parm);
+}
 static void link_owned(int script){(void)script;}
 static void link_state(char *out,int n)
 {
@@ -89,7 +95,8 @@ typedef struct {
 } aw_serial_t;
 static struct {int value;} aw_remote;
 static aw_serial_t *serial_link;
-static int ready,sent,waited;
+static int serial_poll_active=1;
+static int ready,sent,waited,feed;
 static int CheckIO(struct IORequest *req){(void)req;return ready;}
 static int WaitIO(struct IORequest *req){(void)req;assert(ready);waited++;return 0;}
 static void serial_close(void){serial_link=NULL;}
@@ -99,6 +106,10 @@ static void serial_start(aw_serial_t *s,int cmd,char *data,unsigned long len)
     (void)data;(void)len;
     assert(!s->pending);
     s->pending=cmd;sent++;
+    if(feed){
+        if(cmd==CMD_READ)memset(data,'x',len);
+        s->io->IOSer.io_Actual=cmd==SDCMD_QUERY?(unsigned long)feed:len;
+    }
 }
 #include "aw_serial_poll.h"
 
@@ -127,6 +138,45 @@ static void stalled(void)
     assert(!serial_link);
 }
 
+/* An immediately completing device, then one that stops consuming writes. */
+static void budgets(void)
+{
+    aw_serial_t s={0};
+    struct device dev={{0}};
+    int i;
+    const int limit[]={1,1,3,6,12};
+    s.io=&dev;serial_link=&s;ready=1;
+    for(i=0;i<=4;i++){
+        serial_poll_active=i;
+        feed=1;sent=waited=0;
+        s.pending=SDCMD_QUERY;dev.IOSer.io_Actual=1;
+        serial_poll();
+        assert(waited==limit[i] && sent==limit[i]);
+    }
+    /* 512 bytes in two reads. Do not consume a third block. */
+    feed=256;sent=waited=0;
+    s.pending=SDCMD_QUERY;dev.IOSer.io_Actual=256;
+    serial_poll();
+    assert(waited==4 && s.pending==SDCMD_QUERY && s.at==256);
+    /* Stop mid-buffer and resume before asking for more. */
+    feed=200;sent=waited=0;dev.IOSer.io_Actual=200;
+    serial_poll();
+    assert(waited==6 && !s.pending && s.at==112 && s.n==200);
+    feed=0;dev.IOSer.io_Actual=0;
+    serial_poll();
+    assert(s.at==200 && s.pending==SDCMD_QUERY);
+    sent=waited=0;serial_poll();
+    assert(waited==2 && sent==2 && s.pending==SDCMD_QUERY);
+    link_reply(&s.wire,1,'A',"ready",5);
+    s.pending=0;ready=0;serial_poll();
+    assert(s.pending==CMD_WRITE);
+    ready=0;sent=waited=0;
+    for(i=0;i<10000;i++)serial_poll();
+    assert(!waited && !sent && s.wire.send==30);
+    ready=1;dev.IOSer.io_Actual=29;serial_poll();
+    assert(!serial_link);
+}
+
 int main(void)
 {
     aw_link_t w={0};
@@ -139,7 +189,7 @@ int main(void)
     receipt=getenv("AW_SERIAL_FIXTURE_RECEIPT");
     intervals=getenv("AW_SERIAL_FIXTURE_INTERVALS");
     free_text=getenv("AW_SERIAL_FIXTURE_FREE");
-    stalled();
+    stalled();budgets();
     w.next=1;
     for(i=0;i<512;i++)link_log(&w,"x");
     link_log(&w,"end");

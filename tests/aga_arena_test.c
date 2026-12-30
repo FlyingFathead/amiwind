@@ -153,6 +153,17 @@ extern void AW_ArenaInit(void);extern void AW_ArenaEnd(void);
 extern int (*aw_arena_setup)(void (*done)(void));
 static void (*setup_continue)(void);static int setup_calls;
 static int setup(void (*done)(void)){setup_calls++;setup_continue=done;return 1;}
+static int box_active,local_lines,remote_lines,voice_slot,voice_missing;
+int AW_MsgBoxActive(void){return box_active;}
+int AW_GlutPitPick(unsigned sequence,unsigned short voice[2]){
+    voice[0]=(unsigned short)voice_slot;voice[1]=(unsigned short)(7+sequence);return !voice_missing;
+}
+int AW_GlutPitPlay(edict_t *e,const unsigned short voice[2]){
+    assert(voice[1]>=7);
+    if(e==client.edict){assert(voice[0]==voice_slot);local_lines++;}
+    else {assert(e && !e->free && voice[0]==1-voice_slot);remote_lines++;}
+    return 1;
+}
 static void draw(void){drawn[0]=0;AW_ArenaDraw();}
 static void spawn_scene(const char *map){
     edict_t *e;int i;
@@ -171,7 +182,7 @@ int main(void){
     p->v.mins[2]=-16.625f;p->v.maxs[2]=16.625f;
     aw_character.valid=1;aw_character.maximum[0]=80;aw_character.current[0]=10;aw_character.maximum[2]=300;aw_character.current[2]=5;
     AW_ArenaInit();assert(command_count==3 && aw_combat_result);
-    assert(!AW_ArenaActive());
+    assert(!AW_ArenaActive() && !AW_ArenaKey('t',1));
 
     /* list: the fighters, the gallery and any record */
     run("aw_arenapit list");assert(strstr(printed,"Mevil Molor (mevil molor)") && strstr(printed,"Ultis Salam") && strstr(printed,"3 humanoid NPCs"));
@@ -201,6 +212,7 @@ int main(void){
     assert(!strcmp(pr_strings+source_id[5].string,"mevil molor"));
     realtime=10;AW_ArenaSpawn(p);
     assert(AW_ArenaActive());
+    assert(AW_ArenaKey('T',1) && AW_ArenaKey('T',0) && !local_lines);
     assert(p->v.origin[0]==0 && p->v.origin[1]==-150 && fabs(p->v.origin[2]-(-116+16.625f))<.01f);
     assert(foe->v.origin[1]==150 && fabs(foe->v.origin[2]-(-116))<.01f);
     assert(fabs(p->v.angles[1]-90)<.01f && fabs(foe->v.angles[1]-(-90-90))<.01f);   /* face each other */
@@ -214,12 +226,16 @@ int main(void){
     realtime+=2.5;draw();assert(strstr(drawn,"FIGHT!") && !engages);
     realtime+=1;draw();assert(engages==1 && strstr(last_layout,"attack:10:8") && seed_at_engage==4242);
     draw();assert(strstr(drawn,"Vivec Arena: Mevil Molor"));
+    box_active=1;assert(AW_ArenaKey('t',1) && !local_lines);box_active=0;
+    assert(AW_ArenaKey('t',1) && AW_ArenaKey('t',0) && local_lines==1);
+    assert(AW_ArenaKey('T',1) && local_lines==1 && !remote_lines);
     assert(!AW_ArenaKey('n',1));                                       /* the fight: keys are the game's */
     assert(AW_ArenaKey(K_F1,1));draw();assert(strstr(drawn,"dbgmode arenapit list"));AW_ArenaKey(K_ESCAPE,1);
 
     /* the result: totals, keys */
     stats.started=20;stats.ended=31.5;stats.seed=4242;stats.player_hits=7;stats.player_misses=3;stats.dealt_health=94;
     aw_combat_result(1);draw();
+    assert(AW_ArenaKey('t',1) && local_lines==1);
     assert(strstr(drawn,"VICTORY") && strstr(drawn,"11.5 s") && strstr(drawn,"7 hits, 3 misses") && strstr(drawn,"Enter: rematch"));
     assert(AW_ArenaKey(K_ENTER,1) && reloads==1);
     assert(AW_ArenaKey('s',1) && reloads==2);                          /* same seed: replayed at the next engage */

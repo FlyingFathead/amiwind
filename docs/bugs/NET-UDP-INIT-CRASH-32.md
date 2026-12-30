@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 October 2026, in v0.0.32-dev |
 | Last checked | 24 December 2026 07:49 UTC, in v0.0.76-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
+| Status reason | Fixed in source in v0.0.78-dev1 (c904f00d64), 29 December 2026; not in a release yet. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | UDP network start-up (net_amigaudp.c) |
@@ -26,6 +26,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.78-dev1 (48690cc7, after v0.0.77) | 2026-12-29 | gate 18545 | The TCP/IP driver opens only when a network command asks for it (connect, search, listen, a dedicated server), never at boot or on a map load, and a failed start prints a console line instead of stopping the game |
+| fixed in source | a gated commit | v0.0.78-dev1 (c904f00d64) | 2026-12-29 | gate 18554 on f5c460d8c5; the network tests of netfix2 (red on the old sources, green on the new) | the network stack stays closed at a normal start and opens once on an explicit request; discovery follows a port change and a failed address lookup sends nothing; not yet seen on a real stack |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -39,6 +46,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-08: reported in v0.0.32-dev
 - 2026-10-08: NET-UDP-INIT-CRASH-32: The UDP start-up inherited from AmiQuake can end the game at boot when bsdsocket.library opens (unchecked lookup, `Sys_Error`); untested so far.
 - 2026-12-24 09:49 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the network start-up still uses the host lookup result without a null test (`net_amigaudp.c` lines 79-80) and stops the game when its control socket cannot be opened (lines 89-90); it is compiled in and ...
+- 2026-12-29: fixed in source: a gated commit, v0.0.78-dev1 (48690cc7, after v0.0.77); gate 18545: The TCP/IP driver opens only when a network command asks for it (connect, search, listen, a dedicated server), never at boot or on a map load, and a failed start prints a console line instead of stopping the game
+- 2026-12-29: fixed in source: a gated commit, v0.0.78-dev1 (c904f00d64); gate 18554 on f5c460d8c5; the network tests of netfix2 (red on the old sources, green on the new): the network stack stays closed at a normal start and opens once on an explicit request; discovery follows a port change and a failed address lookup sends nothing; not yet seen on a real stack
 
 <!-- END GENERATED TIMELINE -->
 
@@ -105,6 +114,7 @@ Family: Boot and engine start-up (`boot-startup`). The boot check and engine sta
 - HORS-AFTER-HALLOWEEN-CRASH-58 (no report page): dbg aw hors 0 after the Halloween benchmark crashes the game: NUM_FOR_EDICT: bad pointer
 - [LAUNCHER-GL-CONTEXT-FALLBACK-36](LAUNCHER-GL-CONTEXT-FALLBACK-36.md): When FS-UAE cannot create an OpenGL context, the Linux launcher ends in a raw X error instead of explaining it and offering software rendering
 - [MINIWIND-NO-WINUAE-PROFILE-33](MINIWIND-NO-WINUAE-PROFILE-33.md): MiniWind playtest packages ship only an FS-UAE profile: no WinUAE profile and no launcher
+- [NET-SHUTDOWN-SKIPS-ACTIVE-SOCKET-77](NET-SHUTDOWN-SKIPS-ACTIVE-SOCKET-77.md): At shutdown the network code closes only the first open connection and skips the others
 - [STARTUP-THEME-TIMING-23](STARTUP-THEME-TIMING-23.md): The startup logo faded too quickly and the theme started late
 - VIDEO-NTSC-NO-PAL-MODE-58 (no report page): On an NTSC machine the game stops at start: it asks for a PAL screen mode by name
 - [VIDEO-P96-MODEID-LOOKUP-FAILS-69](VIDEO-P96-MODEID-LOOKUP-FAILS-69.md): On some Picasso96 setups, such as one on PiStorm, the game cannot find its screen mode at start

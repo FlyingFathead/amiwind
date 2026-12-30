@@ -24,6 +24,7 @@ typedef struct {
     int index,count,lost,partial,readonly;
     unsigned long lines,discarded;
     FILE *file;
+    int file_script;
     unsigned long file_size,file_at,file_crc;
     char *script;
 } aw_link_t;
@@ -128,6 +129,10 @@ static void link_request(aw_link_t *w,unsigned long seq,char op,const char *data
             }
             sprintf(value,"%08lx",w->used);
             break;
+        case 'H': /* A complete staged script only. Leaves the draft in RAM. */
+            if(n || !w->script || !w->upload || w->used!=w->expected)goto refuse;
+            sprintf(value,"%08lx%08lx",w->used,w->checksum);
+            break;
         case 'G':
             if(!w->upload || w->used!=w->expected || n!=8 ||
                !link_hex(data,8,&a) || a>w->used)goto refuse;
@@ -171,18 +176,25 @@ static void link_request(aw_link_t *w,unsigned long seq,char op,const char *data
                 value[9+i]=w->log[(w->index+LINK_HISTORY-len+i)%LINK_HISTORY];
             value[9+len]=0;
             break;
+        case 'M': /* explicit script export, separate from the log key space */
         case 'F':
-            failure=link_file_open(w,data,n);
+            failure=op=='M'?link_macro_open(w,data,n):link_file_open(w,data,n);
             if(failure){error=failure;goto refuse;}
             sprintf(value,"%08lx",w->file_size);
             break;
         case 'J':
             if(!w->file || n!=8 || !link_hex(data,8,&a) || a!=w->file_at || a>=w->file_size)
                 goto refuse;
+            if(w->file_script && link_macro_busy()){
+                link_file_close(w);error="recorder or executor busy";goto refuse;
+            }
             b=w->file_size-a;
             if(b>LINK_REPLY)b=LINK_REPLY;
             if(fread(value,1,b,w->file)!=b){
                 link_file_close(w);error="short file read";goto refuse;
+            }
+            if(w->file_script && memchr(value,0,b)){
+                link_file_close(w);error="binary macro";goto refuse;
             }
             w->file_crc=link_crc(w->file_crc,value,(int)b);
             w->file_at+=b;
@@ -190,6 +202,9 @@ static void link_request(aw_link_t *w,unsigned long seq,char op,const char *data
             return;
         case 'K':
             if(!w->file || n || w->file_at!=w->file_size)goto refuse;
+            if(w->file_script && (link_macro_busy() || fseek(w->file,0,SEEK_END) || ftell(w->file)!=(long)w->file_size)){
+                link_file_close(w);error="macro changed or busy";goto refuse;
+            }
             link_file_close(w);
             sprintf(value,"%08lx",w->file_crc^0xffffffffUL);
             break;

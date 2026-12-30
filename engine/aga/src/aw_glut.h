@@ -231,6 +231,11 @@ void AW_GlutSpeakerValues(const aw_glut_t *g,int npc,const char *name,aw_textdef
 /* Engine part (aw_glut.c without AW_GLUT_HOST_TEST): */
 struct edict_s;
 void AW_GlutInit(void);
+/* Arena taunt. Two 16-bit values, race index times two plus female, then ATTACK entry.
+ * Select locally by sequence. Validate against the speaker's own profile on either machine.
+ * Play returns 1 only when the line starts with its subtitle. Zero means silence. */
+int AW_GlutPitPick(unsigned sequence,unsigned short voice[2]);
+int AW_GlutPitPlay(struct edict_s *actor,const unsigned short voice[2]);
 /* Spawn (#84 aw_glut_prep): the edict's record in the table (its aw_source_id); an NPC placed without its own
  * greeting (aw_voice empty, hello distance 0: library, region and batch-room actors) takes the hello distance,
  * reset distance and greet duration from the table; 1 when the record is there (a cached lookup after the first). */

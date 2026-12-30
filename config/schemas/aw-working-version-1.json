@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aw-working-version-1",
+  "title": "AmiWind working-version record (aw-working-version-1)",
+  "description": "The record of the version being worked on: written by aw publish (tools/aw_broadcast.py) with every field derived at that moment (working_version and head from the published commit, line and worktree from the checkout that holds it, updated from the clock), checked against this schema before it is written and again on the bytes read back, and copied byte for byte into the build volume (aw sync-version writes the copies again). No other field is allowed; nothing is carried over from the record it replaces. See docs/AW.md, section Broadcast.",
+  "type": "object",
+  "required": ["working_version", "line", "worktree", "head", "updated"],
+  "additionalProperties": false,
+  "properties": {
+    "working_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-(dev|rc)[0-9]+)?$"},
+    "line": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$"},
+    "worktree": {"type": "string", "minLength": 1, "pattern": "^[^\\\\]+$"},
+    "head": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+    "updated": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}$"},
+    "note": {"type": "string"},
+    "line_worktree_note": {"type": "string"}
+  }
+}

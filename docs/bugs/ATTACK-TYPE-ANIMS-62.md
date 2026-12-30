@@ -1,24 +1,37 @@
 # ATTACK-TYPE-ANIMS-62: With a sword and best attack off, slash, chop and thrust play the same attack animation
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.72-dev1 at 2026-12-04 16:06 +0200: Seen again in v0.0.72-dev1 with a spear: in first person every attack plays the same overhead two-handed chop, while the third-person view plays the thrust.
+- Reported with v0.0.77 at 2026-12-29 19:13 +0200: Reported again in v0.0.77 with Umbra: in first and in third person every attack direction swings the same way.
+- Reported with v0.0.77 at 2026-12-29 21:48 +0200: Seen again in v0.0.77 with a test character: every melee swing plays the overhead chop in first and third person, whatever the movement during the swing.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026 14:06 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026. |
+| Status | Open, since 29 December 2026, in v0.0.77 |
+| Last checked | 29 December 2026 19:48 UTC, in v0.0.77, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.76-dev3 and v0.0.77). |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
+| Reopened | &bull; 29 December 2026, 17:13 UTC, version v0.0.77 |
 | Where | Engine: player attack animation per attack type, first and third person |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 7 November 2026, in v0.0.62-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.62-dev1 (last seen) |
-| Severity | medium: the attack types differ in damage but look the same, so the player cannot see which one was chosen |
+| Persists in | v0.0.77 (last seen) |
+| Severity | high: Regressed in v0.0.77 (was medium): the attack types differ in damage but look the same, so the player cannot see which one was chosen |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | Weapons (`melee-ranged`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.76-dev3 (f08f69c) and v0.0.77 (34bb721) |
 | Playtest version | v0.0.62-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -31,13 +44,6 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
-
-| Stage | Who | Where | When | How | Why |
-| --- | --- | --- | --- | --- | --- |
-| fixed in source | developer | v0.0.76-attackfp (f08f69cfc2) | 2026-12-23 | tests/test_fp_attack_types.py with the native fixture tests/aga_fp_attack_types_test.c, and builder tests in tests/test_player_fp_parts.py; playtest macro mechanics/melee-ranged/fp_attack_types written, not run | In first person the arms now play the slash or the thrust that was chosen, not always the chop; the damage and the third person body already followed the choice. The builder adds ten frames for each of the two new groups per stance. Not yet seen in play. |
-| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit f08f69cfc (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
-
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -45,15 +51,37 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-07 | v0.0.62-dev1 | noticed | v0.0.62-dev1 | - | - | - | maintainer | - |
 | 2026-11-09 | v0.0.62 | filed | - | - | - | - | the maintainer | - |
 | 2026-12-04 16:06 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 with a spear: in first person every attack plays the same overhead two-handed chop, while the third-person view plays the thrust. |
+| 2026-12-29 19:13 +0200 | v0.0.77 | seen again | - | - | - | - | - | Reported again in v0.0.77 with Umbra: in first and in third person every attack direction swings the same way. |
+| 2026-12-29T17:13Z | v0.0.77 | came back | 2026_12_29_v0.0.77_full-v0.0.77-release_34bb721 | - | - | - | the maintainer | Came back between v0.0.76-dev3 (f08f69c) and v0.0.77 (34bb721). |
+| 2026-12-29 21:48 +0200 | v0.0.77 | seen again | - | - | - | - | maintainer | Seen again in v0.0.77 with a test character: every melee swing plays the overhead chop in first and third person, whatever the movement during the swing. |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 29 December 2026, 17:13 UTC | v0.0.77 | Came back between v0.0.76-dev3 (f08f69c) and v0.0.77 (34bb721) | not recorded | Reported again in v0.0.77 with Umbra: in first and in third person every attack direction swings the same way. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-07: reported in v0.0.62-dev1
 - 2026-12-04 16:06 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 with a spear: in first person every attack plays the same overhead two-handed chop, while the third-person view plays the thrust.
-- 2026-12-23: fixed in source: developer, v0.0.76-attackfp (f08f69cfc2); tests/test_fp_attack_types.py with the native fixture tests/aga_fp_attack_types_test.c, and builder tests in tests/test_player_fp_parts.py; playtest macro mechanics/melee-ranged/fp_attack_types written, not run: In first person the arms now play the slash or the thrust that was chosen, not always the chop; the damage and the third person body already followed the choice.
-- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit f08f69cfc (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-23: Before the regression: fixed in source, v0.0.76-attackfp (f08f69cfc2) (developer; tests/test_fp_attack_types.py with the native fixture tests/aga_fp_attack_types_test.c, and builder tests in tests/test_player_fp_parts.py; playtest macro ...
+- 2026-12-24 12:06 +0200: Before the regression: shipped, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) (the v0.0.76-dev3 snapshot build; the delivered build's commit cad533837 holds the fix commit f08f69cfc (in its git ...
+- 2026-12-29 19:13 +0200: seen again in v0.0.77: Reported again in v0.0.77 with Umbra: in first and in third person every attack direction swings the same way.
+- 2026-12-29 19:13 +0200: v0.0.77: Came back in v0.0.77 after its fix (v0.0.76-attackfp, v0.0.76-dev3, closed internally) did not hold: Reported again in v0.0.77 with Umbra: in first and in third person every attack direction swings the same way.
+- 2026-12-29 21:48 +0200: seen again in v0.0.77: Seen again in v0.0.77 with a test character: every melee swing plays the overhead chop in first and third person, whatever the movement during the swing.
+- 2026-12-29T17:13Z: came back in v0.0.77 (closed internally in v0.0.76-dev3 before): Reported again in v0.0.77 with Umbra: in first and in third person every attack direction swings the same way.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -157,6 +185,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67](CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67.md): The container window stays open when the player is moved to another place: it still shows the first container, and a take from it changes that container
 - [CORPSE-DISPOSE-MISSING-65](CORPSE-DISPOSE-MISSING-65.md): A corpse's loot window has no way to dispose of the body, so bodies pile up
 - [CORPSE-INVENTORY-NOT-OPENABLE-59](CORPSE-INVENTORY-NOT-OPENABLE-59.md): Bodies of dead NPCs and creatures cannot be opened to take what they carried
+- [CORPSE-LOOT-ONCE-ONLY-78](CORPSE-LOOT-ONCE-ONLY-78.md): A corpse can be searched only once: after the first loot window closes the body shows no action
 - [CREATURE-ANIM-TABLE-MISSING-76](CREATURE-ANIM-TABLE-MISSING-76.md): The storm atronach has no skeletal animation table, and the god Vivec and the default werewolf have no model or table in the build
 - [CREATURE-BIPED-ANIMS-62](CREATURE-BIPED-ANIMS-62.md): An actor without walk or attack animations glides and does not fight back (ash slave, corprus stalker, the arena NPC Zennammu)
 - [CREATURE-HOSTILE-FLEES-67](CREATURE-HOSTILE-FLEES-67.md): A hostile scrib in the wild runs away from the player instead of attacking
@@ -203,6 +232,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DOOR-LOAD-LOCKS-MISSING-51](DOOR-LOAD-LOCKS-MISSING-51.md): Load doors ignore the original game's locks: every door into a room opens, locked or not
 - [DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75](DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75.md): An owned door that the data leave unlocked and untrapped has no owner in the door table, so picking it after a script or the Lock effect locks it is no trespass
 - [DOOR-TRAPS-NOT-SPRUNG-55](DOOR-TRAPS-NOT-SPRUNG-55.md): Trapped doors and containers open without their trap
+- [DREMORA-STUCK-ON-ROCK-78](DREMORA-STUCK-ON-ROCK-78.md): A Dremora in the Ashlands stays on top of a rock while it fights
 - DROP-CHIM-REFUSED-59 (no report page): Dropping an item on a streamed outdoor map is refused: Cannot place items in this area yet
 - [DROP-ONLY-WHAT-IS-CARRIED-68](DROP-ONLY-WHAT-IS-CARRIED-68.md): A scripted Drop puts on the ground what the actor holds of the item and no more; OpenMW makes up the rest (a freed slave leaves one bracer, not two)
 - [DROP-REFUSED-CENSUS-ROOM-67](DROP-REFUSED-CENSUS-ROOM-67.md): Dropping an item in the first room of the Census and Excise Office is refused with "Cannot place items in this area yet; kept."
@@ -267,6 +297,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
 - [JOURNAL-NO-ROW-NOTICE-76](JOURNAL-NO-ROW-NOTICE-76.md): A quest stage without its own journal text still brings up the journal notice and adds a blank dated entry
+- [JOURNAL-TOPICS-NOT-FROM-SAVED-ENTRIES-78](JOURNAL-TOPICS-NOT-FROM-SAVED-ENTRIES-78.md): The journal's topics index from an imported save shows only topics met after the start, though the save's dated entries are all there
 - [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2
 - [KEY-ONLY-LOCK-PICKABLE-75](KEY-ONLY-LOCK-PICKABLE-75.md): A lock held by its key alone (lock level 0 with a key) can be picked; the original allows only the key or an Open spell
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
@@ -387,6 +418,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PERSUASION-BROKEN-62](PERSUASION-BROKEN-62.md): Persuasion in dialogue does nothing: Admire and Intimidate return to the topic list, Taunt shows nothing
 - [PHYSICS-GRAVITY-SCALE-36](PHYSICS-GRAVITY-SCALE-36.md): Gravity is Quake's 800 although the world is scaled 0.25: jumps and falls are several times faster than the original
 - PICKUP-PLACED-E-NO-TAKE-58 (no report page): The activate key on a placed item in reach takes nothing
+- [PIT-DUEL-TAP-LOST-78](PIT-DUEL-TAP-LOST-78.md): A quick attack tap by the guest in a cable duel could be lost when its press and release both arrived before the host's next step
 - PLACED-ITEMS-OUTDOORS-FIRST-FRAME-59 (no report page): Outdoors no placed items are drawn after a teleport or load: the table is read before the player stands at the arrival
 - PLACED-ITEMS-ROOM-RESET-59 (no report page): Entering a room with placed items drawn resets the machine to the boot screen
 - [PLACED-PIT-AXE-NO-FOCUS-61](PLACED-PIT-AXE-NO-FOCUS-61.md): The iron shardaxe in the Seyda Neen pit is drawn but shows no item box and cannot be taken

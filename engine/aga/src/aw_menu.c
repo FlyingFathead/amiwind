@@ -65,14 +65,15 @@ static int colours[4],ready;
  * the menus' scrollbar (aw_ui.c AW_UIScrollbar) on its right edge. A row is one entry here: its label and what it
  * does. Since TITLE-MENU-STYLE-SETTING-77 the box's place, its rows and its bar are the title menu's style (title_layout
  * below): that box at the left is style 2, centred style 3 (the default), every row without the bar style 1.
- * EXTRAS-MENU-54: Extras, the last row, is where the Vivec Arena Pit will be (docs/ROADMAP.md, From Quake Arena
- * to Vivec Arena). It has no action yet (FRONT_NONE): drawn in the disabled ink, never selected by the keys, the wheel,
- * the bar, the pointer or a click, while the scroll still reaches it so it is seen; the arena gives it an action. */
+ * EXTRAS-MENU-54: Extras is where the Vivec Arena Pit will be (docs/ROADMAP.md, From Quake Arena to Vivec Arena). It
+ * has no action yet (FRONT_NONE): drawn in the disabled ink, never selected by the keys, the wheel, the bar, the
+ * pointer or a click, while the scroll still reaches it so it is seen; the arena gives it an action.
+ * TITLE-MENU-EXIT-LAST-78 (the maintainer, 29 December 2026): Exit game is the bottom row, Extras the row above it. */
 enum{FRONT_NEW,FRONT_LOAD,FRONT_OPTIONS,FRONT_CREDITS,FRONT_EXIT,FRONT_NONE};
 typedef struct{const char *name;unsigned char action;} front_row_t;
 static const front_row_t front_items[]={
     {"New game",FRONT_NEW},{"Load game",FRONT_LOAD},{"Options",FRONT_OPTIONS},{"Credits",FRONT_CREDITS},
-    {"Exit game",FRONT_EXIT},{"Extras",FRONT_NONE}};
+    {"Extras",FRONT_NONE},{"Exit game",FRONT_EXIT}};
 #define FRONT_ROWS ((int)(sizeof(front_items)/sizeof(front_items[0])))
 #define FRONT_BAR_W 12   /* the scrollbar's 10 columns and a 2 column gap before it */
 static int front_scroll;   /* the first row shown */
@@ -189,7 +190,8 @@ static void menu_texts(void){
 enum {TAB_PREFS,TAB_AUDIO,TAB_CONTROLS,TAB_VIDEO,TABS};
 static const char *const tab_names[TABS]={"Prefs","Audio","Controls","Video"};
 enum {FOCUS_TABS,FOCUS_ROWS,FOCUS_BACK};
-static int tab,focus;
+static int tab,focus,additional;
+#define QOL_Y 84
 #define TAB_X 8
 #define TAB_STEP 76
 #define TAB_W 72
@@ -212,10 +214,11 @@ static int tab,focus;
 enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOGUE,ROW_AIMED,ROW_NPC,ROW_OBJECTS,
     ROW_AUTOSAVE,ROW_FOG,ROW_FOG_AUTO,ROW_FAR,ROW_PHOTO,ROW_AREA,ROW_METHOD,ROW_BUFFER,ROW_MEMORY,ROW_GRAPHICS,ROW_CURSOR,
     ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS,ROW_DIFFICULTY,ROW_STREAM,
-    ROW_FOG_ROWS,ROW_CACHE_PEEK,ROW_ALCHEMY,ROW_TITLE};
+    ROW_FOG_ROWS,ROW_CACHE_PEEK,ROW_ALCHEMY,ROW_TITLE,ROW_ADDITIONAL};
 /* Mouse cursor (CURSOR-MW-58): Morrowind's own pointer or AmiWind's, beside the crosshair's choices.
  * Always use best attack (BEST-ATTACK-OPTION-62): the original's Preferences setting, the same saved value as the
- * console's aw_combat_best_attack and dbg combat bestattack (aw_combat.c); on by default (an AmiWind default).
+ * console's aw_combat_best_attack and dbg combat bestattack (aw_combat.c); off by default (the original's default; the
+ * maintainer, 29 December 2026).
  * Plant and mushroom picking (PLANT-PICK-DIRECT-DEFAULT-69): AmiWind (the default: one press picks a plant, the pick
  * sound, no window) or Original (its container window), the same saved value as the console's aw_plant_pick and dbg
  * plantpick (aw_cstrip.c, aw_inventory.c plant_pick).
@@ -238,7 +241,7 @@ void Con_StreamSet(int level);
  * the console's only, for one session (aw_reading_font 1, dbg ui readingfont 1; aw_ui.c), never saved. */
 static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_CURSOR,ROW_FRAME,ROW_FONT,
     ROW_VOICE,ROW_DIALOGUE,ROW_TEXTBOX,ROW_TOPICS,ROW_ALCHEMY,ROW_AIMED,ROW_NPC,ROW_OBJECTS,ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,
-    ROW_DIFFICULTY,ROW_STREAM,ROW_TITLE};
+    ROW_DIFFICULTY,ROW_STREAM,ROW_TITLE,ROW_ADDITIONAL};
 /* Fog in large rooms and the indoor fog distance (LARGE-ROOM-FOG-SETTING-64): aw_fog_large_rooms (on by default) and
  * aw_fog_distance_interior (arrows 10 units, Shift 1; Enter steps 150, 300, 540, 1000), both saved (aw_fog.c); the
  * Fog distance row above is the outdoor one (aw_drawdistance).
@@ -612,7 +615,36 @@ static void font_step(int direction){
     AW_UISetFontSize(sizes[(i+direction+4)%4]);
 }
 static int inside(int x,int y,int w,int h){return mouse_x>=x && mouse_x<x+w && mouse_y>=y && mouse_y<y+h;}
-static int enabled(int row){return row==3 || (row==2 && AW_SaveAllowed()) || row==0 || (row==1 && intro_available) || row==4 || row==5;}
+/* Only the linked duel owns the controls. The local debug Arena keeps the player's preference. */
+static int pit_menu(void){
+#ifdef AW_PIT_LINK
+    extern int AW_PitOwnsInput(void);
+    return AW_PitOwnsInput();
+#else
+    return 0;
+#endif
+}
+/* A match can finish with the menu up. Keep Leave Arena tied to the captured session until it returns. */
+#define CONFIRM_LEAVE_PIT 4
+static const char *pit_notice;
+static int pit_playing(void){
+#ifdef AW_PIT_LINK
+    extern int AW_PitPlaying(void);
+    return AW_PitPlaying();
+#else
+    return 0;
+#endif
+}
+static const char *pit_blocked(int row){
+    if(!pit_menu())return NULL;
+    switch(row){
+    case 1:return "Starting a new game is disabled in the Vivec Arena mode.";
+    case 2:return "Saving is disabled in the Vivec Arena mode.";
+    case 3:return "Loading is disabled in the Vivec Arena mode.";
+    default:return NULL;
+    }
+}
+static int enabled(int row){if(pit_blocked(row))return 0;return row==3 || (row==2 && AW_SaveAllowed()) || row==0 || (row==1 && intro_available) || row==4 || row==5;}
 /* MENU-PALETTE-RED-CAST-68: the title menu is the menu with no game behind it (as game_menu below), so the screens of a
  * running game (the inventory, the map, the journal, stats, magic, wait: aw_worldui.c and aw_wait.c open them as key_menu
  * modals without game_menu) are never the title. While this read only the flag, a game started from the title by a console
@@ -621,13 +653,14 @@ static int enabled(int row){return row==3 || (row==2 && AW_SaveAllowed()) || row
  * paper doll and the map took the art's orange-brown colours. */
 int AW_MenuFrontEnd(void){return frontend && !sv.active && !graphics && !confirming && !credits && key_dest==key_menu;}
 /* Photo mode is offered from the pause menu's Options, not the title screen. */
-static int photo_ready(void){return !frontend && AW_PhotoModeAvailable();}
+static int photo_ready(void){return !frontend && !pit_menu() && AW_PhotoModeAvailable();}
 
 /* ---- Options pages ---- */
 static void close_menu(void);
-static int tab_rows(int t){return t==TAB_PREFS?PREFS_ROWS:t==TAB_AUDIO?AUDIO_ROWS:t==TAB_CONTROLS?CONTROL_ROWS:VIDEO_ROWS;}
+static int tab_rows(int t){return t==TAB_PREFS?(additional?1:PREFS_ROWS):t==TAB_AUDIO?AUDIO_ROWS:t==TAB_CONTROLS?CONTROL_ROWS:VIDEO_ROWS;}
 static int row_id(int row){return tab==TAB_PREFS?prefs_rows[row]:video_rows[row];}
 static int row_active(int row){
+    if(tab==TAB_PREFS && row_id(row)==ROW_BEST)return !pit_menu();
     if(tab==TAB_CONTROLS)return control_ready(row);
     if(tab==TAB_VIDEO && row_id(row)==ROW_BUFFER)return AW_CellChangeMethod()==2;
     if(tab==TAB_VIDEO && row_id(row)==ROW_PHOTO)return photo_ready();
@@ -639,7 +672,7 @@ static void keep_visible(void){
     if(selection>=graphics_top+VISIBLE)graphics_top=selection-VISIBLE+1;
 }
 static void set_tab(int t){
-    tab=(t+TABS)%TABS;selection=graphics_top=0;audio_drag=sens_drag=controls_capture=0;
+    additional=0;tab=(t+TABS)%TABS;selection=graphics_top=0;audio_drag=sens_drag=controls_capture=0;
 }
 /* OPTIONS-SAVED-ON-CLOSE-73: config.cfg was written only at Quit (Host_Shutdown, host.c), so a reset or a closed
  * emulator lost every Options change of the session. The window takes a fingerprint of what config.cfg saves (every
@@ -656,7 +689,7 @@ static unsigned settings_print(void){
     return h;
 }
 static void options_open(void){
-    graphics=1;focus=FOCUS_TABS;selection=graphics_top=0;mouse_x=160;mouse_y=100;settings_seen=settings_print();
+    additional=0;graphics=1;focus=FOCUS_TABS;selection=graphics_top=0;mouse_x=160;mouse_y=100;settings_seen=settings_print();
 }
 static void options_close(void){
     brightness_reset();
@@ -665,6 +698,11 @@ static void options_close(void){
     if(!AW_PhotoModeActive() && settings_print()!=settings_seen){
         Host_WriteConfiguration();Con_DPrintf("Options: changed settings saved to config.cfg\n");
     }
+}
+/* The extra page stays inside Options. Only the outer Back saves a changed config. */
+static void options_back(void){
+    if(!additional){options_close();return;}
+    additional=0;focus=FOCUS_ROWS;selection=PREFS_ROWS-1;keep_visible();
 }
 static int fullscreen(void){return key_dest==key_menu && graphics && !AW_SaveMenuActive();}
 /* Up/Down on the page's rows: planned controls are skipped; past the ends the
@@ -697,7 +735,9 @@ static void prefs_video_change(int id,int direction,int enter){
     case ROW_NPC:AW_SceneUIOption(1,direction);break;
     case ROW_OBJECTS:AW_SceneUIOption(2,direction);break;
     case ROW_LABELS:AW_SceneUIOption(3,1);break;   /* two settings: any key switches (INFO-BOX-TEXT-CUT-62) */
-    case ROW_BEST:Cvar_SetValue("aw_combat_best_attack",Cvar_VariableValue("aw_combat_best_attack")?0:1);break;
+    case ROW_BEST:
+        if(!pit_menu())Cvar_SetValue("aw_combat_best_attack",Cvar_VariableValue("aw_combat_best_attack")?0:1);
+        break;
     case ROW_PLANTS:Cvar_SetValue("aw_plant_pick",Cvar_VariableValue("aw_plant_pick")?0:1);break;
     case ROW_ALCHEMY:Cvar_SetValue("aw_alchemy_layout",Cvar_VariableValue("aw_alchemy_layout")?0:1);break;
     case ROW_AUTOSAVE:if(enter)AW_SetAutosaveCount((AW_AutosaveCount()+1)%17);else AW_SetAutosaveCount(AW_AutosaveCount()+direction);break;
@@ -731,6 +771,9 @@ static void prefs_video_change(int id,int direction,int enter){
     case ROW_AREA:AW_RegionLoadingToggle();break;
     case ROW_METHOD:AW_StreamOption(0,1);break;
     case ROW_BUFFER:if(AW_CellChangeMethod()==2)AW_StreamOption(1,direction);break;
+    case ROW_ADDITIONAL:
+        if(enter || direction>0){additional=1;selection=graphics_top=scroll_drag=0;focus=FOCUS_ROWS;}
+        break;
     case ROW_MEMORY:memory_toggle();break;
 #if defined(AMIWIND_DEBUG_LUMA) && AMIWIND_DEBUG_LUMA
     case ROW_GRAPHICS:brightness_options=1;brightness_drag=0;selection=0;break;
@@ -739,6 +782,10 @@ static void prefs_video_change(int id,int direction,int enter){
 }
 static void row_key(int key){
     int direction=key==K_LEFTARROW?-1:key==K_RIGHTARROW?1:0,enter=key==K_ENTER || key==K_MOUSE1;
+    if(additional){
+        if(direction || enter)Cvar_SetValue("aw_stolenhint",!Cvar_VariableValue("aw_stolenhint"));
+        return;
+    }
     if(tab==TAB_AUDIO){
         if(selection==AUDIO_STEPS){if(direction || enter)steps_toggle();return;}
         if(selection==AUDIO_CLICK){if(direction || enter)click_toggle();return;}
@@ -767,21 +814,22 @@ static int options_hit(int *index){
     int i,n=tab_rows(tab);
     for(i=0;i<TABS;i++)if(inside(TAB_X+i*TAB_STEP,TAB_Y,TAB_W,TAB_H)){*index=i;return 1;}
     if(inside(BACK_X,BACK_Y,BACK_W,BACK_H))return 3;
+    if(additional){*index=0;return inside(LIST_X,QOL_Y,LIST_W,ROW_H)?2:0;}
     if(tab==TAB_AUDIO){for(i=0;i<AUDIO_ROWS;i++)if(inside(LIST_X,audio_row_y(i),LIST_W,audio_row_h(i))){*index=i;return 2;}return 0;}
     for(i=0;i<VISIBLE && graphics_top+i<n;i++)if(inside(LIST_X,LIST_Y+i*ROW_H,LIST_W,ROW_H)){*index=graphics_top+i;return 2;}
     return 0;
 }
 static void options_key(int key){
     int index=0,hit,row;
-    if(key==K_ESCAPE){options_close();return;}
+    if(key==K_ESCAPE){options_back();return;}
     if(key==K_MOUSE1){
-        if(tab!=TAB_AUDIO){
+        if(!additional && tab!=TAB_AUDIO){
             row=AW_UIScrollHit(mouse_x,mouse_y,SCROLL_X,LIST_Y,VISIBLE*ROW_H,tab_rows(tab),VISIBLE,graphics_top);
             if(row>=0){graphics_top=row;selection=row;focus=FOCUS_ROWS;scroll_drag=mouse_y>=LIST_Y+10 && mouse_y<LIST_Y+VISIBLE*ROW_H-10;return;}
         }
         hit=options_hit(&index);
-        if(hit==1){if(index!=tab)set_tab(index);focus=FOCUS_TABS;return;}
-        if(hit==3){options_close();return;}
+        if(hit==1){if(index!=tab || additional)set_tab(index);focus=FOCUS_TABS;return;}
+        if(hit==3){options_back();return;}
         if(hit!=2)return;
         focus=FOCUS_ROWS;selection=index;
     }else mouse_visible=0;
@@ -795,7 +843,7 @@ static void options_key(int key){
             focus=FOCUS_ROWS;selection=tab_rows(tab)-1;
             while(selection>0 && !control_ready(selection) && tab==TAB_CONTROLS)selection--;
             keep_visible();
-        }else if(key==K_ENTER)options_close();
+        }else if(key==K_ENTER)options_back();
         return;
     }
     if(key==K_UPARROW || key==K_DOWNARROW || key==K_TAB){audio_drag=sens_drag=0;rows_step(key==K_UPARROW?K_UPARROW:K_DOWNARROW);return;}
@@ -803,12 +851,13 @@ static void options_key(int key){
 }
 static void close_menu(void){
     if(frontend)return;
+    pit_notice=NULL;
     brightness_reset();
     confirming=credits=scene_picker=graphics=fog_slider=audio_drag=sens_drag=controls_capture=menu_up=0;key_dest=key_game;
     IN_AWClearButtons();
 }
 void M_Menu_Main_f(void){
-    FILE *f=NULL;intro_available=COM_FOpenFile("intro/chargenname1.txt",&f)>0 && f!=NULL;if(f)fclose(f);
+    FILE *f=NULL;pit_notice=NULL;intro_available=COM_FOpenFile("intro/chargenname1.txt",&f)>0 && f!=NULL;if(f)fclose(f);
     brightness_reset();
     IN_AWClearButtons();key_dest=key_menu;selection=confirming=credits=scene_picker=graphics=fog_slider=audio_drag=sens_drag=controls_capture=mouse_visible=graphics_top=scroll_drag=front_scroll=0;
     mouse_x=160;mouse_y=ROW_Y+ROW_H/2;menu_up=1;
@@ -826,7 +875,7 @@ static void confirm(int action){
 }
 static void cancel_confirmation(void){confirming=0;selection=confirmation_return;mouse_visible=0;}
 void M_Menu_Quit_f(void){M_Menu_Main_f();confirm(1);}
-static void main_menu(void){frontend=1;M_Menu_Main_f();AW_MusicTitleAfter(.5);}
+static void main_menu(void){if(pit_menu()){game_menu();return;}frontend=1;M_Menu_Main_f();AW_MusicTitleAfter(.5);}
 static void scene_menu(void){
     int i,size;char path[48];
     if(!sv.active || Cmd_Argc()!=1){Con_Printf("Use dbg scene change during play.\n");return;}
@@ -984,7 +1033,7 @@ void AW_MenuMouse(int dx,int dy){
     if(mouse_y>199)mouse_y=199;
     /* over the travel box the move is the box's pointer alone (its rows light up under it, aw_scene.c travel_hover):
      * the menu under the box, not drawn, keeps its row */
-    if(AW_TravelBoxUp())return;
+    if(AW_TravelBoxUp() || pit_notice)return;
     if(!keydown[K_MOUSE1])scroll_drag=audio_drag=sens_drag=fog_drag=0;
     if(fog_slider){if(fog_drag)fog_pointer();return;}
     /* the credits pages: the thumb held follows the pointer, kept on the rail (as the title menu's) */
@@ -1032,6 +1081,12 @@ void AW_MenuMouse(int dx,int dy){
 }
 void M_Keydown(int key){
     int direction,row;char command[48];
+    if(pit_notice){
+        if(key==K_ESCAPE || key==K_ENTER || (key==K_MOUSE1 && inside(120,122,80,24))){
+            pit_notice=NULL;IN_AWClearButtons();selection=0;
+        }
+        return;
+    }
     if(AW_SaveMenuKey(key)){if(key_dest==key_game){frontend=0;graphics=0;}return;}
     /* Capture the raw key before W/A/S/D and wheel are normalized below. */
     if(graphics && tab==TAB_CONTROLS && controls_capture){control_capture(key);return;}
@@ -1068,6 +1123,13 @@ void M_Keydown(int key){
         if(key==K_ENTER || key==K_MOUSE1 || key=='y'){
             if(!selection && key!='y'){cancel_confirmation();return;}
             direction=confirming;confirming=0;IN_AWClearButtons();
+            if(direction==CONFIRM_LEAVE_PIT){
+                close_menu();
+#ifdef AW_PIT_LINK
+                if(pit_menu())AW_GalleryArenaLeave();
+#endif
+                return;
+            }
             if(direction==3){frontend=0;close_menu();Cbuf_AddText("aw_new_game\n");}
             else if(direction==2){key_dest=key_game;Cbuf_AddText("disconnect\naw_main_menu\n");}
             else {key_dest=key_console;Cbuf_AddText("quit\n");}
@@ -1112,12 +1174,13 @@ void M_Keydown(int key){
     if(key==K_ESCAPE){close_menu();return;}
     if(key==K_UPARROW || key==K_DOWNARROW || key==K_TAB){direction=key==K_UPARROW?-1:1;do{selection=(selection+direction+6)%6;}while(!enabled(selection));}
     if(key==K_ENTER || key==K_MOUSE1){
+        if((pit_notice=pit_blocked(selection))!=NULL){IN_AWClearButtons();return;}
         if(selection==0)close_menu();
         else if(selection==1 && intro_available)confirm(3);
         else if(selection==2)AW_SaveMenuOpen(0);
         else if(selection==3)AW_SaveMenuOpen(1);
         else if(selection==4)options_open();
-        else if(selection==5)confirm(2);
+        else if(selection==5)confirm(pit_menu()?CONFIRM_LEAVE_PIT:2);
     }
 }
 /* ---- DBG-NEWGAME-MAINMENU-ALIASES-77: dbg menurows, dbg menu pick LABEL and dbg exitmenu ----
@@ -1132,13 +1195,14 @@ void M_Keydown(int key){
  * the keys, a key that changed nothing, too many keys).
  * COST: nothing a frame and nothing allocated; the goal's 52 bytes and the menu-is-up flag. */
 extern int con_asked_reply;   /* console.c: > 0 while a reply a script asked for prints */
-enum{MS_NONE,MS_VIDEO,MS_TITLE,MS_PAUSE,MS_QUESTION,MS_CREDITS_CHOICE,MS_CREDITS_PAGES,MS_OPTIONS,MS_SAVELOAD,MS_PICKER};
+enum{MS_NONE,MS_VIDEO,MS_TITLE,MS_PAUSE,MS_QUESTION,MS_CREDITS_CHOICE,MS_CREDITS_PAGES,MS_OPTIONS,MS_SAVELOAD,MS_PICKER,MS_PIT_NOTICE};
 #define MENU_DRIVE_KEYS 16   /* the most keys one pick or exitmenu presses (a pick's longest way: 3 rows and Enter) */
 enum{DRIVE_NONE,DRIVE_PICK,DRIVE_EXIT};
 static struct{unsigned char what,keys,pressed,entered,screen,question,target,key;unsigned before;char label[40];} drive;
 static int menu_screen(void){
     if(AW_MovieActive())return MS_VIDEO;
     if(!menu_up || (key_dest!=key_menu && key_dest!=key_console) || AW_WorldUIActive() || AW_TravelBoxUp())return MS_NONE;
+    if(pit_notice)return MS_PIT_NOTICE;
     if(AW_SaveMenuActive())return MS_SAVELOAD;
     if(graphics)return MS_OPTIONS;
     if(scene_picker)return MS_PICKER;
@@ -1169,15 +1233,17 @@ static int menu_same(const char *a,const char *b){
     }
 }
 static void first_line(const char *s,char *out,int size){int n=0;while(s[n] && s[n]!='\n' && n<size-1){out[n]=s[n];n++;}out[n]=0;}
-static const char *pause_label(int row){return items[row][0]?items[row]:item_words[row];}
+static const char *pause_label(int row){if(row==5 && pit_menu())return "Leave Arena";return items[row][0]?items[row]:item_words[row];}
 static const char *game_text(int which){return texts[which][0]?texts[which]:text_words[which];}
 /* the two buttons of a question or of the credits choice, as M_Draw draws them */
 static const char *button_label(int i){
+    if(confirming==CONFIRM_LEAVE_PIT)return i?"Leave":"Cancel";
     if(credits==1)return i?"AmiWind":"Morrowind";
     if(sv.active && (confirming==2 || confirming==3))return game_text(i?TEXT_YES:TEXT_NO);
     return i?(confirming==3?"New game":confirming==2?"Leave":"Exit"):"Cancel";
 }
 static const char *question_text(void){
+    if(confirming==CONFIRM_LEAVE_PIT)return "Leave Vivec Arena?";
     if(credits==1)return "View credits for";
     if(sv.active && (confirming==2 || confirming==3))return game_text(confirming==2?TEXT_LEAVE:TEXT_NEW);
     return confirming==3?"Start a new game?":confirming==2?"Return to main menu?":"Exit the game?";
@@ -1188,13 +1254,14 @@ static void menu_now(char *out){
     switch(menu_screen()){
     case MS_VIDEO:strcpy(out,"a video plays");return;
     case MS_TITLE:strcpy(out,"the title menu");return;
-    case MS_PAUSE:strcpy(out,"the pause menu");return;
+    case MS_PIT_NOTICE:strcpy(out,pit_notice);return;
+    case MS_PAUSE:strcpy(out,pit_menu()?"the Arena menu":"the pause menu");return;
     case MS_QUESTION:case MS_CREDITS_CHOICE:
         first_line(question_text(),text,(int)sizeof(text));first_line(button_label(0),no,(int)sizeof(no));
         first_line(button_label(1),yes,(int)sizeof(yes));
         sprintf(out,"the %s \"%s\" (%s / %s)",credits?"credits choice":"question",text,no,yes);return;
     case MS_CREDITS_PAGES:first_line(credits_title(credits_page),text,32);sprintf(out,"the credits page \"%s\"",text);return;
-    case MS_OPTIONS:sprintf(out,"Options (%s)",tab_names[tab]);return;
+    case MS_OPTIONS:sprintf(out,"Options (%s)",additional?"Quality of Life":tab_names[tab]);return;
     case MS_SAVELOAD:strcpy(out,"the save or load window");return;
     case MS_PICKER:strcpy(out,"the scene picker");return;
     }
@@ -1240,6 +1307,8 @@ static void menu_rows(void){
                                l.ver_font?"console font":"menu font",title_version);
         else strcpy(line,"Menu version: hidden");
         menu_say(line);
+    }else if(screen==MS_PIT_NOTICE){
+        menu_row("button",1,120,122,80,24,1,1,"OK");
     }else if(screen==MS_PAUSE){
         for(i=0;i<6;i++)menu_row("row",i+1,44,ROW_Y+i*ROW_H,232,ROW_H,enabled(i),i==selection,pause_label(i));
     }else if(screen==MS_QUESTION || screen==MS_CREDITS_CHOICE){
@@ -1299,6 +1368,7 @@ static int pick_key(char *line){
         for(i=0;i<6;i++)if(menu_same(drive.label,pause_label(i)) || menu_same(drive.label,item_words[i]))t=i;
         if(t<0)break;
         first_line(pause_label(t),drive.label,(int)sizeof(drive.label));
+        if(pit_blocked(t)){sprintf(line,"menu pick: REFUSED: %s",pit_blocked(t));return 0;}
         if(!enabled(t)){sprintf(line,"menu pick: REFUSED: %s: greyed (%s)",name,t==2?"saving is not allowed now":
                                 "this image has no opening for a new game");return 0;}
         return drive_row_key(t,0);
@@ -1472,16 +1542,39 @@ static void prefs_video_line(int id,char *line){
     case ROW_AREA:strcpy(line,AW_RegionLoadingFrozen()?"Area loading: Freeze frame":"Area loading: Black screen");break;
     case ROW_METHOD:strcpy(line,AW_CellChangeMethod()==1?"Load method: Current":"Load method: Read-ahead (test)");break;
     case ROW_BUFFER:sprintf(line,"Read-ahead buffer: %ld KiB",(long)AW_StreamOption(1,0));break;
+    case ROW_ADDITIONAL:strcpy(line,"Additional AmiWind settings");break;
     case ROW_MEMORY:strcpy(line,Cvar_VariableValue("aw_autoram")?"Extra RAM: Automatic":"Extra RAM: Off");break;
     default:strcpy(line,"Graphics...");break;
     }
+}
+static void additional_help(int y,const char *text){
+    int width=CONSOLE_ADVANCE*(int)strlen(text);
+    AW_SmallStringColor((320-width)/2,y,width,text,colours[1]);
+}
+/* Both console lines stay inside the same 19-pixel row even at the largest menu font.
+ * The grey label and its explanation share the centre of the list, clear of the scrollbar. */
+static void best_locked_draw(int y){
+    static const char title[]="Always use best attack: Off";
+    static const char why[]="Can't be enabled in Vivec Arena mode";
+    int w=CONSOLE_ADVANCE*((int)sizeof(title)-1);
+    AW_SmallStringColor(LIST_X+(LIST_W-w)/2,y+3,w,title,colours[2]);
+    w=CONSOLE_ADVANCE*((int)sizeof(why)-1);
+    AW_SmallStringColor(LIST_X+(LIST_W-w)/2,y+11,w,why,colours[1]);
 }
 static void options_draw(void){
     int i,yy,value,n=tab_rows(tab),selected;char line[64];const char *help;
     AW_UIBox(0,0,vid.width,vid.height);
     for(i=0;i<TABS;i++)button(TAB_X+i*TAB_STEP,TAB_Y,TAB_W,TAB_H,tab_names[i],1,tab==i);
     AW_UIBox(GROUP_X,GROUP_Y,GROUP_W,GROUP_H);
-    if(tab==TAB_AUDIO){
+    if(additional){
+        AW_UITextBox(14,36,292,ROW_H,"Additional AmiWind settings",colours[1]);
+        AW_UITextBox(14,58,292,ROW_H,"Quality of Life",colours[1]);
+        label(LIST_X,QOL_Y,LIST_W,ROW_H,Cvar_VariableValue("aw_stolenhint")?
+              "Mark stolen items: On":"Mark stolen items: Off",1,focus==FOCUS_ROWS);
+        additional_help(116,"Show stolen items in red in your inventory.");
+        additional_help(128,"Item details show how many were stolen.");
+        additional_help(140,"This does not change what guards take.");
+    }else if(tab==TAB_AUDIO){
         static const char *names[]={"Master","Music","Effects","Dialogue"};
         for(i=0;i<4;i++){
             yy=AUDIO_Y+i*AUDIO_H;value=audio_percent(i);
@@ -1499,6 +1592,9 @@ static void options_draw(void){
     }else{
         for(i=graphics_top;i<graphics_top+VISIBLE && i<n;i++){
             yy=LIST_Y+(i-graphics_top)*ROW_H;selected=focus==FOCUS_ROWS && selection==i;
+            if(tab==TAB_PREFS && row_id(i)==ROW_BEST && !row_active(i)){
+                best_locked_draw(yy);continue;
+            }
             if(tab==TAB_CONTROLS && i==CONTROL_SENS){
                 value=AW_SensitivityTenths();
                 if(selected)AW_UIFill(LIST_X,yy,LIST_W,ROW_H,colours[3]);
@@ -1521,7 +1617,9 @@ static void options_draw(void){
         AW_UIScrollbar(SCROLL_X,LIST_Y,VISIBLE*ROW_H,n,VISIBLE,graphics_top);
     }
     if(focus==FOCUS_TABS)help="Left/Right: page   Down: settings";
-    else if(focus==FOCUS_BACK)help="Enter: back to the menu";
+    else if(focus==FOCUS_BACK)help=additional?"Enter: back to Prefs":"Enter: back to the menu";
+    else if(tab==TAB_PREFS && !additional && row_id(selection)==ROW_BEST && pit_menu())help="Up/Down: settings   Esc: back";
+    else if(tab==TAB_PREFS && !additional && row_id(selection)==ROW_ADDITIONAL)help="Enter: open   Esc: back";
     else if(tab==TAB_AUDIO)help=selection>=AUDIO_STEPS?"Left/Right: change   Esc: back":"Arrows / drag: volume";
     else if(tab==TAB_CONTROLS && controls_capture)help="Press a key   Esc: cancel";
     else if(tab==TAB_CONTROLS && CONTROL_ACTION(selection))help="Enter: set   Del: clear";
@@ -1635,12 +1733,23 @@ void M_Draw(void){
     AW_UIBox(28,6,264,188);
     /* PAUSE-MENU-CONTINUE-CONFIRM-68: on the menu opened in play the logo's band says that the game is paused, in the
      * game's font (aw_menu_paused_caption 1, the default; 0 the logo as on the title menu; the original has no caption) */
-    if(!frontend && sv.active && !scene_picker && AW_UIPausedCaption())AW_UITextBox(44,10,232,40,"Paused",colours[1]);
+    if(pit_notice){
+        AW_UIBox(18,44,284,112);
+        AW_UICenteredLinesUpTo(26,50,268,68,pit_notice,3);
+        button(120,122,80,24,"OK",1,1);cursor();return;
+    }
+    if(!frontend && sv.active && !scene_picker && pit_menu())
+        AW_UITextBox(44,10,232,40,pit_playing()?"Duel continues":"Vivec Arena",colours[1]);
+    else if(!frontend && sv.active && !scene_picker && AW_UIPausedCaption())AW_UITextBox(44,10,232,40,"Paused",colours[1]);
     else if(!AW_UILogo(60,10))AW_UITextBox(44,10,232,40,"AmiWind",colours[1]);
     if(scene_picker){
         for(i=scene_top;i<=AW_MAP_COUNT && i<scene_top+6;i++)
             label(44,55+(i-scene_top)*19,230,19,AW_MapTitle(i),i==AW_MAP_COUNT || scene_available[i],selection==i);
         AW_UIScrollbar(276,54,114,AW_MAP_COUNT+1,6,scene_top);
+    }else if(confirming==CONFIRM_LEAVE_PIT){
+        AW_UICenteredLinesUpTo(36,58,248,68,question_text(),4);
+        button(48,132,106,25,button_label(0),1,selection==0);
+        button(166,132,106,25,button_label(1),1,selection==1);
     }else if(confirming && sv.active && (confirming==2 || confirming==3)){
         /* PAUSE-MENU-CONTINUE-CONFIRM-68: the original's own question while a game runs (Exit Game: sMessage5, the game
          * is left for the title menu; New Game: sNotifyMessage54), wrapped by the box pipeline, and the game's No / Yes */
@@ -1657,7 +1766,7 @@ void M_Draw(void){
         AW_UITextBox(40,69,240,26,"View credits for",colours[1]);
         button(48,132,106,25,"Morrowind",1,selection==0);
         button(166,132,106,25,"AmiWind",1,selection==1);
-    }else for(i=0;i<6;i++)label(44,ROW_Y+i*ROW_H,232,ROW_H,items[i][0]?items[i]:item_words[i],enabled(i),selection==i);
+    }else for(i=0;i<6;i++)label(44,ROW_Y+i*ROW_H,232,ROW_H,pause_label(i),enabled(i),selection==i);
     AW_UITextBox(36,174,248,17,"Enter / click   Esc: back",colours[1]);
     cursor();
 }

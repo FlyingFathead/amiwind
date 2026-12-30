@@ -163,6 +163,22 @@ class KeyHintCheck(unittest.TestCase):
         self.assertEqual([f for f in allowed if f in PLAYER_SCREENS], [])
         self.assertEqual(listed['count'], sum(len(v) for v in allowed.values()))
 
+    def test_t_taunts_only_inside_the_arena_and_waits_in_the_game(self):
+        # MULTIPLAYER-ARENA-DUEL-76: T is the taunt key only while an Arena runs; leaving the Arena gives it back, and in
+        # the normal game T stays bound to waiting (passing time)
+        keymaps = (ROOT / 'config' / 'keymaps.cfg').read_text(encoding='utf-8')
+        self.assertRegex(keymaps, r'(?m)^\s*bind\s+"t"\s+aw_wait\s*$')
+        arena = (ROOT / 'engine' / 'aga' / 'src' / 'aw_arena.c').read_text(encoding='utf-8')
+        key = arena[arena.index('int AW_ArenaKey(int key,int down) {'):]
+        key = key[:key.index('\n}\n')]
+        gate = key.index('if(phase==PHASE_NONE || key_dest!=key_game)return 0;')
+        self.assertLess(gate, key.index("if(key=='t' || key=='T')"))
+        end = arena[arena.index('void AW_ArenaEnd(void) {'):]
+        self.assertIn('phase=PHASE_NONE;', end[:end.index('\n}\n')])
+        gallery = (ROOT / 'engine' / 'aga' / 'src' / 'aw_gallery.c').read_text(encoding='utf-8')
+        self.assertIn('if(arena)return AW_ArenaKey(key,down);', gallery)
+        self.assertIn('AW_ArenaEnd();arena=0;', gallery)
+
     def test_the_hint_check_sees_every_form_of_a_fixed_key(self):
         # PROMPT-KEYS-BOUND-75: the forms that slipped through before ("E: %s", "Enter: E", "Read: E", "Take ring: E")
         # are caught; a key's name filled in, or a word with no key, is not

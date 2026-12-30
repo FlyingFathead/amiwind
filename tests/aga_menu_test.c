@@ -70,8 +70,16 @@ static float pitch_value=.022f;
 static float player_steps;
 /* Audio > Menu click sound (aw_menu_click_sound, aw_ui.c, UI-CLICK-SOUND-TOGGLE-73: default on). */
 static float click_sound=1;
-/* Prefs > Always use best attack (aw_combat_best_attack, BEST-ATTACK-OPTION-62: on by default, an AmiWind default). */
-static float best_attack=1;
+/* Prefs > Always use best attack (aw_combat_best_attack, BEST-ATTACK-OPTION-62: off by default, the original's). */
+static float best_attack=0;
+static int best_writes;
+#ifdef AW_PIT_LINK
+static int pit_owns,best_y,reason_y;
+int AW_PitOwnsInput(void){return pit_owns;}
+static int pit_playing,pit_left;
+int AW_PitPlaying(void){return pit_playing;}
+void AW_GalleryArenaLeave(void){assert(key_dest==key_game && pit_owns);pit_left++;pit_owns=pit_playing=0;}
+#endif
 /* Prefs > Plant and mushroom picking (aw_plant_pick, PLANT-PICK-DIRECT-DEFAULT-69: 1 AmiWind by default, 0 Original). */
 static float plant_pick=1;
 /* Prefs > Alchemy window (aw_alchemy_layout, aw_alchemy.c, ALCHEMY-WINDOW-V2-ICONS-74: 0 Text by default, 1 Pictures). */
@@ -80,6 +88,7 @@ static float alchemy_layout;
 static float fog_indoors=300,fog_large_rooms=1;
 /* Prefs > Difficulty (aw_difficulty, aw_combat.c, COMBAT-DIFFICULTY-NOT-SCALED-69: -100 to 100, 0 by default). */
 static float difficulty;
+static cvar_t stolenhint={"aw_stolenhint","1",true,false,1,NULL};
 /* No Prefs > Reading font row (READ-FONT-OLD-HIDDEN-CONSOLE-ONLY-75): the old reading font is the console's only, so the
  * menu draws no "Reading font" label and reads or sets no reading font value (Cvar_VariableValue and Cvar_SetValue
  * below refuse any name they do not know). */
@@ -90,6 +99,7 @@ static int console_stream=2,stream_sets;
 int Con_StreamLevel(void){return console_stream;}
 void Con_StreamSet(int level){assert(level>=0 && level<=2);console_stream=level;stream_sets++;}
 float Cvar_VariableValue(char *name){
+    if(!strcmp(name,"aw_stolenhint"))return stolenhint.value;
     if(!strcmp(name,"aw_difficulty"))return difficulty;
     if(!strcmp(name,"aw_fog_distance_interior"))return fog_indoors;
     if(!strcmp(name,"aw_fog_large_rooms"))return fog_large_rooms;
@@ -114,6 +124,7 @@ float Cvar_VariableValue(char *name){
 }
 void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&effectsvolume,&dialoguevolume};int i;
     if(!strncmp(name,"aw_title_",9)){cvar_t *v;for(v=cvar_vars;v && strcmp(v->name,name);v=v->next){}assert(v);v->value=value;return;}
+    if(!strcmp(name,"aw_stolenhint")){assert(value==0 || value==1);stolenhint.value=value;return;}
     if(!strcmp(name,"aw_cull")){assert(value==1 || value==3 || value==4 || value==6);far_detail=value;far_sets++;return;}
     if(!strcmp(name,"aw_tree_crowns")){assert(value==0 || value==1 || value==2);tree_crowns=value;return;}
     if(!strcmp(name,"m_pitch")){pitch_value=value;return;}
@@ -132,7 +143,7 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     if(!strcmp(name,"aw_combat_dice")){combat_dice=value;return;}
     if(!strcmp(name,"aw_combat_block")){combat_block=value;return;}
     if(!strcmp(name,"aw_sneak_toggle")){sneak_toggle=value;return;}
-    if(!strcmp(name,"aw_combat_best_attack")){best_attack=value;return;}
+    if(!strcmp(name,"aw_combat_best_attack")){best_attack=value;best_writes++;return;}
     if(!strcmp(name,"aw_plant_pick")){plant_pick=value;return;}
     if(!strcmp(name,"aw_alchemy_layout")){alchemy_layout=value;return;}
     for(i=0;i<4;i++)if(!strcmp(rows[i]->name,name)){rows[i]->value=value;audio_sets++;return;}assert(0);}
@@ -287,7 +298,15 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  if(!strcmp(s,"AmiWind v" AMIWIND_VERSION)){version_x=x;version_y=y;version_w=w;version_h=h;version_small=0;assert(AW_UIWidth(s)<=w);}}
 /* the version line in the console glyphs (aw_console_glyphs.c: 4 a letter, 5 rows), all of it inside WIDTH */
 void AW_SmallStringColor(int x,int y,int width,const char *s,int c){
- assert(x>=0 && y>=0 && x+width<=320 && y+5<=200 && (int)strlen(s)*4<=width);(void)c;
+ assert(x>=0 && y>=0 && x+width<=320 && y+5<=200 && (int)strlen(s)*4<=width);(void)c;note(s);
+#ifdef AW_PIT_LINK
+ if(!strcmp(s,"Always use best attack: Off")){
+  assert(c==AW_UIColor(114,114,114) && 2*x+width==2*14+280);best_y=y;
+ }
+ if(!strcmp(s,"Can't be enabled in Vivec Arena mode")){
+  assert(2*x+width==2*14+280 && width==4*(int)strlen(s));reason_y=y;
+ }
+#endif
  if(!strcmp(s,"AmiWind v" AMIWIND_VERSION)){version_x=x;version_y=y;version_w=width;version_h=5;version_small=1;}}
 /* Photo mode and the crosshair preference (aw_photo.c). */
 static int crosshair_on=1,photo_on,photo_available=1,photo_sets,crosshair_style[2];
@@ -381,18 +400,35 @@ static void check_prefs(void){
  down(1);M_Keydown(K_RIGHTARROW);assert(AW_SceneUIOption(2,0)==2);
  /* Name labels (INFO-BOX-TEXT-CUT-62): AmiWind by default, Enter or an arrow switches to Morrowind and back */
  down(1);assert(AW_SceneUIOption(3,0)==1);M_Keydown(K_ENTER);assert(AW_SceneUIOption(3,0)==0);M_Keydown(K_RIGHTARROW);assert(AW_SceneUIOption(3,0)==1);
- /* Always use best attack (BEST-ATTACK-OPTION-62): on by default; Enter or an arrow switches the one saved value */
- down(1);assert(!strcmp(best_label,"Always use best attack: On") && best_attack==1);
- M_Keydown(K_ENTER);M_Draw();assert(best_attack==0 && !strcmp(best_label,"Always use best attack: Off"));
- M_Keydown(K_RIGHTARROW);M_Draw();assert(best_attack==1 && !strcmp(best_label,"Always use best attack: On"));
- best_attack=0;M_Draw();assert(!strcmp(best_label,"Always use best attack: Off"));best_attack=1;   /* a console change shows at once */
+ /* Always use best attack (BEST-ATTACK-OPTION-62): off by default; Enter or an arrow switches the one saved value */
+ down(1);assert(!strcmp(best_label,"Always use best attack: Off") && best_attack==0);
+ M_Keydown(K_ENTER);M_Draw();assert(best_attack==1 && !strcmp(best_label,"Always use best attack: On"));
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(best_attack==0 && !strcmp(best_label,"Always use best attack: Off"));
+ best_attack=1;M_Draw();assert(!strcmp(best_label,"Always use best attack: On"));best_attack=0;   /* a console change shows at once */
+#ifdef AW_PIT_LINK
+ /* A linked match locks the row for either saved value. The label and note fit even at the last visible row. */
+ {
+  int writes=best_writes;
+  for(i=0;i<2;i++){
+   best_attack=i;pit_owns=1;best_y=reason_y=0;drawn[0]=0;M_Draw();
+   assert(best_y>=150 && reason_y>best_y+5 && reason_y+5<=169);
+   assert(!strstr(drawn,"Always use best attack: On") && !strcmp(help,"Up/Down: settings   Esc: back"));
+   M_Keydown(K_ENTER);M_Keydown(K_RIGHTARROW);M_Keydown(K_LEFTARROW);click(100,154);click(100,163);
+   assert(best_writes==writes && best_attack==i);
+   pit_owns=0;reason_y=0;M_Draw();
+   assert(!reason_y && !strcmp(best_label,i?"Always use best attack: On":"Always use best attack: Off"));
+   M_Keydown(K_ENTER);assert(best_attack!=i);M_Keydown(K_ENTER);assert(best_attack==i);writes+=2;
+  }
+  best_attack=0;
+ }
+#endif
  /* Plant and mushroom picking (PLANT-PICK-DIRECT-DEFAULT-69): AmiWind by default; Enter or an arrow switches the one
   * saved value to Original and back; a console change (aw_plant_pick, dbg plantpick) shows at once */
  down(1);assert(!strcmp(plants_label,"Plant and mushroom picking: AmiWind") && plant_pick==1 && scroll_top==10 && highlight_y==150);
  M_Keydown(K_ENTER);M_Draw();assert(plant_pick==0 && !strcmp(plants_label,"Plant and mushroom picking: Original"));
  M_Keydown(K_RIGHTARROW);M_Draw();assert(plant_pick==1 && !strcmp(plants_label,"Plant and mushroom picking: AmiWind"));
  plant_pick=0;M_Draw();assert(!strcmp(plants_label,"Plant and mushroom picking: Original"));plant_pick=1;
- down(1);assert(scroll_total==21 && scroll_top==11 && highlight_y==150); /* Autosave history (21 rows: topic colours, alchemy window, name labels, best attack, plant picking, text box, difficulty, console stream, title menu; no reading font) */
+ down(1);assert(scroll_total==22 && scroll_top==11 && highlight_y==150); /* Autosave history (22 rows: topic colours, alchemy window, name labels, best attack, plant picking, text box, difficulty, console stream, title menu, additional settings; no reading font) */
  /* Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69): 0 by default; Right / Left step 10 (Shift 1) within
   * -100 to 100, Enter back to 0; a console change (aw_difficulty, dbg difficulty) shows at once */
  down(1);assert(!strcmp(difficulty_label,"Difficulty: 0") && difficulty==0 && scroll_top==12 && highlight_y==150);
@@ -403,7 +439,7 @@ static void check_prefs(void){
  M_Draw();assert(difficulty==-100 && !strcmp(difficulty_label,"Difficulty: -100"));
  M_Keydown(K_ENTER);M_Draw();assert(difficulty==0 && !strcmp(difficulty_label,"Difficulty: 0"));
  difficulty=-30;M_Draw();assert(!strcmp(difficulty_label,"Difficulty: -30"));difficulty=0;
- /* Console stream (DEBUG-TEXT-STREAM-SWITCH-73), above the last row: On by default; Enter or Right steps the one saved value
+ /* Console stream (DEBUG-TEXT-STREAM-SWITCH-73), above the title style: On by default; Enter or Right steps the one saved value
   * (dbg consolestream) down, On, Off, Silent, On again; Left the other way; a console change shows at once */
  down(1);assert(!strcmp(stream_label,"Console stream: On") && scroll_top==13 && highlight_y==150);
  M_Keydown(K_ENTER);M_Draw();assert(console_stream==1 && stream_sets==1 && !strcmp(stream_label,"Console stream: Off"));
@@ -412,7 +448,7 @@ static void check_prefs(void){
  M_Keydown(K_LEFTARROW);assert(console_stream==0);M_Keydown(K_LEFTARROW);assert(console_stream==1);
  M_Keydown(K_LEFTARROW);assert(console_stream==2 && stream_sets==6);
  console_stream=1;M_Draw();assert(!strcmp(stream_label,"Console stream: Off"));console_stream=2;
- /* Title menu (TITLE-MENU-STYLE-SETTING-77), the last row: the title menu's style (2 here, set by main); Enter and Right
+ /* Title menu (TITLE-MENU-STYLE-SETTING-77): the title menu's style (2 here, set by main); Enter and Right
   * the next style (1, 2, 3, 1), Left the other way, each setting every flag of its preset; a flag set by hand reads
   * Custom, whose Enter is 3, the default */
  {
@@ -425,6 +461,18 @@ static void check_prefs(void){
   M_Keydown(K_ENTER);M_Draw();assert(!strcmp(title_label,"Title menu: 3, centred") && aw_title_box_bottom.value==192);
   title_set("2");M_Draw();assert(!strcmp(title_label,"Title menu: 2, at the left") && config_writes==writes);
  }
+ /* Additional settings lives at the end of Prefs. The hint follows the archived console value. */
+ drawn[0]=0;down(1);assert(strstr(drawn,"Additional AmiWind settings|") && scroll_top==15);
+ drawn[0]=0;M_Keydown(K_ENTER);M_Draw();
+ assert(strstr(drawn,"Quality of Life|") && strstr(drawn,"Mark stolen items: On|") && highlight_y==84);
+ assert(strstr(drawn,"Item details show how many were stolen.|"));
+ drawn[0]=0;M_Keydown(K_ENTER);M_Draw();assert(!stolenhint.value && strstr(drawn,"Mark stolen items: Off|"));
+ M_Keydown(K_LEFTARROW);assert(stolenhint.value);M_Keydown(K_RIGHTARROW);assert(!stolenhint.value);
+ click(100,116);assert(!stolenhint.value);click(100,87);assert(stolenhint.value);
+ stolenhint.value=0;drawn[0]=0;M_Draw();assert(strstr(drawn,"Mark stolen items: Off|"));stolenhint.value=1;
+ M_Keydown(K_ESCAPE);M_Draw();assert(aw_menu_fullscreen() && scroll_top==15 && highlight_y==150);
+ click(100,155);down(1);assert(!strcmp(help,"Enter: back to Prefs"));
+ M_Keydown(K_ENTER);M_Draw();assert(aw_menu_fullscreen() && highlight_y==150);
  /* Past the last row: Back, which holds; Up returns to the last row, Up past the first to the tabs. */
  down(3);assert(highlight_y==179 && highlight_w==74 && !strcmp(help,"Enter: back to the menu"));
  up(1);assert(highlight_y==150 && highlight_w==280);
@@ -434,6 +482,14 @@ static void check_prefs(void){
  assert(!reading_labels);   /* every Prefs row drawn above, none of them a reading font row */
  click(240,180);assert(key_dest==key_menu && !aw_menu_fullscreen()); /* Back */
  M_Keydown(K_ESCAPE);
+ {
+  int writes=config_writes;
+  stolenhint.next=cvar_vars;cvar_vars=&stolenhint;
+  open_options();page(0);down(22);M_Keydown(K_ENTER);M_Keydown(K_ENTER);assert(!stolenhint.value);
+  click(240,180);assert(aw_menu_fullscreen() && config_writes==writes);
+  M_Keydown(K_ESCAPE);assert(!aw_menu_fullscreen() && config_writes==writes+1);
+  cvar_vars=stolenhint.next;stolenhint.value=1;M_Keydown(K_ESCAPE);
+ }
 }
 /* Controls: Mouse sensitivity (default 3.0, 0.5 steps, Shift 0.1, 0.5..10, drag), Invert Y axis,
  * the key bindings: the raw key is captured (W is not turned into Up), a third key replaces both,
@@ -596,22 +652,24 @@ static void check_title_scroll(void){
   assert(scroll_draws==1 && scroll_x==bar && scroll_y==top && scroll_h==4*h && scroll_total==6 && scroll_visible==4);
   assert(scroll_top==0 && scroll_x+10+4==8+title_box_w);   /* inside the frame: 4 lines from its right, as the rows from its left */
   assert(highlight_y==top);   /* New game */
-  /* the keys: Down to Credits, the window stays; Down to Exit game, it scrolls by one; Down wraps (past Extras) to New
-   * game and the window with it; Up wraps back (past Extras) to Exit game; Tab moves as Down */
+  /* the keys: Down to Credits, the window stays; Down past the greyed Extras to Exit game, the bottom row
+   * (TITLE-MENU-EXIT-LAST-78), the window scrolls to the last; Down wraps to New game and the window with it; Up wraps
+   * back to Exit game; Tab moves as Down */
   down(3);assert(highlight_y==top+3*h && scroll_top==0);
-  drawn[0]=0;down(1);assert(highlight_y==top+3*h && scroll_top==1);
-  assert(strstr(drawn,"Load game|Options|Credits|Exit game|") && !strstr(drawn,"New game"));
+  drawn[0]=0;down(1);assert(highlight_y==top+3*h && scroll_top==2);
+  assert(strstr(drawn,"Options|Credits|Extras|Exit game|") && !strstr(drawn,"Load game"));
   down(1);assert(highlight_y==top && scroll_top==0);
-  up(1);assert(highlight_y==top+3*h && scroll_top==1);
+  up(1);assert(highlight_y==top+3*h && scroll_top==2);
   M_Keydown(K_TAB);M_Draw();assert(highlight_y==top && scroll_top==0);
   /* the wheel, the pointer hidden (a key hides it): one row at a time, the selection kept in view, no wrap */
   up(1);
-  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* Credits: Exit game left the view */
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* Credits: Exit game left the view */
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* Credits still */
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* the first window: no wrap */
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* Credits stays selected */
   drawn[0]=0;extras_colour=-1;
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==2 && highlight_y==top+h);   /* Credits still */
-  assert(strstr(drawn,"Options|Credits|Exit game|Extras|") && extras_colour==114);   /* Extras seen, greyed */
+  assert(strstr(drawn,"Options|Credits|Extras|Exit game|") && extras_colour==114);   /* Extras seen, greyed */
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==2 && highlight_y==top+h);   /* the last window: no wrap */
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);
   /* the pointer shown over the first row shown: after the wheel the row under it is the selected one */
@@ -624,47 +682,56 @@ static void check_title_scroll(void){
   click(bar+5,top+4*h-4);M_Draw();assert(scroll_top==1);
   click(bar+5,top+4);M_Draw();assert(scroll_top==0);
   row=AW_UIScrollHit(bar+5,top+4*h-12,bar,top,4*h,6,4,0);assert(row==2);
-  click(bar+5,top+4*h-12);M_Draw();assert(scroll_top==2 && highlight_y!=top+3*h);
+  click(bar+5,top+4*h-12);M_Draw();assert(scroll_top==2 && highlight_y!=top+2*h);
   click(bar+5,top+4);M_Draw();assert(scroll_top==1);
   /* the thumb held (a press on it does not move it) and dragged up past the bar's top: the first window; down past its
    * bottom: the last; released, a move scrolls nothing */
   click(bar+5,top+2*h);M_Draw();assert(scroll_top==1);
   keydown[K_MOUSE1]=true;
   AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==0);
-  AW_MenuMouse(0,400);my=199;M_Draw();assert(scroll_top==2 && highlight_y!=top+3*h);
+  AW_MenuMouse(0,400);my=199;M_Draw();assert(scroll_top==2 && highlight_y!=top+2*h);
   keydown[K_MOUSE1]=false;
   AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==2);
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1);
   /* a click on a row picks the row shown there (the window at 1): the first, Load game, its browser; the third,
    * Credits, the choice of credits (AMIWIND-CREDITS-PAGE-77), which Escape leaves for Credits still in view; the last,
-   * Exit game, its question, which Escape leaves for Exit game still in view; the second, Options, whose Escape comes
-   * back to Options in view */
+   * the greyed Extras, nothing (Credits kept); the second, Options, whose Escape comes back to Options in view. Exit
+   * game, the bottom row (TITLE-MENU-EXIT-LAST-78), is clicked in the last window below */
   before=save_opens;click(40,top+1);assert(save_opens==before+1 && AW_MenuFrontEnd());
   before=changes;click(40,top+2*h+h/2);mx=100;my=144;   /* the choice puts the pointer on Morrowind */
   drawn[0]=0;M_Draw();assert(changes==before && strstr(drawn,"View credits for|") && !AW_MenuFrontEnd());
   M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+2*h);
-  click(40,top+4*h-1);mx=100;my=144;   /* the question puts the pointer on its Cancel */
-  drawn[0]=0;M_Draw();assert(strstr(drawn,"Exit the game?") && !AW_MenuFrontEnd());
-  M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+3*h);
+  before=changes;opens=save_opens;click(40,top+4*h-1);drawn[0]=0;highlight_y=-1;M_Draw();
+  assert(changes==before && save_opens==opens && !strstr(drawn,"Exit the game?") && AW_MenuFrontEnd());
+  assert(scroll_top==1 && highlight_y==top+2*h);   /* Extras: nothing, Credits still lit */
   click(40,top+h+2);assert(aw_menu_fullscreen());mx=160;my=100;   /* Options puts the pointer at 160,100 */
   M_Keydown(K_ESCAPE);M_Draw();assert(!aw_menu_fullscreen() && AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+h);
   /* EXTRAS-MENU-54: the wheel to the last window, Options kept; the pointer over Extras lights nothing (Options
-   * still lit) and a click on it does nothing; the wheel under a pointer on Exit game selects it, and on Extras keeps it;
-   * the keys from there wrap past Extras both ways */
+   * still lit) and a click on it does nothing; the wheel under a pointer on a row that can be picked selects it, and
+   * on Extras keeps the nearest one that can; Exit game, the bottom row, clicked: its question, which Escape leaves for
+   * Exit game still in view; the keys from there wrap both ways */
   drawn[0]=0;extras_colour=-1;M_Keydown(K_MWHEELDOWN);M_Draw();
-  assert(scroll_top==2 && highlight_y==top && strstr(drawn,"Options|Credits|Exit game|Extras|") && extras_colour==114);
+  assert(scroll_top==2 && highlight_y==top && strstr(drawn,"Options|Credits|Extras|Exit game|") && extras_colour==114);
   /* (each draw read from a highlight cleared first: a greyed row selected draws none of its own) */
-  AW_MenuMouse(40-mx,top+3*h+h/2-my);mx=40;my=top+3*h+h/2;highlight_y=-1;M_Draw();
+  AW_MenuMouse(40-mx,top+2*h+h/2-my);mx=40;my=top+2*h+h/2;highlight_y=-1;M_Draw();   /* over Extras */
   assert(highlight_y==top && extras_colour==114);
   before=changes;opens=save_opens;M_Keydown(K_MOUSE1);highlight_y=-1;M_Draw();
   assert(changes==before && save_opens==opens && AW_MenuFrontEnd() && !aw_menu_fullscreen());
   assert(scroll_top==2 && highlight_y==top);
-  M_Keydown(K_MWHEELUP);highlight_y=-1;M_Draw();assert(scroll_top==1 && highlight_y==top+3*h);   /* Exit game under it */
-  M_Keydown(K_MWHEELDOWN);highlight_y=-1;M_Draw();assert(scroll_top==2 && highlight_y==top+2*h);   /* Extras: Exit kept */
+  M_Keydown(K_MWHEELUP);highlight_y=-1;M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* Credits under it */
+  M_Keydown(K_MWHEELDOWN);highlight_y=-1;M_Draw();assert(scroll_top==2 && highlight_y==top+h);   /* Extras: Credits kept */
+  click(40,top+3*h+h/2);mx=100;my=144;   /* Exit game; the question puts the pointer on its Cancel */
+  drawn[0]=0;M_Draw();assert(strstr(drawn,"Exit the game?") && !AW_MenuFrontEnd());
+  M_Keydown(K_ESCAPE);highlight_y=-1;M_Draw();assert(AW_MenuFrontEnd() && scroll_top==2 && highlight_y==top+3*h);
+  /* the pointer on Exit game: the wheel up puts Extras under it, so the nearest row that can be picked, Credits; the
+   * wheel down puts Exit game under it again, selected */
+  AW_MenuMouse(40-mx,top+3*h+h/2-my);mx=40;my=top+3*h+h/2;
+  M_Keydown(K_MWHEELUP);highlight_y=-1;M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);
+  M_Keydown(K_MWHEELDOWN);highlight_y=-1;M_Draw();assert(scroll_top==2 && highlight_y==top+3*h);   /* Exit game under it */
   highlight_y=-1;down(1);assert(scroll_top==0 && highlight_y==top);   /* New game */
-  highlight_y=-1;up(1);assert(scroll_top==1 && highlight_y==top+3*h);   /* Exit game */
-  /* no game data for New game (greyed, skipped by the keys): Up from Load game wraps past it (and Extras) to Exit game */
-  intro_missing=1;front();M_Keydown(K_DOWNARROW);M_Keydown(K_UPARROW);M_Draw();assert(scroll_top==1 && highlight_y==top+3*h);
+  highlight_y=-1;up(1);assert(scroll_top==2 && highlight_y==top+3*h);   /* Exit game */
+  /* no game data for New game (greyed, skipped by the keys): Up from Load game wraps past it to Exit game */
+  intro_missing=1;front();M_Keydown(K_DOWNARROW);M_Keydown(K_UPARROW);M_Draw();assert(scroll_top==2 && highlight_y==top+3*h);
   intro_missing=0;
  }
  ui_font_size=14;
@@ -877,7 +944,7 @@ static void check_menu_script(void){
   sprintf(drawn,"Menu box: 8 %d 108 %d, style 2\n",top-4,4*h+8);assert(said(drawn));   /* (main sets style 2) */
   assert(said("menu font \"AmiWind v" AMIWIND_VERSION "\"\n"));
   assert(said("\"New game\"\n") && strstr(printed,"Menu row 1: 12 ") && said("enabled selected \"New game\"\n"));
-  assert(said("Menu row 5: not shown enabled \"Exit game\"\n") && said("Menu row 6: not shown greyed \"Extras\"\n"));
+  assert(said("Menu row 5: not shown greyed \"Extras\"\n") && said("Menu row 6: not shown enabled \"Exit game\"\n"));
   for(i=1;i<=4;i++){
    assert(said_rect("row",i,r) && r[0]==12 && r[1]==top+(i-1)*h && r[2]==88 && r[3]==h);
    AW_MenuMouse(r[0]+r[2]/2-mx,r[1]+r[3]/2-my);mx=r[0]+r[2]/2;my=r[1]+r[3]/2;highlight_y=-1;M_Draw();
@@ -896,14 +963,15 @@ static void check_menu_script(void){
  intro_missing=1;front();
  words("pick","New game");assert(said("menu pick: REFUSED: New game: greyed (this image has no opening for a new game)\n") && !key_presses);
  intro_missing=0;front();
- /* Exit game from New game: Up (the wrap past Extras is the shorter way), Enter; its question; Cancel by its label */
+ /* Exit game, the bottom row, from New game: Up (the wrap is the shorter way), Enter; its question; Cancel by its label */
  words("pick","exit_GAME");
  assert(key_presses==2 && said("menu pick: done: Exit game: the question \"Exit the game?\" (Cancel / Exit)\n") && lines_said()==1);
  words("menurows","");assert(said("Menu rows: the question \"Exit the game?\" (Cancel / Exit), keys menu\n"));
  assert(said("Menu button 1: 48 132 106 25 enabled selected \"Cancel\"\n") && said("Menu button 2: 166 132 106 25 enabled \"Exit\"\n"));
  before=quit;words("pick","Cancel");assert(key_presses==1 && said("menu pick: done: Cancel: the title menu\n") && quit==before);
- words("menurows","");assert(said("Menu row 5: 12 176 88 16 enabled selected \"Exit game\"\n") && said("rows 2 to 5 of 6"));
- /* Options from Exit game: Up, Up, Enter; Options refuses a pick; exitmenu: Escape, the title menu */
+ words("menurows","");assert(said("Menu row 6: 12 176 88 16 enabled selected \"Exit game\"\n") && said("rows 3 to 6 of 6"));
+ /* Options from Exit game: Up (past the greyed Extras to Credits), Up, Enter; Options refuses a pick; exitmenu:
+  * Escape, the title menu */
  words("pick","Options");assert(key_presses==3 && said("menu pick: done: Options: Options (") && aw_menu_fullscreen());
  words("menurows","");assert(said("Menu rows: Options (") && said("Menu tab 1: 8 6 72 22 enabled") && said("\"Prefs\"\n"));
  assert(said("Menu tab 4: 236 6 72 22 enabled") && said("Menu button 1: 232 176 80 20 enabled"));
@@ -1032,7 +1100,7 @@ static void title_drawn(int rows,int bar,int small,int v[4]){
   n++;
   assert(r[0]==b[0]+4 && r[1]>=b[1]+4 && r[1]+r[3]<=b[1]+b[3]-4 && r[0]+r[2]<=b[0]+b[2]-4 && r[3]==line_h);
   highlight_y=-1;AW_MenuMouse(r[0]+r[2]/2-mx,r[1]+r[3]/2-my);mx=r[0]+r[2]/2;my=r[1]+r[3]/2;M_Draw();
-  if(i==6)assert(highlight_y!=r[1]);   /* Extras: the pointer lights nothing */
+  if(i==5)assert(highlight_y!=r[1]);   /* Extras: the pointer lights nothing */
   else assert(highlight_x==r[0] && highlight_y==r[1] && highlight_w==r[2]);
  }
  assert(n==rows);
@@ -1283,9 +1351,9 @@ int main(int argc,char **argv){
   M_Keydown(K_ENTER);assert(changes==before+1 && !strcmp(queued,"aw_title_credits\n"));
   assert(key_dest==key_menu && !AW_MenuFrontEnd());   /* the choice, under the video */
   M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && highlight_y==128+3*16);
-  drawn[0]=0;down(1);assert(highlight_y==128+3*16 && scroll_top==1);   /* Exit game, the last row picked: the list scrolled */
-  assert(strstr(drawn,"Load game|Options|Credits|Exit game|") && !strstr(drawn,"New game"));
-  click(40,128+2*16+8);mx=100;my=144;M_Keydown(K_ENTER);   /* now the third row shown, then Morrowind */
+  drawn[0]=0;down(1);assert(highlight_y==128+3*16 && scroll_top==2);   /* Exit game, the bottom row: the list scrolled */
+  assert(strstr(drawn,"Options|Credits|Extras|Exit game|") && !strstr(drawn,"Load game"));
+  click(40,128+16+8);mx=100;my=144;M_Keydown(K_ENTER);   /* now the second row shown, then Morrowind */
   assert(changes==before+2 && !strcmp(queued,"aw_title_credits\n") && !AW_MenuFrontEnd());
   M_Keydown(K_ESCAPE);assert(AW_MenuFrontEnd());
   key_dest=key_game;sv.active=true;M_ToggleMenu_f();drawn[0]=0;M_Draw();
@@ -1314,6 +1382,33 @@ int main(int argc,char **argv){
  check_menu_script();
  check_title_styles();
  check_title_centred();
+#ifdef AW_PIT_LINK
+ {
+  static const char *const blocked[]={"Starting a new game","Saving","Loading"};
+  int i,writes=config_writes,opens=save_opens,old_changes=changes,old_clears=clears;
+  char msg[96];
+  pit_owns=pit_playing=1;sv.active=true;key_dest=key_game;M_ToggleMenu_f();mx=160;my=63;
+  drawn[0]=0;M_Draw();
+  assert(key_dest==key_menu && clears>old_clears && !strstr(drawn,"Paused|"));
+  assert(strstr(drawn,"Duel continues|") && strstr(drawn,"Leave Arena|"));
+  for(i=0;i<3;i++){
+   click(100,54+(i+1)*19+3);drawn[0]=0;M_Draw();
+   sprintf(msg,"%s is disabled in the Vivec Arena mode.",blocked[i]);
+   assert(strstr(drawn,msg) && strstr(drawn,"OK|"));
+   click(90,54+4*19+2);drawn[0]=0;M_Draw();assert(strstr(drawn,msg) && !aw_menu_fullscreen());
+   if(!i)click(145,129);else M_Keydown(i==1?K_ESCAPE:K_ENTER);
+   drawn[0]=0;M_Draw();assert(!strstr(drawn,msg) && save_opens==opens && changes==old_changes);
+  }
+  M_Keydown(K_DOWNARROW);M_Keydown(K_ENTER);assert(aw_menu_fullscreen());
+  mx=160;my=100;page(0);down(16);assert(strstr(help,"settings"));
+  M_Keydown(K_ESCAPE);assert(!aw_menu_fullscreen() && config_writes==writes);
+  M_Keydown(K_DOWNARROW);M_Keydown(K_ENTER);drawn[0]=0;M_Draw();assert(strstr(drawn,"Leave Vivec Arena?|"));
+  M_Keydown(K_ENTER);assert(!pit_left && key_dest==key_menu);
+  M_Keydown(K_ENTER);pit_playing=0;drawn[0]=0;M_Draw();assert(!strstr(drawn,"Paused|"));
+  old_clears=clears;M_Keydown(K_RIGHTARROW);M_Keydown(K_ENTER);
+  assert(pit_left==1 && changes==old_changes && key_dest==key_game && clears>old_clears);
+ }
+#endif
  return 0;
 }
 

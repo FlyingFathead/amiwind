@@ -245,7 +245,9 @@ class ActivateSourceTests(unittest.TestCase):
         box = body('aw_scene.c', 'static int actor_use_box(')
         self.assertIn('AW_ActorPersonHull(e->v.mins,e->v.maxs)', box)
         self.assertIn('use_box_creature(e)', box)
-        self.assertIn('AW_CombatSlotState(e,NULL)==2', box)
+        # CORPSE-LOOT-ONCE-ONLY-78: a body lies low by its actor's death, a body whose fight slot was let go too
+        self.assertIn('AW_ActorUseBox(frames,AW_ActorIsDead(e),1,', box)
+        self.assertNotIn('AW_CombatSlotState(e,NULL)==2', box)
         self.assertIn('!strncmp(pr_strings+e->v.model,"progs/c_",8)', body('aw_scene.c', 'static int use_box_creature('))
         self.assertIn('aw_actor_creature=slot_creature;', code('aw_ambient.c'))
         # the loaders and model.h stay as they are: their sources are pinned in the CHIM world stages' key

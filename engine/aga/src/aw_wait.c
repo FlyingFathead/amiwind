@@ -537,10 +537,25 @@ static int rest_refuse(const char *why){snprintf(rest_refused,sizeof(rest_refuse
  * reason), so dbg autorest tells the enemies near, which it waits out, from a refusal it cannot */
 static int rest_refused_kind;
 /* T or a bed: the refusals, then the window in rest or wait mode. BED_REFERENCE: the bed used (0 for T). */
+/* The Arena consumes T as a taunt. Only a separate Wait binding, a bed
+ * or an explicit command reaches this refusal. No time or modal state changes. */
+#ifdef AW_PIT_LINK
+extern int AW_PitOwnsInput(void);
+static int pit_refuses_time(const char *line){
+    if(!AW_PitOwnsInput())return 0;
+    AW_UIHeldNotice(line,2.5,2.0);
+    if(key_dest==key_console)Con_Printf("%s\n",line);
+    return 1;
+}
+#endif
 int AW_RestOpen(unsigned long bed_reference)
 {
     edict_t *p;int refusal;long cx,cy;static char id[64];char line[200],enemy[160];const char *region;aw_rest_body_t b;
     rest_refused[0]=0;rest_refused_kind=0;
+#ifdef AW_PIT_LINK
+    if(pit_refuses_time("Rest is disabled in the Vivec Arena mode."))return rest_refuse("cannot wait or rest in the Arena");
+#endif
+    if(AW_ArenaActive())return rest_refuse("cannot wait or rest in the Arena");
     if(modal || gallery_active)return rest_refuse("another window is open");
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict) || cls.state!=ca_connected ||
        (AW_StoryRestricted() && !(AW_StoryMenus()&AW_MENU_REST)) || AW_CharacterActive() || AW_ReaderActive() ||
@@ -988,7 +1003,10 @@ void AW_RestPass(int many,int sleeping)
     if(rest_data){rest_body(&b);AW_RestRestore(&rest_settings,&b,(float)done,sleeping);rest_store(&b);}
 }
 static void wait_open(void) {
-    if(modal || gallery_active || key_dest!=key_game)return;
+#ifdef AW_PIT_LINK
+    if(pit_refuses_time("Waiting is disabled in the Vivec Arena mode."))return;
+#endif
+    if(modal || gallery_active || key_dest!=key_game || AW_ArenaActive())return;
     /* a script's DisablePlayerControls: the T key does nothing (OpenMW ActionManager::rest); a bed's ShowRestMenu
      * from a script is not this key and still opens */
     if(!AW_ControlAllowed(AW_CONTROL_PLAYER))return;

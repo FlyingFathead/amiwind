@@ -278,7 +278,10 @@ static void level0_never_opens(void)
 {
     static char *const levels[]={"1","2","3"};
     char config[2048]="",line[256];int i;
-    untouched(400);
+    assert(Cvar_FindVar("aw_serial_poll") && Cvar_FindVar("aw_serial_poll")->value==2);
+    Cvar_Set("aw_serial_poll","4");untouched(8);
+    Cvar_Set("aw_serial_poll","0");untouched(8);
+    Cvar_Set("aw_serial_poll","2");untouched(400);
     for(i=0;i<2;i++){
         Cvar_Set("aw_remote_log",i?"1":"0");
         assert(!AW_SerialFull());
@@ -290,6 +293,7 @@ static void level0_never_opens(void)
         snprintf(line,sizeof line,"%s \"%s\"\n",vars[i]->name,vars[i]->string);
         assert(strlen(config)+strlen(line)<sizeof config);strcat(config,line);
     }
+    assert(!strstr(config,"aw_serial_poll"));
     assert(!strstr(config,"aw_serial_debug"));   /* the level is not an archived variable */
     for(i=0;i<nvars;i++)if(vars[i]->archive)Cvar_Set(vars[i]->name,vars[i]->string);
     untouched(8);
@@ -299,6 +303,30 @@ static void level0_never_opens(void)
         assert(!dev && dev_opens==opens);   /* setting the level opens nothing by itself: the next frame does */
         frame(FRAME);
         assert(dev && dev_open && dev_opens==opens+1);
+        if(i==1){
+            /* Same link and sequence. Empty pending query, request, then reply. */
+            char text[600];
+            int sends=dev_sends;
+            next_seq=1;out_seen=out_len;
+            Cvar_Set("aw_serial_poll","0");frames(4);
+            assert(dev_sends==sends+2);
+            Cvar_Set("aw_serial_poll","1");send_request('S',"",0);
+            frames(2);assert(out_len==out_seen);
+            frame(FRAME);assert(out_len>out_seen && reply(1,text,sizeof text)=='A');
+            Cvar_Set("aw_serial_poll","3");send_request('S',"",0);
+            frame(FRAME);assert(out_len>out_seen && reply(2,text,sizeof text)=='A');
+            assert(contains(console,"aw_serial_poll 3"));
+            Cvar_Set("aw_serial_poll","4");send_request('S',"",0);
+            frame(FRAME);assert(out_len>out_seen && reply(3,text,sizeof text)=='A');
+            Cvar_Set("aw_serial_poll","2");send_request('S',"",0);
+            frame(FRAME);assert(out_len>out_seen && reply(4,text,sizeof text)=='A');
+            Cvar_Set("aw_serial_poll","1");frame(FRAME);
+            sends=dev_sends;
+            Cvar_Set("aw_serial_poll","4oops");frames(4);assert(dev_sends==sends+4);
+            Cvar_Set("aw_serial_poll","0");frame(FRAME);
+            assert(dev_open && dev_opens==opens+1);
+            /* Disarm on a skipped frame. */
+        }else Cvar_Set("aw_serial_poll","2");
         Cvar_Set("aw_serial_debug","0");frame(FRAME);
         assert(!dev && !dev_open);
     }

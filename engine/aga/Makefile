@@ -240,6 +240,16 @@ CHIM_SRCS = \
 
 SRCS += $(CHIM_SRCS)
 
+# The Arena Pit cable duel is built into every game and stays off until the player turns it on
+# (MULTIPLAYER-ARENA-DUEL-76; the maintainer, 29 December 2026): the player types aw_pit host or
+# aw_pit join in the console of a local game, the serial cable warning comes up (Cancel selected),
+# and only Cable connected changes the scene, takes the duel's memory and opens serial.device
+# (aw_pit_game.inc pit_command, pit_answer). While it is off it costs: the code, the serial
+# endpoint's static block (aw_pit_serial.c: its 384 + 96 byte buffers and three pointers), and one
+# AW_PitGameMove call per input frame in cl_input.c that returns at once with no duel.
+ENGINE_DEFINES += -DAW_PIT_LINK=1
+SRCS += aw_duel_host.c aw_pit_wire.c aw_pit_serial.c aw_pit_trace.c
+
 # AmiWind's own files: the stricter warning set (WARN_FLAGS above).
 OWN_FILES = $(filter aw_%.c chim/%.c,$(SRCS))
 $(OWN_FILES:%.c=$(OBJDIR)/%.o): WARN_FLAGS += $(OWN_WARN_FLAGS)
@@ -301,6 +311,8 @@ $(TARGET): $(OBJDIR) $(ALLOBJS)
 
 # Compile C files
 $(OBJDIR)/model.o: $(SRCDIR)/model_alias_stream.inc
+# aw_arena.c includes the Pit's game part and its headers (MULTIPLAYER-ARENA-DUEL-76)
+$(OBJDIR)/aw_arena.o: $(SRCDIR)/aw_pit_game.inc $(SRCDIR)/aw_pit_wire.h $(SRCDIR)/aw_pit_serial.h $(SRCDIR)/aw_msgbox.h
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c
 	$(CC) $(CFLAGS) -c -o $@ $<

@@ -552,7 +552,11 @@ static void Test_Poll(void *arg)
 			break;
 
 		if (MSG_ReadByte() != CCREP_PLAYER_INFO)
-			Sys_Error("Unexpected repsonse to Player Info request\n");
+		{
+			// NET-UDP-INIT-CRASH-32: another machine's packet never ends the game
+			Con_Printf("Unexpected response to Player Info request\n");
+			break;
+		}
 
 		playerNumber = MSG_ReadByte();
 		Q_strcpy(name, MSG_ReadString());
@@ -586,6 +590,7 @@ static void Test_f (void)
 	if (testInProgress)
 		return;
 
+	Datagram_Start ();	// NET-UDP-INIT-CRASH-32: a request for the network
 	host = Cmd_Argv (1);
 
 	if (host && hostCacheCount)
@@ -714,6 +719,7 @@ static void Test2_f (void)
 	if (test2InProgress)
 		return;
 
+	Datagram_Start ();	// NET-UDP-INIT-CRASH-32: a request for the network
 	host = Cmd_Argv (1);
 
 	if (host && hostCacheCount)
@@ -763,10 +769,16 @@ JustDoIt:
 }
 
 
+/*
+NET-UDP-INIT-CRASH-32: the LAN drivers (UDP over bsdsocket.library) are not started at start-up. Datagram_Init only
+registers the commands; Datagram_Start, called by net_main.c on the first request that needs the network (an address to
+connect to, a server search, listen 1, -listen or a dedicated server) and by the test commands, starts every LAN driver
+that is not running yet. A driver that does not start has said why on the console and stays down; the next request tries
+it again. -nolan leaves the datagram driver out altogether.
+*/
 int Datagram_Init (void)
 {
 	int i;
-	int csock;
 
 	myDriverLevel = net_driverlevel;
 	Cmd_AddCommand ("net_stats", NET_Stats_f);
@@ -775,13 +787,7 @@ int Datagram_Init (void)
 		return -1;
 
 	for (i = 0; i < net_numlandrivers; i++)
-		{
-		csock = net_landrivers[i].Init ();
-		if (csock == -1)
-			continue;
-		net_landrivers[i].initialized = true;
-		net_landrivers[i].controlSock = csock;
-		}
+		net_landrivers[i].controlSock = -1;	// none until Datagram_Start (0 is a valid descriptor)
 
 #ifdef BAN_TEST
 	Cmd_AddCommand ("ban", NET_Ban_f);
@@ -793,9 +799,43 @@ int Datagram_Init (void)
 }
 
 
+qboolean Datagram_Start (void)
+{
+	int i;
+	int csock;
+	qboolean running = false;
+
+	for (i = 0; i < net_numlandrivers; i++)
+	{
+		if (!net_landrivers[i].initialized)
+		{
+			csock = net_landrivers[i].Init ();
+			if (csock == -1)
+				continue;
+			net_landrivers[i].initialized = true;
+			net_landrivers[i].controlSock = csock;
+		}
+		running = true;
+	}
+	return running;
+}
+
+
 void Datagram_Shutdown (void)
 {
 	int i;
+
+	// the test commands' sockets are on no list of active connections: given back here, before their driver goes
+	if (testInProgress)
+	{
+		net_landrivers[testDriver].CloseSocket (testSocket);
+		testInProgress = false;
+	}
+	if (test2InProgress)
+	{
+		net_landrivers[test2Driver].CloseSocket (test2Socket);
+		test2InProgress = false;
+	}
 
 //
 // shutdown the lan drivers
@@ -806,6 +846,7 @@ void Datagram_Shutdown (void)
 		{
 			net_landrivers[i].Shutdown ();
 			net_landrivers[i].initialized = false;
+			net_landrivers[i].controlSock = -1;
 		}
 	}
 }
@@ -817,13 +858,16 @@ void Datagram_Close (qsocket_t *sock)
 }
 
 
-void Datagram_Listen (qboolean state)
+qboolean Datagram_Listen (qboolean state)
 {
 	int i;
+	qboolean open = false;
 
 	for (i = 0; i < net_numlandrivers; i++)
 		if (net_landrivers[i].initialized)
-			net_landrivers[i].Listen (state);
+			if (net_landrivers[i].Listen (state))
+				open = true;
+	return open;
 }
 
 
@@ -871,7 +915,11 @@ static qsocket_t *_Datagram_CheckNewConnections (void)
 		// save space for the header, filled in later
 		MSG_WriteLong(&net_message, 0);
 		MSG_WriteByte(&net_message, CCREP_SERVER_INFO);
-		dfunc.GetSocketAddr(acceptsock, &newaddr);
+		if (dfunc.GetSocketAddr(acceptsock, &newaddr) == -1)
+		{
+			SZ_Clear(&net_message);
+			return NULL;
+		}
 		MSG_WriteString(&net_message, dfunc.AddrToString(&newaddr));
 		MSG_WriteString(&net_message, hostname.string);
 		MSG_WriteString(&net_message, sv.name);
@@ -1021,7 +1069,11 @@ static qsocket_t *_Datagram_CheckNewConnections (void)
 				// save space for the header, filled in later
 				MSG_WriteLong(&net_message, 0);
 				MSG_WriteByte(&net_message, CCREP_ACCEPT);
-				dfunc.GetSocketAddr(s->socket, &newaddr);
+				if (dfunc.GetSocketAddr(s->socket, &newaddr) == -1)
+				{
+					SZ_Clear(&net_message);
+					return NULL;
+				}
 				MSG_WriteLong(&net_message, dfunc.GetSocketPort(&newaddr));
 				*((int *)net_message.data) = BigLong(NETFLAG_CTL | (net_message.cursize & NETFLAG_LENGTH_MASK));
 				dfunc.Write (acceptsock, net_message.data, net_message.cursize, &clientaddr);
@@ -1060,7 +1112,8 @@ static qsocket_t *_Datagram_CheckNewConnections (void)
 	}
 
 	// connect to the client
-	if (dfunc.Connect (newsock, &clientaddr) == -1)
+	if (dfunc.Connect (newsock, &clientaddr) == -1 ||
+	    dfunc.GetSocketAddr(newsock, &newaddr) == -1)
 	{
 		dfunc.CloseSocket(newsock);
 		NET_FreeQSocket(sock);
@@ -1078,7 +1131,6 @@ static qsocket_t *_Datagram_CheckNewConnections (void)
 	// save space for the header, filled in later
 	MSG_WriteLong(&net_message, 0);
 	MSG_WriteByte(&net_message, CCREP_ACCEPT);
-	dfunc.GetSocketAddr(newsock, &newaddr);
 	MSG_WriteLong(&net_message, dfunc.GetSocketPort(&newaddr));
 //	MSG_WriteString(&net_message, dfunc.AddrToString(&newaddr));
 	*((int *)net_message.data) = BigLong(NETFLAG_CTL | (net_message.cursize & NETFLAG_LENGTH_MASK));
@@ -1109,7 +1161,8 @@ static void _Datagram_SearchForHosts (qboolean xmit)
 	struct qsockaddr myaddr;
 	int		control;
 
-	dfunc.GetSocketAddr (dfunc.controlSock, &myaddr);
+	if (dfunc.GetSocketAddr (dfunc.controlSock, &myaddr) == -1)
+		return;
 	if (xmit)
 	{
 		SZ_Clear(&net_message);

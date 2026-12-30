@@ -114,10 +114,11 @@ class WiringTests(unittest.TestCase):
         opened = body(ui, 'void AW_InventoryOpen(void){')
         # the opening's checks are unchanged; the reason is noted before them
         self.assertIn('inventory_asks++;inventory_shut=inventory_shut_check();', opened)
-        self.assertIn('if(!allowed_in_play() || !AW_StoryInventoryAllowed() || !AW_ControlAllowed(AW_CONTROL_PLAYER) ||\n'
+        # the inventory is a player panel: the linked Arena keeps it open (MULTIPLAYER-ARENA-DUEL-76)
+        self.assertIn('if(!allowed_in_play(1) || !AW_StoryInventoryAllowed() || !AW_ControlAllowed(AW_CONTROL_PLAYER) ||\n'
                       '       svs.clients[0].edict->v.health<=0 || werewolf_now())return;', opened)
         check = body(ui, 'static const char *inventory_shut_check(void){')
-        for needle in ('allowed_in_play()', 'AW_StoryInventoryAllowed()', 'AW_ControlAllowed(AW_CONTROL_PLAYER)',
+        for needle in ('allowed_in_play(1)', 'AW_StoryInventoryAllowed()', 'AW_ControlAllowed(AW_CONTROL_PLAYER)',
                        'werewolf_now()'):
             self.assertIn(needle, check)
         menu = body(ui, 'int AW_WorldUIOpenMenuPanel(')

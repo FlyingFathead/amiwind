@@ -14,6 +14,7 @@ void AW_SerialLog(const char *msg);
 void AW_SerialStartupDone(void);   /* aw_startup: the start-up configuration has run (aw_serial_amiga.h) */
 void AW_SerialDemoStarted(void);   /* cl_demo.c: a demo starts; the link is closed for the run (aw_serial_amiga.h) */
 #endif
+int AW_RemoteDebugPortOpen(void);  /* 1 while the serial debug link holds serial.device (the Arena cable duel waits for 0) */
 void AW_RemoteLog(const char *msg);
 void AW_RemoteLogFlush(void);
 int AW_LampLitCount(void);

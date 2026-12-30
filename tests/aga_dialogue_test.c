@@ -143,6 +143,20 @@ int main(void){
      photo=0;
      /* SKILL-RAISE-NOT-SEEN-62: a held notice (the skill raise) shows over the bottom of a view with no strip, and
       * the next line waits 3 s for it, then follows */
+     /* The Arena journal key stays in play and displays the game's framed notice,
+      * including with no spare viewport strip. It expires without an OK press. */
+     {const char *why="Journal is disabled in the Vivec Arena mode.";
+      int type=AW_UITextBoxType(),style;
+      for(style=1;style<=2;style++){
+          AW_UITextBoxTypeSet(style);
+          realtime=350+10*style;AW_UIHeldNotice(why,2.5,2);clean();AW_UIDraw();
+          assert(AW_UISubtitleIs(why));top=200;
+          for(i=0;i<64000;i++)if(framed(i%320,i/320) && i/320<top)top=i/320;
+          assert(top>=128 && top<200);
+          realtime+=3;clean();AW_UIDraw();
+          for(i=0;i<64000;i++)assert(vid.buffer[i]==137);
+      }
+      AW_UITextBoxTypeSet(type);}
      realtime=400;AW_UIHeldNotice("Raised",4,3);
      top=200;clean();AW_UIDraw();
      for(i=0;i<64000;i++)if(vid.buffer[i]!=137 && i/320<top)top=i/320;
@@ -151,6 +165,20 @@ int main(void){
      realtime=402;clean();AW_UIDraw();assert(AW_UISubtitleIs("Raised"));
      realtime=403.5;clean();AW_UIDraw();assert(!AW_UISubtitleIs("Raised"));   /* the voice line now (it has a speaker) */
      clean();AW_UIDraw();for(i=0;i<64000;i++)assert(vid.buffer[i]==137);    /* not held: no strip, nothing */
+     /* Arena voices alone can use the last 72 rows in the full-screen view. Check the
+      * direct and queued paths, their expiry, and a normal voice replacing the taunt. */
+     realtime=410;AW_UIArenaSubtitle("You","AAAA",3);
+     top=200;clean();AW_UIDraw();
+     for(i=0;i<64000;i++)if(vid.buffer[i]!=137 && i/320<top)top=i/320;
+     assert(top>=128 && top<200);
+     realtime=414;clean();AW_UIDraw();for(i=0;i<64000;i++)assert(vid.buffer[i]==137);
+     realtime=420;AW_UIHeldNotice("Raised",4,3);
+     AW_UIArenaSubtitle("Rival","BBBB",3);assert(AW_UISubtitleIs("Raised"));
+     realtime=423.5;top=200;clean();AW_UIDraw();assert(!AW_UISubtitleIs("Raised"));
+     for(i=0;i<64000;i++)if(vid.buffer[i]!=137 && i/320<top)top=i/320;
+     assert(top>=128 && top<200);
+     AW_UIVoiceSubtitle("Speaker","AAAA",3);
+     clean();AW_UIDraw();for(i=0;i<64000;i++)assert(vid.buffer[i]==137);
      r_refdef.vrect.height=152;}
     /* SUBTITLE-BOX-HIDES-STATS-63, type 2: the same box in the same place on the first frame (no slide, even with
      * host_frametime 0), and nothing outside its rectangle drawn: the stat rows at x 8..83 (y 174..197) and the rest

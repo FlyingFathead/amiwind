@@ -92,8 +92,14 @@ Sends a disconnect message to the server
 This is also called on Host_Error, so it shouldn't cause any errors
 =====================
 */
+#ifdef AW_PIT_LINK
+void AW_PitDisconnect(void);
+#endif
 void CL_Disconnect (void)
 {
+#ifdef AW_PIT_LINK
+    AW_PitDisconnect();
+#endif
 // stop sounds (especially looping!)
 	S_StopAllSounds (true);
 

@@ -18,10 +18,29 @@ static aw_msgbox_t box;
 static int ready;
 static int mouse_x=-1,mouse_y=-1;   /* the pointer over a box with buttons; -1: the screen's middle at the next draw */
 static unsigned long opened;        /* boxes with buttons opened (the screen report's change mark) */
+/* MULTIPLAYER-ARENA-DUEL-76: the engine's own question (AW_MsgBoxAsk, the Arena cable warning) is put in BOX, drawn and
+ * keyed as any box, while a script's box and its pending choice wait in HELD; at its answer HELD comes back. Its choice
+ * goes to its CHOSEN only, never to GetButtonPressed (AW_MsgBoxPressed takes HELD's while it is up). */
+static aw_msgbox_t held;
+static int asking;
+static void (*ask_chosen)(int button);
+static int (*ask_valid)(void);
+static void ask_end(int button) {
+    void (*chosen)(int)=ask_chosen;
+    if(!asking)return;
+    box=held;AW_MsgBoxReset(&held);asking=0;ask_chosen=NULL;ask_valid=NULL;
+    if(chosen)chosen(button<0?0:button);
+}
+/* its moment has passed (VALID says so): closed as its button 0 */
+static int ask_check(void) {
+    if(!asking || !ask_valid || ask_valid())return 0;
+    ask_end(0);
+    return 1;
+}
 
 static void hook(void) {
     if(ready)return;
-    AW_MsgBoxReset(&box);
+    AW_MsgBoxReset(&box);AW_MsgBoxReset(&held);
     aw_msgbox_key=AW_MsgBoxGameKey;aw_msgbox_draw=AW_MsgBoxDraw;aw_msgbox_active=AW_MsgBoxActive;
     aw_msgbox_mouse=AW_MsgBoxMouse;      /* the pointer over a box with buttons (MSGBOX-NO-CURSOR-62) */
     ready=1;
@@ -49,6 +68,7 @@ void AW_MsgBoxShow(const char *raw,const char *const *buttons,int count) {
         if(aw_event_box)aw_event_box(raiser[0]?raiser:"the engine",text,NULL,0);
         raiser[0]=0;return;
     }
+    if(asking)ask_end(0);                        /* a script's box replaces the engine's question: answered as button 0 */
     AW_MsgBoxOpen(&box,text,buttons,count);opened++;
     mouse_x=mouse_y=-1;     /* the pointer starts in the middle of the screen (AW_MsgBoxDraw) */
     Con_DPrintf("MessageBox: %s (%d buttons)\n",text,count);
@@ -68,11 +88,30 @@ const char *AW_MsgBoxText(void) {return AW_MsgBoxActive()?box.text:"";}
  * over that window and takes its keys first (OpenMW: message boxes are the top layer); elsewhere only in play */
 static int box_here(void) {return key_dest==key_game || (key_dest==key_menu && AW_WorldUIActive());}
 static int button_at(int px,int py);
-int AW_MsgBoxPressed(void) {return ready?AW_MsgBoxTake(&box):-1;}
-void AW_MsgBoxClear(void) {if(ready)AW_MsgBoxReset(&box);}
+/* a script's choice and its clearing (scripts off or paused clear it every frame) reach the script's box, the held one
+ * while the engine's question is up */
+int AW_MsgBoxPressed(void) {return ready?AW_MsgBoxTake(asking?&held:&box):-1;}
+void AW_MsgBoxClear(void) {if(ready)AW_MsgBoxReset(asking?&held:&box);}
+/* The engine's question (MULTIPLAYER-ARENA-DUEL-76): TEXT and COUNT buttons, button 0 selected; CHOSEN gets the button
+ * pressed (Esc: 0) and VALID (may be NULL) is asked every frame whether it still stands, else it closes as 0. Another
+ * question or a script's box with buttons replaces it (0 again); AW_MsgBoxAskClose closes it the same way. */
+void AW_MsgBoxAsk(const char *text,const char *const *buttons,int count,void (*chosen)(int button),int (*valid)(void)) {
+    if(count<1)return;
+    hook();
+    if(asking)ask_end(0);
+    held=box;
+    AW_MsgBoxOpen(&box,text,buttons,count);opened++;asking=1;
+    ask_chosen=chosen;ask_valid=valid;
+    mouse_x=mouse_y=-1;
+    Con_DPrintf("Question: %s (%d buttons)\n",text,count);
+}
+void AW_MsgBoxAskClose(void) {if(ready)ask_end(0);}
+int AW_MsgBoxAskOpen(void) {return ready && asking;}
 int AW_MsgBoxGameKey(int key) {
     int k=0;
+    if(ask_check())return 1;   /* discard the key meant for the expired question, even if a script box returns */
     if(!AW_MsgBoxActive() || !box_here())return 0;
+    if(asking && key==K_ESCAPE){ask_end(0);return 1;}
     if(key==K_LEFTARROW || key==K_UPARROW || key=='a' || key=='A' || key=='w' || key=='W')k=AW_MSGKEY_PREVIOUS;
     else if(key==K_RIGHTARROW || key==K_DOWNARROW || key==K_TAB || key=='d' || key=='D' || key=='s' || key=='S')
         k=AW_MSGKEY_NEXT;
@@ -85,6 +124,7 @@ int AW_MsgBoxGameKey(int key) {
     else if(key==K_ENTER || key==K_SPACE || key=='e' || key=='E')k=AW_MSGKEY_CHOOSE;
     else if(key>='1' && key<='9')k=AW_MSGKEY_DIGIT+(key-'0');
     if(!k)return 0;
+    if(asking){if(AW_MsgBoxKey(&box,k)>=0)ask_end(AW_MsgBoxTake(&box));return 1;}   /* the engine's: to CHOSEN only */
     if(AW_MsgBoxKey(&box,k)>=0){
         Con_DPrintf("MessageBox: button %d\n",box.pressed);
         if(aw_event_box_pressed && box.pressed>=0 && box.pressed<box.count)   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 */
@@ -163,6 +203,7 @@ static void button_draw(const aw_msgbox_plan_t *p,int i,const char *label,int li
 void AW_MsgBoxDraw(void) {
     int i,*f,lines,shown,gold;aw_msgbox_plan_t plan;
     extern int scr_copyeverything;
+    ask_check();            /* the engine's question whose moment has passed closes before it is drawn again */
     if(!AW_MsgBoxActive() || !box_here())return;
     scr_copyeverything=1;
     gold=AW_UIColor(223,199,144);

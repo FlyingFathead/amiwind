@@ -24,6 +24,7 @@ _Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
   - [One Toolkit, your data loaded locally](#one-toolkit-your-data-loaded-locally)
   - [Track your own build](#track-your-own-build)
 - [Monitor](#monitor)
+- [Serial](#serial)
 - [Gallery](#gallery)
 - [Live Feed](#live-feed)
 - [Playtest](#playtest)
@@ -1128,6 +1129,41 @@ strict name inside their folder; and the activity: the floor, a finished sandbox
 at its limit and not before, a services limit winning for its container, and the limit from the option, the setting
 and the default. The page check renders the facts for each case, the ticket links, the activity column, the red idle
 row and its warning triangle.
+
+## Serial
+
+**Serial** sits beside **Build Monitor**. Choose **Live** to watch a real or emulated Amiga,
+or **Recent logs** for transcripts and timings. The public Toolkit includes both views.
+**Open local log** also works when you open the page from disk. The file stays in the browser.
+
+For a new local Toolkit on the same computer as the emulator, start it from the project folder.
+
+```sh
+python3 tools/toolkit_serve.py --serial-logs ~/aw-captures --serial-port 1234 --open
+```
+
+Use the serial socket port configured in your emulator. For a real Amiga with a dedicated
+Linux serial adapter, replace `--serial-port 1234` with `--serial-device /dev/ttyUSB0`.
+To review existing captures without opening a connection, supply just `--serial-logs DIR`.
+
+Already running the Toolkit? Leave it running. On the computer with the browser and serial
+connection, run the helper below. Its default Toolkit address is `http://localhost:8090`.
+Use the exact origin shown in the browser, including the port. For example, add
+`--origin http://127.0.0.1:8031` for the Toolkit's usual standalone address.
+
+```sh
+python3 tools/toolkit_serial.py --logs ~/aw-captures --port 1234
+```
+
+Open **Serial** in the Toolkit or go straight to `/amiwind-toolkit/index.html?served=1#serial`.
+For pairing and game settings, see [the serial guide](EXPERIMENTAL-SERIAL.md#toolkit-serial).
+
+The recent list groups the newest 100 transcript and timeline files by capture. Select a row
+to view it without sending anything. **Console** shows the transcript. **Timeline** shows
+host UTC, elapsed milliseconds and the bridge's events. Filtering searches the displayed
+64 KiB window. **Earlier**, **Later** and **Latest** move through a long capture.
+**Pause view** freezes the display while logging continues. **Follow** keeps the newest output
+in view. Return to **Live** to type in the paired tab.
 
 ## Gallery
 

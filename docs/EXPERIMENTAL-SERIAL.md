@@ -1,6 +1,6 @@
 # Experimental serial debug channel
 
-_Last updated with AmiWind v0.0.77 (29 December 2026)._
+_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.77 (29 December 2026)._
 - [Switching it on](#switching-it-on)
 - [Closed by default: what it costs](#closed-by-default-what-it-costs)
 - [The client: tools/aw_serial.py](#the-client-toolsaw_serialpy)
+- [Toolkit Serial](#toolkit-serial)
 - [Receiving is not running](#receiving-is-not-running)
 - [The log stream and lost lines](#the-log-stream-and-lost-lines)
 - [Full log dumps, read back](#full-log-dumps-read-back)
@@ -75,6 +76,39 @@ ready, exclusive with aw_remote". After a failure, set the level to 0 for a fram
 | 1 | Read state, console output and named logs |
 | 2 | Also allow commands, batches and scripts (what `-awserial` sets) |
 | 3 | Also capture Con_Printf messages suppressed by screen verbosity |
+
+**Adjusting the debug link during play**
+
+The debug link starts in mode 2. Type `aw_serial_poll 3` to try a larger budget. Use
+`aw_serial_poll 1` to restore the previous timing immediately. Type
+`aw_serial_poll` alone to inspect the setting. You can set it before opening
+the port or while connected. The game prints the effective mode when the link
+opens and when the mode changes. There is no need to reconnect.
+
+| Console setting | When the game services serial I/O | Maximum ready completions |
+| --- | --- | ---: |
+| `aw_serial_poll 0` | Every other frame | 1 |
+| `aw_serial_poll 1` | Every frame | 1 |
+| `aw_serial_poll 2` | Every frame (default) | 3 |
+| `aw_serial_poll 3` | Every frame | 6 |
+| `aw_serial_poll 4` | Every frame | 12 |
+
+Use one digit from 0 through 4. Other values use mode 1. The setting lasts
+for this session. Mode 0 slows service. To close the port, use
+`aw_serial_debug 0`. Changing the polling mode alone cannot open the port.
+Permissions, shutdown and timeouts are checked every frame in all modes.
+
+One completion is a finished device query, read or write. Faster modes can
+handle several in one frame when the device is ready. They stop on unfinished
+I/O or a fresh empty query and process at most 512 input bytes per frame.
+If the game stutters, step down to 2 or 1. The setting leaves the 38400 baud
+line, the PC client's polling interval and Vivec Arena's duel link unchanged.
+
+For comparison, keep the same scene and host connection. Run the same short
+command several times in modes 1, 2 and 1 with the bridge timeline enabled.
+Compare time to acceptance, time to matching output and game frame times
+separately. A debug command involves several exchanges. Measure duel input
+delay separately in a duel.
 
 It opens only in normal single-player play. These close it and cancel a batch or script it started:
 
@@ -161,12 +195,96 @@ One request at a time over one connection: `--port N` for an emulator's loopback
 | `state` | Prints the guest's state: ticks, screen, scene, eye, health, the last batch, free Fast and Chip bytes, frame intervals, and the global position and heading in exterior play |
 | `log` | Prints the latest 448 console bytes, after an eight-digit cumulative hex byte count. A snapshot: gaps are possible |
 | `log --follow FILE` | Follows the console stream into a new raw FILE and its FILE.lines index until interrupted or `--seconds N` |
+| `bridge` | A single local Raw or Telnet client, with optional game log, line index and session transcript |
 | `console` | An interactive console: game commands one per line, the stream printed as it comes; `/state`, `/history`, `/script FILE`, `/quit` locally; with `--follow FILE` it also records the stream |
 | `cmd "TEXT"` | Wraps one console command in a one-step awbatch, uploads it, reads it back, then runs it |
 | `put FILE`, `get`, `run TOKEN` | The step by step awbatch path: upload (prints the token), read back, run |
+| `script-put FILE` | Stage up to 65536 bytes in guest RAM and verify by reading back. No execution. |
+| `script-get -o NEW.awdbg` | Read the complete staged script into a new local file before its 30-second idle timeout. |
+| `script-get --macro TYPE/NAME -o NEW.awdbg` | Read one guest script authorized at game launch. Requires level 2 or 3. |
 | `script FILE` | Uploads a whole .awdbg script (up to 65536 bytes), reads it back, then runs it through the game's script reader |
 | `dump --enable-dump NAME -o FILE` | Held back unless asked for in that run: downloads one known guest log with CRC verification; without `--enable-dump` it is refused before any connection and writes no file (see below) |
 | `watch --session ID --track FILE` | Samples the position four times a second into a new .jsonl file |
+
+**Local two-way terminal (experimental).** One player can use a terminal on the same computer as the
+bridge. Use a private, trusted machine. Telnet and Raw carry plain text. Never forward this port.
+For a real Amiga, switch both computers off before connecting or disconnecting the null-modem cable.
+Start both machines only after connecting it. AmigaOS needs `DEVS:serial.device`. Close other serial
+clients, leave the Arena, start an ordinary single-player game, enter `aw_serial_debug 2` locally
+and wait for `Serial debug level 2 ready`. A failed open must be resolved on the Amiga first.
+
+On the host, pick **one** of these commands. The first connects to the emulator's serial socket on
+the same host. The second uses a dedicated Linux serial adapter at 38400 8N1.
+
+    python3 tools/aw_serial.py --port 1234 bridge --follow play.log --version-report
+    python3 tools/aw_serial.py --device /dev/ttyUSB0 bridge --follow play.log --version-report
+
+Connect within 90 seconds in another window using `telnet 127.0.0.1 2323` or PuTTY **Raw** at
+`127.0.0.1`, port `2323`. Enable local echo and local line editing if needed. Enter the single-use code
+printed in the host window. Only that terminal is admitted. The game still speaks the checked serial
+protocol on its own port. No Amiga TCP/IP stack is required. To change the local terminal port use
+`--listen 127.0.0.1:2324` or `--listen [::1]:2324`. Other addresses are refused.
+
+The terminal and the session transcript report the fixed game settings (38400 baud, 8 data
+bits, no parity, one stop bit), host transport and elapsed time to open the link and receive
+the first valid serial handshake. For a Linux tty the bridge reads back the local speed,
+framing and disabled flow control before contacting the game. A loopback socket has no UART
+to check. A successful handshake confirms a reply from the game protocol. It cannot measure
+the far end's line settings. Type `/link` to repeat the original report locally, or `/state`
+to request a fresh answer from the game.
+
+The session transcript also records the UTC end time, duration and reason (including a failed
+handshake, operator interrupt or terminal EOF). `/quit` closes the PC session. It leaves the
+game's own debug setting alone. Use `aw_serial_debug 0` at the game console to close its port.
+Closing a window does not confirm a command finished or that the game released its device.
+
+Try `/state`, then `dbg status`. Use one printable ASCII command per line, up to 255 characters.
+`/history` lists recent commands. `/version` requests `dbg ver`, as does the optional
+`--version-report` on connection. The session header records PC local time and UTC. The image build
+date is separate. The current serial protocol has no AmigaOS clock field.
+To enable one trusted script, start the bridge with `--allow-script walk.awdbg`, then type
+`/script walk.awdbg`. The terminal cannot choose other host files. Use the existing client for transfers.
+
+An acceptance confirms submission. Wait until the matching game output arrives before typing `/quit`.
+A disconnect ends the bridge. It never retries commands. Set `aw_serial_debug 0` on the Amiga afterwards.
+With `bridge --follow play.log` choose four new paths. Keep them private. The raw guest bytes
+go to `play.log`, line offsets to `play.log.lines`, and the readable transcript to `play.log.session`.
+The display escapes control bytes and non-ASCII bytes. Check the index for incomplete output.
+The bridge also writes `play.log.timeline` automatically. The ordinary `log` and `console` modes
+keep their existing formats. A reconnect starts a new capture with a new name.
+
+**Finding a delay.** Open the timeline as text. Each line is a JSON object with the PC's UTC
+time to six fractional digits and monotonic milliseconds since the bridge began opening the
+game link. Subtract `elapsed_ms` values even if the PC clock changes. For example, if `INPUT`
+is at 200 ms, `ACCEPTED` at 365 ms and the matching output at 520 ms, submission took 165 ms
+and you waited another 155 ms for that output. Check the text or batch name to identify the
+response. Unrelated console lines can appear first.
+
+- `OPEN` and `READY` cover connecting and the handshake. `INPUT` marks dispatch of each
+  terminal command, including local commands and an automatic version request.
+- Match `TX` and `ACK` or `REFUSED` by `seq`. The send stamp is taken just before the PC
+  attempts the write. The response stamp is taken when the final read of the frame returns.
+  The bridge writes the pair after validation. `rtt_ms` measures that exchange. The operations
+  are `?` for handshake, `B` or `U` for beginning a command or script, `P` for upload,
+  `G` for readback, `R` or `X` for submission and `S` for state.
+- `ACCEPTED.command_ms` covers dispatch through the final acceptance reply, including upload
+  and readback. Wait for the game output to verify execution.
+- `POLL` summarizes history header requests through the next nonempty read. Check `polls`
+  and `max_poll_ms` for repeated polls or a slow request. `RX` gives each console fragment
+  the receive time of its own checked data frame. Several lines can share a stamp. Ignore
+  `initial: true` when timing fresh output. Each fragment names its line and raw byte range
+  from `start` inclusive to `end` exclusive. `complete: true` marks the line ending.
+  JSON text maps bytes one to one using Latin-1. The raw file remains authoritative.
+- `ERROR` and `CLOSE` record the stop reason. An unanswered transmission can appear without
+  an acknowledgement. The bridge never retries automatically.
+
+The game supplies history on request. The PC polls again after submission and otherwise waits
+about 100 ms between checks. An upload, a slow link or a busy host can extend that wait.
+A line may have been buffered in the game before the PC asked for it. These times measure what
+the PC observed. They cannot isolate the Amiga's execution time or the instant a bit crossed the
+cable. In an offline Linux socket-pair check with 30 data replies, the bridge sampled its clock
+within 0.030 ms of the final host read returning. This sample gives no accuracy guarantee for
+another PC, a live emulator or a physical cable. No extra game requests are made for timing.
 
 Examples, each command on its own connection (every invocation opens a new one; `console` keeps one):
 
@@ -202,6 +320,78 @@ automatically after a lost reply. A disconnect can lose an acknowledgement after
 state. After a guest restart, discard old tokens and pending traffic. Check reconnection under FS-UAE before relying
 on it.
 
+**Exchange a script without executing it**
+
+Use a dedicated trusted serial cable with a second Linux machine at 38400 8N1.
+In a normal single-player game leave `aw_remote 0` and enter `aw_serial_debug 2`
+locally. For guest-file export only, include the literal argument
+`-awserialexport=routes/lap01` at game launch. This grants read permission solely
+for `awdbg/routes/lap01.awdbg` under the game folder. It does not open the port.
+Keep that folder local, trusted and free of links. Finish the recording first.
+For example, arm `dbg recorder macro routes/lap01`, start and stop with F7,
+then wait for the saved message. Use the same case for the option and request.
+The transfer only copies the script text. Its companion .awr recording, called
+scripts and other parts remain separate. Treat received commands as untrusted.
+
+From the Linux project folder choose your actual serial tty and local paths.
+Use a single controller, one action at a time. Choose new names for outputs.
+
+    python3 tools/aw_serial.py --device /dev/ttyUSB0 script-put walk.awdbg
+    python3 tools/aw_serial.py --device /dev/ttyUSB0 script-get -o check.awdbg
+    python3 tools/aw_serial.py --device /dev/ttyUSB0 script-get --macro routes/lap01 -o lap01.awdbg
+    python3 tools/aw_serial.py --device /dev/ttyUSB0 console --follow play.log
+
+For a log-only capture replace the last action with `log --follow play.log`.
+Enable `aw_remote_log 1` locally for log capture. Read the .lines index and
+report gaps. Stop the interactive client with `/quit` and set
+`aw_serial_debug 0` on the game. Never use this link for multiplayer.
+The game refuses export during recording or an active batch. Do not change
+the source during a transfer. A CRC detects transfer corruption and cannot
+authenticate the sender. Local output needs a new .awdbg name on a filesystem
+supporting hard links. `script FILE` deliberately uploads and runs a script.
+
+The receiver requires the updated guest. H returns the size and CRC32 of a
+complete U draft as two eight-digit hex fields. G still reads 256-byte slices.
+M takes the exact ASCII macro key without an extension (up to 57 bytes), which
+must match a local launch argument. It returns the eight-digit hex size.
+J and K then return ordered 512-byte slices and the CRC32 as for log reads.
+Both paths accept 1 through 65536 bytes and reject NUL. Neither issues R or X.
+
+## Toolkit Serial
+
+The [Serial tab](AMIWIND_TOOLKIT.md#serial) uses the same bridge, command checks, transcript
+and timing files as the local terminal. Run a single controller. Close other serial clients first.
+
+1. For a real Amiga, turn off both computers before connecting or disconnecting the cable.
+   Connect the cable first, turn both computers on and restart the game.
+2. In normal single-player play, set `aw_remote 0` and enter `aw_serial_debug 1` for observation
+   or `aw_serial_debug 2` to allow commands. Wait for the game to confirm that the link is ready.
+3. Start the Toolkit with its [serial options](AMIWIND_TOOLKIT.md#serial). Choose **Serial**,
+   enter the 90-second code printed on the PC and choose **Connect**. The game first receives a
+   handshake. A successful connection reports the link settings. The initial console text can
+   include output from before the connection.
+4. Other local tabs can read the same session. Only the paired tab can send a command.
+   Try **State** or **Version**, or type `dbg status` and press Enter. Use one printable ASCII
+   command at a time, up to 255 characters. Wait for the response. A queued command still needs
+   the game's acceptance and output. After an interrupted request check the transcript before
+   deciding whether to send it again.
+5. Choose **Disconnect**, wait for the session to close, then use `aw_serial_debug 0` on the
+   Amiga. Closing the PC session leaves the game's setting alone. A lost controller expires
+   after two minutes without contact. Reloading loses the pairing. Use a new host code after
+   the previous session ends.
+
+The helper listens on `127.0.0.1:2381` and accepts one local Toolkit origin. The emulator
+target is also on loopback. Keep both ports private. Use a dedicated private folder outside
+the checkout. Local viewers on this trusted computer can read its `.session` and `.timeline`
+files. Use simple names made of letters, digits, dots, underscores and dashes. Do not put
+unrelated logs or links there. Credentials stay out of the capture. Commands and their output
+are recorded, so keep secrets out of commands.
+
+To [exchange a complete script](#the-client-toolsaw_serialpy), disconnect the Toolkit first
+and use `script-put` or `script-get` with the same endpoint. Uploading to RAM and running
+a script are separate actions. The Toolkit command field accepts game commands and the
+bridge shortcuts `/state`, `/version`, `/history` and `/link`. It cannot choose files on the host.
+
 ## Receiving is not running
 
 Uploading and running are separate requests. A batch (`put`, at most 4096 bytes, a complete awbatch with a unique
@@ -213,7 +403,7 @@ and read back byte for byte; it runs only on the explicit run request with its t
     awbatch end check_01
 
 Put and get never execute the staged bytes. Run consumes the slot on an attempt to parse it. A new upload replaces
-the previous slot. The transfer code writes nothing to disk. A script goes through the normal script preflight,
+the previous slot. Guest uploads stay in RAM. The host saves a download only on request. A script goes through the normal script preflight,
 part boundaries, macros and handlers, as a file would; the macro and recorder files it calls must already be
 installed. A late syntax error refuses the whole script before any step runs. A batch command can itself change
 game state.
@@ -406,7 +596,8 @@ mixes sessions or has a malformed position. The map only reads the file.
 ## Verification
 
 Run `python3 -B -m unittest discover -s tests -p 'test_aw_serial*.py' -v` and `python3 -B -m unittest
-tests.test_serial_debug_off tests.test_serial_link_choice` in a Linux checkout of the repository. They use socket pairs, a pseudo-terminal, the
+tests.test_serial_debug_off tests.test_serial_link_choice tests.test_serial_lifecycle` in a Linux checkout of the
+repository. They use socket pairs, a pseudo-terminal, the
 real wire codec, batch parser, script reader and executor, and mocked device completion; tests/test_aw_serial_cancel.py
 runs the adapter itself on simulated frames with a scripted serial.device (a reply write made short or failed after
 a run request, then level 0 or an arena fight, and runs started from the console) and counts every call of the device:
@@ -437,7 +628,15 @@ the opposite `SERIAL_LINK` in the environment (and none), carry its choice on ev
 with that inherited value, build every object, the choice file and the executable with the choice the receipt
 records. tests/test_aw_serial_publication.py checks that the dump without the opt-in, as a command and called
 directly, sends nothing on a loopback port or a pseudo-terminal and writes nothing; that only the exact opt-in runs
-it, against a guest on a loopback port; and the publication cases with it. The tests cannot prove actual
+it, against a guest on a loopback port; and the publication cases with it. tests/test_serial_lifecycle.py runs the
+adapter over a serial.device that logs every call in order and refuses one out of order: switched on, off and on again
+in play, each opening is closed whole; a device that is missing, in use by another program or refuses the parameters,
+at a level or with `-awserial`, gives `Serial debug unavailable`, gives back the port and the request (the device is
+closed only when it was opened), is not tried again each frame, and the game goes on; set to 0 for a frame and to a
+level again once the device is free, the link opens. When the game ends with a request in flight, by `quit` or by an
+error, the exit list aborts the request and waits for it, then closes the device and gives back the request and the
+port; a link already closed by level 0 calls nothing at the end. These held before v0.0.78 too; the test pins them, and
+each of six deliberately broken adapters must fail its case. The tests cannot prove actual
 Amiga device timing or FS-UAE behaviour. Before enabling any harness, check startup without a client, reconnect
 after a partial upload and lost acknowledgement, and stalled output and shutdown. Check the submitted ID against
 the final game state. Compare median and p95 round trip and frame times against the same disposable AWCTL run with

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+from contextlib import contextmanager
 import importlib.util
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -101,6 +103,106 @@ class Serial(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.link.command("dbg status\nquit")
         self.assertEqual(self.link.request(b"S"), b"submits 1\n")
+
+    def test_full_script_roundtrip_no_execution(self):
+        for n in (1, 255, 256, 257, 4097, 65536):
+            payload = (b"# script " + b"q"*n)[:n]
+            self.link.stage_script(payload)
+            self.assertEqual(self.link.receive_script(), payload)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "local.awdbg"
+            wire.save_script(self.link, path)
+            self.assertEqual(path.read_bytes(), payload)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            with self.assertRaises(ValueError):
+                wire.save_script(self.link, path)
+            self.assertEqual(path.read_bytes(), payload)
+        self.assertEqual(self.link.request(b"S"), b"submits 0\n")
+        self.link.put(GOOD)
+        with self.assertRaises(wire.Refused):
+            self.link.receive_script()
+        self.link.request(b"U", wire.hx(3) + wire.hx(zlib.crc32(b"foo")))
+        with self.assertRaises(wire.Refused):
+            self.link.receive_script()
+        self.assertEqual(self.link.request(b"S"), b"submits 0\n")
+
+    def test_macro_export_requires_local_approval(self):
+        with self.assertRaisesRegex(wire.Refused, "not enabled"):
+            self.link.receive_script("routes/lap01")
+        for name in ("", "../escape", "routes/../file", "other:", "routes//x", "a/b.awdbg",
+                     "/x", "a/", "a/b\x00x", "x/"+58*"y", "A/route", "routes\\file"):
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError):
+                    self.link.receive_script(name)
+                with self.assertRaisesRegex(wire.Refused, "bad macro name"):
+                    self.link.request(b"M", name.encode())
+        self.assertEqual(self.link.request(b"S"), b"submits 0\n")
+
+    @contextmanager
+    def approved(self, folder, mode=""):
+        env = dict(os.environ, AW_SERIAL_FIXTURE_EXPORT="-awserialexport=routes/lap01")
+        if mode:
+            env["AW_SERIAL_FIXTURE"] = mode
+        else:
+            env.pop("AW_SERIAL_FIXTURE", None)
+        guest, host = socket.socketpair()
+        with host:
+            host.settimeout(2)
+            with guest:
+                proc = subprocess.Popen([self.binary], stdin=guest, stdout=guest, cwd=folder, env=env)
+            try:
+                yield wire.Link(host)
+            finally:
+                host.close()
+                self.assertEqual(proc.wait(timeout=2), 0)
+
+    def test_completed_guest_macro(self):
+        with tempfile.TemporaryDirectory() as folder:
+            macro = Path(folder) / "awdbg/routes/lap01.awdbg"
+            macro.parent.mkdir(parents=True)
+            contents = b"# script\n"*6700
+            macro.write_bytes(contents)
+            with self.approved(folder) as link:
+                with self.assertRaises(wire.Refused):
+                    link.receive_script("routes/unapproved")
+                with self.assertRaises(wire.Refused):
+                    link.request(b"F", b"routes/lap01")
+                for data in (contents, b"z"*65536, b"y"*512):
+                    macro.write_bytes(data)
+                    self.assertEqual(link.receive_script("routes/lap01"), data)
+                out = Path(folder) / "saved.awdbg"
+                for data in (b"", b"binary\0", b"a"*65537):
+                    macro.write_bytes(data)
+                    with self.assertRaises(wire.Refused):
+                        wire.save_script(link, out, "routes/lap01")
+                    self.assertFalse(out.exists())
+                macro.write_bytes(contents)
+                wire.save_script(link, out, "routes/lap01")
+                self.assertEqual(out.read_bytes(), contents)
+                self.assertEqual(link.request(b"S"), b"submits 0\n")
+            for mode in ("readonly", "macro-busy", "exec-busy"):
+                with self.approved(folder, mode) as link:
+                    with self.assertRaises(wire.Refused):
+                        link.receive_script("routes/lap01")
+
+    def test_received_data_checks_before_publication(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "drop.awdbg"
+            for answers in ([b"00000003", b"ab"], [b"00000003", b"abcd"],
+                            [b"00000003", b"abc", b"00000000"], [b"00010001"],
+                            [b"00000003", b"a\0b", wire.hx(zlib.crc32(b"a\0b"))]):
+                with patch.object(self.link, "request", side_effect=answers):
+                    with self.assertRaises(ValueError):
+                        wire.save_script(self.link, path, "routes/lap01")
+                self.assertFalse(path.exists())
+            def race(macro):
+                path.write_bytes(b"other")
+                return b"received"
+            with patch.object(self.link, "receive_script", side_effect=race):
+                with self.assertRaises(FileExistsError):
+                    wire.save_script(self.link, path)
+            self.assertEqual(path.read_bytes(), b"other")
 
 
 if __name__ == "__main__":

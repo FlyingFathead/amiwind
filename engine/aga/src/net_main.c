@@ -8,7 +8,7 @@ of the License, or (at your option) any later version.
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
 See the GNU General Public License for more details.
 
@@ -41,7 +41,11 @@ void (*SetComPortConfig) (int portNumber, int port, int irq, int baud, qboolean 
 void (*GetModemConfig) (int portNumber, char *dialType, char *clear, char *init, char *hangup);
 void (*SetModemConfig) (int portNumber, char *dialType, char *clear, char *init, char *hangup);
 
+// NET-UDP-INIT-CRASH-32: LISTENING is what was asked (-listen, a dedicated server, listen 1, maxplayers above 1);
+// listen_open is what holds: a network driver accepts new players. A port in use leaves the first set, the second not.
 static qboolean	listening = false;
+static qboolean	listen_open = false;
+static PollProcedure *pollProcedureList = NULL;
 
 qboolean	slistInProgress = false;
 qboolean	slistSilent = false;
@@ -172,22 +176,56 @@ void NET_FreeQSocket(qsocket_t *sock)
 }
 
 
+/*
+NET-UDP-INIT-CRASH-32: the network drivers (driverlevel 1 on) start here, on a request that needs the network: an address
+to connect to or a server search (NET_Connect, NET_Slist_f), listen 1 (and maxplayers above 1, which asks for it), and
+-listen or a dedicated server at start-up (NET_Init). Never otherwise at start-up, never for the map's own
+"connect local" (NET_Connect goes to the loopback before it could get here), never from a frame's poll. A driver that
+does not start has said why and stays down; the next request tries it again.
+*/
+static void NET_StartDrivers (void)
+{
+	int level;
+
+	for (level = 1; level < net_numdrivers; level++)
+		if (net_drivers[level].initialized && net_drivers[level].Start)
+			net_drivers[level].Start ();
+}
+
+
+// tells every driver what LISTENING asks; returns whether a network driver now accepts new players
+static qboolean NET_ListenDrivers (void)
+{
+	qboolean open = false;
+
+	if (listening)
+		NET_StartDrivers ();
+	for (net_driverlevel=0 ; net_driverlevel<net_numdrivers; net_driverlevel++)
+	{
+		if (net_drivers[net_driverlevel].initialized == false)
+			continue;
+		if (dfunc.Listen (listening) && net_driverlevel)
+			open = true;
+	}
+	listen_open = open;
+	if (listening && !open)
+		Con_Printf ("Not accepting players over the network; listen 1 tries again\n");
+	return open;
+}
+
+
 static void NET_Listen_f (void)
 {
 	if (Cmd_Argc () != 2)
 	{
 		Con_Printf ("\"listen\" is \"%u\"\n", listening ? 1 : 0);
+		if (listening && !listen_open)
+			Con_Printf ("Not accepting players over the network; listen 1 tries again\n");
 		return;
 	}
 
 	listening = Q_atoi(Cmd_Argv(1)) ? true : false;
-
-	for (net_driverlevel=0 ; net_driverlevel<net_numdrivers; net_driverlevel++)
-	{
-		if (net_drivers[net_driverlevel].initialized == false)
-			continue;
-		dfunc.Listen (listening);
-	}
+	NET_ListenDrivers ();
 }
 
 
@@ -293,6 +331,8 @@ static void PrintSlistTrailer(void)
 
 void NET_Slist_f (void)
 {
+	NET_StartDrivers ();	// NET-UDP-INIT-CRASH-32: a search is a request for the network
+
 	if (slistInProgress)
 		return;
 
@@ -393,12 +433,15 @@ qsocket_t *NET_Connect (char *host)
 					break;
 				}
 			if (n < hostCacheCount)
+			{
+				NET_StartDrivers ();	// NET-UDP-INIT-CRASH-32: an address to connect to
 				goto JustDoIt;
+			}
 		}
 	}
 
 	slistSilent = host ? true : false;
-	NET_Slist_f ();
+	NET_Slist_f ();		// starts the network drivers (NET_StartDrivers)
 
 	while(slistInProgress)
 		NET_Poll();
@@ -436,7 +479,7 @@ JustDoIt:
 		PrintSlist();
 		PrintSlistTrailer();
 	}
-	
+
 	return NULL;
 }
 
@@ -480,7 +523,7 @@ qsocket_t *NET_CheckNewConnections (void)
 			return ret;
 		}
 	}
-	
+
 	if (recording)
 	{
 		vcrConnect.time = host_time;
@@ -625,7 +668,7 @@ struct
 int NET_SendMessage (qsocket_t *sock, sizebuf_t *data)
 {
 	int		r;
-	
+
 	if (!sock)
 		return -1;
 
@@ -648,7 +691,7 @@ int NET_SendMessage (qsocket_t *sock, sizebuf_t *data)
 		vcrSendMessage.r = r;
 		Sys_FileWrite (vcrFile, &vcrSendMessage, 20);
 	}
-	
+
 	return r;
 }
 
@@ -656,7 +699,7 @@ int NET_SendMessage (qsocket_t *sock, sizebuf_t *data)
 int NET_SendUnreliableMessage (qsocket_t *sock, sizebuf_t *data)
 {
 	int		r;
-	
+
 	if (!sock)
 		return -1;
 
@@ -679,7 +722,7 @@ int NET_SendUnreliableMessage (qsocket_t *sock, sizebuf_t *data)
 		vcrSendMessage.r = r;
 		Sys_FileWrite (vcrFile, &vcrSendMessage, 20);
 	}
-	
+
 	return r;
 }
 
@@ -695,7 +738,7 @@ message to be transmitted.
 qboolean NET_CanSendMessage (qsocket_t *sock)
 {
 	int		r;
-	
+
 	if (!sock)
 		return false;
 
@@ -705,7 +748,7 @@ qboolean NET_CanSendMessage (qsocket_t *sock)
 	SetNetTime();
 
 	r = sfunc.CanSendMessage(sock);
-	
+
 	if (recording)
 	{
 		vcrSendMessage.time = host_time;
@@ -714,7 +757,7 @@ qboolean NET_CanSendMessage (qsocket_t *sock)
 		vcrSendMessage.r = r;
 		Sys_FileWrite (vcrFile, &vcrSendMessage, 20);
 	}
-	
+
 	return r;
 }
 
@@ -869,7 +912,7 @@ void NET_Init (void)
 	Cmd_AddCommand ("maxplayers", MaxPlayers_f);
 	Cmd_AddCommand ("port", NET_Port_f);
 
-	// initialize all the drivers
+	// initialize all the drivers (NET-UDP-INIT-CRASH-32: nothing of the network yet; that starts on a request)
 	for (net_driverlevel=0 ; net_driverlevel<net_numdrivers ; net_driverlevel++)
 		{
 		controlSocket = net_drivers[net_driverlevel].Init();
@@ -877,9 +920,9 @@ void NET_Init (void)
 			continue;
 		net_drivers[net_driverlevel].initialized = true;
 		net_drivers[net_driverlevel].controlSock = controlSocket;
-		if (listening)
-			net_drivers[net_driverlevel].Listen (true);
 		}
+	if (listening)		// -listen or a dedicated server: a request for the network
+		NET_ListenDrivers ();
 
 	if (*my_ipx_address)
 		Con_DPrintf("IPX address %s\n", my_ipx_address);
@@ -896,11 +939,23 @@ NET_Shutdown
 void		NET_Shutdown (void)
 {
 	qsocket_t	*sock;
+	qsocket_t	*next;
 
 	SetNetTime();
 
-	for (sock = net_activeSockets; sock; sock = sock->next)
+	// a search's and the test commands' polls use the drivers' sockets: none runs after this
+	pollProcedureList = NULL;
+	slistInProgress = slistSilent = false;
+	slistLocal = true;
+	hostCacheCount = 0;
+
+	// NET-SHUTDOWN-SKIPS-ACTIVE-SOCKET-77: NET_Close puts SOCK on the free list through its own next link, so the next
+	// active socket is taken first; every active socket is closed once, before the drivers shut down
+	for (sock = net_activeSockets; sock; sock = next)
+	{
+		next = sock->next;
 		NET_Close(sock);
+	}
 
 //
 // shutdown the drivers
@@ -918,11 +973,11 @@ void		NET_Shutdown (void)
 	{
 		Con_Printf ("Closing vcrfile.\n");
 		Sys_FileClose(vcrFile);
+		vcrFile = -1;	// a second shutdown closes nothing
 	}
+	listening = listen_open = false;
 }
 
-
-static PollProcedure *pollProcedureList = NULL;
 
 void NET_Poll(void)
 {

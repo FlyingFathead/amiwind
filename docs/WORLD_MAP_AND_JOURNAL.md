@@ -533,9 +533,11 @@ the list to the letter index; **Cancel** (or Tab, or **Topics**) on a letter's l
 opens the quests. Every letter is shown; one without topics lists none, as in the original. J/Escape closes. The mouse
 stays in the panel. F10 closes the panel and opens the console.
 
-The line under the pages, in the console's letters, says where each view stands and the keys it takes: **Page 3/9**
-of the dated journal or of a topic's page, a quest entry's number among the entries, and the keys back and on. A
-topic's page had no line of its own before v0.0.75 and showed a quest entry's, with "-1" for its number
+The footer shows **Page 3/9** for the full journal. Following a link switches to a separate count such as
+**Topic 1/2** for that subject alone. Press **Q** or **Backspace** to return to the same journal spread and
+its full page count. **Tab** opens the topic list. A quest entry shows its number among the entries.
+
+Before v0.0.75 a topic used the quest entry footer and showed "-1" for its number
 (JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75); Home and End on it loaded a quest's entry over it. Startup restores J and M when an older saved configuration leaves them unassigned, while retaining
 custom bindings.
 

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
-| Last checked | 3 December 2026, in v0.0.71, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71 (6 releases); the last look: first noticed, 3 December 2026. |
+| Status | Open, since 3 December 2026, in v0.0.71 |
+| Last checked | 29 December 2026 15:01 UTC, in v0.0.77, a report |
+| Status reason | Seen within the last 3 releases: last seen 29 December 2026, in v0.0.77. |
 | Filed | By the maintainer, on 3 December 2026, time not recorded, in v0.0.72-dev1 |
 | Closed | Not closed |
 | Where | the release route's repeating alert |
@@ -25,6 +25,25 @@
 | Unknown because | an ops tool fault, not a build fault: the release build named for context |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-03 | v0.0.72-dev1 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-03 | v0.0.71 | noticed | 2026_12_03_v0.0.71_full-v0.0.71-from-scratch-try2_0978884 | - | - | - | maintainer | - |
+| 2026-12-29 17:01 +0200 | v0.0.77 | seen again | - | - | - | - | - | Seen again in v0.0.77: the release-ready alert repeated eight times after the maintainer had answered, because his answers were read by another reader first; it was stopped by hand. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-03: reported in v0.0.71
+- 2026-12-29 17:01 +0200: seen again in v0.0.77: Seen again in v0.0.77: the release-ready alert repeated eight times after the maintainer had answered, because his answers were read by another reader first; it was stopped by hand.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

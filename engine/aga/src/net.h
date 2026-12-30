@@ -159,7 +159,7 @@ typedef struct
 	int			controlSock;
 	int			(*Init) (void);
 	void		(*Shutdown) (void);
-	void		(*Listen) (qboolean state);
+	qboolean	(*Listen) (qboolean state);	// NET-UDP-INIT-CRASH-32: true while it accepts new players
 	int 		(*OpenSocket) (int port);
 	int 		(*CloseSocket) (int socket);
 	int 		(*Connect) (int socket, struct qsockaddr *addr);
@@ -186,7 +186,12 @@ typedef struct
 	char		*name;
 	qboolean	initialized;
 	int			(*Init) (void);
-	void		(*Listen) (qboolean state);
+	// NET-UDP-INIT-CRASH-32: what the driver needs from the system (the LAN drivers: bsdsocket.library and a socket) is
+	// brought up here, on the first request that needs the network (net_main.c NET_StartDrivers), never by Init at
+	// start-up; NULL when Init needs nothing more. True when the driver can carry a connection; false leaves it down,
+	// and a later request tries again.
+	qboolean	(*Start) (void);
+	qboolean	(*Listen) (qboolean state);	// true while it accepts new players
 	void		(*SearchForHosts) (qboolean xmit);
 	qsocket_t	*(*Connect) (char *host);
 	qsocket_t 	*(*CheckNewConnections) (void);

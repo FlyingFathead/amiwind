@@ -21,6 +21,16 @@ int AW_UILogo(int x,int y){assert(x>=0 && y>=0 && x+200<=vid.width && y+40<=vid.
 client_state_t cl;refdef_t r_refdef;
 static model_t world;static vec3_t seen_origin,seen_angles;
 void R_RenderView(void){memcpy(seen_origin,r_refdef.vieworg,sizeof seen_origin);memcpy(seen_angles,r_refdef.viewangles,sizeof seen_angles);}
+#ifdef AW_PIT_LINK
+static int linked_pit;
+static const char *pit_notice;
+int AW_PitOwnsInput(void){return linked_pit;}
+void AW_UIHeldNotice(const char *text,double duration,double hold){
+    assert(duration>=hold && hold>0);pit_notice=text;
+}
+#endif
+static int in_arena;
+int AW_ArenaActive(void){return in_arena;}
 client_static_t cls;server_t sv;server_static_t svs;keydest_t key_dest=key_game;
 double host_frametime=1;char *keybindings[256];int scr_copyeverything;
 static void (*open_wait)(void),(*help)(void),(*settime)(void),(*setexact)(void),(*gallery)(void),(*nightgallery)(void),(*hourcycle)(void),(*lightgallery)(void),(*daynight)(void);static edict_t player;static client_t client;
@@ -382,7 +392,15 @@ static void rest_and_wait(void){
     hostiles=1;fighter_distance=7168;subtitle[0]=0;con_clear();open_wait();
     assert(key_dest==key_game && !strcmp(subtitle,"Test: enemies.") &&
            strstr(con_log,"Rest refused: enemies near: an actor (reference 299040, fighting you at 7168 units)\n"));
-    fighter_distance=7169;open_wait();assert(key_dest==key_menu && AW_RestWake() && key_dest==key_game);
+    fighter_distance=7169;in_arena=1;open_wait();
+#ifdef AW_PIT_LINK
+    assert(!pit_notice);linked_pit=1;
+    open_wait();assert(key_dest==key_game && pit_notice && !strcmp(pit_notice,"Waiting is disabled in the Vivec Arena mode."));
+    assert(!AW_RestOpen(999) && key_dest==key_game && !strcmp(pit_notice,"Rest is disabled in the Vivec Arena mode."));
+    linked_pit=0;
+#endif
+    assert(key_dest==key_game && !AW_RestOpen(0) && !AW_RestOpen(999));
+    in_arena=0;open_wait();assert(key_dest==key_menu && AW_RestWake() && key_dest==key_game);
     assert(AW_RestOpen(999) && AW_RestWake());       /* a bed the same (999: no owner listed) */
     fighter_distance=1000;fighter_water=1;open_wait();assert(key_dest==key_menu && AW_RestWake());
     fighter_water=0;assert(!AW_RestOpen(999));
