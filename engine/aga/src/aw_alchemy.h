@@ -113,6 +113,7 @@ void AW_AlchemyMadeLine(char *out,int size,const char *success,const char *name,
 /* ---- engine glue (aw_alchemy.c) ---- */
 void AW_AlchemyInit(void);
 int AW_AlchemyActive(void);
+int AW_AlchemyTypeName(const char *text); /* focused name only, no Enter */
 /* ALCHEMY-WINDOW-V2-ICONS-74: the window's picture layout (the saved setting aw_alchemy_layout 1; aw_alchemy.c) draws
  * with these two, which aw_debug.c sets (NULL in a fixture): an item's picture in one of the window's own slots, drawn
  * in the W x H place at X, Y (aw_icons.c AW_IconItemSlot; 1 when drawn), and a box's thin frame (aw_ui.c AW_UIThinBox) */

@@ -75,6 +75,47 @@ class Game:
         return out
 
 
+class Ring(Game):
+    """Keeps the last 16 KiB, as aw_serial_wire.h does, and prints on while the client reads. Polls count from 1:
+    BEFORE[n] comes before the header of poll n is made, DURING[n] between that header and its first range. RESTART:
+    the poll before which the game starts again. EACH: printed before every range, a game that never stops printing."""
+    SIZE = 16384
+
+    def __init__(self, before=(), during=(), restart=0, each=b""):
+        super().__init__()
+        self.before, self.during = dict(before), dict(during)
+        self.restart, self.each, self.polls = restart, each, 0
+
+    def sendall(self, data):
+        seq, op, param = w.decode(data)
+        if op != b"D":
+            return super().sendall(data)
+        assert seq == self.seq
+        self.seq += 1
+        self.ops.append(op)
+        kind = b"A"
+        if param:
+            self.log += self.during.pop(self.polls, b"") + self.each
+            start = int(param[:8], 16)
+            reply = self.log[start:start + int(param[8:], 16)]
+            if start < len(self.log) - self.SIZE:
+                kind, reply = b"E", b"log range expired"
+        else:
+            self.polls += 1
+            if self.polls == self.restart:
+                self.log = b"started again\n"
+            self.log += self.before.pop(self.polls, b"")
+            start = max(0, len(self.log) - self.SIZE)
+            reply = (w.hx(len(self.log)) + w.hx(len(self.log) - start) + w.hx(self.log.count(b"\n")) +
+                     w.hx(self.log.count(b"\n", 0, start)) + (b"1" if start else b"0") +
+                     (b"1" if start and self.log[start-1:start] != b"\n" else b"0"))
+        self.pending = w.frame(seq, kind, reply)
+
+
+def rows_of(name, count):
+    return b"".join(b"%s %05d\n" % (name, i) for i in range(count))
+
+
 class LocalConsole(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -178,6 +219,162 @@ class LocalConsole(unittest.TestCase):
         self.assertLess(rx[1]["utc"], rx[0]["utc"])
         self.assertTrue(all(r["rtt_ms"] == 7 for r in rows if "rtt_ms" in r))
         self.assertEqual(next(r["command_ms"] for r in rows if r["event"] == "ACCEPTED"), 28)
+
+    def play(self, guest, idle=0, commands=("dbg status", "/quit")):
+        """A session that first polls IDLE times with nothing typed, then takes COMMANDS. What the operator saw."""
+        self.guest, words, out = guest, list(commands), []
+        def receive(timeout):
+            if guest.polls <= idle:
+                w.time.sleep(timeout)
+                return None
+            return words.pop(0).encode() + b"\n"
+
+        controller = SimpleNamespace(receive=receive, sendall=out.append, unsent=lambda: None)
+        with patch.object(w.socket, "create_connection", return_value=guest):
+            w.paired_terminal(self.options, None, controller, w.TerminalInput(), [], None)
+        return b"".join(out)
+
+    def test_a_gap_is_said_once_and_the_session_goes_on(self):
+        """The game prints 24000 bytes, more than its ring holds: before a poll's header, or between header and range;
+        with nothing typed, or as the answer to an accepted command."""
+        burst = rows_of(b"burst", 2000)
+        overrun, expired = "log overrun or guest restart", "log range expired"
+        for name, guest, idle, reason in (
+                ("overrun, nothing typed", Ring(before={2: burst}), 2, overrun),
+                ("overrun after the acceptance", Ring(before={2: burst}), 0, overrun),
+                ("expired, nothing typed", Ring(before={2: b"x\n"}, during={2: burst}), 2, expired),
+                ("expired after the acceptance", Ring(during={2: burst}), 0, expired)):
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                self.target = Path(folder) / "console"
+                self.options.follow = str(self.target)
+                seen = self.play(guest, idle)
+                raw = self.target.read_bytes()
+                # 341 whole lines of 12 bytes fit in 4096. From there on every byte is there, to the last one printed.
+                self.assertTrue(raw.startswith(b"boot\rburst 01659\n"), raw[:40])
+                self.assertTrue(guest.log.endswith(raw[5:]))
+                line = guest.log.count(b"\n", 0, len(guest.log) - len(raw) + 5) + 1
+                index = self.target.with_suffix(".lines").read_bytes().splitlines()
+                self.assertEqual([r for r in index if not r[:1].isdigit()],
+                                 [b"first 1 discarded 0 partial 0", b"gap 5", b"resumed %d partial 0" % line, b"stopped"])
+                self.assertEqual(index[3], b"%d 17" % line)
+                self.assertEqual(sum(r[:1].isdigit() for r in index), raw.count(b"\n"))
+                rows = self.timeline()
+                self.assertEqual([(r["start"], r["reason"]) for r in rows if r["event"] == "GAP"], [(5, reason)])
+                rx = [r for r in rows if r["event"] == "RX"]
+                self.assertEqual(b"".join(r["text"].encode("latin-1") for r in rx), raw)
+                self.assertEqual([r["start"] for r in rx[1:]], [r["end"] for r in rx[:-1]])
+                self.assertEqual((rx[1]["start"], rx[1]["line"]), (5, line))
+                self.assertEqual(seen.count(b"GAP. "), 1)
+                self.assertEqual(self.target.with_suffix(".session").read_bytes().count(b"GAP. "), 1)
+                self.assertNotIn(b"Capture incomplete", seen)
+                self.assertEqual(guest.commands, [b"dbg status"])
+                events = [r["event"] for r in rows]
+                self.assertEqual((events.count("ACCEPTED"), events.count("ERROR")), (1, 0))
+                self.assertEqual((events[-1], rows[-1]["reason"]), ("CLOSE", "/quit"))
+
+    def test_a_restarted_game_is_a_gap(self):
+        guest = Ring(restart=3)
+        guest.log = b"boot line one\nboot line two\nboot\r"
+        seen = self.play(guest, idle=3)
+        self.assertEqual(self.target.read_bytes(),
+                         b"boot line one\nboot line two\nboot\rstarted again\n\nOK \x1b\xff\n")
+        self.assertEqual(self.target.with_suffix(".lines").read_bytes(),
+                         b"first 1 discarded 0 partial 0\n1 14\n2 28\ngap 33\nresumed 1 partial 0\n"
+                         b"1 47\n2 48\n3 54\nstopped\n")
+        self.assertEqual(seen.count(b"GAP. "), 1)
+        self.assertEqual(guest.commands, [b"dbg status"])
+
+    def test_a_whole_window_after_a_gap_must_add_up(self):
+        """The game started again and its whole log fits in one read, but its header counts no line ending in it."""
+        class Miscounted(Ring):
+            def sendall(self, data):
+                seq, op, param = w.decode(data)
+                super().sendall(data)
+                if op == b"D" and not param and self.polls >= self.restart:
+                    size = w.hx(len(self.log))
+                    self.pending = w.frame(seq, b"A", size + size + w.hx(0) + w.hx(0) + b"00")
+
+        guest = Miscounted(restart=3)
+        guest.log = b"boot line one\nboot\r"
+        with self.assertRaisesRegex(ValueError, "log line sequence mismatch"):
+            self.play(guest, idle=6)
+        self.assertEqual(self.target.read_bytes(), b"boot line one\nboot\r")
+        index = self.target.with_suffix(".lines").read_bytes()
+        self.assertIn(b"\ngap 19\n", index)
+        self.assertNotIn(b"resumed", index)
+        self.assertEqual(guest.commands, [])
+
+    def test_a_gap_that_outruns_the_next_read_too_is_said_once(self):
+        # Each range costs another 16 KiB, so nothing can be read until the game falls quiet.
+        guest = Ring(before={2: rows_of(b"burst", 2000)}, each=rows_of(b"noise", 1400))
+        guest.log = b""
+        polled = guest.sendall
+
+        def sendall(data):
+            if guest.polls == 5:
+                guest.each = b""
+            polled(data)
+
+        guest.sendall = sendall
+        seen = self.play(guest, idle=6)
+        raw = self.target.read_bytes()
+        self.assertTrue(raw.startswith(b"noise ") and guest.log.endswith(raw))
+        self.assertEqual(seen.count(b"GAP. "), 1)
+        index = self.target.with_suffix(".lines").read_bytes().splitlines()
+        self.assertEqual([r.split()[0] for r in index if not r[:1].isdigit()], [b"gap", b"resumed", b"stopped"])
+        rows = self.timeline()
+        self.assertEqual(sum(r["event"] == "GAP" for r in rows), 1)
+        self.assertEqual(b"".join(r["text"].encode("latin-1") for r in rows if r["event"] == "RX"), raw)
+        self.assertEqual(guest.commands, [b"dbg status"])
+
+    def test_a_gap_in_one_endless_line_is_partial(self):
+        guest = Ring(before={2: b"z" * 20000})
+        self.play(guest)
+        index = self.target.with_suffix(".lines").read_bytes()
+        self.assertIn(b"gap 5\nresumed 3 partial 1\n", index)
+        self.assertEqual(self.target.read_bytes(), b"boot\r" + b"z" * 4096)
+        self.assertEqual(guest.commands, [b"dbg status"])
+
+    def test_a_gap_without_a_capture_is_said_too(self):
+        self.options.follow = None
+        guest = Ring(before={2: rows_of(b"burst", 2000)})
+        seen = self.play(guest)
+        self.assertEqual(seen.count(b"GAP. "), 1)
+        self.assertIn(b"burst 01999", seen)
+        self.assertEqual(guest.commands, [b"dbg status"])
+
+    def test_a_broken_window_still_ends_the_session(self):
+        """Only a gap goes on. A refusal that is not about the ring, a wrong count and a lost link end it as before."""
+        class Broken(Ring):
+            def sendall(self, data):
+                seq, op, param = w.decode(data)
+                super().sendall(data)
+                if op == b"D" and param and self.polls == 2:
+                    self.pending = w.frame(seq, b"E", b"sequence") if self.why == "refused" else \
+                        w.frame(seq, b"A", b"?" * int(param[8:], 16))
+                    if self.why == "lost":
+                        self.pending = b""
+
+        for why, error in (("refused", w.CaptureIncomplete), ("count", w.CaptureIncomplete),
+                           ("lost", w.CaptureIncomplete)):
+            with self.subTest(why), tempfile.TemporaryDirectory() as folder:
+                self.target = Path(folder) / "console"
+                self.options.follow = str(self.target)
+                guest = Broken()
+                guest.why = why
+                with self.assertRaises(error):
+                    self.play(guest)
+                self.assertNotIn(b"GAP", self.target.with_suffix(".session").read_bytes())
+                self.assertIn(b"Do not resend", self.target.with_suffix(".session").read_bytes())
+
+    def test_the_strict_followers_still_stop_at_a_gap(self):
+        for guest, words in ((Ring(before={2: rows_of(b"burst", 2000)}), "log gap: "),
+                             (Ring(before={2: b"x\n"}, during={2: rows_of(b"burst", 2000)}), "log range expired")):
+            with self.subTest(words), patch.object(w.socket, "create_connection", return_value=guest):
+                with w.terminal_link(self.options) as (link, _):
+                    cursor = link.history()[0]
+                    with self.assertRaisesRegex(ValueError, words):
+                        link.history(cursor)
 
     def test_no_timeline_without_capture(self):
         self.options.follow = None

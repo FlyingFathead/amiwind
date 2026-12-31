@@ -28,7 +28,7 @@ function element() {
 }
 for (const match of html.matchAll(/ id="([^"]+)"/g)) fields[match[1]] = element();
 const requests = [], ticks = [], status = {target:'Emulator 127.0.0.1:1234',state:'idle',session:''};
-let session = 0, answer = 'dbg status';
+let session = 0, answer = 'dbg status', running = '', listed = [{name:'old.session',mtime:1000,size:8}];
 const env = {
   location:{protocol:'http:',hostname:'localhost',origin:'http://localhost:8090'},
   document:{getElementById:id=>fields[id],querySelectorAll:()=>[],createElement:element},
@@ -38,13 +38,14 @@ const env = {
     assert.equal(opts.method,'POST');
     const action = url.split('/').pop(), data = JSON.parse(opts.body);
     requests.push({action,data});
-    if (action==='connect') Object.assign(status,{state:'live',session:'active'+(session++||'')+'.session',error:'',cancelled:''});
+    if (action==='connect' && !running) Object.assign(status,{state:'live',session:'active'+(session++||'')+'.session',error:'',cancelled:''});
     if (action==='disconnect') Object.assign(status,{state:'closed',cancelled:answer});
     const body = {
       status:{...status,owner:data.token==='token'},
-      logs:{logs:[{name:'old.session',mtime:1000,size:8}]},
+      logs:{logs:listed},
       read:{start:0,offset:malicious.length,size:malicious.length,text:malicious},
-      connect:{token:'token'},command:{queued:true},disconnect:{closing:true,cancelled:answer}
+      connect:running ? {token:'token',session:running} : {token:'token'},
+      command:{queued:true},disconnect:{closing:true,cancelled:answer}
     }[action];
     assert(body);
     return {ok:true,json:async()=>body};
@@ -73,6 +74,16 @@ const submit = {preventDefault(){}};
   assert(!requests.some(r=>r.action==='command'));
   fields.live.onclick();
   await ticks.shift()();
+  // A command joined to another one is named as such, and is not sent.
+  for (const [text,sign] of [['echo a;b',';'],['echo a|b','|'],['dbg status >> x','>>']]) {
+    fields.text.value=text;
+    fields.command.onsubmit(submit);
+    assert(fields.notice.textContent.includes('“'+sign+'”'),text);
+  }
+  fields.text.value='é';
+  fields.command.onsubmit(submit);
+  assert.match(fields.notice.textContent,/printable ASCII/);
+  assert(!requests.some(r=>r.action==='command'));
   fields.text.value='dbg status';
   fields.command.onsubmit(submit);
   fields.command.onsubmit(submit);
@@ -101,6 +112,23 @@ const submit = {preventDefault(){}};
   fields.notice.textContent='later';
   await ticks.shift()();
   assert.equal(fields.notice.textContent,'later');
+  // A failed console read can follow acceptance. The command area must stop saying Queued.
+  fields.code.value='012345abcdef';
+  fields.pair.onsubmit(submit);
+  await flush();
+  fields.text.value='dbg status';
+  fields.command.onsubmit(submit);
+  await flush();
+  assert.match(fields.notice.textContent,/^Queued for the bridge/);
+  const incomplete = 'Command accepted. Console capture incomplete. Do not resend.';
+  Object.assign(status,{state:'error',error:incomplete,cancelled:''});
+  await ticks.shift()();
+  assert.equal(fields.info.textContent,incomplete);
+  assert.equal(fields.notice.textContent,incomplete);
+  assert(fields.send.disabled);
+  fields.notice.textContent='newer notice';
+  await ticks.shift()();
+  assert.equal(fields.notice.textContent,'newer notice');
   // Without a cancelled command a disconnect only closes.
   fields.code.value='012345abcdef';
   fields.pair.onsubmit(submit);
@@ -109,5 +137,138 @@ const submit = {preventDefault(){}};
   fields.disconnect.onclick();
   await flush();
   assert.match(fields.notice.textContent,/^Closing the PC session\./);
+  // Earlier and Later must each reconstruct complete formatted events, even
+  // when a fixed 64 KiB boundary would cut through an acknowledgement.
+  const rows = Array.from({length:1600}, (_,i) => JSON.stringify({
+    utc:'2026-12-29T10:01:02.345678Z', event:i%2 ? 'ACK' : 'ACCEPTED', elapsed_ms:i, seq:i
+  })+'\n').join('');
+  env.TextDecoder = TextDecoder;
+  fields.open.files = [{name:'closed.timeline', size:rows.length, slice(a,b) {
+    return {arrayBuffer:async()=>Buffer.from(rows.slice(a,b))};
+  }}];
+  fields.open.onchange();
+  await ticks.shift()();
+  for (const earlier of [true,false]) {
+    const button = earlier ? fields.previous : fields.next;
+    let display = '', count = 0;
+    for (;;) {
+      assert(++count < 10 && fields.send.disabled);
+      const page = fields.log.textContent;
+      assert(!page.includes('{"utc"'), 'split event on timeline page');
+      display = earlier ? page + display : display + page;
+      if (button.disabled) break;
+      button.onclick();
+      await ticks.shift()();
+    }
+    assert(count >= 3);
+    assert(display === viewText(rows,true,''), 'missing or repeated events');
+  }
+  // The text transcript also crosses 64 KiB. Earlier used to repeat the
+  // beginning of the next page when the first read was clamped to zero.
+  const chat = Array.from({length:5000}, (_,i) => 'P1 n=' + i + ' scene=seyda hp=55/55\r\n').join('');
+  fields.open.files = [{name:'closed.session',size:chat.length,slice(a,b) {
+    return {arrayBuffer:async()=>Buffer.from(chat.slice(a,b))};
+  }}];
+  fields.open.onchange();
+  await ticks.shift()();
+  for (const earlier of [true,false]) {
+    const button = earlier ? fields.previous : fields.next;
+    let full = '', pages = 0;
+    for (;;) {
+      assert(++pages < 8 && fields.send.disabled);
+      const part = fields.log.textContent;
+      assert(part.startsWith('P1 n=') && part.endsWith('\r\n'), 'split transcript line');
+      full = earlier ? part + full : full + part;
+      if (button.disabled) break;
+      button.onclick();
+      await ticks.shift()();
+    }
+    assert(pages >= 3 && full === chat, 'missing or repeated transcript text');
+  }
+  // A second tab watches an active session. Earlier must stop at the
+  // first byte already displayed, even if the host supplied a full block.
+  let growing = chat;
+  const companion = env.fetch;
+  env.fetch = async (url, opts) => {
+    if (!url.endsWith('/read')) return companion(url, opts);
+    const {name,offset} = JSON.parse(opts.body);
+    assert.equal(name, status.session);
+    const size = growing.length, start = offset < 0 ? Math.max(0, size - 65536) : offset;
+    const text = growing.slice(start, start + 65536);
+    return {ok:true,json:async()=>({start,offset:start + text.length,size,text})};
+  };
+  Object.assign(status,{state:'live',session:'watch.session',error:'',cancelled:''});
+  await ticks.shift()();
+  fields.live.onclick();
+  await ticks.shift()();
+  assert.equal(fields.log.textContent,chat.slice(-65536));
+  let seen = fields.log.textContent;
+  growing += 'new event\r\n';
+  for (let i=0; !fields.previous.disabled; i++) {
+    assert(i < 4 && fields.send.disabled);
+    fields.previous.onclick();
+    await ticks.shift()();
+    seen = fields.log.textContent + seen;
+  }
+  assert.equal(seen.length,chat.length,'live view repeated earlier text');
+  assert(seen === chat);
+  assert(!fields.follow.checked);
+  fields.tail.onclick();
+  await ticks.shift()();
+  assert.equal(fields.log.textContent,growing.slice(-65536));
+  assert(fields.follow.checked && fields.send.disabled);
+  // Paused with Follow on, the view stays where it is, and the size and Later still tell of new output.
+  let clock = Date.now();
+  env.Date = class extends Date { static now() { return clock; } };
+  fields.pause.onclick();
+  let still = fields.log.textContent, older = growing.length;
+  growing += 'paused event\r\n';
+  listed = [{name:'watch.session',mtime:1900,size:growing.length}];
+  await ticks.shift()();
+  assert(fields.page.textContent.endsWith(' of '+older+' bytes') && fields.next.disabled);
+  clock += 10001;
+  await ticks.shift()();
+  assert(fields.page.textContent.endsWith(' of '+growing.length+' bytes'), fields.page.textContent);
+  assert(!fields.next.disabled && fields.follow.checked && fields.log.textContent === still);
+  fields.pause.onclick();
+  await ticks.shift()();
+  assert(fields.log.textContent.endsWith('paused event\r\n') && fields.next.disabled);
+  // With Follow off it is the same.
+  fields.follow.checked = false;
+  fields.follow.onchange();
+  still = fields.log.textContent;
+  older = growing.length;
+  growing += 'newest event\r\n';
+  listed = [{name:'watch.session',mtime:2000,size:growing.length}];
+  await ticks.shift()();
+  assert(fields.page.textContent.endsWith(' of '+older+' bytes') && fields.next.disabled);
+  clock += 10001;
+  await ticks.shift()();
+  assert(fields.page.textContent.endsWith(' of '+growing.length+' bytes'), fields.page.textContent);
+  assert(!fields.next.disabled && fields.log.textContent === still);
+  fields.next.onclick();
+  await ticks.shift()();
+  assert.equal(fields.log.textContent,'newest event\r\n');
+  // The paired tab was reloaded. The page asks for the new code and goes on with the same session.
+  assert(fields.pair.hidden);
+  fields.code.value='012345abcdef';
+  fields.pair.onsubmit(submit);
+  assert(!requests.slice(-1).some(r=>r.action==='connect'));
+  Object.assign(status,{pair:true});
+  running = 'watch.session';
+  await ticks.shift()();
+  assert(!fields.pair.hidden && fields.send.disabled);
+  assert.match(fields.info.textContent,/^No contact from the paired tab\./);
+  fields.code.value='012345abcdef';
+  await ticks.shift()();
+  assert.equal(fields.code.value,'012345abcdef','a status cleared the code being typed');
+  status.pair = false;
+  fields.pair.onsubmit(submit);
+  await flush();
+  assert.equal(fields.notice.textContent,'This tab now controls the running session.');
+  assert.equal(fields.file.textContent,'watch.session');
+  await ticks.shift()();
+  assert(fields.pair.hidden && !fields.send.disabled);
+  assert.match(fields.info.textContent,/^Connected\./);
   console.log('Serial console, history, filtering, timing, command gating, cancelled commands and passive viewing passed');
 })().catch(err=>{ console.error(err); process.exitCode=1; });

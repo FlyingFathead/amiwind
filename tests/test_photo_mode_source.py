@@ -155,7 +155,7 @@ class PhotoModeSourceTests(unittest.TestCase):
         # INSPECT-NO-RIGHT-CLICK-EXIT-42: keys.c offers the right/middle button to inspect mode before the photo
         # keys and every game binding (+aw_alt), only in game; the key help lists it.
         event = body(source('keys.c'), 'Key_Event')
-        hook = event.index('if (down && key_dest == key_game && aw_inspect_key && aw_inspect_key(key)) return;')
+        hook = event.index('if (down && key_dest == key_game && taken != 4 && aw_inspect_key && aw_inspect_key(key)) return;')
         self.assertLess(event.index("key == '`' || key == K_F10"), hook)
         self.assertLess(hook, event.index('keydown[K_CTRL] && AW_PhotoKey(key)'))
         self.assertIn('{"Right click","Leave inspect (dbg hud)"}', source('aw_wait.c'))

@@ -20,7 +20,7 @@ typedef struct {
     char draft[AW_EXEC_POOL+1];
     unsigned long used,crc;
     char log[LINK_HISTORY];
-    unsigned long logged;
+    unsigned long logged,read;   /* bytes ever logged; how far of them the PC has asked for (L, D) */
     int index,count,lost,partial,readonly;
     unsigned long lines,discarded;
     FILE *file;
@@ -73,6 +73,13 @@ static void link_log(aw_link_t *w,const char *s)
         if(w->count<LINK_HISTORY)w->count++;
         else w->lost=1;
     }
+}
+
+/* the PC read the log up to END (modulo 2^32); an older part read again takes nothing back */
+static void link_read(aw_link_t *w,unsigned long end)
+{
+    end&=0xffffffffUL;
+    if(((end-w->read)&0xffffffffUL)<0x80000000UL)w->read=end;
 }
 
 static void link_reply(aw_link_t *w,unsigned long seq,char op,const char *s,int n)
@@ -174,7 +181,7 @@ static void link_request(aw_link_t *w,unsigned long seq,char op,const char *data
             len=w->count<LINK_LOG?w->count:LINK_LOG;
             for(i=0;i<len;i++)
                 value[9+i]=w->log[(w->index+LINK_HISTORY-len+i)%LINK_HISTORY];
-            value[9+len]=0;
+            value[9+len]=0;link_read(w,w->logged);
             break;
         case 'M': /* explicit script export, separate from the log key space */
         case 'F':
@@ -222,6 +229,7 @@ static void link_request(aw_link_t *w,unsigned long seq,char op,const char *data
             if(a>(unsigned long)w->count || a<b){error="log range expired";goto refuse;}
             for(i=0;i<(int)b;i++)
                 value[i]=w->log[(w->index+LINK_HISTORY-(int)a+i)%LINK_HISTORY];
+            link_read(w,w->logged-a+b);
             link_reply(w,seq,'A',value,(int)b);
             return;
         default:goto refuse;

@@ -41,7 +41,7 @@ class Fists(unittest.TestCase):
         self.assertIn('if(in.weapon==AW_PW_NONE && (hand==1 || hand==3 || hand==4 || (hand==2 && goal==1)))'
                       'in.weapon=AW_PW_HANDTOHAND;', stance)
         # before the pick, after the weapon in the right hand (a drawn weapon keeps its own group)
-        self.assertLess(stance.index('AW_InventoryEquippedWeaponType()'), stance.index('in.weapon=AW_PW_HANDTOHAND'))
+        self.assertLess(stance.index('AW_InventoryHeldWeaponType()'), stance.index('in.weapon=AW_PW_HANDTOHAND'))
         self.assertLess(stance.index('in.weapon=AW_PW_HANDTOHAND'), stance.index('AW_PickPlayerBody(&in,&s)'))
         # the draw, the strike and the lowering follow the hands' clock
         for clip in ('AW_HAND_DRAW', 'AW_HAND_LOWER', 'AW_HAND_PUNCH'):

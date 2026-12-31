@@ -55,14 +55,14 @@ char *Cmd_Argv(int n) {return arg;}
 static char printed[256];
 /* DEBUG-TEXT-STREAM-SWITCH-73: console.c's stream switch and asked replies, aw_inspect.c's off, the pushed reports'
  * settings (two of them here) and the commands of a build that has them (dbg events here) */
-int con_asked_reply;static int last_asked,stream=2,inspect_offs;static char all_printed[1024],queued_text[64];
+int con_asked_reply;static int last_asked,stream=2,inspect_offs;static char all_printed[1024],queued_text[256];
 int Con_StreamLevel(void){return stream;}   /* 2 on, 1 off, 0 silent */
 void Con_StreamSet(int level){assert(level>=0 && level<=2);stream=level;}
 void AW_InspectOff(void){inspect_offs++;inspect_on=0;}
 static cvar_t rcount={"aw_rcount","0"},readout={"aw_combat_readout","1"};
 cvar_t *Cvar_FindVar(char *n){return !strcmp(n,rcount.name)?&rcount:!strcmp(n,readout.name)?&readout:NULL;}
-qboolean Cmd_Exists(char *n){return !strcmp(n,"aw_events");}
-void Cbuf_InsertText(char *t){assert(strlen(t)<sizeof queued_text);strcpy(queued_text,t);}
+qboolean Cmd_Exists(char *n){return !strcmp(n,"aw_events") || !strcmp(n,"aw_playstate");}
+void Cbuf_InsertText(char *t){assert(strlen(queued_text)+strlen(t)<sizeof queued_text);strcat(queued_text,t);}
 void Con_Printf(char *fmt,...) {
  va_list v;va_start(v,fmt);vsnprintf(printed,sizeof printed,fmt,v);va_end(v);last_asked=con_asked_reply;
  if(strlen(all_printed)+strlen(printed)<sizeof all_printed)strcat(all_printed,printed);
@@ -380,10 +380,11 @@ int main(void) {
  {
   assert(displays && status_command);
   argc=2;arg="on";master();fps();ram();compass_command();inspect_on=1;rcount.value=1;
-  all_printed[0]=0;arg="off";displays();
+  all_printed[0]=queued_text[0]=0;arg="off";displays();
   assert(strstr(all_printed,"dbg all off: the console stream") && stream==1 && inspect_offs==1 && !inspect_on);   /* off, level 1 */
   assert(!AW_DebugOverlaysEnabled() && !AW_DebugCoordsEnabled() && !scr_showram.value && !rcount.value && !readout.value);
-  assert(!strcmp(queued_text,"aw_events off\n") && settings[5]->value==1);   /* the events lines asked to stop; the compass stays */
+  /* the events lines and the play readout asked to stop; the compass stays */
+  assert(!strcmp(queued_text,"aw_events off\naw_playstate off\n") && settings[5]->value==1);
   fps_draws=0;AW_FpsDraw();assert(!fps_draws);                           /* no FPS counter */
   arg="on";displays();   /* off then on: the console stream is on again (aw_consolestream 2, on) */
   assert(stream==2 && AW_DebugOverlaysEnabled() && AW_DebugCoordsEnabled() && !inspect_on && !rcount.value && !readout.value);

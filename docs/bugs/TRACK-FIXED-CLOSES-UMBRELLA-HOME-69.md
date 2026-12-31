@@ -234,6 +234,9 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [SANDBOX-GUARD-SAME-COMMIT-SECOND-CLONE-76](SANDBOX-GUARD-SAME-COMMIT-SECOND-CLONE-76.md): The sandbox check reports work beyond a sandbox's branch when a second clone lists that same branch at the same commit
 - [SCRIPT-EDITOR-SAVEAS-OVERFLOW-OVERWRITES-77](SCRIPT-EDITOR-SAVEAS-OVERFLOW-OVERWRITES-77.md): Save As in the script editor can write over the original file when the new name is longer than the field allows
 - [SERIAL-DISCONNECT-DROPS-QUEUED-COMMAND-78](SERIAL-DISCONNECT-DROPS-QUEUED-COMMAND-78.md): Closing the Toolkit's serial link right after queuing a console command can drop that command without sending it or saying so
+- [SERIAL-LOG-GAP-ENDS-SESSION-78](SERIAL-LOG-GAP-ENDS-SESSION-78.md): A burst of console output that the game has already dropped from its memory ends the serial session instead of leaving a marked gap
+- [SERIAL-QUEUED-NOTICE-STAYS-78](SERIAL-QUEUED-NOTICE-STAYS-78.md): After a link that drops right behind an accepted command the page goes on naming that command as waiting
+- [SERIAL-RELOAD-LOSES-PAIRING-78](SERIAL-RELOAD-LOSES-PAIRING-78.md): Reloading the Serial page leaves its helper bound to the page that is gone, and no other page can take over
 - [SESSION-AW-VIEW-IN-SOLID-54](SESSION-AW-VIEW-IN-SOLID-54.md): The session tooling's aw_view puts the camera outside the room or inside a wall without a warning
 - [SESSION-CONFIG-END-KEY-IS-HELP-77](SESSION-CONFIG-END-KEY-IS-HELP-77.md): Test sessions map the End key to Amiga Help because their emulator configuration leaves out the preset's key lines
 - [SETTLEMENT-SWEEP-TABLE-VERSION-68](SETTLEMENT-SWEEP-TABLE-VERSION-68.md): The settlement sweep check reads only the first version of the teleport place table, so it refuses the table every image has written since v0.0.66

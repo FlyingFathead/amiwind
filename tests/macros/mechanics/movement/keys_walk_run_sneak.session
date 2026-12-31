@@ -1,0 +1,17 @@
+#% macro 1
+#% what: The player walks, runs and sneaks by keys a script holds for a set time, and every key comes up again on its time, on release and when a window opens
+#% feature: movement
+#% register: none
+#% todo: SERIAL-CONSOLE-PLAIN-TERMINAL-78
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map seyda base
+#% expect: in-play
+#% budget: 680
+#% last-pass: unrecorded
+#% file: tests/sessions/keys_walk_run_sneak.txt
+#% end
+# A pointer: runs tests/sessions/keys_walk_run_sneak.txt as it stands (its checks decide). The budget is the file's own wait
+# limits times 1.5 plus two minutes, not a measured run time.

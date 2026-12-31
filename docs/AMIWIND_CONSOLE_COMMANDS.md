@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.78-dev3._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.78-dev5._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -419,6 +419,10 @@ Each kind is set where its command takes effect:
 | `dbg menurows` | - | (no argument) the open menu's rows, tabs and buttons: rectangle x y w h, enabled or greyed, the selected one; the scroll and its bar |
 | `dbg pointer` | - | move DX DY / to X Y / down / up / rdown / rup / where: moves the open window's pointer and presses or releases the left button (down, up) or the right (rdown, rup: the inventory's item menu) through the mouse's own input path; each step prints a Pointer line, and in a conversation, the inventory or the travel menu what is lit under it (for scripted tests) |
 | `dbg screen` | - | [push on/off / status; no argument: one report of the next frame] the screen as lines of schema aw-screen 1 (docs/DEBUG_SCREEN_REPORT.md): windows top first, texts, clickable targets with rectangle, label and record id, pointer, generations; push: a report at each change. Off by default, costs nothing; push on 1 to 24 us a frame, a report 0.3 to 30 ms |
+| `dbg sendkey` | - | KEY: tap one named key (Esc or Escape, Enter or Return, Tab, Space, Backspace, Delete, Left, Right, Up, Down, Home, End, PageUp, PageDown). Case insensitive. Use Esc in play to open the pause menu. Enter in Alchemy can brew a potion. |
+| `dbg sendkeycombo` | - | COMBO [MS] / release: hold keys together (SHIFT+W 1500: run 1.5 s) by the player's bindings; MS 1 to 10000, none: one frame. SHIFT, CTRL, ALT, letters, digits, sendkey's names, F1-F12, MOUSE1-3, LMB/MMB/RMB. A second combo adds to it. Let go on time, on release, or when the link closes, a window opens or the map changes (held: a few compares a frame) |
+| `dbg sendkeys` | - | TEXT: type into the focused opening player name or potion name. ASCII letters, digits, spaces, apostrophe and -._+,: only. Quote text containing spaces or punctuation. Preserves case. No Enter. A fresh potion suggestion is replaced. Refuses missing focus or overflow. |
+| `dbg sendmouse` | - | LMB / MMB / RMB [MS] / move X Y / release: hold a mouse button as sendkeycombo does (LMB 600: a blow; no MS: one frame), or move the mouse (move 680 0: a right turn). With the debug HUD on too: LMB strikes and pins nothing, RMB and MMB leave it open (MOUSE1-3 in a combo are the player's click). In a combo: W+LMB (held: a few compares a frame) |
 | `dbg sensitivity` | - | [0.1..20, one decimal; no argument prints it] mouse sensitivity, Quake's sensitivity setting (saved; default 3, unchanged; also Options > Controls > Mouse sensitivity, 0.5..10 in steps of 0.5) |
 | `dbg watchpace` | - | [on / off; no argument: status] on: the automated walk, aim and fight turn the view at 120 degrees a second, not in one frame, and a scripted press under unread text (message box, conversation, book page, journal notice) waits 1 s per 3 words first (1.5 to 15 s); off (default): full speed; not saved (cost when on: one view compare a frame) |
 
@@ -455,6 +459,7 @@ Each kind is set where its command takes effect:
 | `dbg npclod` | - | [auto/0/1/2/3 / target <0..3/auto> / show on/off / bands <d0> <d1> <d2> / stats] NPC model levels (--npc-lod on builds): 0..3 forces a level on every NPC, auto = distance bands; target = the NPC under the crosshair; show labels level, triangles, KiB, distance; bands sets the edges live; stats (not saved) |
 | `dbg npcs` | - | [talk [ID]] the NPCs of the area with their positions; talk: open the dialogue window with the nearest NPC or talking creature that has topics (or record ID), turned to face it, as Talk (E) does |
 | `dbg overlay` | - | on/off true/false 1/0 |
+| `dbg playstate` | - | [once / on / off] the game as text each second, for play over serial: P1 place, view, window, vitals; C1 the aimed actor, the enemy, the last hit, how many fight you; E1 the nearest 4: health, distance, bearing (0 ahead, 90 right), name; - none, ? not known; ends with the link; not saved (cost when on: one aim trace, 2 to 6 lines a second) |
 | `dbg pos` | - | - |
 | `dbg pose16` | - | [on/off, true/false or 1/0; no argument toggles] skeletal actors posed on the 16-bit grid (257 steps in each byte step: a claw or a finger keeps its width; faces: rigidhead) or on bytes (off, the default); 769 KiB of posed frames, 385 KiB when refused, bytes when both are; asked again at each map change, with a console line (not saved) |
 | `dbg probe` | - | (slow floor audit) |

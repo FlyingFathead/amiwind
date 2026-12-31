@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 30 December 2026, in v0.0.78-dev2 |
 | Last checked | 30 December 2026, in v0.0.78-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev2. |
+| Status reason | The fix shipped in v0.0.78-dev3 (79142c96e), 30 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 30 December 2026 at 10:43 UTC, in v0.0.78-dev2 |
 | Closed | Not closed |
 | Where | the Toolkit's serial console (the bridge between the browser page and the game's serial link) |
@@ -25,6 +25,25 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.78-dev3 (79142c96) | 2026-12-30 | gate 18571 | A command that waits when the serial connection is closed is now reported as cancelled in the log, and a command already on its way is finished first. Fix commit 1990f438d8. |
+| shipped | the v0.0.78-dev3 snapshot build | v0.0.78-dev3 (79142c96e) | 2026-12-30 18:09 +0200 | the delivered build's commit 79142c96e holds the fix commit 79142c96 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-30: reported in v0.0.78-dev2
+- 2026-12-30: fixed in source: a gated commit, v0.0.78-dev3 (79142c96); gate 18571: A command that waits when the serial connection is closed is now reported as cancelled in the log, and a command already on its way is finished first.
+- 2026-12-30 18:09 +0200: shipped: the v0.0.78-dev3 snapshot build, v0.0.78-dev3 (79142c96e); the delivered build's commit 79142c96e holds the fix commit 79142c96 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -193,6 +212,9 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [ROUTE-WALK-SWIM-POINT-NO-WAY-77](ROUTE-WALK-SWIM-POINT-NO-WAY-77.md): The route checker finds no way to the first point in the water off the Khuul dock, so swimming routes stop there
 - [SANDBOX-GUARD-SAME-COMMIT-SECOND-CLONE-76](SANDBOX-GUARD-SAME-COMMIT-SECOND-CLONE-76.md): The sandbox check reports work beyond a sandbox's branch when a second clone lists that same branch at the same commit
 - [SCRIPT-EDITOR-SAVEAS-OVERFLOW-OVERWRITES-77](SCRIPT-EDITOR-SAVEAS-OVERFLOW-OVERWRITES-77.md): Save As in the script editor can write over the original file when the new name is longer than the field allows
+- [SERIAL-LOG-GAP-ENDS-SESSION-78](SERIAL-LOG-GAP-ENDS-SESSION-78.md): A burst of console output that the game has already dropped from its memory ends the serial session instead of leaving a marked gap
+- [SERIAL-QUEUED-NOTICE-STAYS-78](SERIAL-QUEUED-NOTICE-STAYS-78.md): After a link that drops right behind an accepted command the page goes on naming that command as waiting
+- [SERIAL-RELOAD-LOSES-PAIRING-78](SERIAL-RELOAD-LOSES-PAIRING-78.md): Reloading the Serial page leaves its helper bound to the page that is gone, and no other page can take over
 - [SESSION-AW-VIEW-IN-SOLID-54](SESSION-AW-VIEW-IN-SOLID-54.md): The session tooling's aw_view puts the camera outside the room or inside a wall without a warning
 - [SESSION-CONFIG-END-KEY-IS-HELP-77](SESSION-CONFIG-END-KEY-IS-HELP-77.md): Test sessions map the End key to Amiga Help because their emulator configuration leaves out the preset's key lines
 - [SETTLEMENT-SWEEP-TABLE-VERSION-68](SETTLEMENT-SWEEP-TABLE-VERSION-68.md): The settlement sweep check reads only the first version of the teleport place table, so it refuses the table every image has written since v0.0.66

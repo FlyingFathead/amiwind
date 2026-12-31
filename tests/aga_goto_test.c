@@ -1312,6 +1312,19 @@ static void waistworks_door_checks(void){
     for(dz=-50;dz<=50;dz+=2.5f)
         if(AW_InteractStandBand(0,dz,door,32,&least,&most))assert(most<=AW_InteractLocalReach(dz,door,32)+.001f);
 }
+/* INTERACT-WAISTWORKS-DOOR-NO-WAY-76, the walk begun near its door: Arkngthand's outer door (door_dwrv_double00,
+ * reference 83130) on v0.0.78-dev3, map vf0944, Exterior, cell 0,-2: the route's last point walked at local 1874 -811
+ * 933 (facing S 184, tilt 0), 68 from the use box's middle 1876 -879; the nearest place a plan stood on, 1882 -835,
+ * is 44.4 from it. Its first plan, made in the WALK stage, ended within the walk's stop (32): none was */
+static void arkngthand_door_checks(void){
+    float door=AW_InteractUseReach(0,1,48),room=AW_InteractLocalReach(0,door,32),nearest=44.4f;
+    assert(near(room,48,.001f) && nearest<=room && nearest>32);
+    assert(near(AW_InteractLocalEnd(1,68,room,32),room,.001f));      /* begun near it, or stalled out of reach */
+    assert(near(AW_InteractLocalEnd(0,68,room,32),room,.001f));      /* from the grid route's end, as before */
+    assert(near(AW_InteractLocalEnd(0,40,room,32),room,.001f));
+    assert(near(AW_InteractLocalEnd(1,nearest,room,32),32,.001f));   /* within it and stalled: a way round */
+    assert(near(AW_InteractLocalEnd(1,room,room,32),32,.001f));
+}
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the main quest's walk from Divayth Fyr's floor to the Onyx Hall's door (map
  * ri7f818982ea, Interior, base game, "Tower of Tel Fyr, Hall of Fyr"; reference 370712, its use box 3582.52 to 3613.48
  * high), used with a door's reach 56 and the walk's stop 32. On v0.0.76-dev2 the walk ended out of reach on the floor
@@ -3156,7 +3169,7 @@ int main(void){
     orbit_case_checks();
     high_target_checks();
     hatch_floor_checks();
-    waistworks_door_checks();
+    waistworks_door_checks();arkngthand_door_checks();
     drop_checks();
     door_reach_checks();
     stall_use_checks();

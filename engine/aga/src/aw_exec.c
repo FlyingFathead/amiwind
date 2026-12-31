@@ -108,6 +108,8 @@ void (*aw_ownmagic_frame)(void);
  * running step's clock and the batch's stand still, as for a handler (handler_end), so no waitfor and no batch timeout
  * runs out because of the delay. */
 void (*aw_menudelay_frame)(void);
+void (*aw_keycombo_frame)(void);   /* aw_keycombo.c: set only while dbg sendkeycombo holds a key */
+void (*aw_playstate_frame)(void);  /* aw_playstate.c: set only while the readout of dbg playstate is on */
 double (*aw_menudelay_held)(void);
 static double menudelay_seen;
 /* OPENING-PLAYED-FROM-RESTART-75: dbg charactermenu's step (aw_charmenu.c) looks at its window and presses its next key
@@ -658,12 +660,14 @@ void AW_ExecFrame(void)
     /* the debug fight controller and autoheal (aw_fight.c, DBG-FIGHTALLHOSTILES-73): their inputs go in before the
      * frame's commands, a batch running or not, a window open or not (the body's window is worked through its keys);
      * one pointer test while neither is on */
+    if(aw_keycombo_frame)aw_keycombo_frame();     /* dbg sendkeycombo's keys that end now come up first */
     if(aw_menudelay_frame)aw_menudelay_frame();   /* dbg menudelay's waiting scripted inputs, before those below */
     if(aw_smite_frame)aw_smite_frame();   /* dbg smite (aw_smite.c): a fighter of the player in its radius dies first */
     if(aw_fight_frame)aw_fight_frame();
     if(aw_autodial_frame)aw_autodial_frame();   /* dbg autodialogue's pointer and button, the same way */
     if(aw_ownmagic_frame)aw_ownmagic_frame();   /* the magic of a dbg interact run, the same way */
     if(aw_charmenu_frame)aw_charmenu_frame();   /* dbg charactermenu's keys, the same way */
+    if(aw_playstate_frame)aw_playstate_frame(); /* dbg playstate's two lines, once a second while it is on */
     if(aw_menudelay_held){   /* the time scripted input waited for the delay since the last frame: the clocks stand still */
         double h=aw_menudelay_held(),d=h-menudelay_seen;
         menudelay_seen=h;

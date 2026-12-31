@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.66-dev2 at 2026-11-13 20:08 +0000: PERSISTING: the v0.0.66-dev2 start-up ran on one core for about 9 minutes, three times for the same commit and settings: the plan check (522.7 s, passed), the build request's own check, then the build's start before its first stage. Planned: a build reuses a passed check of the same commit and arguments; the unit key pass runs in parallel.
 - Reported with v0.0.67 at 2026-11-20 14:34 +0200: Seen again in the v0.0.67 rooms build: the setup before the first stage ran on one of 24 workers for minutes; the stages then used about eight cores.
 - Reported with v0.0.72-dev10 at 2026-12-08 20:52 +0200: A v0.0.72-dev10 build with 52 of 54 stages reused again spent about six minutes on one core before its first stage, running the checks of the stored stage outputs one after another.
 - Reported with v0.0.73-dev2 at 2026-12-10 11:37 +0200: Seen again on a v0.0.73-dev2 rebuild that reused 52 of its 55 stages: about five and a half minutes on one core before the first stage started.
+- Reported with v0.0.78-dev4 at 2026-12-30 20:29 +0200: A build that reused 52 of its 55 stages spent about five minutes on one core before its first stage started; the stages themselves then took about a minute and a half.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,9 +16,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 10 December 2026 09:37 UTC, in v0.0.73-dev2, a report |
-| Status reason | Not seen or checked since v0.0.73-dev2 (4 releases); the last look: a sighting, 10 December 2026. |
+| Status | Open, since 12 November 2026, in v0.0.66-dev1 |
+| Last checked | 30 December 2026 18:29 UTC, in v0.0.78-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev4. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | tools/build.py before the first stage (checks, fingerprints, planning) |
@@ -50,6 +51,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-20 14:34 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in the v0.0.67 rooms build: the setup before the first stage ran on one of 24 workers for minutes; the stages then used about eight cores. |
 | 2026-12-08 20:52 +0200 | v0.0.72-dev10 | seen again | 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217 | - | - | - | build | A v0.0.72-dev10 build with 52 of 54 stages reused again spent about six minutes on one core before its first stage, running the checks of the stored stage outputs one after another. |
 | 2026-12-10 11:37 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | Seen again on a v0.0.73-dev2 rebuild that reused 52 of its 55 stages: about five and a half minutes on one core before the first stage started. |
+| 2026-12-30 20:29 +0200 | v0.0.78-dev4 | seen again | - | - | - | - | - | A build that reused 52 of its 55 stages spent about five minutes on one core before its first stage started; the stages themselves then took about a minute and a half. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -58,13 +60,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-20 14:34 +0200: seen again in v0.0.67: Seen again in the v0.0.67 rooms build: the setup before the first stage ran on one of 24 workers for minutes; the stages then used about eight cores.
 - 2026-12-08 20:52 +0200: seen again in v0.0.72-dev10: A v0.0.72-dev10 build with 52 of 54 stages reused again spent about six minutes on one core before its first stage, running the checks of the stored stage outputs one after another.
 - 2026-12-10 11:37 +0200: seen again in v0.0.73-dev2: Seen again on a v0.0.73-dev2 rebuild that reused 52 of its 55 stages: about five and a half minutes on one core before the first stage started.
+- 2026-12-30 20:29 +0200: seen again in v0.0.78-dev4: A build that reused 52 of its 55 stages spent about five minutes on one core before its first stage started; the stages themselves then took about a minute and a half.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

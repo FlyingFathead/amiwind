@@ -22,6 +22,12 @@ ground it is set on the floor there, and the path finder judges the rest on the 
 across deep water or up a cliff still ends in the flight. Refused steps count as the path finder's stalls do: after as
 many it gives up and flees.
 
+On a bridge (FIGHTER-DROPS-OFF-BRIDGE-FAR-78, v0.0.78): Snowy Granius on the Dwemer bridge before Arkngthand saw the
+player from 620 units, and his first step set his feet from 623 to 391, the valley floor: the step took the terrain's
+height whatever he stood on. Now a fighter whose feet are over the terrain by more than a stair stays level, or goes
+down toward the target's feet at the walk's slope, never up and never under the terrain, over water too. Against the
+engine before that change the checks D1 to D4 fail (over land and over water, with and without a terrain layer).
+
 The behaviour runs natively (tests/aga_combat_reach_test.c around the combat fixture's synthetic server, with the real
 terrain heights of the chunks between the wolves and the player). AMIWIND_RUNTIME_SOURCE selects another engine tree:
 against the engine before the change the fixture fails at its checks A1 to A5 and B1 (6 of 21): both wolves say
@@ -92,10 +98,41 @@ class CombatReachNativeTests(unittest.TestCase):
                      'PASS  W2 without a layer: it does not walk into the water (its chunk is all water), cannot reach '
                      'you and flees',
                      'PASS  C1 it cannot climb to you and flees',
+                     'PASS  W4 on a steep bank it stands on the ground: it does not cross the water, cannot reach you and flees',
+                     'PASS  D1a a bridge over land, level: he waits on it while you are far',
+                     'PASS  D1b and when you come near he comes to you over it and attacks',
+                     'PASS  D2a a bridge over land, level, no layer: he waits on it while you are far',
+                     'PASS  D2b and when you come near he comes to you over it and attacks',
+                     'PASS  D3a a bridge over water, level: he waits on it while you are far',
+                     'PASS  D3b and when you come near he comes to you over it and attacks',
+                     'PASS  D4a a bridge over water, level, no layer: he waits on it while you are far',
+                     'PASS  D4b and when you come near he comes to you over it and attacks',
+                     'PASS  D5a a bridge over land, going down to you: he waits on it while you are far',
+                     'PASS  D5b and when you come near he comes to you over it and attacks',
+                     'PASS  D6a a bridge over land, going down to you, no layer: he waits on it while you are far',
+                     'PASS  D6b and when you come near he comes to you over it and attacks',
+                     'PASS  D7a a bridge over water, going down to you: he waits on it while you are far',
+                     'PASS  D7b and when you come near he comes to you over it and attacks',
+                     'PASS  D8a a bridge over water, going down to you, no layer: he waits on it while you are far',
+                     'PASS  D8b and when you come near he comes to you over it and attacks',
+                     'PASS  D9a a bridge over land, going up to you: he waits on it while you are far',
+                     'PASS  D9b and when you come near he comes to you over it and attacks',
+                     'PASS  D10a a bridge over land, going up to you, no layer: he waits on it while you are far',
+                     'PASS  D10b and when you come near he comes to you over it and attacks',
+                     'PASS  D11a a bridge over water, going up to you: he waits on it while you are far',
+                     'PASS  D11b and when you come near he comes to you over it and attacks',
+                     'PASS  D12a a bridge over water, going up to you, no layer: he waits on it while you are far',
+                     'PASS  D12b and when you come near he comes to you over it and attacks',
+                     'PASS  D13 a bridge that is broken before him: he stays on it, over no gap and no water',
+                     'PASS  D14 a flight from a bridge out there does not take him off its end',
+                     'PASS  D15 his feet 16 in the deck: he is set on it',
+                     'PASS  D16 his feet 17 in it: no floor for the landing, his next step takes him up on it',
+                     'PASS  D17 his feet 24 in it: no floor, he stays as he was and the landing is asked for again',
+                     'PASS  D18 and the landing that finds one is taken',
                      'PASS  F1 control: it flies to you from beyond the collision and attacks, never flees',
                      'PASS  S1 control: it swims to you from beyond the collision and attacks, never flees'):
             self.assertIn(line, run.stdout)
-        self.assertIn('VERDICT: 21 passed, 0 failed', run.stdout)
+        self.assertIn('VERDICT: 52 passed, 0 failed', run.stdout)
 
 
 class CombatReachContractTests(unittest.TestCase):
@@ -113,7 +150,11 @@ class CombatReachContractTests(unittest.TestCase):
         self.assertNotIn('SV_Move', move)           # no trace beyond the collision: nothing collides there
         self.assertIn('aw_chim_floor(at,&lowest,&surface)', move)
         self.assertIn('aw_chim_ground_span(at,&zmin,&zmax)', move)
-        self.assertIn('AW_ActorGroundSettle(e,up,down)', function(combat, 'static int offground_land(slot_t *s) {'))
+        # on something built it waits, before any step is worked out; the wait is no stall
+        self.assertLess(move.index('if(offground_over(e)){offground_waits++;return -1;}'), move.index('climb='))
+        self.assertIn('if(moved)s->off_stalls=0;', think)
+        self.assertIn('moved=moved>0;', think)
+        self.assertIn('AW_ActorGroundSettle(e,up,down)', function(combat, 'static int offground_land(slot_t *s,int over) {'))
         self.assertIn('#define OFFGROUND_STALLS (AW_PATH_STALL*(AW_PATH_PINGS+2))', combat)
 
     def test_the_hooks_are_set_by_the_chim_world_and_answer_in_a_fixture(self):

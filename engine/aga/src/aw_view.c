@@ -979,13 +979,20 @@ static int body_find(const char *race,int female) {
     for(i=0;i<body_count && bodies[i].female!=female;i++);
     return i<body_count?i:-1;
 }
+/* ARENA-LOADOUT-WEAPON-LOST-78 (aw_inventory.c): what a hand fights with, a practice loadout's item before his own */
+extern int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out),AW_InventoryHeldWeaponType(void),AW_InventoryLoadoutOn(void);
+extern const char *AW_InventoryHeldId(int slot);
 /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67 (left_put_away, declared above): a drawn two-handed weapon too (2); the
- * weapon's row asked here only (the parts' readers take no catalogue row) */
+ * weapon's row asked here only (the parts' readers take no catalogue row). The weapon he fights with: with a practice
+ * loadout on, his own claymore put the light away under a drawn longsword, and his own longsword held it beside a
+ * drawn claymore (v0.0.78). A practice loadout's shield takes the left hand from his own light, drawn or not (3): the
+ * shield stopped blows while the torch stood in its place (seen in play, LOADOUT-LIGHT-AND-ARENA-RETURN-78). */
 static int left_put_away(void) {
-    edict_t *p=local_player();eval_t *goal;aw_inventory_item_t right;
+    edict_t *p=local_player();eval_t *goal;aw_inventory_item_t left,right;
     if(!AW_HandCarriesLeft(aw_magic_readied))return 1;
+    if(AW_InventoryLoadoutOn() && AW_InventoryHeldItem(AW_SLOT_LEFT,&left))return 3;
     goal=p?GetEdictFieldValue(p,"aw_hand_goal"):NULL;
-    return goal && goal->_float==1 && AW_InventoryEquippedItem(AW_SLOT_RIGHT,&right) && right.category==AW_INV_WEAPON &&
+    return goal && goal->_float==1 && AW_InventoryHeldItem(AW_SLOT_RIGHT,&right) && right.category==AW_INV_WEAPON &&
            right.weapon>0 && AW_TWO_HANDED(right.weapon)?2:0;
 }
 /* The body of the character's race and sex (the original's player record, a Dark Elf man,
@@ -1551,7 +1558,7 @@ static int body_stance_frame(edict_t *p,int group,float dt,float speed,int *tors
     /* PLAYER-ANIM-GROUPS-NOT-PLAYED-66 (v0.0.66): with the stance, the sneak (the key or ForceSneak), the turn on the
      * spot and the reaction to the last blow (hit1..5, knockdown, knockout: AW_CombatPlayerReaction) */
     memset(&in,0,sizeof(in));
-    in.weapon=aw_magic_readied?AW_PW_SPELL:AW_InventoryEquippedWeaponType();
+    in.weapon=aw_magic_readied?AW_PW_SPELL:AW_InventoryHeldWeaponType();
     /* PICKPROBE-HELD-MODEL-70 (v0.0.73): a lockpick or probe in the right hand is the original's PickProbe type (OpenMW
      * 0.51 weapontype.cpp getActiveWeapon, read not copied): its stance is the one-handed short group's (idle1h, the
      * one-handed gaits), its use the pickprobe group (aw_animpick_rules.inc AW_PE_USE), drawn in the hand (parts_draws) */
@@ -1793,10 +1800,10 @@ entity_t *AW_ViewBody(entity_t *ent) {
  * read: per frame it cost the frame rate and set off the emulator's disk stall). */
 static struct {char id[64];int have;aw_inventory_item_t item;} parts_hand[2];
 static const aw_inventory_item_t *parts_hand_item(int kind) {
-    const char *id=aw_state.inventory.equipped[kind?AW_SLOT_LEFT:AW_SLOT_RIGHT];
+    const char *id=AW_InventoryHeldId(kind?AW_SLOT_LEFT:AW_SLOT_RIGHT);
     if(strcmp(parts_hand[kind].id,id)){
         Q_strncpy(parts_hand[kind].id,(char *)id,63);parts_hand[kind].id[63]=0;
-        parts_hand[kind].have=id[0] && AW_InventoryEquippedItem(kind?AW_SLOT_LEFT:AW_SLOT_RIGHT,&parts_hand[kind].item);
+        parts_hand[kind].have=id[0] && AW_InventoryHeldItem(kind?AW_SLOT_LEFT:AW_SLOT_RIGHT,&parts_hand[kind].item);
     }
     return parts_hand[kind].have?&parts_hand[kind].item:NULL;
 }
@@ -1977,11 +1984,11 @@ static entity_t *view_held(entity_t *draw) {
         held_draw_count=0;
         goal=p?GetEdictFieldValue(p,"aw_hand_goal"):NULL;
         if(p && goal && AW_HandShowsWeapon(goal->_float==1,aw_magic_readied) && p->v.health>0 && p->v.waterlevel<2 && AW_ViewEquipmentReady()){
-            int have_right=AW_InventoryEquippedItem(AW_SLOT_RIGHT,&right);
+            int have_right=AW_InventoryHeldItem(AW_SLOT_RIGHT,&right);   /* as the assembled body (parts_hand_item) */
             for(kind=0;kind<2 && held_draw_count<2;kind++){
                 model_t *model;entity_t *out=&inventory_held[kind];
                 if(kind && (body_torch || !have_right || AW_TWO_HANDED(right.weapon)))continue;
-                if(!AW_InventoryEquippedItem(kind?AW_SLOT_LEFT:AW_SLOT_RIGHT,&item) || !item.model[0] ||
+                if(!AW_InventoryHeldItem(kind?AW_SLOT_LEFT:AW_SLOT_RIGHT,&item) || !item.model[0] ||
                    !AW_ItemsAliasTag(body_model,body.frame,kind,tag))continue;
                 model=Mod_ForName(item.model,false);
                 if(!model || model->type!=mod_alias || !Cache_Check(&model->cache))continue;

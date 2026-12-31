@@ -16,4 +16,7 @@ AmiWind for the Raspberry Pi 4B: ready-to-write drive image
   (user amiwind, no administrator rights).
 - The Pi runs at its stock clock. More speed: in config.txt on the boot drive, add under [pi4]: arm_freq=2000,
   over_voltage=6, gpu_freq=750 (needs a heatsink and a fan; AmiWind's own measurements are taken at 2.0 GHz).
+- Local serial debugging is configured for 127.0.0.1:1234 on the Pi. The game starts with it off.
+  Use your own DEVS:serial.device. The Pi boot image guide explains how to check the connection
+  and how to use a USB serial adapter and a null modem cable instead.
 - Sound goes to the 3.5 mm jack by default.

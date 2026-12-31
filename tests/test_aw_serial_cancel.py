@@ -3,13 +3,18 @@
 
 tests/aga_serial_cancel_test.c runs the real adapter (aw_serial_amiga.h with AW_SERIAL_DEBUG=1), remote console,
 executor and script reader on simulated frames with a scripted serial.device. One case a run of the fixture:
-- the reply to a run request (R, a batch) or a script request (X) written short or failed, then level 0, an arena
-  fight or nothing: the run's step after its sleep never runs, the run ends cancelled, the link is not opened again
+- the reply to a run request (R, a batch) or a script request (X) written short or failed, then level 0, a
+  dedicated server or nothing: the run's step after its sleep never runs, the run ends cancelled, the link is not opened again
   by itself;
 - a console run while the link's write fails, and one that starts in the frame the link's batch ends, then level 0:
   both go on to their end;
-- controls: the link's batch with the link whole, then level 0 or a fight; the link's script cancelled in its
-  second part.
+- controls: the link's batch with the link whole, then level 0 or a dedicated server; the link's script
+  cancelled in its second part;
+- a practice fight of one player closes nothing: the link's batch goes on to its end in it;
+- the keys dbg sendkeycombo holds: its hook is told once at each way the link closes and when a staged script stays
+  silent for 30 s, never while the link lives;
+- the readout of dbg playstate: its hook is told once at each way the link closes and not of the silence, and its last
+  sample counts as read only once a log read of the PC (L, or a range of D) has reached its end.
 And the port opened only when asked (another device may be on it: a modem, a MIDI interface): at level 0, the
 default, nothing of serial.device is called through start-up, every frame, the console's prints and a simulated
 archive round (the archived variables' text built in memory and their values set again; no config file is written or
@@ -26,9 +31,9 @@ SRC = ROOT / "engine/aga/src"
 import test_aga_native_source as native
 from test_aw_serial_stream import UBSAN, executor_sources
 
-CASES = ("batch-short-level0", "batch-error-arena", "batch-short-alone", "script-short-arena", "script-error-level0",
-         "script-error-alone", "local-same-frame", "local-device-error", "batch-level0", "batch-arena",
-         "script-later-part")
+CASES = ("batch-short-level0", "batch-error-dedicated", "batch-short-alone", "script-short-dedicated", "script-error-level0",
+         "script-error-alone", "local-same-frame", "local-device-error", "batch-level0", "batch-dedicated",
+         "practice-fight", "script-later-part", "held-keys", "play-readout")
 OPEN_CASES = ("level0-never-opens", "start-option")
 # a broken adapter and the case it must make fail: why -> (the unit, its text, the broken text, the case)
 BROKEN = {
@@ -38,6 +43,8 @@ BROKEN = {
     "opened by a console print": ("aw_serial_amiga.h", "void AW_SerialLog(const char *msg)\n{\n",
                                   "static void serial_open(void);\nvoid AW_SerialLog(const char *msg)\n{\n"
                                   "    if(!serial_link)serial_open();\n", "level0-never-opens"),
+    "closed in a practice fight": ("aw_serial_amiga.h", "!serial_duel() && ", "!serial_duel() && !AW_ArenaActive() && ",
+                                   "practice-fight"),
     "an archived variable": ("aw_serial_amiga.h", '{"aw_serial_debug","0"}', '{"aw_serial_debug","0",true}',
                              "level0-never-opens"),
     "on by default": ("aw_serial_amiga.h", '{"aw_serial_debug","0"}', '{"aw_serial_debug","2"}', "level0-never-opens"),
@@ -45,6 +52,32 @@ BROKEN = {
                            "    Cvar_RegisterVariable(&serial_level);\n    serial_open();\n", "level0-never-opens"),
     "the start option ignored": ("aw_remote.c", '    if(COM_CheckParm("-awserial"))Cvar_Set("aw_serial_debug","2");\n',
                                  "", "start-option"),
+    "held keys not told of the close": ("aw_serial_amiga.h", '    if(aw_serial_link_ended)aw_serial_link_ended("serial link closed");\n',
+                                        "", "held-keys"),
+    "held keys not told of the silence": ("aw_serial_amiga.h",
+                                          '        if(aw_serial_link_ended)aw_serial_link_ended("serial link silent");\n',
+                                          "", "held-keys"),
+    "the play readout not told of the close": ("aw_serial_amiga.h",
+                                               "    if(aw_serial_playstate_ended)aw_serial_playstate_ended();\n",
+                                               "", "play-readout"),
+    "the play readout ended by a silence": ("aw_serial_amiga.h",
+                                            '        if(aw_serial_link_ended)aw_serial_link_ended("serial link silent");\n',
+                                            "        if(aw_serial_playstate_ended)aw_serial_playstate_ended();\n",
+                                            "play-readout"),
+    "a range of the log read, not counted": ("aw_serial_wire.h", "            link_read(w,w->logged-a+b);\n", "",
+                                             "play-readout"),
+    "a part of the log counted as all of it": ("aw_serial_wire.h", "link_read(w,w->logged-a+b);",
+                                               "link_read(w,w->logged);", "play-readout"),
+    "the last part of the log read, not counted": ("aw_serial_wire.h", "value[9+len]=0;link_read(w,w->logged);",
+                                                   "value[9+len]=0;", "play-readout"),
+    "an older part read again takes the read back": ("aw_serial_wire.h",
+                                                     "if(((end-w->read)&0xffffffffUL)<0x80000000UL)w->read=end;",
+                                                     "w->read=end;", "play-readout"),
+    "the log's header counted as a read": ("aw_serial_wire.h", "            if(!n){\n                sprintf(value,",
+                                           "            if(!n){\n                link_read(w,w->logged);\n"
+                                           "                sprintf(value,", "play-readout"),
+    "with no link every sample unread": ("aw_remote.c", "    (void)mark;\n    return 1;\n",
+                                         "    return !mark;\n", "play-readout"),
 }
 
 
@@ -59,7 +92,7 @@ def stub_headers(folder):
 
 def run_case(case, sources, headers):
     """The fixture built with SOURCES and run for CASE (AssertionError when the build or the case fails)."""
-    native.NativeSourceTests().compile_run("aga_serial_cancel_test.c", sources, defines=["AW_SERIAL_DEBUG=1"],
+    native.NativeSourceTests().compile_run("aga_serial_cancel_test.c", sources, defines=["AW_SERIAL_DEBUG=1", "AW_PIT_LINK=1"],
                                            cflags=[*UBSAN, "-I" + str(headers)], arguments=[case])
 
 
@@ -94,9 +127,9 @@ class PortOpenedOnlyWhenAsked(unittest.TestCase):
             stub_headers(headers)
             for k, (why, (unit, old, new, case)) in enumerate(BROKEN.items()):
                 with self.subTest(why=why):
-                    broken = Path(tmp) / str(k)   # aw_remote.c beside its adapter, one of them broken
+                    broken = Path(tmp) / str(k)   # aw_remote.c beside its adapter and wire, one of them broken
                     broken.mkdir()
-                    for name in ("aw_remote.c", "aw_serial_amiga.h"):
+                    for name in ("aw_remote.c", "aw_serial_amiga.h", "aw_serial_wire.h"):
                         text = (SRC / name).read_text(encoding="utf-8")
                         if name == unit:
                             self.assertEqual(text.count(old), 1, why)
@@ -104,7 +137,7 @@ class PortOpenedOnlyWhenAsked(unittest.TestCase):
                         (broken / name).write_text(text, encoding="utf-8")
                     with self.assertRaises(AssertionError) as caught:
                         run_case(case, [broken / n if n == "aw_remote.c" else SRC / n for n in names], headers)
-                    self.assertIn("Assertion", str(caught.exception))   # the fixture's own check failed, not the build
+                    self.assertRegex(str(caught.exception), r"aga_\w+_test\.c:\d+: \w+: Assertion")   # not the build
 
 
 if __name__ == "__main__":

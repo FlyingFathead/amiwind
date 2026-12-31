@@ -239,6 +239,18 @@ OUTPUT_NEUTRAL_UNITS = frozenset({('tools/chim/regions.py', 'converter_note')})
 #   other reader of the Library certain.
 RUN_PLAN_LABELS = frozenset({('tools/macro_library.py', 'Library._plan'), ('tools/macro_library.py', '<top>'),
                              ('tools/macro_library.py', 'lookbook_commands')})
+# Lists of repository files that their module only hashes, byte for byte (GAME-MAP-KEY-FOLLOWS-CLI-DEFAULT-77): in a stage
+# key every file such a list names counts whole, as a data file, and a script it names is not followed as a run. What the
+# module really imports or runs is followed from the imports and the runs themselves. Whole means by its bytes, as the list's
+# own hash has it: a content-keyed reader (CONTENT_KEYED_READERS) the list names counts by its bytes too, not as its fixed
+# text (hashed_files). An entry holds only while the list is read by nothing but one function that hashes what it names
+# (hashes_only, read from the module's text every time).
+# Explicit list with the reason, tested in tests/test_build_cache.py (HashedListTests).
+# - tools/game_map.py CODE: the code the game map is made with, whose bytes are in the map's own key (code_digest).
+#   Followed as runs, tools/world_mechanisms.py came with its main(), whose --features default names
+#   docs/mwscript-features.json, a page's data no map reads: an edit of it rebuilt the map stage (v0.0.77, v0.0.78-dev4).
+#   And an edit of a listed file outside the functions the map reaches changed the map's own key, not the stage's.
+HASHED_LISTS = frozenset({('tools/game_map.py', 'CODE')})
 # Content-keyed readers (BUILD-UNIT-KEYS-REACH-64): modules whose output is keyed by its content, never by their code.
 # The merging reader (src/mwad/masters.py) hands every reader the base game file itself when only the base game is
 # selected (byte for byte, tests/test_mwad_masters.py) and the merged master of the selected layers otherwise; the
@@ -921,6 +933,65 @@ def runs_no_files(raw):
                                                  or any(a.name in RUNNING_ATTRIBUTES | RUNNING_NAMES
                                                         for a in node.names)):
             return False
+    return True
+
+
+# The one shape of a function that reads a list of HASHED_LISTS (hashes_only): it hashes the bytes of every file the list
+# names and hands out the digest, nothing else. READER and NAMES stand for its own name and the list's.
+HASHING_READER = '''
+def READER(root=ROOT):
+    h = hashlib.sha256()
+    for name in NAMES:
+        p = Path(root) / name
+        h.update(name.encode() + b'\\0' + (hashlib.sha256(p.read_bytes()).digest() if p.is_file() else b'-'))
+    return h.digest()
+'''
+HASHING_IMPORTS = {'hashlib': 'import hashlib', 'Path': 'from pathlib import Path'}   # what the reader's names must be
+LOOKING_NAMES = frozenset({'globals', 'locals', 'vars', 'exec', 'eval', 'setattr'})   # reach a module's names by text
+
+
+def hashes_only(raw, name):
+    """True when the module text RAW binds its list NAME once, to file names written out, and reads it in one function of
+    exactly the shape HASHING_READER, so that nothing but the digest of the files' bytes ever leaves it. Everything else
+    is refused, and the list's files are then followed as runs, as an undeclared list's: another use or binding of NAME
+    (an alias, an attribute, its name as text, a global statement), another binding of the reader or of the names it calls,
+    a star import, or code that looks a module's names up by text."""
+    tree = _entry_tree(raw)
+    if tree is None:
+        return False
+    lists = [node for node in tree.body if isinstance(node, ast.Assign) and len(node.targets) == 1
+             and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name
+             and isinstance(node.value, (ast.Tuple, ast.List))
+             and all(isinstance(item, ast.Constant) and isinstance(item.value, str) for item in node.value.elts)]
+    readers = [node for node in tree.body if isinstance(node, ast.FunctionDef) and ast.unparse(node) == ast.unparse(
+        ast.parse(HASHING_READER.replace('READER', node.name).replace('NAMES', name)))]
+    if len(lists) != 1 or len(readers) != 1:
+        return False
+    imports = [node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))
+               and ast.unparse(node) in HASHING_IMPORTS.values()]
+    if sorted(map(ast.unparse, imports)) != sorted(HASHING_IMPORTS.values()):    # each once: the count alone let one stand twice
+        return False
+    known = {id(node) for part in lists + readers + imports for node in ast.walk(part)}
+    names = {name, readers[0].name, *HASHING_IMPORTS}
+    for node in ast.walk(tree):
+        if id(node) in known:
+            continue
+        if isinstance(node, ast.Name) and (node.id == name or node.id in LOOKING_NAMES
+                                           or (node.id in names and not isinstance(node.ctx, ast.Load))):
+            return False
+        if isinstance(node, ast.Attribute) and (node.attr == name or (
+                not isinstance(node.ctx, ast.Load) and isinstance(node.value, ast.Name) and node.value.id in names)):
+            return False
+        if isinstance(node, ast.Constant) and node.value == name:
+            return False
+        if isinstance(node, ast.alias) and (node.name == '*' or (node.asname or node.name).split('.')[0] in names):
+            return False
+        if isinstance(node, (ast.Global, ast.Nonlocal)) and names & set(node.names):
+            return False
+        if isinstance(node, ast.arg) and node.arg == name:
+            return False
+        if (getattr(node, 'name', None) in names and not isinstance(node, ast.alias)) or getattr(node, 'rest', None) in names:
+            return False                            # a function, a class, an exception or a match pattern of that name
     return True
 
 
@@ -3665,6 +3736,7 @@ class SourceIndex:
                 return symbols['bindings'][name]
             return symbols['fallback'].get(name)
 
+        whole_files = set()
         if entry is None:
             reach_module(start, main=True)
         else:
@@ -3725,9 +3797,14 @@ class SourceIndex:
             # A declared run plan unit (RUN_PLAN_LABELS) in a module that cannot run a file names scripts only as
             # text, in every key form.
             plans = (relative, unit) in RUN_PLAN_LABELS and runs_no_files(self._text(relative))
+            # a list whose files are only hashed (HASHED_LISTS): each counts whole in a stage key, none is a run
+            hashed = (self.stage_form and (relative, unit) in HASHED_LISTS
+                      and hashes_only(self._text(relative), unit))
+            if hashed:
+                whole_files |= {text for text, _ in facts['constants'] if text in self.files}
             for text, _ in () if labels else facts['constants']:
                 # Scripts named by path (spec_from_file_location, a repository tool run as a subprocess).
-                if text.endswith('.py') and '\n' not in text and len(text) < 200 and not plans:
+                if text.endswith('.py') and '\n' not in text and len(text) < 200 and not plans and not hashed:
                     for base in ('', 'tools/', folder + '/' if folder else ''):
                         candidate = posixpath.normpath(base + text)
                         # A module naming itself ('generator': 'tools/cell_progress.py' in its own output) is a
@@ -3747,7 +3824,7 @@ class SourceIndex:
         paths = [path for relative, unit in reached
                  for path in self._module_symbols(relative)['units'].get(unit, {}).get('paths', ())
                  if not (narrow and relative in C_HEADER_READERS and header_folder(path[0]))]
-        data = self._match_data(constants, paths)
+        data = self._match_data(constants, paths) | whole_files
         if narrowed:
             data |= self.include_closure(path for path in data if path.startswith(tuple(f + '/' for f in narrowed)))
         return python, data, state['uncertain'], constants
@@ -3976,7 +4053,23 @@ class SourceIndex:
             import engine_facts
             selected = engine_facts.narrow(self, script, selected, C_HEADER_FOLDERS, C_HEADER_READERS)
         selected.update(self.recorded_tables(self._left_tables(script)))
+        selected.update((path, files[path]) for path in self.hashed_files(script))
         return selected, False
+
+    def hashed_files(self, script):
+        """The files that a list of HASHED_LISTS in the reach of the stage SCRIPT hashes, byte for byte: each counts in the
+        stage's key by its bytes, whatever else the key knows it by (its functions, CONTENT_KEYED_READERS' fixed text)."""
+        if not self.stage_form:
+            return set()
+        python = self.closure(script)[0]
+        reached = self.reached_units(script)
+        found = set()
+        for path, unit in HASHED_LISTS:
+            if (unit in reached.get(path, ()) if reached is not None else path in python) \
+                    and hashes_only(self._text(path), unit):
+                facts = self._module_symbols(path)['units'].get(unit, {})
+                found |= {text for text, _ in facts.get('constants', ()) if text in self.files}
+        return found
 
     def previous_selections(self, script):
         """{older top format: selection} of SCRIPT, for reuse sources fingerprinted in an older form (comparable).

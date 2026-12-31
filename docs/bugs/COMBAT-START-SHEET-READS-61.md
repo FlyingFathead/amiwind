@@ -1,12 +1,21 @@
 # COMBAT-START-SHEET-READS-61: Several NPCs starting a fight at once hold the frame for over half a second
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.61 at 2026-11-07 03:39 +0200: Release image: the seen theft in Arrille's Tradehouse with four residents starting to fight cost 1,135 ms in the crime step and held a 2,003 ms frame (550 ms in two other sessions).
+- Reported with v0.0.78-dev3 at 2026-12-30 19:43 +0200: Seen again on v0.0.78-dev3 outside Arkngthand: three frames of 1.1 to 1.8 seconds at the start of a fight, each with one read of the combat stat sheet from disk.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
-| Last checked | 7 November 2026 01:39 UTC, in v0.0.61, a report |
-| Status reason | Not seen or checked since v0.0.61 (16 releases); the last look: a sighting, 7 November 2026. |
+| Status | Open, since 6 November 2026, in v0.0.61-dev2 |
+| Last checked | 30 December 2026 17:43 UTC, in v0.0.78-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev3. |
 | Filed | By a build check, on 7 November 2026, time not recorded, in v0.0.61 |
 | Closed | Not closed |
 | Where | Combat: fight starts (Arrille's Tradehouse, a theft seen by its residents) |
@@ -38,12 +47,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-06 | v0.0.61-dev2 | noticed | v0.0.61-dev2 MiniWind seyda (branch v0.0.61-crime) | - | - | - | test | - |
 | 2026-11-07 | v0.0.61 | filed | - | - | - | - | a build check | - |
 | 2026-11-07 03:39 +0200 | v0.0.61 | seen again | - | - | - | - | - | Release image: the seen theft in Arrille's Tradehouse with four residents starting to fight cost 1,135 ms in the crime step and held a 2,003 ms frame (550 ms in two other sessions). |
+| 2026-12-30 19:43 +0200 | v0.0.78-dev3 | seen again | 2026_12_30_v0.0.78-dev3_full-v0.0.78-dev3_79142c9 | `vf0944` (exterior, the base game) | global 3392 -15530 3734; local 1872 -810 933; facing S 183; cell 0,-2; from a session report | - | session | Seen again on v0.0.78-dev3 outside Arkngthand: three frames of 1.1 to 1.8 seconds at the start of a fight, each with one read of the combat stat sheet from disk. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-06: reported in v0.0.61-dev2
 - 2026-11-06: STEAL-WITNESSED-NO-CRIME-60 in the works: theft seen by witnesses: STEAL-WITNESSED-NO-CRIME-60 (the register's entry): the theft rules of OpenMW 0.51 (commitCrime, reportCrime, awarenessCheck) are being added: witnesses within the alarm ...
 - 2026-11-07 03:39 +0200: seen again in v0.0.61: Release image: the seen theft in Arrille's Tradehouse with four residents starting to fight cost 1,135 ms in the crime step and held a 2,003 ms frame (550 ms in two other sessions).
+- 2026-12-30 19:43 +0200: seen again in v0.0.78-dev3: Seen again on v0.0.78-dev3 outside Arkngthand: three frames of 1.1 to 1.8 seconds at the start of a fight, each with one read of the combat stat sheet from disk.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -52,6 +63,7 @@ _Last updated with AmiWind v0.0.61-dev2 (6 November 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 6 November 2026](#status-6-november-2026)
 - [Symptom](#symptom)

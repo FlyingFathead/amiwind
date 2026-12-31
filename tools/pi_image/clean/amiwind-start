@@ -1,15 +1,78 @@
 #!/bin/bash
 # Before Amiberry takes the screen: wait for kick.rom and an AmiWind-v*.hdf on the AMIWIND drive, link the newest
 # image, and show "Starting AmiWind v<version> on Amiberry <version> on the Raspberry Pi <model>" on tty1.
+# Both image makers check the template. Check the installed preset again
+# before starting Amiberry, including duplicate or host-specific overrides.
+# The makers take the loopback address alone. The start takes a USB serial
+# adapter's own device path too (serial_ok FILE cable); no other address.
+DEV=/dev
+serial_ok() {
+  LC_ALL=C awk -v cable="$2" -v dev="$DEV" '
+    function adapter(path) {
+      if (index(path, dev "/")!=1) return 0
+      path=substr(path, length(dev)+2)
+      if (path ~ /\/\.\.?$/) return 0
+      return path ~ /^tty(USB|ACM)[0-9]+$/ || path ~ /^serial\/by-id\/[A-Za-z0-9._:+-]+$/
+    }
+    BEGIN {
+      want["serial_port"]="TCP://127.0.0.1:1234"
+      want["serial_on_demand"]="true"
+      want["serial_translate"]="disabled"
+      want["serial_hardware_ctsrts"]="false"
+    }
+    {
+      sub(/\r$/, "")
+      if ($0 ~ /^[[:space:]]*[#;]/) next
+      key=tolower($0)
+      sub(/=.*/, "", key)
+      gsub(/[[:space:]]/, "", key)
+      if (key ~ /serial_(port|on_demand|translate|hardware_ctsrts)/ && !(key in want)) bad=1
+      if (key in want) {
+        if ($0 != key "=" want[key] &&
+            !(cable!="" && index($0, "serial_port=")==1 && adapter(substr($0, 13)))) bad=1
+        seen[key]++
+      }
+    }
+    END {
+      for (key in want) if (seen[key]!=1) bad=1
+      exit bad ? 1 : 0
+    }
+  ' "$1"
+}
+serial_port() { sed -n 's/\r$//; s/^serial_port=//p' "$1"; }
+# 0 for the loopback address, or for an adapter that is there now
+serial_there() {
+  case "$1" in TCP:*) return 0 ;; esac
+  [ -c "$1" ]
+}
+if [ "$1" = --check-serial ]; then
+  [ "$#" = 2 ] && [ -f "$2" ] && serial_ok "$2"
+  exit $?
+fi
+# what the start itself accepts: 0 yes, 1 refused, 2 an adapter that is not plugged in
+if [ "$1" = --check-serial-start ]; then
+  [ "$#" = 2 ] && [ -f "$2" ] && serial_ok "$2" cable || exit 1
+  serial_there "$(serial_port "$2")" || exit 2
+  exit 0
+fi
+CONF=/home/amiwind/.config/amiberry/conf/default.uae
 T=/dev/tty1; D=/opt/amiwind/data
 cols=$(stty size < "$T" 2>/dev/null | cut -d' ' -f2); line=$(printf '%*s' "${cols:-80}" '' | tr ' ' '-')
 say() { printf '\033[2J\033[H\n%s\n  %s\n%s\n' "$line" "$1" "$line" > "$T"; }
+# Something is missing: say it and look again, in both images (--personal or not). An exit here would count as a failed
+# start, and systemd gives up after three of those in two minutes, before a cable or a drive is plugged in.
+missing() { say "$1 (checking again every 10 s)."; }
 while :; do
   hdf=$(ls "$D"/AmiWind-v*.hdf 2>/dev/null | sort -V | tail -n 1)
   if [ -z "$hdf" ]; then
-    say "No AmiWind-v*.hdf on the AMIWIND drive: copy your AmiWind image onto it (checking again every 10 s)."
+    missing "No AmiWind-v*.hdf on the AMIWIND drive: copy your AmiWind image onto it"
   elif [ ! -f "$D/kick.rom" ]; then
-    say "Copy your Kickstart 3.1 ROM (A1200, 524288 bytes) onto the AMIWIND drive as kick.rom, then put the drive back (checking again every 10 s)."
+    missing "Copy your Kickstart 3.1 ROM (A1200, 524288 bytes) onto the AMIWIND drive as kick.rom, then put the drive back"
+  elif ! serial_ok "$CONF" cable; then
+    say "Check default.uae. Restore the local serial settings from amiwind.uae."
+    exit 1
+  elif port=$(serial_port "$CONF"); ! serial_there "$port"; then
+    missing "Plug in the serial adapter $port, or restore the local serial settings from amiwind.uae"
   else
     break
   fi
@@ -19,5 +82,10 @@ ln -sfn "$hdf" /opt/amiwind/current.hdf
 aw=$(basename "$hdf" .hdf); aw=${aw#AmiWind-v}
 ab=$(dpkg-query -W -f='${Version}' amiberry 2>/dev/null | cut -d+ -f1)
 pi=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null | sed 's/^Raspberry Pi //')
-say "Starting AmiWind v$aw on Amiberry $ab on the Raspberry Pi $pi"
+case "$port" in
+  TCP:*) serial="Local serial configured at 127.0.0.1:1234." ;;
+  *) serial="Serial cable configured at $port." ;;
+esac
+say "Starting AmiWind v$aw on Amiberry $ab on the Raspberry Pi $pi
+  $serial Open it in the game."
 sleep 2

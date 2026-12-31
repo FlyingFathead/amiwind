@@ -253,7 +253,7 @@ static void boot(const char *rc)
     for(i=0;i<40 && !startup_ran;i++)frame(FRAME);
     assert(startup_ran);
 }
-static void local_game(void){sv.active=1;cls.state=ca_connected;cls.netcon=NULL;svs.maxclients=1;arena=0;}
+static void local_game(void){sv.active=1;cls.state=ca_connected;cls.netcon=NULL;svs.maxclients=1;arena=duel=0;}
 /* the console sets LEVEL: the line runs after this frame's poll, so the link opens at the next frame, not before */
 static void console_level(const char *level)
 {
@@ -296,7 +296,7 @@ static void write_config(void)   /* host.c Host_WriteConfiguration: the archived
 }
 
 /* LEVEL 0 TOUCHES NOTHING: start-up through quake.rc and its files, 400 frames, 2,000 console prints with the stream
- * and the remote log on and off, the configuration written and read again, a load, an arena fight, a dedicated server,
+ * and the remote log on and off, the configuration written and read again, a load, a practice fight, a cable duel, a dedicated server,
  * the remote console with its own file traffic, a listen server, a network game and a demo: not one call of the
  * link, and none at shutdown. */
 static void level0_quiet(const char *rc)
@@ -319,7 +319,7 @@ static void level0_quiet(const char *rc)
     type_line("echo typed line");quiet(2);
     write_config();type_line("exec config.cfg");type_line("exec autoexec.cfg");quiet(4);
     type_line("tp seyda");quiet(8);assert(sv.active);   /* a load: the map comes back over three frames */
-    arena=1;quiet(40);arena=0;quiet(2);
+    arena=1;quiet(40);duel=1;quiet(40);arena=duel=0;quiet(2);
     cls.state=ca_dedicated;quiet(8);cls.state=ca_connected;quiet(2);
     from=nevents;
     Cvar_Set("aw_remote_dir",DIR);Cvar_Set("aw_remote","1");send_file("echo remote line\n");
@@ -560,7 +560,7 @@ static void listen_latch(const char *rc)
     nothing_since(from,"armed after a listen server");
 }
 
-/* NO UNSOLICITED REOPEN: an arena fight, a dedicated server, a connection without a local server, the remote console:
+/* NO UNSOLICITED REOPEN: a dedicated server, a connection without a local server, the remote console:
  * each closes it; after it, with the level unchanged, nothing opens; armed again, it opens. A level set while the
  * remote console runs opens nothing. */
 static void no_unsolicited_reopen(const char *rc)
@@ -568,14 +568,13 @@ static void no_unsolicited_reopen(const char *rc)
     int mode,from;
     boot(rc);
     open_at("2");
-    for(mode=0;mode<4;mode++){
-        if(mode==0)arena=1;
-        else if(mode==1)cls.state=ca_dedicated;
-        else if(mode==2)sv.active=0;
+    for(mode=0;mode<3;mode++){
+        if(mode==0)cls.state=ca_dedicated;
+        else if(mode==1)sv.active=0;
         else{Cvar_Set("aw_remote_dir",DIR);Cvar_Set("aw_remote","1");}
         closes(CLOSE_IDLE,NULL);
         quiet(24);
-        if(mode==3)Cvar_Set("aw_remote","0");
+        if(mode==2)Cvar_Set("aw_remote","0");
         local_game();
         quiet(40);   /* the level is still 2 */
         assert(Cvar_FindVar("aw_serial_debug")->value==2);
@@ -586,6 +585,28 @@ static void no_unsolicited_reopen(const char *rc)
     from=nevents;console_level("2");quiet(40);Cvar_Set("aw_remote","0");
     nothing_since(from,"a level set beside the remote console");
     local_game();
+}
+
+/* THE ARENA: a practice fight of one player keeps the link open and answered. A duel over the cable holds the port
+ * itself: a level set in it opens nothing, and left on it opens nothing after it either, until armed again. */
+static void practice_and_duel(const char *rc)
+{
+    char text[600];int from,i;
+    boot(rc);
+    open_at("2");
+    arena=1;for(i=0;i<40;i++)frame(FRAME);
+    assert(dev && dev_open);
+    assert(request('S',"",0,text,sizeof text)=='A');
+    arena=0;
+    console_level("0");closes(CLOSE_IDLE,NULL);
+    arena=duel=1;from=nevents;console_level("2");quiet(40);console_level("0");quiet(4);
+    nothing_since(from,"a level set in a cable duel");
+    local_game();quiet(8);
+    open_at("2");console_level("0");closes(CLOSE_IDLE,NULL);   /* and after it, it opens again */
+    arena=duel=1;from=nevents;console_level("2");quiet(24);local_game();quiet(40);
+    assert(Cvar_FindVar("aw_serial_debug")->value==2);
+    nothing_since(from,"a level set in a cable duel and left on after it");
+    rearm("2");console_level("0");closes(CLOSE_IDLE,NULL);     /* armed again, it opens */
 }
 
 /* BACK TO 0: the link's batch runs and a named log is open; level 0 is set and a line printed before the next frame
@@ -658,6 +679,7 @@ int main(int argc,char **argv)
     else if(!strcmp(c,"multiplayer-latch"))multiplayer_latch(rc);
     else if(!strcmp(c,"listen-latch"))listen_latch(rc);
     else if(!strcmp(c,"no-unsolicited-reopen"))no_unsolicited_reopen(rc);
+    else if(!strcmp(c,"practice-and-duel"))practice_and_duel(rc);
     else if(!strcmp(c,"return-to-0"))return_to_0(rc);
     else assert(!"unknown case");
     end_quiet=nevents;

@@ -7,12 +7,14 @@ an undeclared shortcut or a declared one no step runs, a level the shortcuts rul
 held against the C rules, engine/aga/src/aw_exec_rules.c, compiled here when a C compiler is at hand). The harness's
 run path (tools/engine_smoke.py: the awdbg and script words, --macro) is checked with its shell block run on stubs.
 """
+import base64
 import contextlib
 import io
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -966,6 +968,25 @@ class RecordedMacroTests(unittest.TestCase):
         self.assertEqual((frames, lines), (5, ['echo recorded sample']))
         place = ml.recording_place(data)
         self.assertEqual(place, ml.Library(ROOT).get(SAMPLE_NAME)['header']['place'][0])
+
+    def test_a_recording_with_mouse_moves(self):
+        """A frame keeps the mouse's moves after its keys (flag 16: a count, then for each the key events before it, dx
+        and dy; aw_macro_rules.c AW_MacroRecordRead): read past, and refused where the engine refuses them."""
+        def with_moves(*moves):
+            data = ml.recording_bytes(SAMPLE_AWR.read_bytes())
+            at = ml.recording_head(data)['stream_at']
+            self.assertEqual(data[at], 1)       # the first frame: its move and view alone
+            part = bytes([len(moves)]) + b''.join(struct.pack('<Bhh', *m) for m in moves)
+            data = data[:60] + struct.pack('<I', struct.unpack_from('<I', data, 60)[0] + len(part)) + data[64:at] + \
+                bytes([1 | 16]) + data[at + 1:at + 15] + part + data[at + 15:]
+            body = base64.b64encode(data).decode()
+            return ('AWR2 %d\n' % len(data) + ''.join(body[i:i + ml.AWR_LINE] + '\n' for i in range(
+                0, len(body), ml.AWR_LINE))).encode()
+        self.assertEqual(self.sample(awr=with_moves((0, 12, -3), (0, -300, 7))).check(), [])
+        self.assertEqual(self.sample(awr=with_moves(*[(0, 1, 1)] * 32)).check(), [])
+        for moves in ((), [(0, 1, 1)] * 33, [(1, 1, 1)]):
+            self.assertRefused(self.sample(awr=with_moves(*moves)).check(),
+                               'recorded_sample.awr: its frames are damaged at byte 0 of the stream')
 
     def test_its_recording_missing_damaged_or_alone(self):
         self.assertRefused(self.sample(awr=False).check(), 'its recording recorded_sample.awr is missing beside it')

@@ -881,7 +881,6 @@ def engine(args):
     env=os.environ.copy();env['PATH']=str(args.sdk.resolve()/'bin')+os.pathsep+env.get('PATH','')
     jobs=resolve_jobs(args.jobs)
     debug_luma=bool(getattr(args,'debug_luma',True))
-    print(f'Native compiler jobs: {jobs}',flush=True)
     # The game heap: exactly what --heap-mb asked (like --jobs), else the engine source's default; above
     # the measured safe size one loud warning, recorded, and the build goes on (never refused).
     from project_version import heap_plan
@@ -917,7 +916,7 @@ def engine(args):
     # The engine profile (docs/ENGINE_PROFILES.md): c = the C paths at -O1, the make command unchanged.
     profile=engine_profile.from_args(args,args.cpu)
     print('Engine profile: '+engine_profile.short(profile),flush=True)
-    binary,fpu_check=compile_engine(args,tree,env,jobs,heap,debug_luma,profile,out)
+    binary,fpu_check,primary_jobs=compile_engine(args,tree,env,jobs,heap,debug_luma,profile,out)
     profile_checks=(check_other_profiles(args,out,env,jobs,heap,debug_luma,profile,digest(binary))
                     if getattr(args,'check_profiles',False) else None)
     # Asset-free hardware benchmark for owners (engine/aga/bench, docs/HARDWARE-BENCHMARK.md).
@@ -948,7 +947,7 @@ def engine(args):
         check_binary(selector.read_bytes())
         engine060=build_engine_060(args,out,env,jobs,heap,debug_luma,profile,tree/'build'/ENGINE_060)
         engine060['selector_sha256']=digest(selector)
-    (out/'engine-build.json').write_text(json.dumps({'version':VERSION,'hands':args.hands,'debug_luma':debug_luma,'compiler_jobs':jobs,'source_kind':'repository engine/aga','source_sha256':source_hashes,'upstream_commit':UPSTREAM_COMMIT,'baseline_upstream_archive_sha256':UPSTREAM_SHA256,'binary':str(binary),'binary_sha256':digest(binary),'bootcheck_sha256':digest(checker),'fpu_loader_sha256':digest(loader),'hardware_benchmark_sha256':digest(out/'awbench'),'fpu_unimplemented_check':fpu_check,
+    (out/'engine-build.json').write_text(json.dumps({'version':VERSION,'hands':args.hands,'debug_luma':debug_luma,'compiler_jobs':primary_jobs,'source_kind':'repository engine/aga','source_sha256':source_hashes,'upstream_commit':UPSTREAM_COMMIT,'baseline_upstream_archive_sha256':UPSTREAM_SHA256,'binary':str(binary),'binary_sha256':digest(binary),'bootcheck_sha256':digest(checker),'fpu_loader_sha256':digest(loader),'hardware_benchmark_sha256':digest(out/'awbench'),'fpu_unimplemented_check':fpu_check,
         'engine_profile':profile,'engine_profile_checks':profile_checks,'assembler':assembler_identity(vasm),
         **({'engine_68060':engine060} if engine060 else {}),
         'heap_mb':heap['heap_mb'],'heap_mb_selected_by':heap['selected_by'],'heap_default_mb':heap['heap_default_mb'],
@@ -1011,6 +1010,12 @@ def compile_engine(args,tree,env,jobs,heap,debug_luma,profile,out,variables=None
     """make the engine in TREE for the engine PROFILE: warning-free (compiler and assembler), binary
     structure, link map (exactly the selected assembly objects) and, for the 68040, the FPU check.
     VARIABLES replaces the profile's make variables (the c-explicit check)."""
+    # BUILD-ENGINE-STAGE-UNDERUSED-73. Each make keeps its own -j. Sample the
+    # scheduler again for every profile and CPU, keeping the initial share as
+    # the fallback and the standalone --jobs unchanged.
+    from build_parallel import live_jobs, stage_ceiling
+    jobs=min(live_jobs(jobs),stage_ceiling(jobs))
+    print(f'Native compiler jobs: {jobs}',flush=True)
     output=run(['make','-B','--output-sync=target',f'-j{jobs}',('nofpu' if args.cpu=='68020' else 'fpu'),make_python_assignment(),
                 *([f'HEAP_MB={heap["heap_mb"]}'] if getattr(args,'heap_mb',None) is not None else []),'CC=m68k-amigaos-gcc'+CC_FLAGS+' -DAMIWIND_SPRITE_HANDS='+('1' if args.hands=='sprites' else '0')+(' -DAMIWIND_DEBUG_LUMA=1' if debug_luma else ''),'NDK_INC='+str(args.sdk.resolve()/'m68k-amigaos/ndk-include'),
                 *(engine_profile.make_variables(profile) if variables is None else variables),
@@ -1036,7 +1041,7 @@ def compile_engine(args,tree,env,jobs,heap,debug_luma,profile,out,variables=None
     fpu_check=(check_engine_fpu(binary,tree/'build/AmiQuakeGCC.map',args.sdk,out,engine_profile.engine_cpu(profile),
                                 static_memory_judged=static_memory_judged)
                if args.cpu=='68040' else None)
-    return binary,fpu_check
+    return binary,fpu_check,jobs
 
 def build_engine_060(args,out,env,jobs,heap,debug_luma,profile,target):
     """AmiWind060: the main build's profile compiled for the 68060 (--engine-cpu 68060: -m68060 -mhard-float,
@@ -1046,9 +1051,9 @@ def build_engine_060(args,out,env,jobs,heap,debug_luma,profile,target):
     sub_tree,_=stage_runtime(sub)
     tick=time.monotonic()
     print('Engine for the 68060 (AmiWind060): '+engine_profile.short(record),flush=True)
-    binary,fpu_check=compile_engine(args,sub_tree,env,jobs,heap,debug_luma,record,sub)
+    binary,fpu_check,used_jobs=compile_engine(args,sub_tree,env,jobs,heap,debug_luma,record,sub)
     shutil.copyfile(binary,target)
-    row={'file':target.name,'profile':engine_profile.short(record),'engine_profile':record,'binary_sha256':digest(target),
+    row={'file':target.name,'compiler_jobs':used_jobs,'profile':engine_profile.short(record),'engine_profile':record,'binary_sha256':digest(target),
          'bytes':target.stat().st_size,'fpu_unimplemented_check':fpu_check,'seconds':round(time.monotonic()-tick,1)}
     print(f"Engine for the 68060: {row['bytes']:,} bytes, SHA-256 {row['binary_sha256']} ({row['seconds']} s)",flush=True)
     shutil.rmtree(sub/RUNTIME_BUILD_DIR,ignore_errors=True)
@@ -1073,9 +1078,9 @@ def check_other_profiles(args,out,env,jobs,heap,debug_luma,profile,binary_sha256
         sub=out/('profile-check-'+name);sub.mkdir()
         tree,_=stage_runtime(sub)
         tick=time.monotonic()
-        binary,fpu_check=compile_engine(args,tree,env,jobs,heap,debug_luma,record,sub,variables)
+        binary,fpu_check,used_jobs=compile_engine(args,tree,env,jobs,heap,debug_luma,record,sub,variables)
         sha=digest(binary)
-        row={'variant':name,'profile':engine_profile.short(record),'binary_sha256':sha,
+        row={'variant':name,'compiler_jobs':used_jobs,'profile':engine_profile.short(record),'binary_sha256':sha,
              'seconds':round(time.monotonic()-tick,1),'warnings':0,'fpu_unimplemented_check':fpu_check}
         if name=='c-explicit':
             row['same_as_default_build']=sha==binary_sha256

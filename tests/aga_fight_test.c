@@ -426,6 +426,17 @@ static void stance(void){
     stance_view(&s,AW_STANCE_WEAPON,0,0,0,1);s.presses=AW_STANCE_PRESSES;
     assert(AW_StanceStep(&s,why,160)==AW_STANCE_FAILED && strstr(why,"presses") && strstr(why,"none"));
     stance_view(&s,AW_STANCE_MOVING,0,0,0,1);assert(AW_StanceStep(&s,why,160)==AW_STANCE_FAILED);
+    /* ARENA-LOADOUT-WEAPON-LOST-78: with a practice loadout in the hand no view of any request takes off or puts on
+     * anything of his own: the fists are refused by name, a kept weapon stays, the keys work as before */
+    {int want,state,goal,magic,weapon,kept,r,own;
+     for(want=AW_STANCE_NONE;want<=AW_STANCE_MAGIC;want++)for(state=0;state<=4;state++)for(goal=0;goal<2;goal++)
+     for(magic=0;magic<2;magic++)for(weapon=0;weapon<2;weapon++)for(kept=0;kept<2;kept++){
+         stance_view(&s,want,state,goal,magic,weapon);s.kept=kept;own=AW_StanceStep(&s,why,160);
+         s.loadout=1;r=AW_StanceStep(&s,why,160);
+         assert(r!=AW_STANCE_TAKE_OFF && r!=AW_STANCE_PUT_ON);
+         if(want==AW_STANCE_FISTS && weapon)assert(r==AW_STANCE_FAILED && strstr(why,"nothing was taken off"));
+         else if(own!=AW_STANCE_PUT_ON)assert(r==own);
+     }}
 }
 static int ready_args(int command,const char *line,int *want,char *why){
     char copy[128],*argv[8],*p;int argc=0;

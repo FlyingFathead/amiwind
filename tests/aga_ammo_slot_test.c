@@ -63,6 +63,12 @@ void (*aw_combat_equipment_store)(const aw_fighter_t *sheet);
 int (*aw_combat_player_ranged)(void);
 int (*aw_combat_player_weapon_normal)(void);
 void AW_InventoryCombatBind(void);
+/* ARENA-LOADOUT-WEAPON-LOST-78 (aw_inventory.c, declared where they are used) */
+void AW_InventoryLoadout(const char *name);
+int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);
+int AW_InventoryLoadoutOn(void);int AW_InventoryHeldWeaponType(void);const char *AW_InventoryHeldId(int slot);
+int AW_InventoryGearWear(int hit,int points);
+extern const char *aw_duel_weapon;
 /* the shot's swing (aw_combat_rules.c; declared where it is used, aw_combat.c, not in aw_combat.h) */
 void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,float strength,aw_combat_rng_t *r,
                         aw_swing_t *out);
@@ -200,6 +206,53 @@ int main(int argc,char **argv){
      assert(f.weapon_health_max==400 && f.weapon_health==400);
      printf("sheet: bow 10, crossbow 11, thrown 12 (no condition), dagger 1, all Marksman but the dagger; the bow's wear "
             "kept on its copy\n");}
+    /* ARENA-LOADOUT-WEAPON-LOST-78: a set fighter's sword and shield stay on its sheet whatever the character holds:
+     * nothing, a bow, a longsword of the very same kind worn to half, a shield; nothing of his is worn, stored or
+     * read, his slots and conditions are the same to the byte, and his own hands are back when the loadout ends */
+    {static aw_state_t before;aw_fighter_t set,f;aw_inventory_item_t it,mine=row("steel longsword"),guard=row("steel_shield");
+     static const char *const own[3]={"","chitin short bow","steel longsword"};
+     memset(&set,0,sizeof(set));set.weapon=2;set.weapon_skill=AW_SK_LONG;set.shield=1;set.shield_class=2;set.armor=9.5f;
+     set.damage[0][0]=2;set.damage[0][1]=14;set.reach=1;set.speed=1.35f;set.weight=20;
+     set.weapon_health=set.weapon_health_max=900;set.shield_health=set.shield_health_max=300;
+     assert(mine.weapon==2 && AW_ItemAdd(&aw_state,"steel longsword",1) && AW_ItemAdd(&aw_state,"steel_shield",1));
+     for(i=0;i<3;i++){
+         if(slot(AW_SLOT_RIGHT)[0])assert(AW_InventoryUnequip(&aw_state,slot(AW_SLOT_RIGHT)));
+         if(i==1)assert(AW_InventoryEquip(&aw_state,&bow));
+         if(i==2){
+             assert(AW_InventoryEquip(&aw_state,&mine) && AW_InventoryEquip(&aw_state,&guard));
+             assert(AW_InventorySlotSetCondition(&aw_state,AW_SLOT_RIGHT,.5f));
+         }
+         assert(!strcmp(slot(AW_SLOT_RIGHT),own[i]));
+         before=aw_state;
+         AW_InventoryLoadout("sword_shield");
+         f=set;aw_combat_equipment(&f);assert(!memcmp(&f,&set,sizeof(f)));
+         assert(!aw_combat_player_ranged() && aw_combat_player_weapon_normal()==1);
+         assert(AW_InventoryHeldItem(AW_SLOT_RIGHT,&it) && !strcmp(it.id,"steel longsword") && it.weapon==2);
+         assert(AW_InventoryHeldItem(AW_SLOT_LEFT,&it) && !strcmp(it.id,"steel_shield"));
+         assert(aw_duel_weapon && !strcmp(aw_duel_weapon,"steel longsword"));
+         /* the body shows the same (his own weapon type stays what a script reads) */
+         assert(AW_InventoryLoadoutOn() && AW_InventoryHeldWeaponType()==1);
+         assert(!strcmp(AW_InventoryHeldId(AW_SLOT_RIGHT),"steel longsword"));
+         assert(!strcmp(AW_InventoryHeldId(AW_SLOT_LEFT),"steel_shield"));
+         assert(AW_InventoryEquippedWeaponType()==(i==0?-1:i==1?bow.weapon-1:1));
+         f.weapon_health=90;f.shield_health=3;aw_combat_equipment_store(&f);
+         assert(AW_InventoryGearWear(9,-1)==-1 && AW_InventoryGearWear(8,50)==-1);
+         assert(!memcmp(&before,&aw_state,sizeof(before)));
+         /* the item is not in the catalogue: nothing in the hands, the sheet's weapon all the same */
+         AW_InventoryLoadout("claymore");f=set;aw_combat_equipment(&f);
+         assert(!memcmp(&f,&set,sizeof(f)) && !AW_InventoryHeldItem(AW_SLOT_RIGHT,&it) && !aw_duel_weapon);
+         /* the fists loadout and none: what he holds himself */
+         AW_InventoryLoadout(i&1?"fists":NULL);
+         assert(!aw_duel_weapon && AW_InventoryHeldItem(AW_SLOT_RIGHT,&it)==(i>0) && (!i || !strcmp(it.id,own[i])));
+         assert(!AW_InventoryLoadoutOn() && AW_InventoryHeldWeaponType()==AW_InventoryEquippedWeaponType());
+         assert(!strcmp(AW_InventoryHeldId(AW_SLOT_RIGHT),own[i]) && !AW_InventoryHeldId(-1)[0]);
+         assert(aw_combat_player_ranged()==(i==1));f=sheet_now();
+         assert(f.weapon==(i==0?0:i==1?10:2) && f.shield==(i==2) && !memcmp(&before,&aw_state,sizeof(before)));
+         if(i==2)assert(f.weapon_health==f.weapon_health_max*.5f);
+     }
+     printf("loadout: the sword and the shield fought with, over empty hands, a bow and his own worn sword; his gear as "
+            "it was\n");
+     assert(AW_InventoryUnequip(&aw_state,"steel_shield") && AW_InventoryEquip(&aw_state,&bow));}
     /* the shot's own rule on that sheet and the round in hand (aw_combat_rules.c AW_CombatShotSheet and
      * AW_CombatShotSwing, which aw_combat.c player_shot_hit runs on the player's sheet), dice off so each shot lands:
      * rolled by Marksman, the weapon's chop and the round's added as health damage (a thrown weapon is its own round, its

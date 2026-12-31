@@ -235,6 +235,7 @@ static void toggle(void)
     }
     if(aw_torch_put_away && (away=aw_torch_put_away())!=0){   /* READY-MAGIC-SHOWS-WEAPON-65: the light stays put away */
         if(away==2)Con_Printf("The light is put away while a two-handed weapon is drawn: sheathe it to carry the light.\n");
+        else if(away==3)Con_Printf("The light is put away while you hold the practice loadout's shield.\n");
         else Con_Printf("The light is put away while magic is ready: ready the weapon or lower the magic to carry it.\n");
         return;
     }

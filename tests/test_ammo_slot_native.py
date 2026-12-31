@@ -5,8 +5,11 @@ stage (tools/prepare_inventory.py) writes the catalogue rows from a synthetic ma
 (tests/aga_ammo_slot_test.c: aw_inventory.c) equip them and give the shot its round through the two hooks of aw_combat.c
 (aw_combat_player_round, aw_combat_player_spend_round); tests/aga_inventory_save_test.c saves the slot and its count.
 GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the same fixture reads the fight's sheet of the player (aw_combat_equipment, bound by
-AW_InventoryCombatBind) with a bow, a crossbow, a thrown weapon and a dagger in the right hand."""
+AW_InventoryCombatBind) with a bow, a crossbow, a thrown weapon and a dagger in the right hand.
+ARENA-LOADOUT-WEAPON-LOST-78: and with a set fighter's weapon loadout on, which leaves that sheet and his gear alone."""
+import json
 import os
+import re
 import shutil
 import struct
 import sys
@@ -20,7 +23,7 @@ for p in (ROOT / 'tests', ROOT / 'tools', ROOT / 'src'):   # src first (TEST-WOR
         sys.path.insert(0, str(p))
 import prepare_inventory as inv  # noqa: E402
 from test_inventory_actions import catalogue, enchantment  # noqa: E402
-from test_weapon_kit import MESH, master, record, text, weapon  # noqa: E402
+from test_weapon_kit import MESH, master, record, shield, text, weapon  # noqa: E402
 
 SRC = ROOT / 'engine' / 'aga' / 'src'
 
@@ -43,6 +46,8 @@ def quiver_master():
                   extra=[('ENAM', text('flame_arrow_en'))])
     raw += flagged('silver arrow', 'Silver Arrow', 12, (2, 4), 2)
     raw += flagged('spirit dart', 'Spirit Dart', 11, (2, 6), 1)
+    raw += weapon('steel longsword', 'Steel Longsword', 1, 20, (2, 14), weight=20., health=900, speed=1.35)
+    raw += shield('steel_shield', 'Steel Shield', 15., 50, health=300)
     return raw
 
 
@@ -83,6 +88,28 @@ class AmmunitionSlotTests(unittest.TestCase):
                 [SRC / n for n in ('aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c', 'mathlib.c',
                                    'aw_combat_rules.c')],
                 arguments=[str(id1)], cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
+
+    def test_the_loadouts_match_the_config_and_both_hands_ask_for_them(self):
+        """ARENA-LOADOUT-WEAPON-LOST-78: the engine's table is config/arena_player.json's weapon and shield of every
+        loadout that has a weapon; the hands, the ranged test, the ordinary-weapon test and a blow's enchantment ask for
+        it first; whoever sets or drops the set fighter tells the hands."""
+        inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
+        table = inventory[inventory.index('loadouts[]={'):]
+        table = re.findall(r'\{"(\w+)","([^"]+)",(?:"(\w+)"|NULL)\}', table[:table.index('}};') + 2])
+        config = json.loads((ROOT / 'config' / 'arena_player.json').read_text(encoding='utf-8'))['loadouts']
+        wanted = [(name, row['weapon'], next((a for a in row['armor'] if 'shield' in a), ''))
+                  for name, row in config.items() if row['weapon']]
+        self.assertEqual(table, wanted)
+        for name in ('inv_block_item', 'inv_weapon_item', 'inv_ranged', 'inv_weapon_normal'):
+            body = inventory[inventory.index('static int %s(' % name):]
+            self.assertIn('AW_InventoryHeldItem(', body[:body.index('\n}\n')], name)
+        cast = (SRC / 'aw_cast.c').read_text(encoding='utf-8')
+        strike = cast[cast.index('static void strike_enchant('):]
+        self.assertIn('AW_InventoryHeldItem(AW_SLOT_RIGHT,&it)', strike[:strike.index('item_cast(')])
+        for name in ('aw_arena.c', 'aw_combat.c'):
+            text_ = (SRC / name).read_text(encoding='utf-8')
+            sets = len(re.findall(r'aw_combat_player_preset=(?!=)', text_))
+            self.assertEqual(sets, len(re.findall(r'(?<!void )AW_InventoryLoadout\(', text_)), name)
 
     def test_the_engine_binds_the_hooks_outside_the_keyed_header(self):
         inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')

@@ -275,9 +275,11 @@ static void read_reach(void){
 
 /* ---- the stance (DBG-READY-STANCE-73; aw_fight.h "the stance") ---- */
 static void arm(void);
+extern int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);   /* aw_inventory.c: a loadout's item, else his own */
+extern int AW_InventoryLoadoutOn(void);
 static int right_weapon(void){
     aw_inventory_item_t it;
-    return AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) && it.category==AW_INV_WEAPON;
+    return AW_InventoryHeldItem(AW_SLOT_RIGHT,&it) && it.category==AW_INV_WEAPON;
 }
 static int stance_now(edict_t *p){
     return AW_StanceOf((int)field(p,"aw_hand_state",0),field(p,"aw_hand_goal",0)!=0,AW_CastReady(),right_weapon());
@@ -292,7 +294,7 @@ static const char *item_kind(const aw_inventory_item_t *it){
 /* what a hand holds: "weapon Iron Saber (iron saber)", or "nothing"; its id into ID */
 static void hand_words(int slot,char *id,int id_size,char *out,int size){
     aw_inventory_item_t it;
-    if(!AW_InventoryEquippedItem(slot,&it) || !it.id[0]){id[0]=0;Q_strcpy_bounded(out,"nothing",(size_t)size);return;}
+    if(!AW_InventoryHeldItem(slot,&it) || !it.id[0]){id[0]=0;Q_strcpy_bounded(out,"nothing",(size_t)size);return;}
     Q_strcpy_bounded(id,it.id,(size_t)id_size);
     Q_snprintf(out,size,"%s %s (%s)",item_kind(&it),it.name[0]?it.name:it.id,it.id);
 }
@@ -365,8 +367,8 @@ static void stance_note(int settled){
     if(!stance.lines && !stance.on && !fight.on && !heal.on && !AW_LogLive()){
         aw_inventory_item_t it;   /* remembered with the hands' ids, so a later line says only a real change */
         stance.last=now+1;stance.presses_seen=aw_hand_presses;
-        Q_strcpy_bounded(stance.right,AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it)?it.id:"",sizeof(stance.right));
-        Q_strcpy_bounded(stance.left,AW_InventoryEquippedItem(AW_SLOT_LEFT,&it)?it.id:"",sizeof(stance.left));
+        Q_strcpy_bounded(stance.right,AW_InventoryHeldItem(AW_SLOT_RIGHT,&it)?it.id:"",sizeof(stance.right));
+        Q_strcpy_bounded(stance.left,AW_InventoryHeldItem(AW_SLOT_LEFT,&it)?it.id:"",sizeof(stance.left));
         return;
     }
     stance_line(now);
@@ -429,7 +431,7 @@ static void stance_end(int result,const char *why){
 static void stance_view_now(edict_t *p,aw_stance_view_t *v){
     memset(v,0,sizeof(*v));
     v->want=stance.want;v->state=(int)field(p,"aw_hand_state",0);v->goal=field(p,"aw_hand_goal",0)!=0;
-    v->magic=AW_CastReady();v->weapon=right_weapon();
+    v->magic=AW_CastReady();v->weapon=right_weapon();v->loadout=AW_InventoryLoadoutOn();
     v->kept=stance.kept[0] && AW_StateGet(&aw_state,AW_ITEM,stance.kept)>0;
     v->presses=stance.presses;v->since_press=(float)(realtime-stance.acted);v->waited=stance.waited;
 }

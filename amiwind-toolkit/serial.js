@@ -3,6 +3,7 @@
 (function () {
 'use strict';
 const BLOCK = 65536;
+const queuedNotice = 'Queued for the bridge. Check the console for a reply from the game.';
 function formatTimeline(source) {
   return source.split('\n').map(line => {
     if (!line) return '';
@@ -24,6 +25,29 @@ function viewText(source, timeline, filter) {
 function appendChunk(old, part) {
   const text = (part.start === old.offset ? old.text + part.text : part.text).slice(-BLOCK);
   return {text, start:part.offset - text.length, offset:part.offset, size:part.size};
+}
+// Walk a saved capture on line boundaries. Each byte still belongs to a
+// page, even when an oversized line has to be shown as raw fragments.
+function capturePage({text, start, offset, size}, before) {
+  if (before != null) {
+    // Earlier can read past the old page when clamped to byte zero.
+    if (start < before && before < offset) {
+      offset = before;
+      text = text.slice(0, offset - start);
+    }
+    const skip = start ? text.indexOf('\n') + 1 : 0;
+    if (skip && skip < text.length) {
+      text = text.slice(skip);
+      start += skip;
+    }
+  } else if (offset < size) {
+    const end = text.lastIndexOf('\n') + 1;
+    if (end) {
+      text = text.slice(0, end);
+      offset = start + end;
+    }
+  }
+  return {text, start, offset, size};
 }
 function canSend(live, status, token, paused) {
   return !!(live && status.owner && token && status.state === 'live' && !status.busy && !paused);
@@ -58,6 +82,9 @@ function render() {
   $('log').dataset.empty = !logName ? (live ? 'Connect to the game or select a recent log.' : 'Choose a capture or open a local file.') :
     chunk.text ? 'No matching lines.' : 'No output yet.';
   if ($('follow').checked) $('log').scrollTop = $('log').scrollHeight;
+  place();
+}
+function place() {
   $('page').textContent = logName ? chunk.start + '–' + chunk.offset + ' of ' + chunk.size + ' bytes' : '';
   $('previous').disabled = !chunk.start;
   $('next').disabled = chunk.offset >= chunk.size;
@@ -71,7 +98,7 @@ function controls() {
   $('live').setAttribute('aria-pressed', live);
   $('recent').setAttribute('aria-pressed', !live);
   $('kind').disabled = !!file || (!live && !logName);
-  $('pair').hidden = !live || !status.target || active;
+  $('pair').hidden = !live || !status.target || (active && !status.pair);
   $('connect').disabled = pending;
   $('cable').hidden = status.target !== 'Linux tty';
   $('disconnect').hidden = !live || !owner || !active;
@@ -102,10 +129,10 @@ function list() {
   if (!recent.length) $('files').textContent = 'No captures listed.';
 }
 function stem(name) { return name.replace(/\.(session|timeline)$/, ''); }
-function seek(start, follow) {
+function seek(start, follow, before = null) {
   version++;
   position = start;
-  chunk = {text:'', start:0, offset:0, size:0};
+  chunk = {text:'', start:0, offset:0, size:0, before};
   $('follow').checked = follow;
   paused = false;
   render(); controls();
@@ -137,6 +164,10 @@ async function read() {
     part = await call('read', {name:logName, offset});
   }
   if (which !== version || paused) return;
+  const browsingText = logName.endsWith('.session') && (!live || !$('follow').checked);
+  if (!chunk.text && (browsingText || logName.endsWith('.timeline'))) {
+    part = capturePage(part, offset < 0 ? part.size : chunk.before);
+  }
   position = file || !$('follow').checked ? null : part.offset;
   if (!part.text && part.size === chunk.size && part.offset === chunk.offset) return;
   chunk = appendChunk(chunk, part);
@@ -151,7 +182,9 @@ function showStatus(s) {
   $('state').textContent = ({idle:'Ready', opening:'Connecting', live:'Live', closing:'Closing',
     closed:'Disconnected', error:'Disconnected'})[s.state];
   $('info').textContent = s.error || (s.state === 'live' ?
-    s.owner ? 'Connected. The game decides which commands it accepts.' : 'Watching the paired session.' :
+    s.owner ? 'Connected. The game decides which commands it accepts.' :
+    s.pair ? 'No contact from the paired tab. To take over, enter the new code displayed on the PC.' :
+    'Watching the paired session.' :
     s.state === 'opening' ? 'Waiting for the serial handshake.' :
     s.state === 'closing' ? 'Finishing the current request.' :
     !s.target ? 'Select a recent capture or open a file.' :
@@ -160,6 +193,8 @@ function showStatus(s) {
     choose(true, s.session);
     lastList = 0;
   }
+  // Replace only the outstanding queue notice. A cancellation below takes precedence.
+  if (live && s.state === 'error' && s.error && $('notice').textContent === queuedNotice) notice(s.error);
   if (live && s.cancelled && told !== s.session) { // once per session, however it ended
     told = s.session;
     notice(unsent(s.cancelled));
@@ -191,6 +226,9 @@ async function update() {
         recent = (await call('logs')).logs;
         lastList = Date.now();
         list();
+        // A reader who paused or does not follow stays where they are, and learns that there is more.
+        const row = !file && (paused || position === null) && recent.find(row => row.name === logName);
+        if (row && row.size > chunk.size) { chunk.size = row.size; place(); }
       }
     }
     if (file || (local && !unavailable && status.state !== 'opening')) await read();
@@ -207,8 +245,8 @@ async function act(action, body) {
     if (action === 'connect') {
       token = result.token;
       status = {state:'opening', owner:true, target:status.target};
-      choose(true, '');
-      notice('Pairing accepted. Waiting for the game.');
+      choose(true, result.session || '');
+      notice(result.session ? 'This tab now controls the running session.' : 'Pairing accepted. Waiting for the game.');
     } else if (action === 'disconnect') {
       token = '';
       if (result.cancelled) told = status.session;
@@ -219,7 +257,7 @@ async function act(action, body) {
       status.busy = true;
       $('text').value = '';
       focus = true;
-      notice('Queued for the bridge. Check the console for a reply from the game.');
+      notice(queuedNotice);
     }
   } catch (e) {
     notice(e.name === 'AbortError' || e instanceof TypeError ?
@@ -236,7 +274,12 @@ $('pair').onsubmit = e => {
 $('disconnect').onclick = () => { if (token) act('disconnect', {token}); };
 function send(text) {
   if (!canSend(live, status, token, paused) || pending) return;
-  if (!text.trim() || !/^[ -~]{1,255}$/.test(text) || /[;|]|>>/.test(text)) {
+  const separator = text.match(/[;|]|>>/);
+  if (separator) {
+    notice('Send one command at a time. The link does not accept “' + separator[0] + '”.');
+    return;
+  }
+  if (!text.trim() || !/^[ -~]{1,255}$/.test(text)) {
     notice('Enter one printable ASCII command of 1 to 255 characters.');
     return;
   }
@@ -255,7 +298,7 @@ $('open').onchange = () => {
 $('kind').onchange = () => {
   if (!file && logName) choose(live, stem(logName) + '.' + $('kind').value);
 };
-$('previous').onclick = () => seek(Math.max(0, chunk.start - BLOCK), false);
+$('previous').onclick = () => seek(Math.max(0, chunk.start - BLOCK), false, chunk.start);
 $('next').onclick = () => seek(chunk.offset, false);
 $('tail').onclick = () => seek(-1, true);
 $('filter').oninput = render;

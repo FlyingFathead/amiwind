@@ -255,6 +255,59 @@ class Ways(WalkerCase):
         g = W.Ground(Scene(boxes=[wall]), land, box)
         self.assertIsNone(W.Plan(g, (0, 0), (1024, 0)).way())
 
+    def test_a_bridge_s_ramp_that_ends_a_step_above_the_road_is_walked(self):
+        # WALK-ROUTE-RAMP-END-STEP-78: the Hlaalu bridge south of Balmora (reference 32836, cell -3,-3): its ramp comes
+        # down at 29 degrees and ends 20 units above the road, 36 units over one lattice step of 32, more than a step
+        # (34) and the walkable slope over it (33.6): no step of the walk is higher than 20 units
+        half, bank = -MINS[2], 5.0                                             # map units; a river x 100-200, a bank each side
+
+        def bridge(end):
+            # a deck x 96-204, 30 over the banks, a ramp each side falling 0.56 a unit, its end END above the bank
+            top = lambda x: 30.0 - 0.56 * max(0.0, 96.0 - x, x - 204.0)        # noqa: E731
+
+            class Bridge(Decks):
+                def ramp(self, x, y):
+                    return bank + top(x) if abs(y) <= 24.0 and top(x) >= end else None
+
+                def solid(self, p):
+                    t = self.ramp(p[0], p[1])
+                    if t is not None and t - 12.0 - half <= p[2] < t + half - 1e-9:
+                        return (0, 0, 0, 0, 0, 0, 77)
+                    return super().solid(p)
+
+                def floor(self, point, drop):
+                    x, y, z = point
+                    t = self.ramp(x, y)
+                    if t is None or not z - drop <= t + half <= z or self.solid(point):
+                        return super().floor(point, drop)
+                    return {'point': list(point), 'status': 'supported', 'height': t + half, 'reference': 77,
+                            'fraction': (z - t - half) / drop, 'normal': (0.49, 0.0, 0.87)}
+            return Bridge(ground=lambda x, y: bank if not 100 < x < 200 else -40.0)
+        box = (-512, -512, 1712, 512)
+        land = lambda x, y: bank / W.SCALE if not 400 < x < 800 else -160.0    # noqa: E731
+        g = W.Ground(bridge(5.5), land, box)
+        rises = [(abs(g.feet(n) - g.feet((n[0] + 1, n[1]))), n) for n in (g.index(x, 0) for x in range(160, 1040, 32))]
+        most, n = max(rises)
+        self.assertGreater(most, max(STEP_HEIGHT / W.SCALE, 32 * W.SLOPE_RISE))   # the lattice step over the ramp's end
+        self.assertIsNone(g.edge(n, (n[0] + 1, n[1])))
+        for start, goal in (((0, 0), (1200, 0)), ((1200, 0), (0, 0))):
+            plan = W.Plan(g, start, goal)
+            nodes = plan.way()
+            self.assertIsNotNone(nodes, plan.why)
+            self.assertTrue(all(r[2] == 0 for r in plan.judge(plan.thin(nodes))))
+        # the same bridge with its ramp cut off 9 map units up, 36 units: more than a step, no way over it
+        g = W.Ground(bridge(9.0), land, box)
+        self.assertIsNone(W.Plan(g, (0, 0), (1200, 0)).way())
+
+    def test_a_ledge_and_a_slope_over_the_limits_stay_closed(self):
+        # what the closer look must not open: a sheer ledge of 40 units, and ground at 50 degrees (38 units a step)
+        box = (-512, -256, 1024, 256)
+        for ground in (lambda x, y: 0.0 if x < 60 else 10.0,
+                       lambda x, y: min(100.0, max(0.0, (x - 60) * math.tan(math.radians(50))))):
+            land = lambda x, y, at=ground: at(x * W.SCALE, y * W.SCALE) / W.SCALE    # noqa: E731
+            g = W.Ground(Scene(ground=ground), land, box)
+            self.assertIsNone(W.Plan(g, (0, 0), (800, 0)).way())
+
     def test_a_ramp_over_the_ground_is_walked_with_levels(self):
         # a deck high over flat ground (map units: x 200-300, y -40..40, its top 100 over the ground), the ground walked
         # under it; a ramp of slabs up to it from x 40, 5 units up a slab of 8 (32 degrees), each 4 thick, open ground

@@ -263,6 +263,15 @@ int AW_InventoryEquippedItem(int slot,aw_inventory_item_t *out){
     if(slot!=AW_SLOT_RIGHT || !holding)return 0;
     *out=held;return 1;
 }
+/* ARENA-LOADOUT-WEAPON-LOST-78 (aw_inventory.c): a practice loadout's weapon before what he holds himself */
+static int loadout_on;
+int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);
+int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out){
+    if(!loadout_on)return AW_InventoryEquippedItem(slot,out);
+    if(slot!=AW_SLOT_RIGHT)return 0;
+    memset(out,0,sizeof(*out));strcpy(out->id,"steel longsword");out->category=AW_INV_WEAPON;out->weapon=2;out->health=900;
+    return 1;
+}
 float AW_InventorySlotCondition(const aw_state_t *s,int slot){assert(s==&aw_state && slot==AW_SLOT_RIGHT);return condition;}
 int AW_InventorySlotSetCondition(aw_state_t *s,int slot,float value){
     assert(s==&aw_state && slot==AW_SLOT_RIGHT && value>=0 && value<=1);condition=value;return 1;
@@ -620,6 +629,23 @@ int main(void){
      assert(AW_SecurityLockPrompt(1,0,1,"Open",l,sizeof(l))==AW_LOCK_ACT_UNLOCK && !strcmp(l,"E: Unlock"));
      assert(AW_SecurityLockPrompt(0,1,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"E: Open"));
      assert(AW_SecurityLockPrompt(1,1,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"E: Open"));
+     /* ARENA-LOADOUT-WEAPON-LOST-78: with a practice loadout's sword in the hand a pick or probe of his own takes no
+      * strike, on a foe (no lock in front) or on a lock or trap, and is not spent, moved or named by the prompt; the
+      * loadout off, it works again. Fails on the code before: every sword strike went to the tool */
+     {int kind,front,n,st,ch,un,tk;
+      chest_level=chest_original=1;chest_owned=0;agility=luck=security=100;
+      for(kind=AW_TOOL_PICK;kind<=AW_TOOL_PROBE;kind++)for(front=0;front<2;front++){
+          hold_pick(1,25,.8f);held.tool_kind=kind;trap=kind==AW_TOOL_PROBE?"trap_poison00":NULL;
+          focus=front?AW_FOCUS_THING:AW_FOCUS_NONE;
+          n=lines+sounds+lock_calls+disarms+crimes;st=stores;ch=changes;un=unequipped;tk=taken;
+          loadout_on=1;assert(!aw_combat_player_tool());
+          assert(lines+sounds+lock_calls+disarms+crimes==n && condition==.8f && holding && held.tool_kind==kind);
+          assert(stores==st && changes==ch && unequipped==un && taken==tk);
+          assert(AW_SecurityLockPrompt(kind==AW_TOOL_PICK,kind==AW_TOOL_PROBE,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN);
+          loadout_on=0;assert(aw_combat_player_tool());
+          assert(front?condition<.8f || !holding:condition==.8f);
+      }
+      trap=NULL;chest_level=chest_original=0;focus=AW_FOCUS_NONE;agility=50;luck=40;security=30;}
      /* a lockpick readied: the attack key picks the lock, locked or locked and trapped; a trap alone is no work for it */
      hold_pick(1,25,1);
      assert(AW_SecurityLockPrompt(1,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_PICK && !strcmp(l,"Mouse1: Pick lock"));

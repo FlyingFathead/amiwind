@@ -8,8 +8,8 @@ console print, variable write and memory query written in the link's own files i
 written in, serial.device's calls by the scripted device, and every console print is followed by console.c's calls
 of the link (a model of them; CONSOLE_CALLS keeps it equal to console.c) with the link's memory compared before and
 after, so a captured print is recorded too. Start-up runs quake.rc as the builder writes it. One case a run:
-- level 0 touches nothing: start-up, frames, console prints, the configuration written and read again, a load, an
-  arena fight, a dedicated server, the remote console, a listen server, a network game, a demo, shutdown;
+- level 0 touches nothing: start-up, frames, console prints, the configuration written and read again, a load, a
+  practice fight, a cable duel, a dedicated server, the remote console, a listen server, a network game, a demo, shutdown;
 - a level a start-up file sets is not used (set back to 0 at aw_startup, with a line); -awserial and a test drive's
   test.cfg are local steps and are used;
 - a demo, a network game and a listen server close it for the rest of the run, before the command buffer runs; a
@@ -41,7 +41,7 @@ from test_aw_serial_cancel import stub_headers
 LINK = ("aw_serial_amiga.h", "aw_serial_wire.h", "aw_serial_poll.h", "aw_serial_files.h", "aw_serial_meter.h")
 CASES = ("level0-quiet", "startup-file-ignored", "startup-option", "test-drive-level", "demo-latch", "demo-same-frame",
          "demo-same-frame-nolog", "demo-open-link", "levels", "level1-read-only", "error-rearm", "multiplayer-latch",
-         "listen-latch", "no-unsolicited-reopen", "return-to-0")
+         "listen-latch", "no-unsolicited-reopen", "practice-and-duel", "return-to-0")
 A = "aw_serial_amiga.h"
 DEMO = "cl_demo.c"   # the game's demo unit, linked beside the fixture (a broken link may change it too)
 FRAME_TOP = "    int level=serial_asked();\n"
@@ -93,7 +93,11 @@ BROKEN = {
                                      "demo-same-frame-nolog"),
     "a demo's start leaves the link open": ((A, DEMO_STOP, ""), "demo-open-link"),
     "a demo's start keeps the link's run": ((A, DEMO_STOP, "    if(serial_link)serial_close();\n"), "demo-open-link"),
-    "open in an arena fight": ((A, "!AW_ArenaActive() && ", ""), "no-unsolicited-reopen"),
+    "closed in a practice fight": ((A, "!serial_duel() && ", "!serial_duel() && !AW_ArenaActive() && "), "practice-and-duel"),
+    "open in a cable duel": ((A, "!serial_duel() && ", ""), "practice-and-duel"),
+    "opened by itself after a cable duel": (("aw_remote.c", "    serial_frame();\n",
+                                             "    {extern int AW_PitOwnsInput(void);if(!AW_PitOwnsInput())serial_frame();}\n"),
+                                            "practice-and-duel"),
     "open on a dedicated server": ((A, "cls.state!=ca_dedicated && ", ""), "no-unsolicited-reopen"),
     "open while connected without a local server": ((A, "(cls.state!=ca_connected || sv.active) && ", ""),
                                                     "no-unsolicited-reopen"),
@@ -108,6 +112,9 @@ BROKEN = {
                                 "    link_discard(&s->wire);\n"), "return-to-0"),
     "the link's run not cancelled": ((A, "    if(cancel)AW_ExecCancel(why);\n", ""), "return-to-0"),
     # the guards HELD below, removed with their twin
+    "a cable duel: neither the play mode nor the poll": ((A, "!serial_duel() && ", ""),
+                                                        ("aw_remote.c", "     if(AW_PitOwnsInput())return;}\n", "     }\n"),
+                                                        "practice-and-duel"),
     "demo: neither the latch nor the play mode": ((A, "svs.maxclients>1 || cls.demoplayback ||", "svs.maxclients>1 ||"),
                                                   (A, "!cls.demoplayback &&", "1 &&"), "demo-latch"),
     "several players: neither the latch nor the play mode": ((A, "svs.maxclients>1 || cls.demoplayback ||",
@@ -120,6 +127,8 @@ BROKEN = {
 }
 # a guard another one also holds: why -> ((unit, text, broken text), the case it passes alone, what holds it)
 HELD = {
+    "the poll's cable duel check": (("aw_remote.c", "     if(AW_PitOwnsInput())return;}\n", "     }\n"),
+                                    "practice-and-duel", "the link's play mode keeps it shut in a duel"),
     "the play mode's demo check": ((A, "!cls.demoplayback &&", "1 &&"), "demo-latch",
                                    "the latch, evaluated first in serial_normal, closes it for a demo"),
     "the play mode's one-player check": ((A, "svs.maxclients==1 && ", ""), "listen-latch",
@@ -206,7 +215,7 @@ def run_case(case, folder, headers, changes=()):
     names = executor_sources()
     native.NativeSourceTests().compile_run(
         "aga_serial_quiet_test.c", [remote if n == "aw_remote.c" else SRC / n for n in names] + [remote.parent / DEMO],
-        defines=["AW_SERIAL_DEBUG=1"], cflags=[*UBSAN, "-I" + str(wrap), "-I" + str(headers)],
+        defines=["AW_SERIAL_DEBUG=1", "AW_PIT_LINK=1"], cflags=[*UBSAN, "-I" + str(wrap), "-I" + str(headers)],
         arguments=[case, quake_rc()])
 
 

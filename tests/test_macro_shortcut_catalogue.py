@@ -147,6 +147,7 @@ ROWS = {
     'charactermenu': 'played', 'dialrows': 'read', 'input trace': 'record', 'inputtrace': 'record', 'invrows': 'read',
     'menudelay': 'setting', 'pointer': 'played', 'screen': 'read', 'sensitivity': 'setting', 'watchpace': 'setting',
     'exitmenu': 'played', 'menu pick': 'played', 'menurows': 'read',
+    'sendkey': 'played', 'sendkeycombo': 'played', 'sendkeys': 'played', 'sendmouse': 'played',
     # DIAGNOSTICS
     'actorclip': 'setting', 'actorstate': 'read', 'all': 'display', 'blockers': 'read', 'cell': 'read',
     'compass': 'display', 'consolelog': 'setting', 'consoleout': 'setting', 'consolestream': 'setting',
@@ -154,6 +155,7 @@ ROWS = {
     'events': 'record', 'eyeheight': 'display', 'fps': 'display', 'fpu': 'read', 'fpucount': 'read', 'gold': 'read',
     'hands': 'read', 'heap': 'read', 'hud': 'display', 'hud type': 'display', 'logs live': 'record',
     'logtofile': 'record', 'npcfloors': 'read', 'npclod': 'display', 'npcs': 'force-target', 'overlay': 'display',
+    'playstate': 'read',
     'pos': 'read', 'pose16': 'display', 'probe': 'read', 'quietconsole': 'setting', 'rcount': 'read',
     'rigidhead': 'display', 'save status': 'read', 'savelogs': 'record', 'screenshot': 'record', 'sealevel': 'display',
     'serial': 'setting', 'serial poll': 'setting',

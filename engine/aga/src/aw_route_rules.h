@@ -82,7 +82,7 @@ int AW_DbgRouteSample(aw_route_t *r,const float at[3],int facing);
 /* The segment ends here: the walk's last place given kept as its last point (when it is not that point already). */
 void AW_DbgRouteEndSegment(aw_route_t *r);
 /* The segment was left (LEFT 1 by load door REFERENCE, 2 a gap) and the next begins: AW_DbgRouteEndSegment, then
- * AW_DbgRouteBegin for the new place. 0 when full. */
+ * AW_DbgRouteBegin for the new place. 0 when full: the segment is then the last one, without an exit. */
 int AW_DbgRouteLeave(aw_route_t *r,int left,unsigned long reference,int world,const char *map,const char *at_words,
                   const float at[3],int facing);
 /* the doors of R (segments left by a door) */

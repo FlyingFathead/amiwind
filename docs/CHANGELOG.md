@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
+_Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.78-dev5: fifth snapshot of v0.0.78, 30 December 2026](#v0078-dev5-fifth-snapshot-of-v0078-30-december-2026)
+- [v0.0.78-dev4: fourth snapshot of v0.0.78, 30 December 2026](#v0078-dev4-fourth-snapshot-of-v0078-30-december-2026)
 - [v0.0.78-dev3: third snapshot of v0.0.78, 30 December 2026](#v0078-dev3-third-snapshot-of-v0078-30-december-2026)
 - [v0.0.78-dev2: second snapshot of v0.0.78, 30 December 2026](#v0078-dev2-second-snapshot-of-v0078-30-december-2026)
 - [v0.0.78-dev1: first snapshot of v0.0.78, 29 December 2026](#v0078-dev1-first-snapshot-of-v0078-29-december-2026)
@@ -308,6 +310,42 @@ _Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.78-dev5: fifth snapshot of v0.0.78, 30 December 2026
+
+The fifth development snapshot of v0.0.78 ([release notes](releases/notes/RELEASE-v0.0.78-dev5.md)). Emulator presets:
+`AmiWind-v0.0.78-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev5-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+- **Fighters on bridges:** a fighter who stands on a bridge, a deck or a quay far from the player waits there. Before, he
+  was set on the ground below it when a fight began, where neither could reach the other.
+- **Practice loadouts:** the shield of a loadout takes the hand from a carried torch, the light and the simple body follow
+  the weapon in the hand, and a loadout set before an Arena visit comes back after it. A loadout typed during an Arena
+  fight is refused.
+- **The serial console (experimental, off by default):** a burst of output larger than the link can keep no longer ends
+  the session. The gap is marked and the console goes on.
+- **The Toolkit's Serial page (experimental):** a reloaded page takes over its running session with a new code, and a
+  command whose answer was lost is named as already accepted.
+- **The Pi boot image:** its serial port can be a USB serial adapter for a null-modem cable. Not tried on a Pi yet.
+- **The builder:** the game map is made again when a file it is made from changes, and only then.
+
+## v0.0.78-dev4: fourth snapshot of v0.0.78, 30 December 2026
+
+The fourth development snapshot of v0.0.78 ([release notes](releases/notes/RELEASE-v0.0.78-dev4.md)). Emulator presets:
+`AmiWind-v0.0.78-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev4-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+- **Playing over the serial link (experimental, off by default):** `dbg sendkeycombo` holds keys together for a set time
+  (`SHIFT+W 1500` runs), `dbg sendmouse` clicks, strikes and turns the view, and `dbg playstate` prints the player's
+  state, the aim and the foes as short lines. A practice fight in the Arena (`dbgmode arenapit`) keeps the link open; a
+  duel between two machines still closes it, and nothing opens it again by itself afterwards.
+- **Arena practice fights:** a weapon loadout is really held: the hands, the weapon box and the blows are the loadout's,
+  and the character's own gear is neither used nor worn down. The wait between two taunts is a setting,
+  `aw_arena_taunt_seconds`, 5 seconds by default.
+- **Automatic walks:** a walk to a door ends where the door can be used, and a bridge ramp that ends a step above the
+  road is walked. Two routes join the library: Caius Cosades' house and the Guild of Mages in Balmora to Arkngthand.
+- **Recordings:** a gameplay recording can be read as a list of what was played (`tools/awr_read.py`). A route recording
+  that reaches its limit is marked full, so its file reads back.
+- **The Toolkit's Serial page:** Earlier, Later and Latest page through a log without repeating or skipping a line.
+- **The Pi boot image:** its emulated serial port answers on the Pi itself only.
 
 ## v0.0.78-dev3: third snapshot of v0.0.78, 30 December 2026
 

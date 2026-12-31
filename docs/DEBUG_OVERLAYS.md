@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.77 (28 December 2026)._
+_Last updated with AmiWind v0.0.78-dev4 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -276,7 +276,8 @@ closed, such as the result of `dbg bench`, are in their files, not on screen, wh
 
 `dbg all off` turns every debug display off at once: the console stream (to off; silent stays silent), the debug HUD
 (`dbg hud`), the overlays and coordinates, the FPS counter, the RAM icon, and the reports the engine pushes by itself
-(rcount, fpucount, the input trace, the load trace, the combat readout, the NPC level labels and the game event lines).
+(rcount, fpucount, the input trace, the load trace, the combat readout, the NPC level labels, the game event lines and
+the [play readout](EXPERIMENTAL-SERIAL.md#the-play-readout)).
 The map compass is a player's setting and stays. `dbg all on` brings back the overlays, the coordinates and the
 console stream; the debug HUD and the reports have their own commands. `dbg all` alone turns it the other way.
 `dbg status` lists in one short block which of these are on.

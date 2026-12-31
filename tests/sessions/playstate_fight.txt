@@ -1,0 +1,95 @@
+# The play readout of dbg playstate through a walk and a fight (SERIAL-CONSOLE-PLAIN-TERMINAL-78;
+# docs/EXPERIMENTAL-SERIAL.md "The play readout"): a sample a second with the player's place, view and vitals, the
+# aimed actor, the enemy, the last hit and who fights him, read while he walks by dbg sendkeycombo, is struck, strikes and opens a
+# window. A full image, FS-UAE at 32 MB Fast, warp off, started with --map seyda. No serial link is needed: the lines go
+# to the console log. With the link open and tools/aw_serial.py log --follow beside it, the same script is the scene for
+# a capture over the line.
+# The fight is set up: an iron battle axe is given, a mudcrab is made by dbg spawn and told to fight the player. It is
+# played in the Arena pit: in a village the guards kill the crab before the player reaches it.
+# Expected in the log: P1's local moves along his way during the walk and is still after it; hdg and pitch are the
+# picture's (dbg hud on shows the facing and tilt beside them); a crab's blow reads "src=NUMBER dst=me kind=blow", and
+# hp falls by its dmg; the player's reads "src=me dst=NUMBER kind=blow", with enemy=NUMBER while the health bar shows;
+# n rises by one a second; the lines stop at off.
+wait 8
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+boxes
+# to the Arena pit: level open ground with nobody in it, where a fight is no crime
+cmd dbg tp arenapit
+waitfor map 90 vai000
+waitfor screen 60 game
+wait 5
+boxes
+cmd dbg hud on
+wait 2
+state map
+# 1. one sample with the readout off: the hit fields are not known
+mark
+cmd dbg playstate once
+saw 5 hit=? src=? dst=? kind=? dmg=? age_ms=?
+# 2. on: a sample each second, no hit yet
+rec playstate-fight
+mark
+cmd dbg playstate on
+saw 5 playstate: on, a sample a second
+saw 5 win=game
+saw 5 hit=- src=- dst=- kind=- dmg=- age_ms=- foes=0
+wait 3
+shot s1-standing
+# 3. a walk out, then back
+mark
+cmd dbg sendkeycombo W 2500
+wait 1
+shot s2-walking
+saw 6 sendkeycombo: let go W (time)
+wait 2
+cmd dbg pos
+mark
+cmd dbg sendkeycombo S 2500
+saw 8 sendkeycombo: let go S (time)
+wait 2
+cmd dbg pos
+# 4. the crab's blows on the player, who stands
+cmd player->additem "iron battle axe" 1
+mark
+cmd dbg spawn mudcrab
+saw 30 (mudcrab, ref
+cmd mudcrab->StartCombat player
+saw 30 foes=1
+saw 5 id=mudcrab
+saw 90 dst=me kind=blow
+wait 2
+shot s3-struck
+# 5. the player's blows on the crab, by his own keys, to its death
+mark
+cmd dbg npcattack mudcrab noloot limit 120
+saw 150 dbg npcattack: OK
+saw 10 src=me dst=
+shot s4-the-fight-over
+mark
+saw 10 foes=0
+wait 3
+# 6. a window opened by its key and closed again
+mark
+key i
+saw 6 win=inventory
+shot s5-window
+key Escape
+waitfor screen 10 game
+mark
+saw 5 win=game
+# 7. off: no more lines; one sample asked for still comes
+mark
+cmd dbg playstate off
+saw 5 playstate: off
+wait 5
+mark
+cmd dbg playstate once
+saw 5 hit=? src=? dst=? kind=? dmg=? age_ms=?
+recstop
+state map

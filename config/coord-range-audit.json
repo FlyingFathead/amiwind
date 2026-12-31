@@ -45,6 +45,12 @@
    "note": "dbg actorstate with no argument picks the actor under the crosshair (ACTOR-HEALTH-STATES-74): the aim trace length, a distance, not a position (as the chase camera's trace)"
   },
   {
+   "file": "engine/aga/src/aw_playstate.c",
+   "contains": "e=AW_NPCTargetReach(p,p->v.v_angle,4096);",
+   "class": "kept",
+   "note": "dbg playstate names the actor under the crosshair: the aim trace length, a distance, not a position (as dbg actorstate's)"
+  },
+  {
    "file": "engine/aga/src/aw_facetrack.c",
    "contains": "!(buf=(unsigned char *)AW_TryMalloc(4096))",
    "class": "unrelated",

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 66 times; something has to be done
+## PERSISTING: reported 67 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -70,6 +70,7 @@
 - Reported with v0.0.77-dev3 at 2026-12-27 05:10 +0200: Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows.
 - Reported with v0.0.77-dev6 at 2026-12-29 00:34 +0200: A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried.
 - Reported with v0.0.78-dev1 at 2026-12-30 04:23 +0200: Seen again during a development build: a large file copy out of a build container failed with an out-of-memory error while the host memory was mostly page cache; a retry a minute later succeeded.
+- Reported with v0.0.78-dev4 at 2026-12-30 19:43 +0200: Seen again while v0.0.78-dev4 was prepared: a few reads, and for the first time one write, of repository files failed and went through on the next try.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -78,8 +79,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 30 December 2026 02:23 UTC, in v0.0.78-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev1. |
+| Last checked | 30 December 2026 17:43 UTC, in v0.0.78-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev4. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -176,6 +177,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-27 05:10 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | gate | Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows. |
 | 2026-12-29 00:34 +0200 | v0.0.77-dev6 | seen again | - | - | - | - | - | A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried. |
 | 2026-12-30 04:23 +0200 | v0.0.78-dev1 | seen again | - | - | - | - | - | Seen again during a development build: a large file copy out of a build container failed with an out-of-memory error while the host memory was mostly page cache; a retry a minute later succeeded. |
+| 2026-12-30 19:43 +0200 | v0.0.78-dev4 | seen again | source | - | - | - | session | Seen again while v0.0.78-dev4 was prepared: a few reads, and for the first time one write, of repository files failed and went through on the next try. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -247,6 +249,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-27 05:10 +0200: seen again in v0.0.77-dev3: Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows.
 - 2026-12-29 00:34 +0200: seen again in v0.0.77-dev6: A read of the game data inside a build container failed again with an out-of-memory error during a progress tracker ingest; the step is retried.
 - 2026-12-30 04:23 +0200: seen again in v0.0.78-dev1: Seen again during a development build: a large file copy out of a build container failed with an out-of-memory error while the host memory was mostly page cache; a retry a minute later succeeded.
+- 2026-12-30 19:43 +0200: seen again in v0.0.78-dev4: Seen again while v0.0.78-dev4 was prepared: a few reads, and for the first time one write, of repository files failed and went through on the next try.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -255,7 +258,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 66 times; something has to be done](#persisting-reported-66-times-something-has-to-be-done)
+- [PERSISTING: reported 67 times; something has to be done](#persisting-reported-67-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -513,6 +516,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72](RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72.md): The release pre-check stops a release when a failure watcher scan happens to run at the same moment
 - [RELEASE-TEST-GIT-WORKTREE-LINK-76](RELEASE-TEST-GIT-WORKTREE-LINK-76.md): The release file test fails in a linked checkout whose git link uses a Windows drive path when it runs on Linux
 - [REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72](REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72.md): The test state's screen value names the inventory or talk window under a message box instead of the box, so a test step that waits for or answers a box does not see a box raised over a window
+- [ROAD-POINT-CHECK-RULE-DIFFERS-78](ROAD-POINT-CHECK-RULE-DIFFERS-78.md): The road point check and the game disagree on when a walked point counts as reached: four points on steep ground are refused by the check and accepted by the game
 - [ROOM-SCENE-TRACES-HULL-NOT-TABLE-76](ROOM-SCENE-TRACES-HULL-NOT-TABLE-76.md): Route tests judge a walk on a tilted room model by its rotated hull, where the game itself uses the model's piece table
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image

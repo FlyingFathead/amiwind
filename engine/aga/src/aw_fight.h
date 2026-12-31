@@ -371,6 +371,9 @@ typedef struct {
      * the inventory window's equip refused it (REFUSED; NULL: not refused): a refusal fails the request at once */
     int chosen;
     const char *put_on,*refused;
+    /* ARENA-LOADOUT-WEAPON-LOST-78: a practice loadout's weapon is in the hand (LOADOUT). It is not the character's, so
+     * no step takes off or puts on anything: the fists are refused, and a weapon kept for later stays in the bag */
+    int loadout;
 } aw_stance_view_t;
 enum {AW_STANCE_WAIT,AW_STANCE_PRESS_F,AW_STANCE_PRESS_R,AW_STANCE_TAKE_OFF,AW_STANCE_PUT_ON,AW_STANCE_DONE,
       AW_STANCE_FAILED};

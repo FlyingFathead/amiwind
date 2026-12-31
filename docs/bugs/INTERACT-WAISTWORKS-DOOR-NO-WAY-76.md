@@ -4,21 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 23 December 2026, in v0.0.76-dev2 |
-| Last checked | 23 December 2026, in v0.0.76-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. |
+| Status | Open, since 30 December 2026, in v0.0.78-dev3 |
+| Last checked | 30 December 2026 17:17 UTC, in v0.0.78-dev3, a report |
+| Status reason | The fix shipped in v0.0.78-dev4 (44a1f0909, build 2026_12_30_v0.0.78-dev4_full-v0.0.78-dev4-try2_44a1f09), 30 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.76-dev3 and v0.0.78-dev3. |
 | Filed | By the developer, on 23 December 2026 at 11:09 UTC, in v0.0.76-dev2 |
 | Closed | Not closed |
+| Reopened | &bull; 30 December 2026, 17:17 UTC, version v0.0.78-dev3 |
 | Where | the debug interact walk, Vivec, Foreign Quarter (the Lower Waistworks door); reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 52; page none) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 23 December 2026, in v0.0.76-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev2 (last seen) |
-| Severity | high: the automated main-quest run stops before Huleeya, so every later rung of that chain is never played |
+| Persists in | v0.0.78-dev3 (last seen) |
+| Severity | critical: Regressed in v0.0.78-dev3 (was high): the automated main-quest run stops before Huleeya, so every later rung of that chain is never played |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.76-dev3 (2170415) and v0.0.78-dev3 (79142c9) |
 | Playtest version | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 |
 | From commit | source 84e7854, engine 84e7854, CHIM world 84e7854 |
 | CHIM engine version | CHIM 0.2.2, engine 84e7854, world format unknown |
@@ -35,14 +38,34 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a worker branch commit | v0.0.76-vivecdoor (217041583) | 2026-12-23 | tests/test_local_route.py UseBoxBehindItsDoorway and tests/test_local_route_world.py WaistworksDoor | A path run's local route to a measured box ends within the use reach (the Lower Waistworks door); the breaking commit was 548ca76b99. Not seen in play. Merged into the v0.0.76-dev3 line on 2026-12-23; its gate is pending. |
-| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit 217041583 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| fixed in source | a gated commit | v0.0.78-dev4 (44a1f090) | 2026-12-30 | gate 18572 | An automatic walk to a door ends as soon as the player stands where the door can be used, so it no longer turns away at the Waistworks door. |
+| shipped | the v0.0.78-dev4 snapshot build | v0.0.78-dev4 (44a1f0909, build 2026_12_30_v0.0.78-dev4_full-v0.0.78-dev4-try2_44a1f09) | 2026-12-30 22:11 +0200 | the delivered build's commit 44a1f0909 holds the fix commit 44a1f090 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-23 | v0.0.76-dev2 | noticed | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | - | - | - | developer | - |
+| 2026-12-23T11:09Z | v0.0.76-dev2 | filed | - | - | - | - | the developer | - |
+| 2026-12-30 19:17 +0200 | v0.0.78-dev3 | seen again | - | - | - | - | - | Arkngthand's outer door, reference 83130: an automatic walk ends 65 units off and cannot open it (use reach 56). |
+| 2026-12-30T17:17Z | v0.0.78-dev3 | came back | v0.0.78-dev3 | - | - | - | the developer | Came back between v0.0.76-dev3 (2170415) and v0.0.78-dev3 (79142c9). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 30 December 2026, 17:17 UTC | v0.0.78-dev3 | Came back between v0.0.76-dev3 (2170415) and v0.0.78-dev3 (79142c9) | not recorded | Arkngthand's outer door, reference 83130: an automatic walk ends 65 units off and cannot open it (use reach 56). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev2
-- 2026-12-23: fixed in source: a worker branch commit, v0.0.76-vivecdoor (217041583); tests/test_local_route.py UseBoxBehindItsDoorway and tests/test_local_route_world.py WaistworksDoor: A path run's local route to a measured box ends within the use reach (the Lower Waistworks door); the breaking commit was 548ca76b99.
-- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit 217041583 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-23: Before the regression: fixed in source, v0.0.76-vivecdoor (217041583) (a worker branch commit; tests/test_local_route.py UseBoxBehindItsDoorway and tests/test_local_route_world.py WaistworksDoor: A path run's local route to a measured box ...
+- 2026-12-24 12:06 +0200: Before the regression: shipped, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) (the v0.0.76-dev3 snapshot build; the delivered build's commit cad533837 holds the fix commit 217041583 (in its git ...
+- 2026-12-30: fixed in source: a gated commit, v0.0.78-dev4 (44a1f090); gate 18572: An automatic walk to a door ends as soon as the player stands where the door can be used, so it no longer turns away at the Waistworks door.
+- 2026-12-30 19:17 +0200: seen again in v0.0.78-dev3: Arkngthand's outer door, reference 83130: an automatic walk ends 65 units off and cannot open it (use reach 56).
+- 2026-12-30 19:17 +0200: v0.0.78-dev3: Came back in v0.0.78-dev3 after its fix (v0.0.76-dev3, v0.0.76-vivecdoor, closed internally) did not hold: Arkngthand's outer door, reference 83130: an automatic walk ends 65 units off and cannot open it (use reach 56).
+- 2026-12-30 22:11 +0200: shipped: the v0.0.78-dev4 snapshot build, v0.0.78-dev4 (44a1f0909, build 2026_12_30_v0.0.78-dev4_full-v0.0.78-dev4-try2_44a1f09); the delivered build's commit 44a1f0909 holds the fix commit 44a1f090 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-30T17:17Z: came back in v0.0.78-dev3 (closed internally in v0.0.76-dev3 before): Arkngthand's outer door, reference 83130: an automatic walk ends 65 units off and cannot open it (use reach 56).
 
 <!-- END GENERATED TIMELINE -->
 

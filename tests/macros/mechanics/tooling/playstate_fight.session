@@ -1,0 +1,17 @@
+#% macro 1
+#% what: The play readout prints the player's place, view, vitals, window, enemy and last hit as two text lines a second, through a walk, a fight with a mudcrab and an open inventory
+#% feature: tooling
+#% register: none
+#% todo: SERIAL-CONSOLE-PLAIN-TERMINAL-78
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset give-items state-set teleport
+#% start: map seyda
+#% place: map seyda base
+#% expect: in-play
+#% budget: 960
+#% last-pass: unrecorded
+#% file: tests/sessions/playstate_fight.txt
+#% end
+# A pointer: runs tests/sessions/playstate_fight.txt as it stands (its checks decide). The budget is the file's own wait
+# limits times 1.5 plus two minutes, not a measured run time.

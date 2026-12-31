@@ -536,6 +536,8 @@ void AW_DebugInit(void) {
     AW_NpcPartsInit();     /* aw_npc_tables_areas (NPC-RECIPES-PER-AREA-59) */
     AW_CamInit();AW_DbgMarkInit();AW_InputDebugInit();AW_BoundsInit();AW_ActorClipInit();AW_DoorAudioInit();AW_HingedDoorInit();aw_hinged_story=AW_OpeningHingedStory;AW_TalkInit();AW_MwscriptInit();AW_CompanionInit();AW_CombatInit();AW_AmbientInit();AW_MoveInit();AW_ActorsInit();AW_ViewInit();AW_LavaInit();AW_BreathInit();AW_MagicInit();AW_ActorFxInit();AW_AnimInit();AW_GlutInit();AW_DialWindowInit();AW_WinKeysInit();AW_AnimKitInit();AW_CorpseRestInit();AW_HalloweenInit();AW_DemoWindInit();AW_WaitInit();AW_LevelupInit();AW_ConsoleInit();AW_SceneInit();AW_TpPlacesInit();AW_LoadFailInit();AW_CensusInit();AW_UIInit();AW_IconsInit();AW_IntroInit();AW_SaveInit();AW_RecorderInit();
     AW_FaceTrackInit();   /* dbg facetrack (DBG-FACETRACK-73): after dbg vanish, whose load hook it chains */
+    {void AW_KeyComboInit(void);AW_KeyComboInit();}   /* dbg sendkeycombo (SERIAL-CONSOLE-PLAIN-TERMINAL-78) */
+    {void AW_PlayStateInit(void);AW_PlayStateInit();} /* dbg playstate: off, its hooks NULL, until asked (the same) */
     {void AW_MenuDelayInit(void);AW_MenuDelayInit();}   /* dbg menudelay (DBG-MENUSPEED-75): after them, it chains the load hook */
     {void AW_CharMenuInit(void);AW_CharMenuInit();}   /* dbg charactermenu (OPENING-PLAYED-FROM-RESTART-75): keys through dbg menudelay */
     {void AW_WatchPaceInit(void);AW_WatchPaceInit();}   /* dbg watchpace (TOOLKIT-LIVE-TEST-VIEW-73): after dbg menudelay, it chains the load hook */

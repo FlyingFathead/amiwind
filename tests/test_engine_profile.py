@@ -28,6 +28,42 @@ ENGINE = ROOT / 'engine' / 'aga'
 UPSTREAM_FILES = ('c2p8.s', 'd_scan_68k.s', 'd_scan_68k_nofpu.s', 'fixedpoint_asm.s', 'mathlib_68k.s')
 
 
+class CompilerShareTests(unittest.TestCase):
+    def test_new_make_uses_current_stage_share(self):
+        # BUILD-ENGINE-STAGE-UNDERUSED-73. The launch share can be obsolete
+        # by the time we switch profiles or start the 68060 build.
+        import os
+        import tempfile
+        from unittest.mock import patch
+        import build_aga
+        import build_parallel
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ):
+            tree = Path(tmp)
+            share = tree / 'share'
+            args = SimpleNamespace(cpu='68040', sdk=tree, hands='3d')
+            os.environ.pop(build_parallel.ALLOWANCE_ENV, None)
+            os.environ.pop(build_parallel.BUDGET_ENV, None)
+
+            def check(expected, cpu='68040'):
+                profile = engine_profile.resolve(engine_cpu=cpu)
+                # Stop at the command boundary. Neither make nor the SDK runs.
+                with patch.object(build_aga, 'run', side_effect=InterruptedError) as run:
+                    with self.assertRaises(InterruptedError):
+                        build_aga.compile_engine(args, tree, os.environ.copy(), 2, {}, True, profile, tree)
+                command = run.call_args.args[0]
+                self.assertEqual([x for x in command if x.startswith('-j')], [f'-j{expected}'])
+
+            check(2)
+            os.environ[build_parallel.ALLOWANCE_ENV] = str(share)
+            os.environ[build_parallel.BUDGET_ENV] = '8'
+            check(2)  # missing file
+            for text, expected in [('6', 6), ('1', 1), ('99', 8), ('bad', 2), ('0', 1)]:
+                with self.subTest(share=text):
+                    share.write_text(text + '\n', encoding='ascii', newline='\n')
+                    check(expected, '68060')
+
+
 class ProfileRecordTests(unittest.TestCase):
     def test_default_is_c_and_adds_nothing(self):
         record = engine_profile.resolve()

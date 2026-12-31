@@ -316,6 +316,14 @@ static pictures_t *pics;static int pics_refused;
 static int pictures(void){return aw_alchemy_layout.value!=0;}
 
 int AW_AlchemyActive(void){return win!=NULL;}
+int AW_AlchemyTypeName(const char *text){
+    char next[AW_ALCHEMY_NAME];int fresh;
+    if(!win || !win->focus || !text || !*text)return 0;
+    Q_strcpy_bounded(next,win->name,sizeof(next));fresh=win->fresh;
+    for(;*text;text++)if(!AW_AlchemyNameType(next,&fresh,(unsigned char)*text,0))return 0;
+    Q_strcpy_bounded(win->name,next,sizeof(win->name));win->fresh=fresh;
+    return 1;
+}
 static void collect(void *ctx,int row,const aw_inventory_item_t *it,int file_row){
     (void)ctx;(void)file_row;
     if(!win || !it || !(it->flags&AW_INV_ALCHEMY))return;

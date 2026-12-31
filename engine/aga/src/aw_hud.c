@@ -91,7 +91,8 @@ void AW_InspectOff(void);
 extern int con_asked_reply;
 static const char *const pushed[][2]={{"aw_rcount","rcount"},{"aw_fpucount","fpucount"},{"aw_input_trace","input trace"},
     {"aw_loadtrace","loadtrace"},{"aw_combat_readout","combat readout"}};
-static const char *const pushed_off[][2]={{"aw_npclod","aw_npclod show off\n"},{"aw_events","aw_events off\n"}};
+static const char *const pushed_off[][2]={{"aw_npclod","aw_npclod show off\n"},{"aw_events","aw_events off\n"},
+    {"aw_playstate","aw_playstate off\n"}};
 static int switch_word(const char *s) {
     return !Q_strcasecmp((char *)s,"on") || !Q_strcasecmp((char *)s,"true") || !strcmp(s,"1")?1:
            !Q_strcasecmp((char *)s,"off") || !Q_strcasecmp((char *)s,"false") || !strcmp(s,"0")?0:-1;

@@ -1,0 +1,206 @@
+# Keys held for the player by dbg sendkeycombo (SERIAL-CONSOLE-PLAIN-TERMINAL-78; docs/EXPERIMENTAL-SERIAL.md "Keys sent
+# to the game"): he walks with W, runs with SHIFT+W, sneaks with CTRL+W under both settings of the sneak key, attacks
+# while he walks, and every key comes up again: on its time, on release and when a window opens. A full image, FS-UAE at
+# 32 MB Fast, warp off, started with --map seyda. In third person, so the clip shows the gait; the keys are the default
+# bindings (W, S, Shift, Ctrl, the left button).
+# Expected: each "let go" line within its time, with its reason; aw_camera's own lines in the middle of each hold (the game
+# reads them itself, in a batch: a step from outside comes after a short hold has ended): "Body motion: speed" at a walk, about twice that at a run and three quarters of a walk at a sneak ("sneaking 1"); speed 0.0
+# after each let go. It is played in the Arena pit: the blows below hit nobody there, while in a village a blow that
+# lands on a passer-by is a crime and a guard's talk takes the screen. He walks out and back (W, then S), so he stays
+# on open ground; a wall in his way shows as speed 0 in the middle of a hold.
+wait 8
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+boxes
+# to the Arena pit, where a fight is no crime. dbg tp lands at its gate, with a brazier in front of him and a fighter behind
+# him, so PositionCell stands him on the open floor of the bowl (about 560 by 440 units round 0 0), facing west along it
+# (the original's units: a quarter of them, plus 378 1 24, is the local place the HUD shows, here 240 0)
+cmd dbg tp arenapit
+waitfor map 90 vai000
+waitfor screen 60 game
+wait 5
+boxes
+cmd player->PositionCell -552 -4 -376 270 "Vivec, Arena Pit"
+wait 4
+waitfor screen 60 game
+state local
+cmd aw_camera third
+cmd aw_camera vanity off
+cmd aw_sneak_toggle 1
+cmd dbg hud on
+wait 2
+state map
+rec keys-walk-run-sneak
+wait 1
+# 1. a walk out, then back
+batch walk timeout 20 expect 6=skipped
+dbg sendkeycombo W 2500
+waitfor line "sendkeycombo: pressed W for 2500 ms" timeout 5
+sleep 1
+aw_camera
+if line "Body motion: speed 0.0,"
+assert map he_does_not_walk
+endif
+waitfor line "sendkeycombo: let go W (time)" timeout 10
+end
+wait 1
+cmd aw_camera
+mark
+cmd dbg sendkeycombo S 2500
+saw 8 sendkeycombo: let go S (time)
+# 2. a run
+batch run timeout 20 expect 6=skipped
+dbg sendkeycombo SHIFT+W 2000
+waitfor line "sendkeycombo: pressed SHIFT+W for 2000 ms" timeout 5
+sleep 1
+aw_camera
+if line "Body motion: speed 0.0,"
+assert map he_does_not_run
+endif
+waitfor line "sendkeycombo: let go SHIFT+W (time)" timeout 10
+end
+wait 1
+cmd aw_camera
+mark
+cmd dbg sendkeycombo SHIFT+S 2000
+saw 8 sendkeycombo: let go SHIFT+S (time)
+# 3. a sneak, the sneak key as a toggle (the default): Ctrl down turns it on, and it stays on after the keys are up;
+# Ctrl once more stands him up
+batch sneak timeout 20 expect 6=skipped
+dbg sendkeycombo CTRL+W 2500
+waitfor line "sendkeycombo: pressed CTRL+W for 2500 ms" timeout 5
+sleep 1
+aw_camera
+if line "Body motion: speed 0.0,"
+assert map he_does_not_sneak_forward
+endif
+waitfor line "sendkeycombo: let go CTRL+W (time)" timeout 10
+end
+wait 1
+cmd aw_camera
+shot k4-still-sneaking
+mark
+cmd dbg sendkeycombo CTRL
+saw 4 sendkeycombo: let go CTRL (time)
+wait 1
+cmd aw_camera
+# 4. the sneak key as a held key: he sneaks exactly as long as it is down
+cmd aw_sneak_toggle 0
+batch sneakback timeout 20 expect 6=skipped
+dbg sendkeycombo CTRL+S 2500
+waitfor line "sendkeycombo: pressed CTRL+S for 2500 ms" timeout 5
+sleep 1
+aw_camera
+if line "Body motion: speed 0.0,"
+assert map he_does_not_sneak_back
+endif
+waitfor line "sendkeycombo: let go CTRL+S (time)" timeout 10
+end
+wait 1
+cmd aw_camera
+cmd aw_sneak_toggle 1
+# 5. a second combo beside the first: a blow with the fists while he walks. The debug HUD is off for it: with it on, a
+# left click takes an Inspect snapshot and no blow. The game runs the steps itself, one after the other on its own frames
+# (a batch), and any of these stops the run: W not down before the button, the button not up before W, no speed printed
+# (step 7) or a body that does not move during the swing (steps 8 and 9), no new swing line, or one that says he stood ("thrust" is the blow of a
+# forward walk while the best attack is off; standing it is "chop"). An Inspect snapshot gives no swing line, so it stops
+# the run too. Steps 9 and 13 run only when something is wrong, hence "skipped"
+mark
+cmd dbg ready fists
+saw 15 dbg ready: fists: OK
+cmd dbg hud off
+saw 5 Inspect HUD off: normal controls
+cmd dbg camera swings on
+saw 5 Swing lines: on
+cmd dbg combat bestattack off
+saw 5 Always use best attack: off
+# back to the east side of the floor: this walk needs its length
+cmd player->PositionCell -552 -4 -376 270 "Vivec, Arena Pit"
+wait 4
+waitfor screen 60 game
+state local
+batch blow timeout 40 expect 9=skipped expect 13=skipped
+dbg sendkeycombo W 5000
+waitfor line "sendkeycombo: pressed W for 5000 ms" timeout 5
+sleep 1
+dbg sendkeycombo MOUSE1 600
+waitfor line "sendkeycombo: pressed MOUSE1 for 600 ms" timeout 5
+aw_camera
+assert line "Body motion: speed "
+if line "Body motion: speed 0.0,"
+assert map he_does_not_move_during_the_swing
+endif
+waitfor line "sendkeycombo: let go MOUSE1 (time)" timeout 5
+if line "sendkeycombo: let go W"
+assert map w_came_up_before_the_button
+endif
+waitfor line "Swing: thrust;" timeout 10
+waitfor line "sendkeycombo: let go W (time)" timeout 10
+end
+state local
+cmd dbg camera swings off
+cmd dbg hud on
+mark
+cmd dbg sendkeycombo S 5000
+saw 10 sendkeycombo: let go S (time)
+cmd dbg ready none
+saw 15 dbg ready: none: OK
+# 6. the left button by its name for the game, with the debug HUD on: a blow, no Inspect snapshot; the right one raises
+# the guard and the HUD stays
+mark
+cmd dbg ready fists
+saw 15 dbg ready: fists: OK
+cmd dbg camera swings on
+saw 5 Swing lines: on
+mark
+cmd dbg sendmouse LMB 600
+saw 5 sendkeycombo: pressed LMB for 600 ms
+saw 5 sendkeycombo: let go LMB (time)
+saw 10 Swing:
+mark
+cmd dbg sendmouse RMB 1500
+wait 1
+shot k9-guard-hud-open
+saw 5 sendkeycombo: let go RMB (time)
+cmd dbg camera swings off
+cmd dbg ready none
+saw 15 dbg ready: none: OK
+# 7. release: a long hold let go at once
+mark
+cmd dbg sendkeycombo SHIFT+W 9000
+wait 1
+cmd dbg sendkeycombo release
+saw 3 sendkeycombo: let go SHIFT+W (release)
+wait 1
+cmd aw_camera
+shot k6-released
+mark
+cmd dbg sendkeycombo SHIFT+S 1000
+saw 5 sendkeycombo: let go SHIFT+S (time)
+# 8. a window opened by the player's own key: the hold ends, and nothing goes on behind it or after it
+mark
+cmd dbg sendkeycombo W 9000
+wait 1
+key i
+saw 5 sendkeycombo: let go W (window opened: inventory)
+wait 1
+shot k7-inventory-open
+key Escape
+waitfor screen 10 game
+wait 1
+cmd aw_camera
+shot k8-standing-after-window
+recstop
+# 9. refused, nothing pressed: a key that is not one, and a time over the limit
+mark
+cmd dbg sendkeycombo SHIFT+NOKEY 500
+saw 3 sendkeycombo: REFUSED: no such key
+mark
+cmd dbg sendkeycombo W 20000
+saw 3 sendkeycombo: REFUSED: the time is 1 to 10000 milliseconds
+state map

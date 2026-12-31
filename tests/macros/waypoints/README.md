@@ -77,7 +77,7 @@ is generated with the pages of the library (`tools/macro_library.py index write`
 
 ## The routes
 
-_Generated from `tests/macros/waypoints` with AmiWind v0.0.77-dev6._
+_Generated from `tests/macros/waypoints` with AmiWind v0.0.78-dev3._
 
 | Id | Start | End | Title | Points | Status | The run behind it |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -129,6 +129,7 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.77-dev6._
 | `r207` | Bitter Coast Region (cell -5,2, global -36112 20603) | Bitter Coast Region (cell -5,0, global -36597 5258) | Bitter Coast Region to Bitter Coast Region ([bitter_coast_to_bitter.awpoint](bitter_coast_to_bitter.awpoint)) | 30 | drawn |  |
 | `r108` | Bthuand (cell 4,16, global 37724 131079) | Valenvaryon (cell -1,18, global -4118 152545) | Bthuand to Valenvaryon ([bthuand_to_valenvaryon.awpoint](bthuand_to_valenvaryon.awpoint)) | 40 | drawn |  |
 | `r114` | Buckmoth Legion Fort (cell -1,5, global -7873 45605) | Ghostgate (cell 2,4, global 20730 38295) | Buckmoth Legion Fort to Ghostgate ([buckmoth_to_ghostgate.awpoint](buckmoth_to_ghostgate.awpoint)) | 29 | drawn |  |
+| `r241` | Caius Cosades' House (its door out, reference 57327, sets the player down at global -15263 -12790 541) | Arkngthand, Hall of Centrifuge, its round door (reference 83130): cell 0,-2, global 3360 -15807 3746 | Caius Cosades' House to Arkngthand by the south bridge ([caius_to_arkngthand.awpoint](caius_to_arkngthand.awpoint)) | 183 | drawn |  |
 | `r095` | Caldera, Mining Company Office (cell -3,1, global -21608 13414) | Caldera Mine (cell -3,1, global -20504 11770) | Caldera, Mining Company Office to Caldera Mine ([caldera_mining_to_mine.awpoint](caldera_mining_to_mine.awpoint)) | 3 | drawn |  |
 | `r016` | Caldera (cell -2,2, global -11946 19913) | Ald-ruhn (cell -2,6, global -15193 52402) | Caldera to Ald-ruhn ([caldera_to_ald_ruhn.awpoint](caldera_to_ald_ruhn.awpoint)) | 76 | drawn |  |
 | `r110` | Caldera (cell -2,1, global -10473 15581) | Caldera Mine (cell -3,1, global -20514 11774) | Caldera to Caldera Mine ([caldera_to_caldera.awpoint](caldera_to_caldera.awpoint)) | 26 | drawn |  |
@@ -181,6 +182,7 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.77-dev6._
 | `r090` | Grazelands Region (cell 10,12, global 88282 101558) | Yakaridan Camp, Kitbael's Yurt (cell 10,12, global 87269 101534) | Grazelands Region to Yakaridan Camp, Kitbael's Yurt ([grazelands_region_to_s.awpoint](grazelands_region_to_s.awpoint)) | 4 | drawn |  |
 | `r194` | Grazelands Region (cell 13,8, global 110346 68350) | Massahanud Camp, Sargon's Yurt (cell 13,8, global 109823 70244) | Grazelands Region to Massahanud Camp, Sargon's Yurt ([grazelands_to_sargon_s.awpoint](grazelands_to_sargon_s.awpoint)) | 7 | drawn |  |
 | `r064` | Grazelands Region (cell 10,9, global 84654 75104) | Zainab Camp (cell 9,9, global 78493 79611) | Grazelands Region to Zainab Camp ([grazelands_to_zainab.awpoint](grazelands_to_zainab.awpoint)) | 15 | drawn |  |
+| `r240` | Balmora Guild of Mages (its door out, reference 41910, sets the player down at global -22067 -14040 621) | Arkngthand, Hall of Centrifuge, its round door (reference 83130): cell 0,-2, global 3360 -15807 3746 | Balmora Guild of Mages to Arkngthand by the south bridge ([guild_to_arkngthand.awpoint](guild_to_arkngthand.awpoint)) | 150 | drawn |  |
 | `r232` | Arkngthand, Hall of Centrifuge (cell 0,-2, global 1077 -13469) | Ghostgate (cell 2,4, global 20744 38196) | Arkngthand, Hall of Centrifuge to Ghostgate ([hall_of_to_ghostgate.awpoint](hall_of_to_ghostgate.awpoint)) | 116 | drawn |  |
 | `r197` | Hanud (cell 13,9, global 111599 77885) | Pinsun (cell 13,11, global 110385 91127) | Hanud to Pinsun ([hanud_to_pinsun.awpoint](hanud_to_pinsun.awpoint)) | 29 | drawn |  |
 | `r022` | Hla Oad (cell -6,-5, global -47245 -37863) | Ashurnibibi (cell -7,-4, global -54837 -29031) | Hla Oad to Ashurnibibi ([hla_oad_to_ashurnibibi.awpoint](hla_oad_to_ashurnibibi.awpoint)) | 35 | drawn |  |

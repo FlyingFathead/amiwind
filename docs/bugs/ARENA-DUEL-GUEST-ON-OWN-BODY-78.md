@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 30 December 2026, in v0.0.78-dev2 |
 | Last checked | 30 December 2026, in v0.0.78-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev2. |
+| Status reason | The fix shipped in v0.0.78-dev3 (79142c96e), 30 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 30 December 2026 at 12:49 UTC, in v0.0.78-dev2 |
 | Closed | Not closed |
 | Where | Vivec, Arena Pit, the experimental duel over a null-modem link |
@@ -26,6 +26,27 @@
 | Platform or emulator | FS-UAE, two emulators with their serial ports joined; not tried over a real cable |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.78-dev3 (79142c96) | 2026-12-30 | gate 18571 | Each game now places both fighters at their own ends of the pit before the first step, so the duel between two complete games starts and runs to its end. Fix commit 481c194503. |
+| fixed in source | a gated commit | v0.0.78-dev3 (79142c96) | 2026-12-30 | the test module test_pit_link (aga_arena_test.c, aga_pit_game_test.c) | Correction of the step before, which named another commit: the fix is commit 08c1058a97. The figure of the other fighter is no longer solid at the moment the floor under the guest is measured. |
+| shipped | the v0.0.78-dev3 snapshot build | v0.0.78-dev3 (79142c96e) | 2026-12-30 18:09 +0200 | the delivered build's commit 79142c96e holds the fix commit 79142c96 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-30: reported in v0.0.78-dev2
+- 2026-12-30: fixed in source: a gated commit, v0.0.78-dev3 (79142c96); gate 18571: Each game now places both fighters at their own ends of the pit before the first step, so the duel between two complete games starts and runs to its end.
+- 2026-12-30: fixed in source: a gated commit, v0.0.78-dev3 (79142c96); the test module test_pit_link (aga_arena_test.c, aga_pit_game_test.c): Correction of the step before, which named another commit: the fix is commit 08c1058a97.
+- 2026-12-30 18:09 +0200: shipped: the v0.0.78-dev3 snapshot build, v0.0.78-dev3 (79142c96e); the delivered build's commit 79142c96e holds the fix commit 79142c96 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -51,6 +72,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
 - [ARENA-DUEL-NO-ANIMATIONS-78](ARENA-DUEL-NO-ANIMATIONS-78.md): A cable duel between two games is fought unseen: no swing, hit or fall on either screen, no sound, full health bars and fists instead of the sword
+- [ARENA-LOADOUT-WEAPON-LOST-78](ARENA-LOADOUT-WEAPON-LOST-78.md): The Vivec Arena practice fighter stands with bare hands whatever weapon loadout is chosen
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
 - [ARMOUR-PIECE-NO-WEAR-73](ARMOUR-PIECE-NO-WEAR-73.md): Worn armour pieces other than the shield never lose condition when the wearer is struck
 - [ATTACK-TYPE-ANIMS-62](ATTACK-TYPE-ANIMS-62.md): With a sword and best attack off, slash, chop and thrust play the same attack animation
@@ -250,6 +272,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74](LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74.md): In the Seyda Neen lighthouse the Unarmored skill book on the table cannot be aimed at: the use key finds nothing at its spot
 - [LOAD-JOINS-READ-OLD-LIST-REROLL-75](LOAD-JOINS-READ-OLD-LIST-REROLL-75.md): Loading a saved game during play rolls levelled creature points again: the cells around the player join while the previous game's change list is still in use, so points that gave nothing get creatures whose rolls are not kept
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
+- [LOADOUT-LIGHT-AND-ARENA-RETURN-78](LOADOUT-LIGHT-AND-ARENA-RETURN-78.md): A practice loadout leaves the light in the left hand to the character's own weapon, and an Arena visit switches the loadout off
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [LOOT-STACK-TAKEN-ONE-BY-ONE-76](LOOT-STACK-TAKEN-ONE-BY-ONE-76.md): Taking a stack from a body's loot window with the mouse takes the items one at a time
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'tests'))
 import aw_serial
-from test_aw_terminal import Game
+from test_aw_terminal import Game, Ring
 import toolkit_serial
 
 
@@ -295,6 +295,89 @@ class SerialTests(unittest.TestCase):
             self.assertIn('RX', events[events.index('ACCEPTED') + 1:])
             self.check_no_replay(token, again, (session, transcript, rows))
 
+    def test_link_error_after_acceptance_does_not_hide_acceptance(self):
+        class Interrupted(Game):
+            def sendall(self, data):
+                seq, op, arg = aw_serial.decode(data)
+                super().sendall(data)
+                if self.commands and op == b'D' and bool(arg) == at_range:
+                    if mode == 'eof':
+                        self.pending = b''
+                    elif mode == 'timeout':
+                        raise TimeoutError('no console response')
+                    else:
+                        self.pending = aw_serial.frame(seq, b'A', b'?')
+
+        for mode in ('eof', 'timeout', 'invalid'):
+            for at_range in (False, True):
+                with self.subTest(mode=mode, at_range=at_range):
+                    guest = Interrupted()
+                    with patch.object(aw_serial.socket, 'create_connection', return_value=guest):
+                        token, session = self.pair()
+                        self.hub.api('command', {'token': token, 'text': 'dbg status'})
+                        status = self.ended('error')
+                    transcript, rows = self.reopened(session)
+                    events = [row['event'] for row in rows]
+                    self.assertEqual(guest.commands, [b'dbg status'])
+                    self.assertEqual(events.count('ACCEPTED'), 1)
+                    self.assertNotIn('CANCELLED', events)
+                    self.assertFalse(status['cancelled'])
+                    self.assertEqual(events[-2:], ['ERROR', 'CLOSE'])
+                    self.assertIn('Command accepted', status['error'])
+                    self.assertIn('Do not resend', status['error'])
+                    self.assertIn(b'Capture incomplete', transcript)
+                    self.assertIn(b'Do not resend', transcript)
+                    cause = {'eof': b'EOFError', 'timeout': b'TimeoutError', 'invalid': b'ValueError'}[mode]
+                    self.assertIn(cause, transcript)
+                    self.assertEqual((self.logs / session).with_suffix('.lines').read_bytes(),
+                                     b'first 1 discarded 0 partial 0\nincomplete CaptureIncomplete\n')
+
+    def test_disconnect_during_run_and_expired_output_after_acceptance(self):
+        """The first console read after the acceptance comes too late: a gap, said once, never a failed command."""
+        class FullRing(HeldGame, Ring):
+            log_size, spent = Ring.SIZE, False
+
+            def sendall(self, data):
+                seq, op, arg = aw_serial.decode(data)
+                super().sendall(data)
+                if op == b'R':
+                    self.log = b'x' * (self.log_size - 6) + b'\nlast\n'
+                elif op == b'D' and arg and self.commands and not self.spent:
+                    self.spent = True
+                    # One new byte since the header evicts byte zero, as in aw_serial_wire.h.
+                    self.log += b'y'
+                    assert int(arg[:8], 16) < len(self.log) - self.log_size
+                    self.pending = aw_serial.frame(seq, b'E', b'log range expired')
+
+        guest, again = FullRing(b'R'), Game()
+        guest.log = b''
+        guest.armed.set()
+        with patch.object(aw_serial.socket, 'create_connection', side_effect=[guest, again]):
+            try:
+                token, session = self.pair()
+                self.hub.api('command', {'token': token, 'text': 'dbg status'})
+                self.assertTrue(guest.gate.reached.wait(3))
+                self.assertFalse(self.hub.api('disconnect', {'token': token})['cancelled'])
+            finally:
+                guest.gate.release.set()
+            status = self.ended()
+            self.assertFalse(status['error'] or status['cancelled'])
+            transcript, rows = self.reopened(session)
+            self.assertEqual(guest.commands, [b'dbg status'])
+            for never in (b'Refused by game', b'Capture incomplete', b'Cancelled'):
+                self.assertNotIn(never, transcript)
+            self.assertEqual(transcript.count(b'GAP. '), 1)
+            self.assertEqual((self.logs / session).with_suffix('.lines').read_bytes(),
+                             b'gap 0\nresumed 2 partial 0\n2 5\nstopped\n')
+            self.assertEqual([r['op'] for r in rows if r['event'] == 'REFUSED'], ['D'])
+            self.assertEqual([(r['start'], r['reason']) for r in rows if r['event'] == 'GAP'], [(0, 'log range expired')])
+            self.assertEqual([r['text'] for r in rows if r['event'] == 'RX'], ['last\n', 'y'])
+            events = [r['event'] for r in rows]
+            self.assertEqual(events.count('ACCEPTED'), 1)
+            self.assertFalse({'CANCELLED', 'ERROR'}.intersection(events))
+            self.assertEqual(events[-1], 'CLOSE')
+            self.check_no_replay(token, again, (session, transcript, rows))
+
     def test_the_other_ends_cancel_a_pending_command_too(self):
         def stop():
             closing = threading.Thread(target=self.hub.close)
@@ -320,6 +403,74 @@ class SerialTests(unittest.TestCase):
                     finally:
                         gate.release.set()
                     self.check_cancelled(guest, session, why, self.ended())
+
+    def test_late_contact_during_capture_does_not_revive_a_pending_command(self):
+        guest, again, api = HeldGame(b'D'), Game(), self.hub.api
+        with patch.object(aw_serial.socket, 'create_connection', side_effect=[guest, again]):
+            try:
+                token, session = self.pair()
+                guest.armed.set()
+                self.assertTrue(guest.gate.reached.wait(3))
+                self.assertTrue(api('command', {'token': token, 'text': 'dbg status'})['queued'])
+                with self.hub.lock:
+                    self.hub.last_seen -= 121
+                self.assertEqual(api('status', {'token': token})['state'], 'closing')
+            finally:
+                guest.gate.release.set()
+            before = self.check_cancelled(guest, session, 'no contact from the paired tab', self.ended())
+            self.check_no_replay(token, again, (session, *before))
+
+    def test_expired_tab_cannot_queue_while_the_bridge_reads_console_output(self):
+        guest = HeldGame(b'D')
+        with patch.object(aw_serial.socket, 'create_connection', return_value=guest):
+            try:
+                token, session = self.pair()
+                guest.armed.set()
+                self.assertTrue(guest.gate.reached.wait(3))
+                with self.hub.lock:
+                    self.hub.last_seen -= 121
+                with self.assertRaises(ValueError):
+                    self.hub.api('command', {'token': token, 'text': 'dbg status'})
+            finally:
+                guest.gate.release.set()
+            self.assertFalse(self.ended()['cancelled'])
+            self.assertEqual(guest.commands, [])
+            self.assertNotIn('dbg status', str(self.reopened(session)))
+
+    def test_expiry_after_dequeue_before_dispatch_still_cancels(self):
+        gate, guest = self.hold_get(), Game()
+        with patch.object(aw_serial.socket, 'create_connection', return_value=guest):
+            try:
+                token, session = self.pair()
+                self.hub.api('command', {'token': token, 'text': 'dbg status'})
+                self.assertTrue(gate.reached.wait(3))
+                with self.hub.lock:
+                    self.hub.last_seen -= 121
+            finally:
+                gate.release.set()
+            self.check_cancelled(guest, session, 'no contact from the paired tab', self.ended())
+
+    def test_expiry_during_acceptance_keeps_the_reply_and_capture(self):
+        guest = HeldGame(b'R')
+        guest.armed.set()
+        with patch.object(aw_serial.socket, 'create_connection', return_value=guest):
+            try:
+                token, session = self.pair()
+                self.hub.api('command', {'token': token, 'text': 'dbg status'})
+                self.assertTrue(guest.gate.reached.wait(3))
+                with self.hub.lock:
+                    self.hub.last_seen -= 121
+                self.assertEqual(self.hub.api('status', {'token': token})['state'], 'closing')
+            finally:
+                guest.gate.release.set()
+            self.assertFalse(self.ended()['cancelled'])
+            self.assertEqual(guest.commands, [b'dbg status'])
+            transcript, rows = self.reopened(session)
+            self.assertIn(b'accepted ser_', transcript)
+            events = [r['event'] for r in rows]
+            self.assertEqual(events.count('ACCEPTED'), 1)
+            self.assertIn('RX', events[events.index('ACCEPTED')+1:])
+            self.assertNotIn('CANCELLED', events)
 
     def test_a_lost_link_cancels_a_command_still_in_the_inbox(self):
         guest, again = HeldGame(b'D'), Game()
@@ -355,13 +506,106 @@ class SerialTests(unittest.TestCase):
                         guest.lost = True
                     finally:
                         gate.release.set()
-                    self.assertFalse(self.ended('error').get('cancelled'))
+                    status = self.ended('error')
+                    self.assertFalse(status['cancelled'])
+                    self.assertNotIn('Command accepted', status['error'])
                 transcript, rows = self.reopened(session)
                 self.assertEqual(guest.commands, [] if name.startswith('before') else [b'dbg status'])
                 self.assertEqual(transcript.count(b'> dbg status'), 1)
                 self.assertNotIn(b'Cancelled', transcript)
                 self.assertEqual([row['event'] for row in rows if row.get('text') == 'dbg status'], ['INPUT'])
                 self.assertEqual([row['event'] for row in rows[-2:]], ['ERROR', 'CLOSE'])
+
+    def test_a_new_code_takes_over_the_running_session_of_a_silent_tab(self):
+        guest, api = Game(), self.hub.api
+        with patch.object(aw_serial.socket, 'create_connection', return_value=guest) as start:
+            old, session = self.pair()
+            # While the paired tab is in touch there is no code, and none is accepted.
+            self.assertEqual((api('status', {})['pair'], self.hub.code), (False, ''))
+            with self.assertRaises(ValueError):
+                api('connect', {'code': self.hub.code})
+            with self.hub.lock:
+                self.hub.last_seen -= toolkit_serial.QUIET + 1
+            status = api('status', {})
+            self.assertEqual((status['pair'], status['state'], status['owner']), (True, 'live', False))
+            code = self.hub.code
+            self.assertTrue(code)
+            self.assertNotIn(code, json.dumps(status))
+            # A wrong code changes nothing but the code, and the old tab may still come back in time.
+            with self.assertRaises(ValueError):
+                api('connect', {'code': 'incorrect'})
+            self.assertNotEqual(self.hub.code, code)
+            code = self.hub.code
+            self.assertTrue(api('status', {'token': old})['owner'])
+            self.assertFalse(api('status', {})['pair'])
+            with self.assertRaises(ValueError):
+                api('connect', {'code': code})
+            with self.hub.lock:
+                self.hub.last_seen -= toolkit_serial.QUIET + 1
+            taken = api('connect', {'code': self.hub.code})
+            self.assertEqual((taken['session'], start.call_count, self.hub.code), (session, 1, ''))
+            self.assertNotEqual(taken['token'], old)
+            for action in ('command', 'disconnect'):
+                with self.subTest(action), self.assertRaises(ValueError):
+                    api(action, {'token': old, 'text': 'dbg ver'})
+            self.assertFalse(api('status', {'token': old})['owner'])
+            self.assertTrue(api('status', {'token': taken['token']})['owner'])
+            self.assertTrue(api('command', {'token': taken['token'], 'text': 'dbg status'})['queued'])
+            self.until(lambda: not api('status', {'token': taken['token']})['busy'])
+            self.assertTrue(api('disconnect', {'token': taken['token']})['closing'])
+            self.assertFalse(self.ended()['error'])
+            self.assertEqual(guest.commands, [b'dbg status'])
+            self.assertEqual(guest.ops.count(b'?'), 1)      # one handshake: the link itself was never opened again
+            transcript, rows = self.reopened(session)
+            self.assertEqual([r['event'] for r in rows].count('OPEN'), 1)
+            for private in (old, taken['token'], code):
+                self.assertNotIn(private, str((transcript, rows)))
+
+    def silent_for(self, seconds):
+        with self.hub.lock:
+            self.hub.last_seen = time.monotonic() - seconds
+
+    def test_a_takeover_counts_the_whole_silence_of_the_old_tab(self):
+        """The bridge is held in a slow read and a command waits. The old tab never asks again: only another tab does. Two
+        minutes after the old tab's last word the session is over, whether that other tab polls first or not."""
+        for age, polls in ((119, False), (119, True), (121, False), (121, True)):
+            with self.subTest(age=age, polls=polls):
+                self.hub = toolkit_serial.SerialHub(self.logs, port=1234)
+                self.addCleanup(self.hub.close)
+                guest, api, taken = HeldGame(b'D'), self.hub.api, None
+                with patch.object(aw_serial.socket, 'create_connection', return_value=guest) as start:
+                    try:
+                        old, session = self.pair()
+                        guest.armed.set()
+                        self.assertTrue(guest.gate.reached.wait(3))
+                        self.assertTrue(api('command', {'token': old, 'text': 'dbg status'})['queued'])
+                        self.silent_for(65)
+                        self.assertTrue(api('status', {})['pair'])
+                        code = self.hub.code
+                        self.silent_for(age)
+                        if polls:
+                            status = api('status', {})
+                            self.assertEqual((status['pair'], status['state']),
+                                             (True, 'live') if age < 120 else (False, 'closing'))
+                            self.silent_for(age)
+                        if age < 120:
+                            taken = api('connect', {'code': code})
+                            self.assertEqual(taken['session'], session)
+                        else:
+                            with self.assertRaises(ValueError):
+                                api('connect', {'code': code})
+                            self.assertFalse(api('status', {'token': old})['pair'])
+                    finally:
+                        guest.gate.release.set()
+                    if taken:
+                        self.until(lambda: not api('status', {'token': taken['token']})['busy'])
+                        self.assertTrue(api('disconnect', {'token': taken['token']})['closing'])
+                        self.assertFalse(self.ended()['error'])
+                        self.assertEqual(guest.commands, [b'dbg status'])
+                        self.assertEqual([r['event'] for r in self.reopened(session)[1]].count('ACCEPTED'), 1)
+                    else:
+                        self.check_cancelled(guest, session, 'no contact from the paired tab', self.ended())
+                    self.assertEqual(start.call_count, 1)
 
     def test_loopback_http(self):
         origin = 'http://localhost:8090'

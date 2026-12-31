@@ -524,6 +524,9 @@ float AW_InteractLocalReach(float dz,float reach,float stop){
     level=(float)sqrt(room*room-height*height);
     return level>stop?level:stop;
 }
+float AW_InteractLocalEnd(int walking,float away,float room,float stop){
+    return walking && away<=room?stop:room;
+}
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76 (aw_interact.h) */
 int AW_InteractDropWanted(float half,float dz_here,float reach,float stop){
     float least,most;

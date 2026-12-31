@@ -21,6 +21,7 @@ PORT = 2381
 BLOCK = 65536
 LOG = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,199}\.(?:session|timeline)")
 ACTIVE = ("opening", "live", "closing")
+QUIET = 10      # seconds without a word from the paired tab before a new code from the host may take its place
 
 
 def log_info(folder, name):
@@ -85,8 +86,14 @@ class SerialHub:
             self.expiry = time.monotonic() + 90
             print(f"Toolkit Serial · {self.target} · one-time code {self.code} (90 seconds)", flush=True)
 
+    def quiet(self):
+        """Under the lock. The paired tab of a running session has gone silent: reloaded, closed or suspended. The code
+        printed on the host then pairs another tab with the same session; the old tab's key ends there."""
+        return self.state in ("opening", "live") and time.monotonic() - self.last_seen > QUIET
+
     def connect(self, code):
-        if not self.target or self.state in ACTIVE:
+        again = self.quiet()
+        if not self.target or (self.state in ACTIVE and not again):
             raise ValueError("No available target.")
         if time.monotonic() >= self.expiry or not self.code or not secrets.compare_digest(self.code, code):
             self.renew()
@@ -94,6 +101,8 @@ class SerialHub:
         self.code = ""
         self.token = secrets.token_hex(24)
         self.last_seen = time.monotonic()
+        if again:       # the link, its logs and a command under way stay as they are
+            return dict(token=self.token, session=self.session)
         self.inbox = queue.Queue(maxsize=1)
         name = datetime.now(timezone.utc).strftime("serial-%Y%m%dT%H%M%SZ-") + secrets.token_hex(4) + ".log"
         self.session = name + ".session"
@@ -112,6 +121,8 @@ class SerialHub:
         except Exception as exc:
             # The HTTP client never sees host paths or tracebacks.
             error = f"Serial session ended ({type(exc).__name__}). Check the host and guest console."
+            if isinstance(exc, aw_serial.CaptureIncomplete):
+                error = "Command accepted. Console capture incomplete. Do not resend."
             print(error, exc, flush=True)
         finally:
             with self.lock:
@@ -126,6 +137,11 @@ class SerialHub:
         self.state = "closing"
         if self.stage == "pending":
             self.stage, self.why = "cancelled", why
+
+    def expire(self, now):
+        """Under the lock, before refreshing the paired tab, pairing another or handing off the next command."""
+        if self.state in ("opening", "live") and now - self.last_seen > 120:
+            self.end("no contact from the paired tab")
 
     def cancelled(self):
         """Under the lock. The command cancelled before send in this session, or an empty string."""
@@ -149,8 +165,7 @@ class SerialHub:
                 self.state = "live"
             if self.stage == "in flight":
                 self.stage = ""  # The bridge is back for the next one.
-            if time.monotonic() - self.last_seen > 120:
-                self.end("no contact from the paired tab")
+            self.expire(time.monotonic())
             if self.state == "closing":
                 return b"/quit\n"
         try:
@@ -159,6 +174,7 @@ class SerialHub:
             return None
         with self.lock:
             # Sent or cancelled is decided here, once: the session may have ended after the bytes left the queue.
+            self.expire(time.monotonic())
             if self.stage != "pending":
                 return b"/quit\n"
             self.stage = "in flight"
@@ -182,14 +198,20 @@ class SerialHub:
         with self.lock:
             key = data.get("token", "")
             owner = bool(self.token and isinstance(key, str) and key.isascii() and secrets.compare_digest(self.token, key))
+            now = time.monotonic()
+            # A slow console read may have kept the worker out of receive for the entire timeout. Looked at before every
+            # status and connect, whoever asks: a takeover counts the old tab's silence, it never renews a session past it.
+            if action in ("status", "connect") or (owner and action == "command"):
+                self.expire(now)
             if action == "status":
-                if owner:
-                    self.last_seen = time.monotonic()
-                if self.target and self.state not in ACTIVE and time.monotonic() >= self.expiry:
+                if owner and self.state in ("opening", "live"):
+                    self.last_seen = now
+                free = bool(self.target) and (self.state not in ACTIVE or self.quiet())
+                if free and (not self.code or time.monotonic() >= self.expiry):
                     self.renew()
                 return dict(state=self.state, target=self.target, session=self.session,
                             owner=owner, busy=self.stage in ("pending", "in flight"), error=self.error,
-                            cancelled=self.cancelled())
+                            cancelled=self.cancelled(), pair=free)
             if action == "connect":
                 code = data.get("code")
                 if not isinstance(code, str) or not code.isascii():
@@ -211,7 +233,7 @@ class SerialHub:
                 raise ValueError("Use /state, /version, /history or /link.")
             self.inbox.put_nowait(text.encode("ascii") + b"\n")
             self.command, self.stage = text, "pending"
-            self.last_seen = time.monotonic()
+            self.last_seen = now
             return dict(queued=True)
 
 

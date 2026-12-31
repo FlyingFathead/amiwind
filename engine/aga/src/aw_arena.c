@@ -110,6 +110,8 @@ extern void AW_GalleryArenaReload(void);
 extern void AW_GalleryArenaLeave(void);
 extern int AW_GalleryArenaBack(vec3_t origin,vec3_t angles);
 extern void AW_GalleryHandsDrawn(edict_t *p);
+extern void AW_InventoryLoadout(const char *name);   /* aw_inventory.c: fight with a loadout's weapon and shield; NULL: his own */
+extern void AW_CombatWorldLoadout(void);   /* aw_combat.c: the open world's practice loadout again (dbg combat loadout), or his own */
 extern int AW_GalleryFind(const char *search,int index,char *id,char *name,char *model,int *total);
 extern void SetMinMaxSize(edict_t *e,float *min,float *max,qboolean rotate);   /* pr_cmds.c, the setsize builtin */
 
@@ -397,6 +399,14 @@ static void spot(int k,float *x,float *y,float *you_x,float *you_y) {
 }
 static unsigned taunt_sequence;
 static double taunt_next;
+/* The seconds between two taunts of one fighter, each machine its own: 5 to 60. The other end of the cable takes one
+ * every 3 seconds at most (aw_pit_wire.c TAUNT_SECONDS), so the shortest wait is over that limit. A taunt is sent once: one
+ * lost on the line is not sent again. */
+static cvar_t arena_taunt_seconds={"aw_arena_taunt_seconds","5"};
+static int taunt_wait(void){
+    float v=arena_taunt_seconds.value;
+    return v>=60?60:v>5?(int)v:5;
+}
 void AW_ArenaSpawn(edict_t *p) {
     vec3_t you_at,foe_at[FOES],back,back_angles,forward,right,up;int placed=0,k,n=0;float x,y,yx,yy,z=0;
 #ifdef AW_PIT_LINK
@@ -450,9 +460,13 @@ void AW_ArenaSpawn(edict_t *p) {
     p->v.movetype=MOVETYPE_WALK;p->v.fixangle=1;
     SV_LinkEdict(p,false);
     /* The set fighter (the captured character comes back on exit). */
-    aw_combat_player_preset=NULL;
+    aw_combat_player_preset=NULL;AW_InventoryLoadout(NULL);
     if(arena_player.value && AW_CombatLoadout(loadout,&player_preset,loadout_used)){
         aw_combat_player_preset=&player_preset;
+#ifdef AW_PIT_LINK
+        if(!pit_pending())                       /* a cable duel dresses its own two (aw_pit_game.inc pit_dress) */
+#endif
+        AW_InventoryLoadout(loadout_used);
         if(aw_character.valid){aw_character.maximum[0]=player_preset.health_max;aw_character.maximum[2]=player_preset.fatigue_max;}
         Con_Printf("Arena: you fight as %s (level %ld, loadout %s; aw_arena_player 0 = your own character).\n",
             player_preset.name,(long)player_preset.level,loadout_used);
@@ -688,6 +702,7 @@ static void dbgmode(void) {
 }
 static void testarena(void) {command();}
 void AW_ArenaInit(void) {
+    Cvar_RegisterVariable(&arena_taunt_seconds);
     Cvar_RegisterVariable(&arena_player);
 #ifdef AW_PIT_LINK
     Cmd_AddCommand("aw_pit",pit_command);    /* every game; it asks first (aw_pit_game.inc pit_command) */
@@ -706,7 +721,8 @@ void AW_ArenaEnd(void) {
     if(phase==PHASE_NONE)return;
     if(mode==MODE_ANIM)AW_AnimKitStop();
     flee_rule(0);sounds_rule(0);
-    AW_CombatClear();phase=PHASE_NONE;help=0;aw_combat_player_preset=NULL;
+    AW_CombatClear();phase=PHASE_NONE;help=0;
+    AW_CombatWorldLoadout();   /* he fights on as before he came: until v0.0.78 a practice loadout was gone without a word */
     for(k=0;k<FOES;k++)opponents[k]=NULL;
 }
 
@@ -720,7 +736,7 @@ static void arena_taunt(void){
 #ifdef AW_PIT_LINK
     if(pit_pending() && !pit_taunt_ready())return;
 #endif
-    taunt_next=realtime+3.0;
+    taunt_next=realtime+taunt_wait();
     if(!AW_GlutPitPick(taunt_sequence++,voice) || !AW_GlutPitPlay(p,voice))return;
 #ifdef AW_PIT_LINK
     if(pit_pending())pit_taunt_send(voice);
@@ -851,7 +867,7 @@ void AW_ArenaDraw(void) {
         text_at(8,8,"Vivec Arena - debug combat minigame");
         text_at(8,8+2*h,"Attack: punch (F raises hands)");
         text_at(8,8+3*h,"WASD + mouse: move; keep in reach");
-        text_at(8,8+4*h,"T: taunt (every 3 seconds)");
+        sprintf(text,"T: taunt (every %d seconds)",taunt_wait());text_at(8,8+4*h,text);
         text_at(8,8+5*h,"dbgmode arenapit list / next / prev");
         text_at(8,8+6*h,"dbgmode arenapit <name, ID or #>");
         text_at(8,8+7*h,"dbgmode arenapit seed N (replay)");

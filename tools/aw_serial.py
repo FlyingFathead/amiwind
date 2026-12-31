@@ -27,6 +27,14 @@ class Refused(ValueError):
     """Guest refused a framed request and the link is still synchronized."""
 
 
+class CaptureIncomplete(ValueError):
+    """The game accepted the command or script, then its immediate console read failed."""
+
+
+class LogGap(ValueError):
+    """Console output after the last read has left the guest's ring, or the guest restarted. The link still works."""
+
+
 class DumpHeldBack(ValueError):
     """The log dump is held back unless asked for: refused before any request, file or folder."""
 
@@ -160,6 +168,21 @@ class Link:
 
     def history(self, cursor=None):
         """Absolute byte and LF counters, modulo 2**32. Read a fixed window."""
+        end, size, lines, discarded, lost, partial = self.log_header()
+        start = discarded
+        if cursor is not None:
+            delta = (end - cursor[0]) & 0xffffffff
+            if delta > size:
+                missing = (discarded - cursor[1]) & 0xffffffff
+                raise LogGap(f"log gap: {delta-size} bytes, {missing} line endings lost or guest restarted")
+            start, size = cursor[1], delta
+            lost = partial = False
+        data = self.log_range(end, size)
+        if (start + data.count(b"\n")) & 0xffffffff != lines:
+            raise ValueError("log line sequence mismatch")
+        return (end, lines), data, start, lost, partial
+
+    def log_header(self):
         h = self.request(b"D")
         if not re.fullmatch(rb"[0-9a-f]{32}[01]{2}", h):
             raise ValueError("invalid log header")
@@ -167,25 +190,39 @@ class Link:
         lost, partial = (v == 49 for v in h[32:])
         if size > 16384 or (lost and size != 16384) or (not lost and (end != size or discarded or partial)):
             raise ValueError("inconsistent log header")
-        start = discarded
-        if cursor is not None:
-            delta = (end - cursor[0]) & 0xffffffff
-            if delta > size:
-                missing = (discarded - cursor[1]) & 0xffffffff
-                raise ValueError(f"log gap: {delta-size} bytes, {missing} line endings lost or guest restarted")
-            start, size = cursor[1], delta
-            lost = partial = False
+        return end, size, lines, discarded, lost, partial
+
+    def log_range(self, end, size):
+        """The SIZE bytes before the absolute byte END."""
         data = bytearray()
         while len(data) < size:
             offset = (end - size + len(data)) & 0xffffffff
             length = min(512, size - len(data))
-            chunk = self.request(b"D", hx(offset) + hx(length))
+            try:
+                chunk = self.request(b"D", hx(offset) + hx(length))
+            except Refused as exc:
+                if str(exc) != "log range expired":
+                    raise
+                raise LogGap(str(exc)) from exc
             if len(chunk) != length:
                 raise ValueError("short log range")
             data.extend(chunk)
-        if (start + data.count(b"\n")) & 0xffffffff != lines:
+        return bytes(data)
+
+    def newest(self, limit=4096):
+        """After a LogGap, as history(): the newest whole lines, from LIMIT bytes at most. That is a quarter of the
+        ring, so a guest that goes on printing does not overrun this read too. Nothing says how much is missing: after
+        a restart the guest counts from zero again."""
+        end, size, lines, discarded, lost, _ = self.log_header()
+        length = min(size, limit)
+        data = self.log_range(end, length)
+        # Read whole, the window must add up as in history(). Of a part, the line endings before it are not known.
+        if length == size and (discarded + data.count(b"\n")) & 0xffffffff != lines:
             raise ValueError("log line sequence mismatch")
-        return (end, lines), bytes(data), start, lost, partial
+        inside = lost or length < size      # it may begin inside a line: that piece is left out, never joined to one
+        cut = data.find(b"\n") + 1 if inside else 0
+        data = data[cut:]
+        return (end, lines), data, (lines - data.count(b"\n")) & 0xffffffff, False, inside and not cut
 
     def dump(self, key, output):
         size = self.request(b"F", key)
@@ -1077,10 +1114,10 @@ class BridgeTimeline:
             seq, sent, at = self.header
             self.event("POLL", at, seq=seq, polls=self.polls, max_poll_ms=self.longest_poll,
                        initial=self.initial, rtt_ms=(at[0] - sent[0]) / 1_000_000, lost=lost, partial=partial)
-            start = 0
+            start = len(data) - sum(size for *_, size in self.ranges)   # below 0: the cut line of Link.newest
             for seq, sent, at, size in self.ranges:
                 end = start + size
-                pos = start
+                pos = max(start, 0)
                 while pos < end:
                     lf = data.find(b"\n", pos, end)
                     stop = end if lf < 0 else lf + 1
@@ -1097,6 +1134,12 @@ class BridgeTimeline:
             self.longest_poll = 0
             self.stream.flush()
         self.initial = False
+
+    def gap(self, offset, expired):
+        """The next RX does not follow the last one. OFFSET: where the raw capture goes on."""
+        self.ranges.clear()
+        self.event("GAP", start=offset, reason="log range expired" if expired else "log overrun or guest restart")
+        self.stream.flush()
 
     def close(self, reason, unsent=None):
         if self.pending:
@@ -1131,6 +1174,7 @@ def terminal_pump(link, listener, client, reader, queued, output, script, versio
     raw, index, transcript = output
     timeline = link.timeline
     first = True
+    missed = False
 
     def show(data):
         if transcript:
@@ -1149,13 +1193,40 @@ def terminal_pump(link, listener, client, reader, queued, output, script, versio
         say(status)
         say(b"----------------")
 
+    def read_log():
+        """What the guest printed since the last read. After a gap, said once: the newest it still holds, or None when
+        that is gone too (the next poll looks again). The session and an accepted command stand either way."""
+        nonlocal carry, missed
+        if not missed:
+            try:
+                return link.history(cursor)
+            except LogGap as exc:
+                missed, carry = True, b""
+                if raw:
+                    index.write(f"gap {raw.tell()}\n".encode())
+                    index.flush()
+                    timeline.gap(raw.tell(), exc.__cause__ is not None)
+                show(b"\r\n")      # the last line shown may be only half of one
+                say(b"GAP. The game printed more than the link could read, or it restarted. Output is missing here.")
+        try:
+            return link.newest()
+        except LogGap:
+            if timeline:
+                timeline.ranges.clear()
+            return None
+
     def update():
-        nonlocal cursor, carry
-        cursor, data, line, lost, partial = link.history(cursor)
+        nonlocal cursor, carry, missed
+        got = read_log()
+        if got is None:
+            return
+        cursor, data, line, lost, partial = got
         if raw:
             offset = raw.tell()
             start_line = line
-            if offset == 0 and data:
+            if missed:
+                index.write(f"resumed {line+1} partial {int(partial)}\n".encode())
+            elif offset == 0 and data:
                 index.write(f"first {line+1} discarded {line} partial {int(partial)}\n".encode())
             raw.write(data)
             for i, byte in enumerate(data):
@@ -1165,6 +1236,7 @@ def terminal_pump(link, listener, client, reader, queued, output, script, versio
             raw.flush()
             index.flush()
             timeline.received(offset, data, start_line, lost, partial)
+        missed = False
         if lost:
             say(b"INCOMPLETE before attach. See the line index for discarded output.")
         if data:
@@ -1250,10 +1322,18 @@ def terminal_pump(link, listener, client, reader, queued, output, script, versio
                                command_ms=(accepted[0] - started[0]) / 1_000_000)
                 timeline.stream.flush()
             say(response)
-            update()
-            due = time.monotonic() + .10
         except Refused as exc:
             say(b"Refused by game: " + str(exc).encode("ascii", "replace"))
+            continue
+        # R or X succeeded. Failure of the first D does not undo that acceptance.
+        try:
+            update()
+        except (EOFError, OSError, ValueError) as exc:
+            # Refused is a ValueError. A broken link or an invalid log window also leaves the acceptance intact.
+            cause = type(exc).__name__
+            say(f"Capture incomplete after acceptance ({cause}). Do not resend.".encode("ascii"))
+            raise CaptureIncomplete(str(exc)) from exc
+        due = time.monotonic() + .10
 
 
 def terminal_session(args, listener, client, code, script=None):

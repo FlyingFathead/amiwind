@@ -100,6 +100,9 @@ int AW_DbgRouteLeave(aw_route_t *r,int left,unsigned long reference,int world,co
     aw_route_seg_t *s;
     if(!r->segs)return 0;
     AW_DbgRouteEndSegment(r);
+    /* no room for the place after it: this one stays the last and leads nowhere, so that the file of a full route
+     * reads back (AW_DbgRouteParse refuses one whose last segment has an exit) */
+    if(r->segs>=AW_ROUTE_SEGS || r->points>=AW_ROUTE_POINTS){r->full=1;return 0;}
     s=&r->seg[r->segs-1];
     s->left=left==1?1:2;s->door=left==1?reference:0;
     return AW_DbgRouteBegin(r,world,map,at_words,at,facing);

@@ -20,10 +20,15 @@
  * kept while a word runs. */
 #include "quakedef.h"
 #include "aw_winkeys.h"
+#include "aw_keycombo.h"
 #include "aw_repairall.h"
 #include "aw_inventory.h"
 #include "aw_character.h"
 #include "aw_statswin.h"
+#include "aw_msgbox.h"
+#include "aw_quickchar.h"
+#include "aw_story.h"
+#include "aw_alchemy.h"
 
 extern int con_asked_reply;          /* console.c: > 0 while a reply a script asked for prints */
 extern sizebuf_t cmd_text;           /* cmd.c: the command buffer */
@@ -152,8 +157,70 @@ static void menu_words(void){
         say(NULL,!strcmp(what,"exitmenu")?"exitmenu: REFUSED: it takes no words\n":"Menu rows: REFUSED: it takes no words\n");return;}
     AW_MenuScriptWords(what,label);
 }
+/* Debug actions run only on request. No queue, frame hook or simulated OS input.
+ * Do not type through ordinary bindings. Use the focused name editor and
+ * validate the entire edit before touching a character. Enter is a separate action. */
+extern qboolean keydown[256];
+extern int AW_TravelBoxUp(void);
+#define input_refused AW_KeySendRefused   /* aw_keycombo.c: the line, and a script's step cancelled */
+
+static void input_command(int text){
+    const char *word,*why,*name="";int i,n,code,ship;
+    char line[96];
+    if(Cmd_Argc()!=3 || !Cmd_Argv(2)[0]){
+        input_refused(text?"one text argument (quote spaces)":"one named key");return;
+    }
+    if((why=AW_ScriptKeysBlocked())!=NULL){input_refused(why);return;}
+    word=Cmd_Argv(2);
+    if(text){
+        n=(int)strlen(word);
+        /* The intersection of the dbg route and both ASCII name editors. Reject
+         * control codes and high bytes instead of folding them into other keys. */
+        for(i=0;i<n;i++){
+            int c=(unsigned char)word[i];
+            if(!((c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') ||
+                 c==' ' || c==39 || c=='-' || c=='.' || c=='_' || c=='+' || c==',' || c==':')){
+                input_refused("unsupported character in name");return;
+            }
+        }
+        if(AW_MovieActive() || AW_MsgBoxActive() || AW_MsgBoxAskOpen() || AW_WorldUICountBoxOpen() ||
+           AW_TravelBoxUp() || AW_WaitWindowName()[0] || AW_ReaderActive() ||
+           (aw_cstrip_open_now && aw_cstrip_open_now()) || AW_QuickCharActive() || AW_CharacterActive()){
+            input_refused("another window has focus");return;
+        }
+        ship=key_dest==key_game && AW_IntroNamePromptOpen() && !AW_WorldUIActive();
+        if(ship){
+            if(strlen(aw_story.name)+(size_t)n>=sizeof(aw_story.name)){
+                input_refused("player name too long");return;
+            }
+            for(i=0;i<n;i++)AW_NameEdit(aw_story.name,sizeof(aw_story.name),(unsigned char)word[i]);
+        }else if(key_dest!=key_menu || !AW_WorldUIActive() || !AW_AlchemyTypeName(word)){
+            input_refused("focus a player or potion name field and check space remaining");return;
+        }
+        Q_snprintf(line,sizeof(line),"sendkeys: typed %d in %s name\n",n,ship?"player":"potion");
+    }else{
+        code=AW_KeyNamed(word,&name);
+        if(!code){input_refused("one named special key only");return;}
+        if(keydown[code] || keydown[K_SHIFT] || keydown[K_CTRL] || keydown[K_ALT]){
+            input_refused("key or modifier already held");return;
+        }
+        if(key_dest==key_game && code!=K_ESCAPE && !AW_IntroPromptActive() && !AW_ReaderActive() &&
+           !AW_CharacterActive() && !AW_QuickCharActive() && !AW_MsgBoxActive() && !AW_MovieActive()){
+            input_refused("no window has the keys");return;
+        }
+        Q_snprintf(line,sizeof(line),"sendkey: tapped %s\n",name);
+        key(code);
+    }
+    say(NULL,line);
+}
+
+
 static void winkeys_command(void){
     aw_winkeys_args_t a;char *argv[3],words[3][AW_WINKEYS_NAME+8],why[200],line[AW_WINKEYS_LINE];int argc=0,i;
+    if(Cmd_Argc()>1 && (!strcmp(Cmd_Argv(1),"sendkey") || !strcmp(Cmd_Argv(1),"sendkeys"))){
+        input_command(!strcmp(Cmd_Argv(1),"sendkeys"));return;}
+    if(Cmd_Argc()>1 && !strcmp(Cmd_Argv(1),"sendkeycombo")){AW_KeyComboCommand();return;}
+    if(Cmd_Argc()>1 && !strcmp(Cmd_Argv(1),"sendmouse")){AW_KeyComboCommand();return;}
     if(Cmd_Argc()>1 && (!strcmp(Cmd_Argv(1),"menurows") || !strcmp(Cmd_Argv(1),"pick") || !strcmp(Cmd_Argv(1),"exitmenu"))){
         menu_words();return;}
     if(Cmd_Argc()-1>3){say(NULL,"winkeys: FAILED: at most three words: use ITEM [COUNT], equip ITEM, select ITEM or repair\n");return;}

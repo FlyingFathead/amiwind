@@ -3,7 +3,7 @@
  * frames: the real remote console, executor and script reader with the fake engine, command buffer and frame order of
  * tests/aga_exec_test.c, and a scripted serial.device (one request, each completion at once; a write made short by a
  * byte or failed on demand). A run the link started (R, a batch; X, a script) never outlives the link: when the reply
- * to its request cannot be written, or later level 0 or an arena fight closes the link, its next step never runs. A
+ * to its request cannot be written, or later level 0 or a dedicated server closes the link, its next step never runs. A
  * run started from the console is never touched, also one that starts in the frame the link's run ends. A link closed
  * in play is never opened again until it is armed again (level 0, then a level). One case a run, by its name (CASES in
  * tests/test_aw_serial_cancel.py).
@@ -26,8 +26,9 @@
 server_static_t svs;
 aw_character_t aw_character;
 int aw_trail_on;
-static int arena;
+static int arena,duel;   /* a practice fight of one player; a duel over the cable (built with AW_PIT_LINK) */
 int AW_ArenaActive(void){return arena;}
+int AW_PitOwnsInput(void){return duel;}
 float anglemod(float a){return a;}
 static int start_option;   /* the game started with -awserial (the case start-option) */
 int COM_CheckParm(char *parm){return start_option && !strcmp(parm,"-awserial");}
@@ -163,10 +164,15 @@ static void request_run(char op,unsigned long token,int how,const char *accepted
     assert(!dev && !fault);
     out_seen=out_len;
 }
-enum{BY_LEVEL0,BY_FIGHT,BY_NOTHING};
-static void close_by(int by){if(by==BY_FIGHT)arena=1;else if(by==BY_LEVEL0)Cvar_Set("aw_serial_debug","0");}
+enum{BY_LEVEL0,BY_DEDICATED,BY_NOTHING};
+static void dedicated(int on)
+{
+    static cactive_t was;
+    if(on){was=cls.state;cls.state=ca_dedicated;}else if(cls.state==ca_dedicated)cls.state=was;
+}
+static void close_by(int by){if(by==BY_DEDICATED)dedicated(1);else if(by==BY_LEVEL0)Cvar_Set("aw_serial_debug","0");}
 
-/* the link's run whose reply could not be written (HOW 1 short, 2 an error), then level 0, an arena fight or nothing
+/* the link's run whose reply could not be written (HOW 1 short, 2 an error), then level 0, a dedicated server or nothing
  * (BY): its step after the sleep never runs; the link is not opened again by itself */
 static void link_run_failed(char op,int how,int by)
 {
@@ -185,10 +191,10 @@ static void link_run_failed(char op,int how,int by)
     assert(!contains(console,"\nmarker-run\n") && !contains(console,"\nmarker-script\n"));
     assert(contains(console,op=='R'?"batch linkrun done: cancelled":"dbgscript serial-00000001.awdbg done: cancelled"));
     assert(!AW_ExecActive() && !AW_ScriptRunning());
-    arena=0;no_retry(4);   /* after the fight it stays closed until it is armed again */
+    dedicated(0);no_retry(4);   /* back in play it stays closed until it is armed again */
     arm();
 }
-/* the link's batch with the link whole, then level 0 or an arena fight while it sleeps: cancelled */
+/* the link's batch with the link whole, then level 0 or a dedicated server while it sleeps: cancelled */
 static void link_run_closed(int by)
 {
     unsigned long token=upload('B',"awbatch begin linkok steps 2\nsleep 1\necho marker-run\nawbatch end linkok\n");
@@ -197,7 +203,27 @@ static void link_run_closed(int by)
     close_by(by);
     frames(24);
     assert(!contains(console,"\nmarker-run\n") && contains(console,"batch linkok done: cancelled"));
-    arena=0;arm();
+    dedicated(0);arm();
+}
+/* a practice fight: the link stays open, its batch goes on to its end, and neither the held keys nor the play readout
+ * are told of a close */
+static int fight_ends;
+static void fight_ended(const char *why){(void)why;fight_ends++;}
+static void fight_readout_ended(void){fight_ends++;}
+extern void (*aw_serial_playstate_ended)(void);
+extern void (*aw_serial_link_ended)(const char *why);
+static void practice_fight(void)
+{
+    unsigned long token=upload('B',"awbatch begin linkok steps 2\nsleep 1\necho marker-run\nawbatch end linkok\n");
+    int opens=dev_opens;
+    aw_serial_link_ended=fight_ended;aw_serial_playstate_ended=fight_readout_ended;
+    request_run('R',token,0,"accepted linkok");
+    frames(2);assert(AW_ExecActive());
+    arena=1;frames(24);
+    assert(contains(console,"\nmarker-run\n") && !contains(console,"batch linkok done: cancelled") && !AW_ExecActive());
+    frames(400);arena=0;frames(8);
+    assert(dev && dev_open && dev_opens==opens && !fight_ends);
+    aw_serial_link_ended=NULL;aw_serial_playstate_ended=NULL;
 }
 /* the link's script in its second part (its parts share the script's number), then level 0: cancelled */
 static void link_script_later_part(void)
@@ -260,6 +286,94 @@ static void local_run_in_the_frame_the_link_run_ends(void)
     local_id(id,sizeof id);   /* it began in that frame */
     Cvar_Set("aw_serial_debug","0");
     local_run_completes(id);
+}
+
+/* the keys dbg sendkeycombo holds (aw_keycombo.c, which sets aw_serial_link_ended while it holds one; its own end of a
+ * hold is tests/aga_keycombo_test.c): told once, with the link closed already, at each way the link closes, and when a
+ * staged script stays silent for 30 s; never while the link lives */
+extern void (*aw_serial_link_ended)(const char *why);
+static int link_ends;static char link_end_why[64];
+static void link_ended(const char *why)
+{
+    link_ends++;snprintf(link_end_why,sizeof link_end_why,"%s",why);
+    assert(!!dev==!strcmp(why,"serial link silent"));   /* closed first; a silent transfer leaves it open */
+}
+static void link_ended_once(int n,const char *why)
+{
+    assert(link_ends==n && !strcmp(link_end_why,why));
+    frames(8);assert(link_ends==n);
+}
+static void held_keys(void)
+{
+    char head[17],text[600];unsigned long seq;
+    aw_serial_link_ended=link_ended;
+    frames(400);assert(!link_ends && dev);
+    Cvar_Set("aw_serial_debug","0");frame(FRAME);link_ended_once(1,"serial link closed");
+    arm();assert(link_ends==1);
+    dedicated(1);frame(FRAME);link_ended_once(2,"serial link closed");dedicated(0);
+    arm();
+    fault=2;send_request('S',"",0);run_until_text("Serial debug stopped after I/O error\n",5);out_seen=out_len;
+    link_ended_once(3,"serial link closed");
+    arm();
+    Cvar_Set("aw_serial_debug","3");frame(FRAME);link_ended_once(4,"serial link closed");   /* a new level opens it anew */
+    arm();link_ends=0;
+    snprintf(head,sizeof head,"%08lx%08lx",100UL,0UL);seq=next_seq;   /* a script begun and never sent */
+    send_request('U',head,16);assert(reply(seq,text,sizeof text)=='A');
+    frames((int)(29/FRAME));assert(!link_ends);
+    frames((int)(3/FRAME));link_ended_once(1,"serial link silent");
+    AW_SerialDemoStarted();link_ended_once(2,"serial link closed");
+}
+
+/* the play readout (aw_playstate.c, which sets aw_serial_playstate_ended while it is on; its lines and its drop are
+ * tests/aga_playstate_test.c): told once at each way the link closes, closed already, never while it lives and not for a
+ * silent transfer; and how far the PC has read the log, by the requests tools/aw_serial.py makes */
+extern void (*aw_serial_playstate_ended)(void);
+unsigned long AW_RemoteLogEnd(void);
+int AW_RemoteLogRead(unsigned long mark);
+static int play_ends;
+static void play_ended(void){play_ends++;assert(!dev && !dev_open);}
+static void play_ended_once(int n)
+{
+    assert(play_ends==n);frames(8);assert(play_ends==n);
+    assert(!AW_RemoteLogEnd() && AW_RemoteLogRead(0) && AW_RemoteLogRead(1000));   /* no link: nothing waits */
+}
+/* request OP answered: S, L, D (N 0: the log's header; else its N bytes from byte FROM) */
+static void ask(char op,unsigned long from,int n,char *text,int size)
+{
+    char data[17];unsigned long seq=next_seq;
+    snprintf(data,sizeof data,"%08lx%08lx",from,(unsigned long)n);
+    send_request(op,data,n?16:0);assert(reply(seq,text,size)=='A');
+}
+static void play_readout(void)
+{
+    char text[600],head[17];unsigned long at,end,seq;
+    aw_serial_playstate_ended=play_ended;
+    /* a sample is unread until the PC has read its last byte */
+    at=AW_RemoteLogEnd();AW_SerialLog("P1 n=1\n");end=AW_RemoteLogEnd();
+    assert(end==at+7 && !AW_RemoteLogRead(end));
+    frames(40);ask('S',0,0,text,sizeof text);ask('D',0,0,text,sizeof text);
+    assert(!AW_RemoteLogRead(end));                      /* the state and the log's header read nothing of it */
+    ask('D',at,6,text,sizeof text);assert(!strcmp(text,"P1 n=1"));
+    assert(AW_RemoteLogRead(end-1) && !AW_RemoteLogRead(end));
+    ask('D',at,7,text,sizeof text);assert(!strcmp(text,"P1 n=1\n") && AW_RemoteLogRead(end));
+    ask('D',at,3,text,sizeof text);assert(AW_RemoteLogRead(end));   /* an older part read again takes nothing back */
+    AW_SerialLog("C1 n=1\n");end=AW_RemoteLogEnd();assert(!AW_RemoteLogRead(end));
+    ask('L',0,0,text,sizeof text);assert(strstr(text,"C1 n=1\n") && AW_RemoteLogRead(end));   /* the log's last part */
+    /* each way the link closes, as for the held keys */
+    frames(400);assert(!play_ends && dev);
+    Cvar_Set("aw_serial_debug","0");frame(FRAME);play_ended_once(1);
+    arm();assert(play_ends==1);
+    dedicated(1);frame(FRAME);play_ended_once(2);dedicated(0);
+    arm();
+    fault=2;send_request('S',"",0);run_until_text("Serial debug stopped after I/O error\n",5);out_seen=out_len;
+    play_ended_once(3);
+    arm();
+    Cvar_Set("aw_serial_debug","3");frame(FRAME);assert(play_ends==4);frames(8);assert(play_ends==4);   /* and opens anew */
+    arm();play_ends=0;
+    snprintf(head,sizeof head,"%08lx%08lx",100UL,0UL);seq=next_seq;   /* a script begun and never sent: the link lives on */
+    send_request('U',head,16);assert(reply(seq,text,sizeof text)=='A');
+    frames((int)(32/FRAME));assert(!play_ends && dev);
+    AW_SerialDemoStarted();play_ended_once(1);
 }
 
 /* N frames at level 0: nothing of serial.device called, not one request made, opened or sent */
@@ -360,16 +474,19 @@ int main(int argc,char **argv)
     }
     arm();
     if(!strcmp(c,"batch-short-level0"))link_run_failed('R',1,BY_LEVEL0);
-    else if(!strcmp(c,"batch-error-arena"))link_run_failed('R',2,BY_FIGHT);
+    else if(!strcmp(c,"batch-error-dedicated"))link_run_failed('R',2,BY_DEDICATED);
     else if(!strcmp(c,"batch-short-alone"))link_run_failed('R',1,BY_NOTHING);
-    else if(!strcmp(c,"script-short-arena"))link_run_failed('X',1,BY_FIGHT);
+    else if(!strcmp(c,"script-short-dedicated"))link_run_failed('X',1,BY_DEDICATED);
     else if(!strcmp(c,"script-error-level0"))link_run_failed('X',2,BY_LEVEL0);
     else if(!strcmp(c,"script-error-alone"))link_run_failed('X',2,BY_NOTHING);
     else if(!strcmp(c,"local-same-frame"))local_run_in_the_frame_the_link_run_ends();
     else if(!strcmp(c,"local-device-error"))local_run_and_device_error();
     else if(!strcmp(c,"batch-level0"))link_run_closed(BY_LEVEL0);
-    else if(!strcmp(c,"batch-arena"))link_run_closed(BY_FIGHT);
+    else if(!strcmp(c,"batch-dedicated"))link_run_closed(BY_DEDICATED);
+    else if(!strcmp(c,"practice-fight"))practice_fight();
     else if(!strcmp(c,"script-later-part"))link_script_later_part();
+    else if(!strcmp(c,"held-keys"))held_keys();
+    else if(!strcmp(c,"play-readout"))play_readout();
     else{fprintf(stderr,"unknown case %s\n",c);return 2;}
     printf("serial cancel %s: passed\n",c);
     return 0;

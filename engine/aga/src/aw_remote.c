@@ -97,6 +97,8 @@ static const char *screen_name(void)
     return key_dest==key_game?"game":key_dest==key_menu?"menu":"message";
 }
 const char *AW_RemoteScreen(void){return screen_name();}   /* the executor's waitfor screen reads the same names */
+unsigned long AW_RemoteTicks(void);                        /* dbg playstate (aw_playstate.c): the state's ticks */
+unsigned long AW_RemoteTicks(void){return ticks;}
 int AW_RemoteLogging(void){return aw_remote.value>0;}
 static void remote_path(char *out,int size,const char *name)
 {
@@ -260,6 +262,11 @@ static void write_state(void)
     fputs("end\n",f);
     fclose(f);
 }
+/* aw_keycombo.c, set only while dbg sendkeycombo holds a key: the serial debug link closed, or gave up a silent
+ * transfer (WHY) */
+void (*aw_serial_link_ended)(const char *why);
+/* aw_playstate.c, set only while the readout of dbg playstate is on: the serial debug link closed */
+void (*aw_serial_playstate_ended)(void);
 #if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
 #include "aw_serial_amiga.h"
 #endif
@@ -273,17 +280,38 @@ int AW_RemoteDebugPortOpen(void)
     return 0;
 #endif
 }
+/* SERIAL-CONSOLE-PLAIN-TERMINAL-78: where the serial debug link's log ends now, and whether the PC has read it up to
+ * MARK, for dbg playstate, which drops a sample while the one before is not read. No link open: nothing waits */
+unsigned long AW_RemoteLogEnd(void);
+int AW_RemoteLogRead(unsigned long mark);
+unsigned long AW_RemoteLogEnd(void)
+{
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+    if(serial_link)return serial_link->wire.logged;
+#endif
+    return 0;
+}
+int AW_RemoteLogRead(unsigned long mark)
+{
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+    if(serial_link)return ((serial_link->wire.read-mark)&0xffffffffUL)<0x80000000UL;
+#endif
+    (void)mark;
+    return 1;
+}
 void AW_RemotePoll(void)
 {
     ticks++;
+#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
+    /* in a cable duel too: it opens nothing there (serial_normal), and sees that a level set in one asks for a new
+     * arming after it (SERIAL-DISCONNECT-DROPS-QUEUED-COMMAND-78) */
+    serial_frame();
+#endif
 #ifdef AW_PIT_LINK
     {extern int AW_PitOwnsInput(void);
      /* while a cable duel holds the port (aw_pit_game.inc, from the player's Cable connected to the duel's end): no file or
       * serial console; before and after it both run as in any game, and the serial debug link needs its own new arming */
      if(AW_PitOwnsInput())return;}
-#endif
-#if defined(AW_SERIAL_DEBUG) && AW_SERIAL_DEBUG
-    serial_frame();
 #endif
     /* switched off: what was collected still goes out, then the block is given back */
     if(aw_remote.value<=0){AW_RemoteLogFlush();remote_release();return;}

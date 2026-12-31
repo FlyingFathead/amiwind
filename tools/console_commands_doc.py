@@ -145,7 +145,9 @@ OWN_ROUTES |= {('aw_winkeys', 'inventory use'), ('aw_winkeys', 'inventory equip'
 # its own
 OWN_ROUTES.add(('aw_winkeys', 'inventory repair'))
 # the menu's words (DBG-NEWGAME-MAINMENU-ALIASES-77): aw_winkeys exitmenu / pick / menurows, each a command of its own
-OWN_ROUTES |= {('aw_winkeys', 'exitmenu'), ('aw_winkeys', 'menu pick'), ('aw_winkeys', 'menurows')}
+OWN_ROUTES |= {('aw_winkeys', 'exitmenu'), ('aw_winkeys', 'menu pick'), ('aw_winkeys', 'menurows'),
+               ('aw_winkeys', 'sendkey'), ('aw_winkeys', 'sendkeys'), ('aw_winkeys', 'sendkeycombo'),
+               ('aw_winkeys', 'sendmouse')}
 # and the reset commands' other names: dbg completegamerestart leads dbg newgame's row, dbg restartgame leads dbg
 # backtomainmenu's and dbg mainmenu's
 OWN_ROUTES |= {('aw_complete_game_restart', 'completegamerestart'), ('aw_restart_game', 'restartgame')}

@@ -110,8 +110,20 @@ int AW_CombatLoadout(const char *name,aw_fighter_t *out,char *chosen){
     memset(out,0,sizeof(*out));strcpy(out->name,"Arena Challenger");out->level=9;
     out->health=out->health_max=93;out->fatigue=out->fatigue_max=241;return 1;
 }
-static cvar_t *arena_cvar;
-void Cvar_RegisterVariable(cvar_t *v){v->value=(float)atof(v->string);arena_cvar=v;}
+/* the loadout the hands were given last (ARENA-LOADOUT-WEAPON-LOST-78); "" none */
+static char held_loadout[32];
+void AW_InventoryLoadout(const char *name){strcpy(held_loadout,name?name:"");}
+/* aw_combat.c: the practice loadout of the open world ("" off), given back when the Arena ends */
+static char world_loadout[32];static aw_fighter_t world_sheet;static int world_backs;
+void AW_CombatWorldLoadout(void){
+    world_backs++;aw_combat_player_preset=world_loadout[0]?&world_sheet:NULL;
+    AW_InventoryLoadout(world_loadout[0]?world_loadout:NULL);
+}
+static cvar_t *arena_cvar,*taunt_cvar;
+void Cvar_RegisterVariable(cvar_t *v){
+    v->value=(float)atof(v->string);
+    if(!strcmp(v->name,"aw_arena_taunt_seconds"))taunt_cvar=v;else arena_cvar=v;
+}
 const aw_combat_stats_t *AW_CombatStats(void){return &stats;}
 const aw_fighter_t *AW_CombatFighter(struct edict_s *e){(void)e;return &engaged;}
 int AW_GalleryArenaEnter(const char *map){enters++;strcpy(entered_map,map);return 1;}
@@ -245,6 +257,7 @@ int main(void){
     /* the set fighter (config/arena_player.json): its health and fatigue, the game's sheet comes back on exit */
     assert(aw_combat_player_preset && aw_combat_player_preset->level==9 && arena_cvar && !strcmp(arena_cvar->name,"aw_arena_player"));
     assert(p->v.health==93 && aw_character.maximum[0]==93 && aw_character.current[0]==93 && aw_character.current[2]==241);
+    assert(!strcmp(held_loadout,"fists"));                             /* the loadout in use goes to the hands */
 
     /* title card, then the fight with the fighter's frames */
     loading=1;draw();realtime+=30;draw();loading=0;                    /* a slow load: the card still shows */
@@ -255,13 +268,23 @@ int main(void){
     box_active=1;assert(AW_ArenaKey('t',1) && !local_lines);box_active=0;
     assert(AW_ArenaKey('t',1) && AW_ArenaKey('t',0) && local_lines==1);
     assert(AW_ArenaKey('T',1) && local_lines==1 && !remote_lines);
+    /* the wait between two taunts: aw_arena_taunt_seconds, 5 by default and at least, 60 at most */
+    assert(taunt_cvar && taunt_cvar->value==5);
+    realtime+=4.9;assert(AW_ArenaKey('t',1) && local_lines==1);
+    taunt_cvar->value=10;realtime+=.2;assert(AW_ArenaKey('t',1) && local_lines==2);
+    realtime+=9.9;assert(AW_ArenaKey('t',1) && local_lines==2);
+    taunt_cvar->value=0;realtime+=.2;assert(AW_ArenaKey('t',1) && local_lines==3);
+    realtime+=4.9;assert(AW_ArenaKey('t',1) && local_lines==3);
+    taunt_cvar->value=1000;realtime+=.2;assert(AW_ArenaKey('t',1) && local_lines==4);
+    realtime+=59.9;assert(AW_ArenaKey('t',1) && local_lines==4);
+    taunt_cvar->value=7;realtime+=.2;assert(AW_ArenaKey('t',1) && local_lines==5);
     assert(!AW_ArenaKey('n',1));                                       /* the fight: keys are the game's */
-    assert(AW_ArenaKey(K_F1,1));draw();assert(strstr(drawn,"dbgmode arenapit list"));AW_ArenaKey(K_ESCAPE,1);
+    assert(AW_ArenaKey(K_F1,1));draw();assert(strstr(drawn,"dbgmode arenapit list") && strstr(drawn,"T: taunt (every 7 seconds)"));AW_ArenaKey(K_ESCAPE,1);
 
     /* the result: totals, keys */
     stats.started=20;stats.ended=31.5;stats.seed=4242;stats.player_hits=7;stats.player_misses=3;stats.dealt_health=94;
-    aw_combat_result(1);draw();
-    assert(AW_ArenaKey('t',1) && local_lines==1);
+    aw_combat_result(1);draw();realtime+=70;
+    assert(AW_ArenaKey('t',1) && local_lines==5);
     assert(strstr(drawn,"VICTORY") && strstr(drawn,"11.5 s") && strstr(drawn,"7 hits, 3 misses") && strstr(drawn,"Enter: rematch"));
     assert(AW_ArenaKey(K_ENTER,1) && reloads==1);
     assert(AW_ArenaKey('s',1) && reloads==2);                          /* same seed: replayed at the next engage */
@@ -275,11 +298,32 @@ int main(void){
     AW_ArenaSpawn(p);draw();realtime+=4;draw();draw();assert(engages==3);aw_combat_result(1);
     assert(AW_ArenaKey('p',1) && toggles==1);
     assert(AW_ArenaKey(K_ESCAPE,1) && leaves==1);
-    AW_ArenaEnd();assert(!AW_ArenaActive() && clears>=1 && !aw_combat_player_preset);
+    AW_ArenaEnd();assert(!AW_ArenaActive() && clears>=1 && !aw_combat_player_preset && !held_loadout[0]);
+    run("aw_arenapit loadout sword_shield");run("aw_arenapit mevil molor");spawn_scene("vai000");AW_ArenaSpawn(p);
+    assert(aw_combat_player_preset && !strcmp(held_loadout,"sword_shield"));
+    AW_ArenaEnd();assert(!aw_combat_player_preset && !held_loadout[0]);
+    /* a practice loadout on before he came (ARENA-LOADOUT-WEAPON-LOST-78): the Arena fights with its own, a rematch too,
+     * and gives the sheet and the hands back; until v0.0.78 both were gone after the visit without a word */
+    {int fights=engages,loads=reloads;   /* the counts the checks below go on with */
+    strcpy(world_loadout,"fists");AW_CombatWorldLoadout();world_backs=0;
+    run("aw_arenapit loadout sword_shield");run("aw_arenapit mevil molor");spawn_scene("vai000");AW_ArenaSpawn(p);
+    assert(aw_combat_player_preset && aw_combat_player_preset!=&world_sheet && !strcmp(held_loadout,"sword_shield") && !world_backs);
+    draw();realtime+=4;draw();draw();aw_combat_result(1);
+    {int was=reloads;assert(AW_ArenaKey('r',1) && reloads==was+1);}
+    spawn_scene("vai000");AW_ArenaSpawn(p);
+    assert(aw_combat_player_preset!=&world_sheet && !strcmp(held_loadout,"sword_shield") && !world_backs);
+    AW_ArenaEnd();assert(aw_combat_player_preset==&world_sheet && !strcmp(held_loadout,"fists") && world_backs==1);
+    /* as his own character in the Arena, the practice loadout is off there and back after it */
+    arena_cvar->value=0;run("aw_arenapit mevil molor");spawn_scene("vai000");AW_ArenaSpawn(p);
+    assert(!aw_combat_player_preset && !held_loadout[0]);
+    AW_ArenaEnd();assert(aw_combat_player_preset==&world_sheet && !strcmp(held_loadout,"fists") && world_backs==2);
+    arena_cvar->value=1;world_loadout[0]=0;AW_CombatWorldLoadout();
+    assert(engages==fights+1);engages=fights;reloads=loads;}
     /* aw_arena_player 0: your own character */
     arena_cvar->value=0;aw_character.maximum[0]=80;aw_character.maximum[2]=300;
     run("aw_arenapit mevil molor");spawn_scene("vai000");AW_ArenaSpawn(p);
-    assert(!aw_combat_player_preset && p->v.health==80);AW_ArenaEnd();arena_cvar->value=1;
+    assert(!aw_combat_player_preset && p->v.health==80 && !held_loadout[0]);   /* his own hands, whatever the loadout */
+    AW_ArenaEnd();arena_cvar->value=1;run("aw_arenapit loadout fists");
 
     /* a gallery opponent (one pose: its own frames) */
     run("aw_arenapit caius cosades");

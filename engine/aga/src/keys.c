@@ -102,6 +102,7 @@ qboolean	keydown[256];
  * Values are from the NDK devices/inputevent.h; Amiga keys are not Ctrl.
  * Called outside the input.device interrupt, before dispatching raw input. */
 static unsigned int raw_qualifiers;     /* qualifier bits whose key this run saw held */
+static unsigned int last_qualifiers;    /* those the last raw key or mouse button still carried (a lost key-up is out) */
 static int caps_seen;
 void Key_AmigaQualifierKey(int code)
 {
@@ -115,13 +116,23 @@ void Key_AmigaQualifierKey(int code)
 void Key_AmigaQualifiers(unsigned int qualifier)
 {
     int shift,control,alt;
-    qualifier&=raw_qualifiers|(caps_seen?4u:0u);
+    last_qualifiers=qualifier&=raw_qualifiers|(caps_seen?4u:0u);
     shift=(qualifier&3)!=0;control=(qualifier&8)!=0;alt=(qualifier&48)!=0;
     if(keydown[K_SHIFT]!=shift || shift_down!=shift)Key_Event(K_SHIFT,shift);
     if(keydown[K_CTRL]!=control)Key_Event(K_CTRL,control);
     if(keydown[K_ALT]!=alt)Key_Event(K_ALT,alt);
     caps_down=(qualifier&4)!=0;
 }
+
+/* aw_keycombo.c (dbg sendkeycombo): 1 when the keyboard itself held KEY, K_SHIFT, K_CTRL or K_ALT, at the last event */
+int Key_AmigaQualifierHeld(int key)
+{
+    return (last_qualifiers&(key==K_SHIFT?3u:key==K_CTRL?8u:key==K_ALT?48u:0u))!=0;
+}
+/* aw_keycombo.c, set only while dbg sendkeycombo holds a key: sees every key event first (1: taken; 2: an up whose
+ * button command it ends itself, whatever the key is bound to by now; 4: a mouse button's down the debug HUD leaves to
+ * the game), and KEY -1 when a key is bound anew, before its old binding goes */
+int (*aw_keycombo_key)(int key,int down);
 
 typedef struct
 {
@@ -651,6 +662,8 @@ void Key_SetBinding (int keynum, char *binding)
 
     if (keynum == -1)
         return;
+    if (aw_keycombo_key)
+        aw_keycombo_key (-1, 0);
 
 // free old bindings
     if (keybindings[keynum])
@@ -895,7 +908,10 @@ void Key_Event (int key, qboolean down)
 {
     char	*kb;
     char	cmd[1024];
+    int		taken = aw_keycombo_key ? aw_keycombo_key (key, down) : 0;
 
+    if (taken == 1)
+        return;
     /* The gameplay recorder sees every key first (GAME-RECORDER-61): its own key (F7 by default, aw_recorder_key)
      * while armed, a recording keeps the event with its frame, a replay takes the live keys (its own come in through
      * here as recorded). No modifier is the recorder's: Ctrl goes on to its binding, sneak
@@ -951,8 +967,8 @@ void Key_Event (int key, qboolean down)
     }
 
     /* dbg hud inspect: the right button (Amiga K_MOUSE3; middle K_MOUSE2 too) leaves inspect
-     * mode, like dbg hud off (aw_inspect.c; INSPECT-NO-RIGHT-CLICK-EXIT-42). */
-    if (down && key_dest == key_game && aw_inspect_key && aw_inspect_key(key)) return;
+     * mode, like dbg hud off (aw_inspect.c; INSPECT-NO-RIGHT-CLICK-EXIT-42). Not for dbg sendmouse's (taken 4). */
+    if (down && key_dest == key_game && taken != 4 && aw_inspect_key && aw_inspect_key(key)) return;
 
     /* Ctrl+Alt+H: the HUD and the crosshair off and on, in and out of photo mode
      * (UI-HUD-TOGGLE-KEY-51; aw_photo.c AW_HudToggle through dbg photomode hud). */
@@ -1030,6 +1046,8 @@ void Key_Event (int key, qboolean down)
 //
     if (!down)
     {
+        if (taken)
+            return;
         kb = keybindings[key];
         if (kb && kb[0] == '+')
         {
@@ -1130,7 +1148,7 @@ void Key_ClearStates (void)
     int		i;
     shift_down=false;
     caps_down=false;
-    raw_qualifiers=0;	/* key-ups go to another window now */
+    raw_qualifiers=last_qualifiers=0;	/* key-ups go to another window now */
 
     for (i=0 ; i<256 ; i++)
     {

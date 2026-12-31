@@ -722,8 +722,9 @@ static int use_item(const aw_inventory_item_t *it){
 static void strike_enchant(edict_t *attacker,edict_t *victim){
     if(!cast_on || !sv.active || !sv_player || !attacker || !victim)return;
     if(attacker==sv_player){
+        extern int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);   /* aw_inventory.c: a loadout's weapon first */
         aw_inventory_item_t it;item_magic_t mg;
-        if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) || it.enchant_kind!=AW_ENCH_STRIKES || !item_magic(&it,&mg) ||
+        if(!AW_InventoryHeldItem(AW_SLOT_RIGHT,&it) || it.enchant_kind!=AW_ENCH_STRIKES || !item_magic(&it,&mg) ||
            mg.type!=AW_ENCH_STRIKES-1)return;
         if(item_cast(&it,&mg,victim,0))item_strikes++;
         return;

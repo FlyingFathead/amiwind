@@ -11,8 +11,11 @@ TORCH-HAND-TO-HAND-64) F left the light out and an unlit light was not drawn at 
 the weapon's stance away (the weapon hung in an idle arm); the inventory picture drew only a shield in the left hand.
 Every check below fails on that code. The behaviour of the hands and the light: tests/aga_torch_qc_test.c
 (light_lit_by_default) and tests/aga_torch_test.c."""
+import os
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -37,6 +40,46 @@ def body(text, head):
         if not depth:
             return text[at:i + 1]
     raise ValueError('unbalanced ' + head)
+
+
+HELD_SLICE = (('aw_hands.c', 'int AW_HandShowsWeapon(int goal,int magic)'),
+              ('aw_hand_models.c', 'int AW_HandCarriesLeft(int magic)'),
+              ('aw_view.c', 'static int left_put_away(void) {'),
+              ('aw_view.c', 'static entity_t *view_held('))
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a C compiler is required')
+class PracticeLoadoutHeld(unittest.TestCase):
+    """ARENA-LOADOUT-WEAPON-LOST-78, the two readers left: the body without parts drew the character's own worn weapon under
+    a practice loadout, and the light was put away by that worn weapon, not by the one in the hand. The engine's own
+    functions, compiled alone (tests/aga_view_held_test.c)."""
+
+    def test_the_body_without_parts_and_the_light_follow_the_practice_weapon(self):
+        from test_aga_native_source import NativeSourceTests
+        parts = []
+        for name, head in HELD_SLICE:
+            text = code(name)
+            parts.append(text[text.index(head):text.index('{', text.index(head))] + body(text, head))
+        with tempfile.TemporaryDirectory(prefix='aw-view-held-') as tmp:
+            (Path(tmp) / 'held_slice.c').write_text('\n'.join(parts) + '\n', encoding='latin-1')
+            NativeSourceTests().compile_run(
+                'aga_view_held_test.c', [SRC / 'mathlib.c'],
+                cflags=['-I' + tmp, '-fsanitize=address,undefined', '-fno-sanitize-recover=all'],
+                arguments=[str(Path(tmp) / 'out.txt')])
+            lines = (Path(tmp) / 'out.txt').read_text(encoding='ascii').splitlines()
+        self.assertEqual(lines, [
+            'own sword and shield: own-sword own-shield away 0',
+            'own sword, shield and light: own-sword torch away 0',
+            'own claymore and light: own-claymore away 2',
+            'practice sword over own claymore: practice-sword practice-shield away 3',
+            'practice sword over own claymore, light: practice-sword practice-shield away 3',
+            'practice sword without a shield, light: practice-sword torch away 0',
+            'practice claymore over own sword: practice-claymore away 2',
+            'practice claymore over own sword, light: practice-claymore away 2',
+            'practice sword over nothing: practice-sword practice-shield away 3',
+            'practice sword, magic ready, light: nothing away 1',
+            'practice sword put up, light: nothing away 3'])
 
 
 class FirstPerson(unittest.TestCase):
@@ -90,6 +133,8 @@ class ThirdPersonAndPicture(unittest.TestCase):
     def test_a_two_handed_weapon_puts_the_light_away(self):
         away = body(code('aw_view.c'), 'static int left_put_away(void) {')
         self.assertIn('AW_TWO_HANDED(right.weapon)?2:0', away)
+        self.assertIn('AW_InventoryHeldItem(AW_SLOT_RIGHT,&right)', away)   # a practice loadout's weapon, not his own under it
+        self.assertNotIn('AW_InventoryEquippedItem', away)
         self.assertIn('goal->_float==1', away)            # only while it is drawn
         torch = code('aw_torch.c')
         self.assertIn('a two-handed weapon is drawn', body(torch, 'static void toggle(void)'))

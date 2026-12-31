@@ -229,6 +229,12 @@ WEAK void AW_InventoryInit(void){}
 WEAK int AW_InventoryBootstrap(void){return 0;}
 WEAK int AW_InventoryEquippedItem(int slot,aw_inventory_item_t *out){(void)slot;(void)out;return 0;}
 WEAK int AW_InventoryRead(const char *id,aw_inventory_item_t *out){(void)id;(void)out;return 0;}
+/* ARENA-LOADOUT-WEAPON-LOST-78 (aw_inventory.c): no loadout, the character's own hands */
+WEAK void AW_InventoryLoadout(const char *name){(void)name;}
+WEAK void AW_CombatWorldLoadout(void){}   /* aw_combat.c: no practice loadout to give back after the Arena */
+WEAK int AW_ArenaActive(void){return 0;}   /* aw_arena.c: no Arena visit */
+WEAK int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out){return AW_InventoryEquippedItem(slot,out);}
+WEAK int AW_InventoryLoadoutOn(void){return 0;}
 WEAK int AW_InventoryCanEquip(const aw_inventory_item_t *item){(void)item;return 0;}
 WEAK int AW_InventoryEquipped(const aw_state_t *state,const char *id){(void)state;(void)id;return 0;}
 WEAK int AW_InventoryEquip(aw_state_t *state,const aw_inventory_item_t *item){(void)state;(void)item;return 0;}

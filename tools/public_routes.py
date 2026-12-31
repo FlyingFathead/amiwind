@@ -88,10 +88,11 @@ INTERIOR_LINE = re.compile(r'^INTERIOR\b')
 # The library's own routes, made before the public ones (by hand, or from a macro's road points): every other route
 # of the library is a public route, checked as one whether or not its file holds PUBLIC_MARK. A new route of the
 # library that is not made by this tool is added here by the change that adds it.
-OWN_ROUTES = ('balmora_east_to_caius.awpoint', 'balmora_hills_to_caius.awpoint', 'central_area_to_caius.awpoint',
-              'moonmoth_to_balmora.awpoint', 'moonmoth_to_caius.awpoint', 'pelagiad_to_moonmoth.awpoint',
-              'seyda_neen_to_caius.awpoint', 'seyda_neen_to_moonmoth.awpoint', 'seyda_neen_to_pelagiad.awpoint',
-              'seyda_to_pelagiad.awpoint', 'strider_port_to_caius.awpoint')
+OWN_ROUTES = ('balmora_east_to_caius.awpoint', 'balmora_hills_to_caius.awpoint', 'caius_to_arkngthand.awpoint',
+              'central_area_to_caius.awpoint', 'guild_to_arkngthand.awpoint', 'moonmoth_to_balmora.awpoint',
+              'moonmoth_to_caius.awpoint', 'pelagiad_to_moonmoth.awpoint', 'seyda_neen_to_caius.awpoint',
+              'seyda_neen_to_moonmoth.awpoint', 'seyda_neen_to_pelagiad.awpoint', 'seyda_to_pelagiad.awpoint',
+              'strider_port_to_caius.awpoint')
 END_ROW = re.compile(r'^# (?P<which>from|to): (?P<name>.+) \(cell (?P<cx>-?[0-9]+),(?P<cy>-?[0-9]+), global '
                      r'(?P<x>-?[0-9]+) (?P<y>-?[0-9]+)\)$')
 # The regions whose name in the game is not their record's (the cell reference names a region by its record): the

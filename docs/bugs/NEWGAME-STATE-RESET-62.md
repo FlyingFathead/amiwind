@@ -139,6 +139,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
 - [ARENA-DUEL-GUEST-ON-OWN-BODY-78](ARENA-DUEL-GUEST-ON-OWN-BODY-78.md): A cable duel between two games stops in its first step: the host reads Host movement refused and the guest Lost peer
 - [ARENA-DUEL-NO-ANIMATIONS-78](ARENA-DUEL-NO-ANIMATIONS-78.md): A cable duel between two games is fought unseen: no swing, hit or fall on either screen, no sound, full health bars and fists instead of the sword
+- [ARENA-LOADOUT-WEAPON-LOST-78](ARENA-LOADOUT-WEAPON-LOST-78.md): The Vivec Arena practice fighter stands with bare hands whatever weapon loadout is chosen
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
 - [ARMOUR-PIECE-NO-WEAR-73](ARMOUR-PIECE-NO-WEAR-73.md): Worn armour pieces other than the shield never lose condition when the wearer is struck
 - [ATTACK-TYPE-ANIMS-62](ATTACK-TYPE-ANIMS-62.md): With a sword and best attack off, slash, chop and thrust play the same attack animation
@@ -338,6 +339,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74](LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74.md): In the Seyda Neen lighthouse the Unarmored skill book on the table cannot be aimed at: the use key finds nothing at its spot
 - [LOAD-JOINS-READ-OLD-LIST-REROLL-75](LOAD-JOINS-READ-OLD-LIST-REROLL-75.md): Loading a saved game during play rolls levelled creature points again: the cells around the player join while the previous game's change list is still in use, so points that gave nothing get creatures whose rolls are not kept
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
+- [LOADOUT-LIGHT-AND-ARENA-RETURN-78](LOADOUT-LIGHT-AND-ARENA-RETURN-78.md): A practice loadout leaves the light in the left hand to the character's own weapon, and an Arena visit switches the loadout off
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [LOOT-STACK-TAKEN-ONE-BY-ONE-76](LOOT-STACK-TAKEN-ONE-BY-ONE-76.md): Taking a stack from a body's loot window with the mouse takes the items one at a time
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing

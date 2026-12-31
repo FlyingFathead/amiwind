@@ -6,7 +6,7 @@
    "Enter: rematch  S: same seed",
    "F1: help  Ctrl+X: leave",
    "N/B: next/prev  P: pick  Esc: leave",
-   "T: taunt (every 3 seconds)"
+   "T: taunt (every %d seconds)"
   ],
   "aw_facetrack.c": [
    "Ctrl+X: leave face tracking"

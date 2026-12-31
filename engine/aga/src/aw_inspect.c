@@ -23,7 +23,8 @@ extern int scr_copyeverything,con_notify_quiet;
 int (*aw_chim_pick)(const float *start,const float *end,aw_chim_pick_t *out);
 static const char hint_text[]="INSPECT: click pin / right exit";
 /* DBG-NPCATTACK-NO-SWINGS-73, GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74 (aw_inspect.h): the names holding the attack
- * button, oldest first; two modules take it today (aw_fight.c one name at a time, aw_gym.c the strike ring) */
+ * button, oldest first; four modules take it today, one name each at a time (aw_fight.c, aw_gym.c the strike ring,
+ * aw_ownmagic.c, aw_keycombo.c dbg sendmouse) */
 #define ATTACK_OWNERS 4
 static const char *attack_owners[ATTACK_OWNERS];
 static const char owner_hint[]="INSPECT: click is the fight's";

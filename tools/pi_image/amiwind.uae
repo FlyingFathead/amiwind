@@ -1,5 +1,10 @@
 config_description=AmiWind on a Raspberry Pi (68040+FPU, JIT, 32 MB Fast minimum): made by tools/pi_image/make_pi_image.sh
 use_gui=no
+# Amiberry opens the local serial endpoint on demand. Keep the game opt-in.
+serial_port=TCP://127.0.0.1:1234
+serial_on_demand=true
+serial_translate=disabled
+serial_hardware_ctsrts=false
 kickstart_rom_file=/opt/amiwind/data/kick.rom
 chipset=aga
 chipset_compatible=A1200

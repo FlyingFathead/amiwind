@@ -439,17 +439,19 @@ class UseBoxBehindItsDoorway(unittest.TestCase):
 
     def test_the_route_to_a_measured_box_ends_within_its_use_reach(self):
         target = function(self.glue, 'static void lr_target(edict_t *p,const char *why){')
-        self.assertIn('lr_start(p,goal,ix.spot && ix.lr_floor,lr_target_reach(p),LR_END_TARGET,why);', target)
-        reach = function(self.glue, 'static float lr_target_reach(edict_t *p){')
+        self.assertIn('lr_start(p,goal,ix.spot && ix.lr_floor,lr_target_reach(p,goal),LR_END_TARGET,why);', target)
+        reach = function(self.glue, 'static float lr_target_reach(edict_t *p,const float *goal){')
         self.assertIn('if(ix.spot)return AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);', reach)
         self.assertIn('if(ix.far || ix.window)return AW_PF_REACH_MIN*2;', reach)
-        # a person or creature, an unmeasured target and a stalled walk's way round keep the walk's stop
-        kept = 'if(ix.being || !ix.measured || ix.stage==IX_WALK)return stop_distance();'
+        # a person or creature and an unmeasured target keep the walk's stop; so does a walk within the reach already
+        # (natively: aga_goto_test.c arkngthand_door_checks), never the WALK stage by itself
+        kept = 'if(ix.being || !ix.measured)return stop_distance();'
+        self.assertIn('return AW_InteractLocalEnd(ix.stage==IX_WALK,flat_to(p,goal),', reach)
         self.assertIn(kept, reach)
-        rule = 'return AW_InteractLocalReach(ix.aim[2]-eye[2],use_reach(),stop_distance());'
+        rule = 'AW_InteractLocalReach(ix.aim[2]-eye[2],use_reach(),stop_distance()),stop_distance());'
         self.assertIn(rule, reach)
         self.assertLess(reach.index(kept), reach.index(rule))
-        self.assertEqual(self.glue.count('lr_target_reach(p)'), 1)
+        self.assertEqual(self.glue.count('lr_target_reach(p,goal)'), 1)
         # the stall's way round is planned from the WALK stage (the local route's and the grid route's have their own)
         local = function(self.glue, 'static int local_stall(edict_t *p,const float *to,const char *what,int being){')
         self.assertLess(local.index('if(ix.stage==IX_ROUTE){lr_leg(p,'), local.index('lr_target(p,"a stalled walk");'))
@@ -875,7 +877,7 @@ static struct {
 static void say(const char *fmt,...){(void)fmt;}
 static const char *verb(void){return "goto";}
 static void stage(int n){(void)n;}
-static float lr_target_reach(edict_t *p){(void)p;return 51;}
+static float lr_target_reach(edict_t *p,const float *goal){(void)p;(void)goal;return 51;}
 static void drop_setup(edict_t *p,float *goal){(void)p;(void)goal;}
 static float planned[3];
 static void lr_start(edict_t *p,float *g,int level,float reach,int end,const char *why){

@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
+_Last updated with AmiWind v0.0.78-dev4 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 - [How to use it](#how-to-use-it)
   - [The keys](#the-keys)
 - [What a recording holds](#what-a-recording-holds)
+- [Reading a recording](#reading-a-recording)
 - [How a playback retraces the session](#how-a-playback-retraces-the-session)
 - [Macros: record, save, repeat](#macros-record-save-repeat)
   - [Recording one](#recording-one)
@@ -124,6 +125,76 @@ One file (`.awr`) holds everything needed to repeat the session:
 Only what the player does is recorded. The game works out everything else again during playback, which is what makes
 it a test of a build. This differs from the engine's demo recording (`record` / `playdemo`), which stores what the
 server sent to the client: an exact replay to watch, not a run of the game's logic again.
+
+## Reading a recording
+
+`tools/awr_read.py` lists what was played in a recording: which keys, which commands, which way the player looked, and
+where he was (since v0.0.78; register: GAME-RECORDER-61). It needs only Python, reads the file and changes nothing:
+
+```
+python3 tools/awr_read.py recordings/001.awr
+```
+
+It reads both kinds: a plain recording and a macro's (the `.awr` beside its script). This is the sample of the macro
+library, `tests/macros/mechanics/tooling/recorded_sample.awr`:
+
+```
+recording   recorded_sample.awr: a macro's recording (AWR2, as text, 950 bytes)
+build       v0.0.73
+seed        12345
+save        0 bytes, profile 0, sequence 0
+start       map seyda, exterior, base, cell -2,-9, region Bitter Coast Region, local 1024 -2048 96, global -11264 -71680 384, facing 270, tilt 0
+length      0.250 s, 5 frames, 2 checkpoints
+
+   seconds   frame  what
+     0.000       0  checkpoint 1 of 2: Seyda Neen, at 1024.0 -2048.0 96.0, health 100, magicka 50, fatigue 200, bounty 0, 3 items carried, world changes 00001234
+                      attributes: Strength 40, Intelligence 41, Willpower 42, Agility 43, Speed 44, Endurance 45,
+                        Personality 46, Luck 47
+                      skills: Block 5, Armorer 6, Medium Armor 7, Heavy Armor 8, Blunt Weapon 9, Long Blade 10, Axe
+                        11, Spear 12, Athletics 13, Enchant 14, Destruction 15, Alteration 16, Illusion 17,
+                        Conjuration 18, Mysticism 19, Restoration 20, Alchemy 21, Unarmored 22, Security 23, Sneak 24,
+                        Acrobatics 25, Light Armor 26, Short Blade 27, Marksman 28, Mercantile 29, Speechcraft 30,
+                        Hand-to-hand 31
+     0.000       0  view: facing 180.0, tilt 0.0
+     0.050       1  w down
+     0.050       1  moves forward
+     0.150       3  command: echo recorded sample
+     0.150       3  w up, held 0.10 s
+     0.150       3  stops
+     0.250       5  checkpoint 2 of 2: Seyda Neen, at 1034.0 -2048.0 96.0, health 100, magicka 50, fatigue 200, bounty 0, 3 items carried, world changes 00001234
+
+read whole
+```
+
+The head names the build, the random seed, the starting save, the start and the length. A plain recording keeps no map
+name, so its start is the place and the position of its first checkpoint. (The sample is built by a test, whose frames
+look another way than its start place says; a recording from play begins with the view it started with.) Then every line is one event, with its time
+from the start in seconds and the number of its frame:
+
+- **a key or mouse button** pressed (`down`) or released (`up`), by the name `bind` uses. A key held down repeats; the
+  repeats are counted on the line of its release, with how long it was held.
+- **`command:`** a console command of a macro, or a command line of the remote test channel in a plain recording. What
+  was typed into the console of a plain recording is in it as keys.
+- **`view:`** a turn of the view, from and to. `facing` is the compass heading the debug HUD shows (0 north, 90 east),
+  `tilt` is above 0 looking down. One turn is one line: it ends when the view has rested for a quarter of a second, or
+  after 45 degrees, where the next line goes on. The mouse's moves that came with it are summed on the same line.
+- **`mouse:`** the mouse moved while the view stood still, as in a window: summed until it rests or a key is pressed.
+- **`moves`** and **`stops`**: the direction the player walks in changed.
+- **`segment`**: a benchmark segment begins or ends ([Recordings as benchmarks](#recordings-as-benchmarks)).
+- **`checkpoint`**: the place, the position on its map, the health and the hash of the world change list. A macro's
+  checkpoint also holds magicka, fatigue, the bounty, the number of carried items, the attributes and the skills: all of
+  them on the first checkpoint shown, afterwards those that changed.
+
+| Option | What it does |
+| --- | --- |
+| `--from S`, `--to S` | only the events between two times, in seconds |
+| `--keys` | only the keys and mouse buttons |
+| `--commands` | only the commands (with `--keys`: both) |
+| `--json` | the same as one JSON document, every checkpoint with all its fields |
+
+A file that was cut short is listed up to the cut, and the last line says `CUT SHORT` and where. Bytes that do not fit the
+format end the reading, and the last line says `DAMAGED`, at which byte and why; nothing is guessed. The exit code is 0
+for a recording read whole, 1 for a damaged or cut one, and 2 for a file that is no recording.
 
 ## How a playback retraces the session
 

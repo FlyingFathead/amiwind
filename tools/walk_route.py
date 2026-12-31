@@ -44,7 +44,9 @@ The plan, on a lattice of LATTICE original units (32: 8 map units) over the stre
     the main quest's ladder: the valley from the Ghostgate Shrine meets Citadel Vemynal's only over such a band);
   - a node leads to a neighbour (eight, no corner cut) when both are stood on, the rise between them is at most a step
     (STEP_HEIGHT, 8.5 map units) or the walkable slope over their distance, and the box moves clear at the higher of
-    the two heights (the same two traces as audit_walkability.scan);
+    the two heights (the same two traces as audit_walkability.scan); a rise over that, up to a step AND the walkable
+    slope together, is looked at every FINE units (Ground.stepped): a ramp that ends a step above the road is walked,
+    a ledge higher than a step or ground steeper than the walk takes is not;
   - the cheapest way (A*: length, height climbed or dropped, NEAR_COST next to a blocked node, GRID_COST along a path
     grid link where a cell has one, up to STEEP_COST more on a step steeper than 35 degrees, so the walk keeps off the
     slope limit where it can), from any node stood on within ESCAPE of the start to one within ESCAPE of a
@@ -106,6 +108,7 @@ CELL = 8192.0
 SCALE = 0.25            # frame-local map units per original unit (chim.validate.frame_of_point)
 SQUARE = 128.0          # the land's vertex spacing
 LATTICE = 32.0
+FINE = 4.0              # original units: a lattice step that rises more than a step is looked at this finely (stepped)
 MARGIN = 1024.0
 SEGMENT = 4096.0
 ESCAPE = 192.0
@@ -361,10 +364,12 @@ class Ground:
                 return blocker if blocker is not None else status
         ha, hb = self.node(a)[1], self.node(b)[1]
         run = math.hypot(a[0] - b[0], a[1] - b[1]) * self.step * SCALE
-        if abs(hb - ha) > max(STEP_HEIGHT, run * SLOPE_RISE) + 1e-6:
-            status, _, blocker = self.node(b if hb > ha else a)
-            return blocker if status == 'raised' and blocker is not None else 'rise'   # the hull it stands on
         low, high = (a, b) if ha <= hb else (b, a)
+        if abs(hb - ha) > max(STEP_HEIGHT, run * SLOPE_RISE) + 1e-6:
+            if self.stepped(low, high, run):
+                return None
+            status, _, blocker = self.node(high)
+            return blocker if status == 'raised' and blocker is not None else 'rise'   # the hull it stands on
         z = max(ha, hb) + 0.125
         pl, ph = self.local(*self.at(low)), self.local(*self.at(high))
         for s, e in (((*pl, min(ha, hb) + 0.125), (*pl, z)), ((*pl, z), (*ph, z))):
@@ -375,6 +380,34 @@ class Ground:
             if hit:
                 return hit.get('reference', 'solid')
         return None
+
+    def stepped(self, low, high, run):
+        """True when the way from node LOW up to its neighbour HIGH, RUN map units apart, is walked although it rises
+        more than one step: walkable ground and a step on one lattice step (a bridge's ramp that ends a step above
+        the road: 29 degrees and 20 units, 36 units over 32). The box goes up it FINE apart as the player walks it:
+        each floor found from a step over the one before it, no steeper than the walk takes and at most a step
+        higher, the box moving clear at the higher of the two; no more than a step and the walkable slope over the
+        whole run, and no swim's end."""
+        hl, hh = self.node(low)[1], self.node(high)[1]
+        if hh - hl > STEP_HEIGHT + run * SLOPE_RISE or 'swim' in (self.node(low)[0], self.node(high)[0]):
+            return False
+        (x0, y0), (x1, y1) = self.at(low), self.at(high)
+        count = max(1, int(math.ceil(run / (FINE * SCALE))))
+        h, at = hl, self.local(x0, y0)
+        for k in range(1, count + 1):
+            to = self.local(x0 + (x1 - x0) * k / count, y0 + (y1 - y0) * k / count)
+            f = self.scene.floor((*to, h + STEP_HEIGHT), 2 * STEP_HEIGHT)
+            self.traces += 1
+            if f['status'] != 'supported':
+                return False
+            z = max(h, f['height']) + 0.125
+            for s, e in (((*at, h + 0.125), (*at, z)), ((*at, z), (*to, z))):
+                if s != e:
+                    self.traces += 1
+                    if self.scene.trace(s, e):
+                        return False
+            h, at = f['height'], to
+        return abs(h - hh) <= 0.5                # the floor it came up to is HIGH's own, not one under or over it
 
     def reaches(self, n, goal, goal_ref):
         """True when the straight walk from node N toward GOAL (x y) is stopped by nothing but the reference GOAL_REF

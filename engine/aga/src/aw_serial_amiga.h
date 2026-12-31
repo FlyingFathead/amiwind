@@ -93,9 +93,20 @@ static int serial_asked(void)
     int level=serial_level.value==1?1:serial_level.value==2?2:serial_level.value==3?3:0;
     return serial_started || COM_CheckParm("-awserial")?level:0;
 }
+/* 1 while a duel between two machines (aw_pit_game.inc) holds the cable: the port and the keys are its own. A practice
+ * fight of one player (aw_arena.c) is ordinary single-player play, and the link stays open in it. */
+static int serial_duel(void)
+{
+#ifdef AW_PIT_LINK
+    extern int AW_PitOwnsInput(void);
+    return AW_PitOwnsInput();
+#else
+    return 0;
+#endif
+}
 static int serial_normal(void)
 {
-    return !link_multiplayer() && !AW_ArenaActive() && cls.state!=ca_dedicated && !cls.demoplayback &&
+    return !link_multiplayer() && !serial_duel() && cls.state!=ca_dedicated && !cls.demoplayback &&
            svs.maxclients==1 && (cls.state!=ca_connected || sv.active) && aw_remote.value<=0;
 }
 
@@ -149,7 +160,7 @@ static int serial_owned(void)
 }
 
 /* Close the link and cancel the run it started, if that still runs. Every way the link closes in play goes through
- * here (a device error, level 0, an arena fight or another blocked mode, a new level), so the link's run never
+ * here (a device error, level 0, a dedicated server or another blocked mode, a new level), so the link's run never
  * outlives the link, and no other run is touched. The link is closed first, so the cancellation's lines are not sent. */
 static void serial_stop(const char *why)
 {
@@ -157,6 +168,8 @@ static void serial_stop(const char *why)
     serial_close();
     serial_run[0]=0;
     if(cancel)AW_ExecCancel(why);
+    if(aw_serial_link_ended)aw_serial_link_ended("serial link closed");
+    if(aw_serial_playstate_ended)aw_serial_playstate_ended();
 }
 
 /* A DEMO STARTS (SERIAL-LINK-IN-DEFAULT-BUILD-77): cl_demo.c CL_PlayDemo_f calls this once the demo file is open, just
@@ -243,6 +256,7 @@ static void serial_frame(void)
              Sys_FloatTime()-serial_link->last_activity>30.0){
         link_file_close(&serial_link->wire);
         if(serial_link->wire.script)link_discard(&serial_link->wire);
+        if(aw_serial_link_ended)aw_serial_link_ended("serial link silent");
     }
     /* Always run permission checks, cancellation and timers at full rate. */
     {

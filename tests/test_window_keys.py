@@ -65,7 +65,8 @@ class WiringTests(unittest.TestCase):
         rows = [l.split('|') for l in (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
                 if '|aw_winkeys|' in l]
         self.assertEqual(sorted(r[1] for r in rows), ['exitmenu', 'inventory equip', 'inventory repair', 'inventory use',
-                                                      'magic select', 'menu pick', 'menurows'])
+                                                      'magic select', 'menu pick', 'menurows', 'sendkey',
+                                                      'sendkeycombo', 'sendkeys', 'sendmouse'])
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
         for words in ('dbg inventory use', 'dbg inventory equip', 'dbg magic select', 'dbg inventory repair',
                       'dbg exitmenu', 'dbg menu pick', 'dbg menurows'):

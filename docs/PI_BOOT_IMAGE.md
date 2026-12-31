@@ -1,6 +1,20 @@
 # Your own AmiWind boot stick for the Raspberry Pi
 
-_Last updated with AmiWind v0.0.77-dev5 (28 December 2026)._
+_Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [What you need](#what-you-need)
+- [Make the image](#make-the-image)
+- [Flash it and start](#flash-it-and-start)
+- [Serial debugging on the Pi](#serial-debugging-on-the-pi)
+- [A new AmiWind version](#a-new-amiwind-version)
+- [What is in it](#what-is-in-it)
+- [Running other Amiga benchmarks on the stick](#running-other-amiga-benchmarks-on-the-stick)
+- [When something goes wrong](#when-something-goes-wrong)
+
+<!-- contents end -->
 
 A USB stick or SD card that starts a Raspberry Pi straight into AmiWind: power on, a short line saying
 "Starting AmiWind v... on Amiberry ... on the Raspberry Pi ...", and you are on the prison ship. It is a plain
@@ -61,6 +75,62 @@ Write `AmiWind-Pi.img` to the stick or card with [Raspberry Pi Imager](https://w
 ("Use custom") or `dd`. Imager may offer to customise the system: say no, the image is set up already. Put it in
 the Pi and switch on. The first start takes a little longer. F12 opens Amiberry's settings; Ctrl+Alt+F2 gives a
 console on the Pi (user `amiwind`) for fixing things.
+
+## Serial debugging on the Pi
+
+The supplied Amiberry 8.5.0 preset requests a local TCP connection on
+`127.0.0.1:1234` on demand. The banner confirms the preset. Amiberry starts
+after the banner, and boot does not wait for a client. The game still starts
+with serial debugging off. The Pi connection needs a hardware check.
+
+1. Use your own Amiga system with `DEVS:serial.device` available. In a regular
+   single-player game, open the console and enter `aw_serial_debug 2`.
+2. On the Pi, check `ss -ltnp`. The listener on port 1234 should belong to
+   Amiberry and have local address `127.0.0.1:1234`. If it is absent or bound
+   elsewhere, stop and check the preset. Do not expose the port to the LAN.
+3. On a personal stick with SSH already configured, you can forward the port
+   from your PC with `ssh -N -L 127.0.0.1:1234:127.0.0.1:1234 amiwind@PI_HOST`.
+   Replace `PI_HOST` with your Pi host name. The clean image has no SSH service.
+4. Follow the [Serial guide](EXPERIMENTAL-SERIAL.md#toolkit-serial) using port
+   1234 on the client computer. Disconnect the client, enter `aw_serial_debug 0`
+   in the game and close any forward when finished.
+
+Both builders require the four serial lines from `tools/pi_image/amiwind.uae`
+exactly once. The startup script takes those, or a USB serial adapter in place
+of the address (below). If startup rejects a changed preset, restore those lines
+in `/home/amiwind/.config/amiberry/conf/default.uae`.
+
+### A serial cable to another machine
+
+For a null modem cable, plug a USB serial adapter into the Pi and change one
+line of the installed preset
+(`/home/amiwind/.config/amiberry/conf/default.uae`):
+
+```
+serial_port=/dev/ttyUSB0
+```
+
+`/dev/ttyACM0` and the adapter's lasting name under `/dev/serial/by-id/` work
+too. Leave the other three serial lines as they are. The start waits, and looks
+again every 10 seconds, while the adapter is not plugged in. Every network
+address other than `127.0.0.1:1234` is refused, and so is every other device:
+the Pi's own pins are not RS-232 and belong to the system.
+
+A new `AmiWind-v*.hdf` does not change the start script on the stick. A stick
+made before v0.0.78-dev5 refuses the line above until it has all three of these,
+from the same version:
+
+- `tools/pi_image/clean/amiwind-start` as `/usr/local/bin/amiwind-start`, with
+  mode 755;
+- `TimeoutStartSec=infinity` in the `[Service]` part of
+  `/etc/systemd/system/amiwind.service`, then `sudo systemctl daemon-reload`;
+- `sudo usermod -aG dialout amiwind`, so that the user may open the adapter.
+
+Or make a new stick. Your saved games are inside the AmiWind image on the old
+one: copy that `AmiWind-v*.hdf` off first. The cable is checked with simulated
+devices; it has not been tried on a Pi with an adapter yet.
+
+Keep any passwords, keys and Amiga system files on your own machine.
 
 ## A new AmiWind version
 

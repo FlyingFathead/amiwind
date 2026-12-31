@@ -74,7 +74,7 @@ class ReadyMagicStance(unittest.TestCase):
         self.assertIn('aw_hand_weapon_hidden=weapon_hidden;', view)
         self.assertIn('drawn=goal && AW_HandShowsWeapon(goal->_float==1,aw_magic_readied);', view)
         # PLAYER-CASTING-59: the third-person stance is the original's spell stance, the cast by the spell's range
-        self.assertIn('aw_magic_readied?AW_PW_SPELL:AW_InventoryEquippedWeaponType()', view)
+        self.assertIn('aw_magic_readied?AW_PW_SPELL:AW_InventoryHeldWeaponType()', view)
         self.assertIn('if(aw_magic_readied)s.range=', view)
         self.assertIn('AW_HandShowsWeapon(goal->_float==1,aw_magic_readied) && !(torch', code('aw_mwhost.c'))
         # with magic ready the attack button is the cast, taken before the fight sees it

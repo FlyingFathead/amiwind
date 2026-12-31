@@ -257,6 +257,7 @@ def build(a):
     for tool in ('xz', 'resize2fs', 'debugfs'):
         if not shutil.which(tool):
             raise SystemExit('missing tool: %s' % tool)
+    run(['bash', HERE / 'clean/amiwind-start', '--check-serial', HERE / 'amiwind.uae'])
     hdf_sha = sha256(hdf)
     if a.hdf_sha256 and a.hdf_sha256 != hdf_sha:
         raise SystemExit('--hdf SHA-256 %s, expected %s' % (hdf_sha, a.hdf_sha256))

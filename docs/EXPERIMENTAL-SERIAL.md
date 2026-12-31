@@ -1,6 +1,6 @@
 # Experimental serial debug channel
 
-_Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
+_Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,8 @@ _Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
 - [Closed by default: what it costs](#closed-by-default-what-it-costs)
 - [The client: tools/aw_serial.py](#the-client-toolsaw_serialpy)
 - [Toolkit Serial](#toolkit-serial)
+- [Keys sent to the game](#keys-sent-to-the-game)
+- [The play readout](#the-play-readout)
 - [Receiving is not running](#receiving-is-not-running)
 - [The log stream and lost lines](#the-log-stream-and-lost-lines)
 - [Full log dumps, read back](#full-log-dumps-read-back)
@@ -112,11 +114,14 @@ delay separately in a duel.
 
 It opens only in normal single-player play. These close it and cancel a batch or script it started:
 
-- an arena fight (any arena mode; a later duel mode must count as one),
 - a dedicated server, the remote console (`aw_remote` above 0),
 - level 0,
 - a device error: a request that fails, a write shorter than the frame (the reply to a run request included), a read
   past its buffer. The console prints "Serial debug stopped after I/O error".
+
+A duel between two machines over the cable (`aw_pit`) starts only with the link at level 0 and shut, and while it lasts
+no level opens it. New in v0.0.78-dev4: a practice fight against the computer (`dbgmode arenapit`) keeps the link open,
+takes `dbg sendkeycombo` and `dbg sendmouse`, and is read with `dbg playstate`, so a PC can play it over the cable.
 
 After one of these, it stays closed until it is armed again: set 0, wait one frame, then set the level. It is never
 opened again by itself, also not after a device error while the level stays. Changing the level between 1 and 3
@@ -210,7 +215,7 @@ One request at a time over one connection: `--port N` for an emulator's loopback
 bridge. Use a private, trusted machine. Telnet and Raw carry plain text. Never forward this port.
 For a real Amiga, switch both computers off before connecting or disconnecting the null-modem cable.
 Start both machines only after connecting it. AmigaOS needs `DEVS:serial.device`. Close other serial
-clients, leave the Arena, start an ordinary single-player game, enter `aw_serial_debug 2` locally
+clients, leave a cable duel, start an ordinary single-player game, enter `aw_serial_debug 2` locally
 and wait for `Serial debug level 2 ready`. A failed open must be resolved on the Amiga first.
 
 On the host, pick **one** of these commands. The first connects to the emulator's serial socket on
@@ -275,6 +280,9 @@ response. Unrelated console lines can appear first.
   `initial: true` when timing fresh output. Each fragment names its line and raw byte range
   from `start` inclusive to `end` exclusive. `complete: true` marks the line ending.
   JSON text maps bytes one to one using Latin-1. The raw file remains authoritative.
+- `GAP` marks output that never reached the PC. `start` is where the raw file goes on and `reason` says whether
+  the game printed too much or a range expired during the read. See
+  [the log stream and lost lines](#the-log-stream-and-lost-lines).
 - `ERROR` and `CLOSE` record the stop reason. An unanswered transmission can appear without
   an acknowledgement. The bridge never retries automatically.
 
@@ -376,12 +384,18 @@ and timing files as the local terminal. Run a single controller. Close other ser
    the game's acceptance and output. After an interrupted request check the transcript before
    deciding whether to send it again.
 5. Choose **Disconnect**, wait for the session to close, then use `aw_serial_debug 0` on the
-   Amiga. Closing the PC session leaves the game's setting alone. A lost controller expires
-   after two minutes without contact. Reloading loses the pairing. Use a new host code after
-   the previous session ends. A command that is still queued when the session ends is cancelled
+   Amiga. Closing the PC session leaves the game's setting alone. Reloading or closing the paired
+   tab does not end the session. After 10 seconds without contact the PC prints a new code when
+   an open Serial page next asks for the status. Enter it in the reloaded page, or in another tab,
+   to control the same session. The old tab then can only watch. Until the code is entered, the old
+   tab may still come back. After two minutes without contact the session ends. A late poll,
+   command or new code cannot revive it, even during a long console read. A command that is still queued when the session ends is cancelled
    before it is sent and never replayed: the page says so, and the transcript and the timeline
    (`CANCELLED`) record it. A command the bridge has already taken is never reported as
    cancelled: look for its reply in the transcript.
+   If the link failed in the first console read after a command was accepted, the terminal reports
+   incomplete capture. Do not resend the command. Check the game state before continuing.
+   A burst of output that the link could not keep up with is only marked as a gap. The session goes on.
 
 The helper listens on `127.0.0.1:2381` and accepts one local Toolkit origin. The emulator
 target is also on loopback. Keep both ports private. Use a dedicated private folder outside
@@ -394,6 +408,170 @@ To [exchange a complete script](#the-client-toolsaw_serialpy), disconnect the To
 and use `script-put` or `script-get` with the same endpoint. Uploading to RAM and running
 a script are separate actions. The Toolkit command field accepts game commands and the
 bridge shortcuts `/state`, `/version`, `/history` and `/link`. It cannot choose files on the host.
+
+## Keys sent to the game
+
+`dbg sendkeycombo COMBO [MS]` holds keys down together for a set time, as a player at the keyboard does.
+`dbg sendkeycombo SHIFT+W 1500` makes him run forward for a second and a half. It is a console command like any other:
+the client's `cmd`, `console` and `bridge`, the Toolkit's Serial page, a batch and a script all send it, and it works
+without the serial link too. Two more commands work the windows: `dbg sendkey KEY` taps one named key and
+`dbg sendkeys TEXT` types into the player's or a potion's name field.
+
+| Command | What it does |
+| --- | --- |
+| `dbg sendkeycombo SHIFT+W 1500` | Holds both keys for 1500 ms (1 to 10000), then lets go of them |
+| `dbg sendkeycombo SPACE` | No time: a tap, down for one whole frame of the game |
+| `dbg sendmouse LMB 600` | Holds the left mouse button for 600 ms: a blow. `MMB` and `RMB` are the middle and the right one |
+| `dbg sendmouse move 680 0` | Moves the mouse once, 680 pixels to the right: about a right angle at the default settings |
+| `dbg sendkeycombo release` | Lets go of everything either command holds; `dbg sendmouse release` is the same |
+
+A combo is one to eight keys joined by `+`, in any case: SHIFT, CTRL and ALT, the letters, the digits, the names of
+`dbg sendkey` (ESC, ENTER, TAB, SPACE, BACKSPACE, DELETE, LEFT, RIGHT, UP, DOWN, HOME, END, PAGEUP, PAGEDOWN), F1 to
+F12, and the mouse buttons (below). The keys go down in the
+order written and come up in the reverse order through the game's own key handler, so the player's bindings and settings
+decide what they do. The whole line is checked first: a wrong one presses nothing.
+
+**The mouse buttons have two names each**, and they differ while the debug HUD is on (`dbg hud on`). LMB, MMB and RMB
+are the game's: the left button strikes and pins nothing, and the middle and right ones do what they are bound to and
+leave the HUD open. They work in a combo too: `dbg sendkeycombo SHIFT+LMB 600`. MOUSE1, MOUSE2 (the middle button on the
+Amiga) and MOUSE3 (the right one) are the player's own click: with the HUD on the first pins what he aims at and gives
+no blow, and the other two close the HUD. With the HUD off the two names do the same.
+
+**The mouse is moved by `dbg sendmouse move X Y`**, X to the right and Y down, each from -2000 to 2000 pixels: the view turns
+as under the player's hand, by his own mouse sensitivity, and in a window the pointer moves. What a combo holds stays
+held, so he can turn while he walks. The line `sendmouse: moved 680 0` answers it; `hdg` and `pitch` of the play readout
+say where he looks now.
+
+A second combo adds to what is held (`W 3000`, then `LMB 300`: a blow while walking), each with its own time. A key
+the command holds already takes the time of the new combo, with no gap, so a walk can be renewed before it ends. Eight
+keys at most are held at once.
+
+**Ctrl is the sneak key** by default, and it does what it does under a player's finger. With the option Sneak key: Toggle
+(`aw_sneak_toggle 1`, the default) each press changes the stance: `CTRL+W 2000` starts sneaking, walks for two seconds
+and leaves him sneaking; `dbg sendkeycombo CTRL` stands him up again, and `CTRL+W` sent to a sneaking player stands him
+up and walks. With Sneak key: Hold (`aw_sneak_toggle 0`) he sneaks exactly while the keys are down.
+
+The console prints a line when the keys go down and one when they come up, with the reason, so a script can wait for it:
+
+    dbg sendkeycombo SHIFT+W 1500
+    waitfor line "let go SHIFT+W" timeout 5
+
+    sendkeycombo: pressed SHIFT+W for 1500 ms
+    sendkeycombo: let go SHIFT+W (time)
+
+The lines of `dbg sendmouse` start with `sendkeycombo:` as well (`sendkeycombo: let go LMB (time)`).
+
+**No key stays down.** The game keeps the time, not the PC, so a hold ends by itself whatever becomes of the cable: in
+the first frame the game serves after its time, ten seconds at most. That is not an exact clock: a slow frame or a pause
+of the game ends it as much later. It ends at once, for every key the command holds, with one of these reasons:
+
+- `release`; `serial link closed` (level 0, a new level, a device error, any other reason the link closes for) and
+  `serial link silent` (the 30-second limit of an upload or a file read);
+- `map change` (a border of the outdoor map is one), `load`, `New Game`, `death`, `the game ended`;
+- `window opened: NAME`, `window closed` (for keys sent into a window), `console opened`, `a message line has the keys`;
+- `a demo plays`, `the recorder records or plays`, `a cable duel has the keys`,
+  `another scripted input is running`, `a multiplayer game`;
+- `a key was bound` (any key) and `the game let every key go` (its window lost the focus, or a video started).
+
+Nothing tells the game that a cable was pulled between two commands: then the hold's own time ends it, ten seconds at
+most.
+
+What a key gave the game ends with it, also when a window takes the key's release or the key is bound to something else
+by then: a guard held with `MOUSE3` is down after the inventory opened. Nothing else ends with it: a Shift bound to the
+guard in the meantime ends the run it started and leaves a guard the player holds with another button up. The end goes
+through the game's command buffer.
+When that is full (a long configuration file is running), the line says `keys up MOUSE3 (REASON), an end waits for room in
+the command buffer`; the first frame with room ends it, and a second line says so, with the reason
+`room in the command buffer again`. Until then the guard stays up. The player's other keys and buttons are not touched
+for it.
+
+The player's own keys stay his. A key he holds already is not pressed again and not let go (the line says so), and one he
+presses while the command holds it is his from then on: what it gave the game ends when he lets go. Shift, Ctrl and Alt
+count as his while the last key or mouse button reported them down, so one whose release the game never got does not stay
+down after the hold.
+
+It is refused, with one line and nothing pressed, while any of the states above has the keys, while the console is open
+(`the console has the keys`: the command is for the link, a script or a bound key, not for typing in the game's own
+console) and while the game is loading. A key bound to a button command of over 22 letters (the game's own have at most ten) and a
+nearly full command buffer are refused too. In a script or a batch a refusal cancels the run.
+
+What it costs is in [what the debug features cost](performance/DEBUG_COST.md).
+
+## The play readout
+
+`dbg playstate on` prints the game as text, a few short lines once a second, for whoever plays it over the link without
+seeing the picture: where the player is, what he faces, how he is, whom he fights, who fights him and from where, and what the last hit did. With
+[the keys above](#keys-sent-to-the-game) the game can be played from the other end of the cable. It is a console command
+like any other, and its lines are console lines: `log --follow`, `console` and `bridge` show them, a script's
+`waitfor line` sees them, and it works without the serial link too.
+
+| Command | What it does |
+| --- | --- |
+| `dbg playstate on` | A sample in each second of real time, until `off` or until the link closes |
+| `dbg playstate off` | Ends it; `dbg all off` does too |
+| `dbg playstate once` | One sample now, also while the readout is off |
+
+One sample:
+
+    P1 n=42 tick=812 scene=seyda local=0,-48,72 hdg=90 pitch=-8 win=game hp=42/60 mp=23/50 ft=89/120
+    C1 n=42 aim=17 hp=19/45 enemy=18 hit=7 src=18 dst=me kind=blow dmg=4 age_ms=160 foes=1
+    E1 n=42 ref=18 hp=31/55 dist=128 brg=45 dz=-6 id=mudcrab
+
+The fields keep their order. `-` is none and `?` is not known: a number is only ever what the game itself holds.
+
+| Line P1, the player | What it is |
+| --- | --- |
+| `n` | The sample's number, the same in all its lines. A gap is samples left out (below) |
+| `tick` | The game's `ticks`, as `state` prints them |
+| `scene` | The scene he stands in, as `state` prints it |
+| `local` | His place on that map, whole units, as `dbg pos` counts them |
+| `hdg`, `pitch` | The way he looks: compass degrees (0 north, 90 east) and the tilt, down positive |
+| `win` | The window open, by the names of `waitfor screen`; `game` in play |
+| `hp`, `mp`, `ft` | Health, magicka and fatigue, now and at most, in whole points; `?` before there is a character |
+
+| Line C1, the fight | What it is |
+| --- | --- |
+| `aim`, `hp` | The person, creature or body in the view's middle, by its reference number as `dbg actorstate` takes it, and its health. `?` for the health of one nothing has changed since the game data |
+| `enemy` | The actor of the enemy health bar: the one the player last struck at, while the bar shows. One that attacks first is not here before he strikes back; its hits are, as `src` |
+| `hit` | How many hits the readout has seen |
+| `src`, `dst` | Who struck whom in the last one: a reference number, or `me` for the player |
+| `kind` | `blow`, `shot`, or `fatigue` for one that took fatigue alone |
+| `dmg` | What it took, in points; one decimal when it is not whole |
+| `age_ms` | How long ago it landed, in milliseconds of real time |
+| `foes` | How many persons and creatures fight the player now, however far away: alive, and he is the one they fight |
+
+Each of the nearest four of them has a line E1, the nearest first. There is none while nobody fights him.
+
+| Line E1, one who fights him | What it is |
+| --- | --- |
+| `ref`, `hp` | Its reference number (`e` and a number for one without: below), and its health now and at most |
+| `dist` | How far away it stands on the ground, from the middle of one to the middle of the other, in the map's units |
+| `brg` | Which way it is from where he looks, in degrees to the right: 0 ahead, 90 right, 180 behind, 270 left |
+| `dz` | How much higher it stands, in the same units; negative is lower |
+| `id` | Its name in the game data, at most 31 letters, always the last field: it can hold spaces |
+
+An actor the game data did not place, such as an opponent of the Vivec Arena, has no reference number. It is named by
+`e` and its entity number, as in `e57`, the same in `aim`, `enemy`, `src`, `dst` and `ref` for as long as it stands on
+this map. `dbg actorstate` does not take that name.
+
+A hit is a blow or a shot that landed, given or taken by the player. A miss and a block are none
+(`dbg combat readout on` tells those), and the blows of two other actors are not told. A spell, a fall, lava and drowning
+show in `hp` alone. The last hit is forgotten on a new map, on a load and at New Game, and its fields are `-` until the
+next one; `once` with the readout off prints `?` for them, as nothing was counted.
+
+**No old samples.** While the PC has not read the last sample from the link, the next one is left out and only its
+number goes on. A reader that stops finds that one old sample and then a new one, never a queue. While a map loads there
+is no sample. The lines P1 and C1 are about 190 bytes together, and each line E1 about 65 more.
+
+**It ends with the link**: at level 0, a new level, a device error or any other reason the link closes for, the game
+prints `playstate: off (serial link closed)`. Without a link it goes on until `off`. A new map, a load and New Game leave
+it on. It is not saved.
+
+The lines never show over the view, and they come with the console stream off too (`dbg consolestream off`), as the reply
+to a command does. Nothing in the game changes for them: no actor's record is made, and nothing the game keeps is
+written.
+
+What it costs is in [what the debug features cost](performance/DEBUG_COST.md).
 
 ## Receiving is not running
 
@@ -428,7 +606,14 @@ Sequence loss is detected, never hidden:
   seconds on the emulator port), and a missing reply may mean the request was carried out.
 - When the client falls more than the ring behind, it stops with "log gap: N bytes, M line endings lost or guest
   restarted"; a range the ring no longer holds is refused as "log range expired".
+- The `bridge` and the Toolkit's Serial page go on after such a gap. The transcript says once that output is missing
+  and shows the newest whole lines the guest still holds, 4 KiB at most. It gives no number of lost bytes: after a
+  restart the guest counts from zero again. FILE.lines gets `gap OFFSET`, where the raw FILE goes on, then
+  `resumed N partial P`, the number of the first line after the gap and whether that line was cut. A lost link, a
+  broken frame or any other refusal still ends the session. A command is never sent again.
 - The line endings received must add up to the guest's own count, or it stops with "log line sequence mismatch".
+  This also holds for the read after a gap when it takes everything the guest still holds. When it takes only the
+  newest part, the count before that part is not known.
 - An overrun before attaching is reported as INCOMPLETE with the discarded count.
 
 Capture before reproducing a fault. The live stream never writes to the game disk. Use a closed disk log to
@@ -603,15 +788,15 @@ tests.test_serial_debug_off tests.test_serial_link_choice tests.test_serial_life
 repository. They use socket pairs, a pseudo-terminal, the
 real wire codec, batch parser, script reader and executor, and mocked device completion; tests/test_aw_serial_cancel.py
 runs the adapter itself on simulated frames with a scripted serial.device (a reply write made short or failed after
-a run request, then level 0 or an arena fight, and runs started from the console) and counts every call of the device:
+a run request, then level 0 or a dedicated server, and runs started from the console) and counts every call of the device:
 none at level 0 through start-up, 400 frames, console prints and a simulated archive round (the archived variables'
 text built in memory and their values set again; no config file is written or read), one open for a level or
 `-awserial`; each of six deliberately broken adapters must fail that check. tests/test_aw_serial_quiet.py runs the
 same adapter through quake.rc and its start-up files with a counter of its own on every call the link makes: its
 memory, the port, the request, the device and each I/O, the exit list, files, the command buffer and the executor,
 console prints, console captures and variables. At level 0 it finds none through start-up, 400 frames, 2,000
-console prints with the stream and the remote log on and off, config.cfg written and read again, a load, an arena
-fight, a dedicated server, the remote console, a listen server, a network game, a demo and shutdown. It then follows
+console prints with the stream and the remote log on and off, config.cfg written and read again, a load, a practice
+fight, a cable duel, a dedicated server, the remote console, a listen server, a network game, a demo and shutdown. It then follows
 each level, `-awserial`, a level from a start-up file and from a test drive's test.cfg, the demo and multiplayer
 latches, a device error and its rearming, and a return to 0 (the close, the free and the cancel of the link's own
 run, then nothing). Demos are played through the game's own demo code (cl_demo.c, linked beside the fixture) and

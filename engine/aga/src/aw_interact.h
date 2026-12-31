@@ -425,6 +425,15 @@ int AW_InteractBandWords(float half,float dz,float reach,float stop,char *out,in
  * -59 3004 464, global 32531 -80143 1859, facing N 006, tilt 0, 187 from the door (v0.0.76-dev2 image); on the
  * v0.0.75-dev2 image the walk stalled there and used it, 34 from the eye. A door's reach 56 less 8 at its height: 48. */
 float AW_InteractLocalReach(float dz,float reach,float stop);
+/* INTERACT-WAISTWORKS-DOOR-NO-WAY-76, the walk that begins near its door: how near the local route ends, AWAY from the
+ * goal on the level now, ROOM what AW_InteractLocalReach gives, STOP the walk's stop. The stop only for a walk that
+ * goes on already (WALKING: the WALK stage, whose keys begin before its route is planned) and stands within ROOM: a
+ * way round what is in its line. From farther off ROOM, stalled or not: nearer is what it lacks. Origin: up to
+ * v0.0.78-dev3 every plan of the WALK stage took the stop, so also the first plan of a walk begun nearer its door
+ * than the path grid's points. The outer door of Arkngthand (reference 83130) keeps the player's box 44 from its use
+ * box's middle: from map vf0944, Exterior, cell 0,-2, local 1874 -811 933, facing S 184, tilt 0, 68 away, no
+ * lattice had a place within 32, and the walk stood 65 from it, beyond its use reach 56, stall after stall. */
+float AW_InteractLocalEnd(int walking,float away,float room,float stop);
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the way down to a target on a floor below by a drop, as the player steps off a ledge
  * (aw_localroute.h DROPS; aw_interact.c lr_target, drop_frame), never a teleport, a levitation or a debug shortcut.
  * AW_InteractDropWanted: 1 when no place on the player's floor can use the target (the band of AW_InteractStandBand

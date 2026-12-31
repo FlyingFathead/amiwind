@@ -207,8 +207,16 @@ static void legs(void){
     assert(!AW_DbgRouteLegLine(&r,0,3,0,0,line,sizeof(line)));
     assert(!AW_DbgRouteLegLine(&r,0,0,0,0,line,40));   /* too short a line: refused, never cut */
 }
+/* a full route is kept to its last point: written, read back the same, its last place without an exit */
+static void full_reads_back(const float end[3],int segs){
+    int k;
+    assert(r.full && r.segs==segs && AW_DbgRouteText(&r,"full","x",text,sizeof(text))>0);
+    if(!AW_DbgRouteParse(text,&back,name,build,why,sizeof(why))){fprintf(stderr,"a full route: %s\n",why);assert(0);}
+    assert(back.points==r.points && back.segs==segs && !back.seg[segs-1].left && !back.seg[segs-1].door);
+    for(k=0;k<3;k++)assert(fabsf(back.at[back.points-1][k]-end[k])<0.06f);
+}
 static void limits(void){
-    float at[3];int i;
+    float at[3],door[3]={9000,9000,0};int i;
     AW_DbgRouteClear(&r);
     at[0]=0;at[1]=0;at[2]=0;
     assert(AW_DbgRouteBegin(&r,0,"gym",NULL,at,0));
@@ -218,10 +226,22 @@ static void limits(void){
     }
     assert(r.full && r.points==AW_ROUTE_POINTS);
     assert(!AW_DbgRouteSample(&r,at,0) && r.points==AW_ROUTE_POINTS);
+    full_reads_back(r.at[AW_ROUTE_POINTS-1],1);
+    /* a door after the last point there is room for: no place after it, and no exit to one */
+    memcpy(at,r.at[AW_ROUTE_POINTS-1],sizeof(at));
+    assert(!AW_DbgRouteLeave(&r,1,32637,0,"gym2",NULL,door,0));full_reads_back(at,1);
+    /* the last point is the one before the door itself */
+    AW_DbgRouteClear(&r);at[0]=at[1]=at[2]=0;assert(AW_DbgRouteBegin(&r,0,"gym",NULL,at,0));
+    for(i=1;r.points<AW_ROUTE_POINTS-1;i++){at[0]=(float)(i*30);at[1]=(i&1)?0:200;AW_DbgRouteSample(&r,at,0);}
+    at[0]+=30;at[1]=100;AW_DbgRouteSample(&r,at,0);
+    assert(!AW_DbgRouteLeave(&r,1,32637,0,"gym2",NULL,door,0) && r.points==AW_ROUTE_POINTS);
+    full_reads_back(r.at[AW_ROUTE_POINTS-1],1);
     AW_DbgRouteClear(&r);
     at[0]=0;
     for(i=0;i<AW_ROUTE_SEGS;i++)assert(i?AW_DbgRouteLeave(&r,2,0,0,"gym",NULL,at,0):AW_DbgRouteBegin(&r,0,"gym",NULL,at,0));
     assert(!AW_DbgRouteLeave(&r,2,0,0,"gym",NULL,at,0) && r.full && r.segs==AW_ROUTE_SEGS);
+    full_reads_back(at,AW_ROUTE_SEGS);
+    assert(!AW_DbgRouteLeave(&r,1,32637,0,"gym",NULL,at,0));full_reads_back(at,AW_ROUTE_SEGS);
     /* a facing out of the circle is brought into it */
     AW_DbgRouteClear(&r);assert(AW_DbgRouteBegin(&r,0,"gym",NULL,at,-90) && r.facing[0]==270);
 }

@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
+_Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -124,7 +124,11 @@ Loadouts: `dbgmode arenapit loadout NAME` picks one of config/arena_player.json'
 loadouts for the next fight: fists (default), sword_shield, mace_shield,
 axe_shield, shortsword, spear, claymore. A shield needs a one-handed weapon.
 `dbg combat loadout NAME` uses the same test sheet for fights in the world
-(`dbg combat loadout off` ends it).
+(`dbg combat loadout off` ends it). An Arena visit has its own and gives this one
+back; during the visit `NAME` is refused and `off` counts from its end. A weapon loadout fights with its own weapon and
+shield, and the first-person hands and the weapon box show them, whatever your
+character holds. Your own gear is not read, worn down or changed by such a fight.
+With fists you fight with what your character holds.
 
 Other switches:
 
@@ -466,8 +470,15 @@ your own master file when the image is built.
   seconds) it flees. Flyers and swimmers already came straight at you. `dbg combat` says it on its "Chases beyond the
   collision" line: the steps taken (on the distant terrain layer), the steps refused at water and at a rise too steep,
   the chases given up, and the fighters set on the held ground (and those that found no floor there). Its cost is two
-  ground lookups, one chunk range and at most one terrain layer sample of four heights a think, no trace; the route
-  search it replaces cost up to two traces and the step three.
+  ground lookups, at most two chunk ranges and two terrain layer samples of four heights a think (at most six where the
+  ground falls off under him), no trace; the route search it replaces cost up to two traces and the step three. Setting
+  him on the held ground takes up to two traces (up, then down), once, and again at each think while no floor is found.
+  A fighter out there who stands on a bridge, a deck, a quay or a rock waits on it (v0.0.78): when his feet are more than
+  a stair over the terrain under his whole body, no step is taken, in a flight neither, because nothing beyond the
+  collision tells how far a deck goes on, how it slopes or where it is broken. When you come near enough for the
+  collision to reach him (about 396 units at the default view distance) he is set on the deck and comes to you over it.
+  "dbg combat" counts the waits. Before v0.0.78 his first step put him on the terrain below (Snowy Granius on the Dwemer
+  bridge before Arkngthand, from 623 to 391), where neither could reach the other.
 - A fighter that cannot fight its target at all gives up (v0.0.74, OpenMW 0.53 `aicombataction.cpp` canFight,
   `aicombat.cpp` attack). It asks at each reaction, fleeing or not, in the original's order: a target hidden by
   magic (Invisibility, or Chameleon 75 or more) that it does not notice; for a creature that only swims, a target
@@ -1652,6 +1663,8 @@ the four fighters (about 0.3 MB each).
   and highest ground of the chunk it crosses: its height out there is an estimate within that range (it is not drawn
   there, beyond the view distance), and water stops it only where the whole chunk is water, so it may cross a narrow
   stream or a pond out there. It is set on the real floor when it reaches the held ground.
+- A walking fighter who stands on a bridge or a rock beyond the collision does not follow you while you keep away from
+  him; one who starts on open ground takes the terrain's way also where a bridge would carry him.
 - A saved game keeps who is dead, who was fighting and every fight order with its target (the actors' rows of the
   world change list and the actor records), and the fights start again after loading. It does not keep a fight's
   moment: a swing or a spell under way, a knockdown, the recovery timers and the fighters' paths start fresh.

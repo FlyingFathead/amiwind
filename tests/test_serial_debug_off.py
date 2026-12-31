@@ -77,7 +77,7 @@ STDIO = {'script_open(path)': 'fopen(path,"rb")', 'script_missing(f,path)': '(!(
          'script_seek': 'fseek', 'script_tell': 'ftell', 'script_eof': 'feof', 'script_error': 'ferror',
          'script_close': 'fclose'}
 # what the play-mode check must refuse (aw_serial_amiga.h serial_normal)
-NORMAL = ('!link_multiplayer()', '!AW_ArenaActive()', 'cls.state!=ca_dedicated', '!cls.demoplayback',
+NORMAL = ('!link_multiplayer()', '!serial_duel()', 'cls.state!=ca_dedicated', '!cls.demoplayback',
           'svs.maxclients==1', '(cls.state!=ca_connected || sv.active)', 'aw_remote.value<=0')
 # the files a start option could be written in: scripts, sources, settings, launcher and emulator configurations
 TEXT_SUFFIXES = {'', '.py', '.c', '.h', '.s', '.asm', '.i', '.cfg', '.json', '.txt', '.sh', '.ini', '.uae', '.conf',
@@ -170,6 +170,8 @@ def open_refused(adapter, remote, movie):
         bad.append('serial_frame: no level or a blocked mode closes it and returns before it is opened or read')
     if re.search(r'\bserial_close\s*\(', frame):
         bad.append('serial_frame: every close goes through serial_stop, which cancels the run the link started')
+    if 'return AW_PitOwnsInput();' not in function_body(adapter, 'serial_duel'):
+        bad.append('serial_duel: a duel between two machines, which owns the port and the keys')
     normal = function_body(adapter, 'serial_normal')
     missing = [x for x in NORMAL if x not in normal]
     if missing:
@@ -395,7 +397,8 @@ class OpenedOnlyWhenAsked(unittest.TestCase):
             'on by default': ('{"aw_serial_debug","0"}', '{"aw_serial_debug","2"}'),
             'latch skipped at level 0': ('    if(link_multiplayer() && !serial_told && (level || serial_link)){',
                                          '    if(level && link_multiplayer() && !serial_told){'),
-            'no arena check': ('!AW_ArenaActive() && ', ''),
+            'no duel check': ('!serial_duel() && ', ''),
+            'never a duel': ('    return AW_PitOwnsInput();\n', '    return 0;\n'),
             'no demo check': ('!cls.demoplayback &&', '1 &&'),
             'no latch': ('        serial_networked=1;\n', '        ;\n'),
             'opened before the check': ('    if(!level || !serial_normal()){',

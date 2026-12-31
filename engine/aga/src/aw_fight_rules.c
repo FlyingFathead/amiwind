@@ -565,7 +565,7 @@ int AW_StanceOf(int state,int goal,int magic,int weapon){
     return weapon?AW_STANCE_WEAPON:AW_STANCE_FISTS;
 }
 int AW_StanceStep(const aw_stance_view_t *v,char *why,int size){
-    int now=AW_StanceOf(v->state,v->goal,v->magic,v->weapon),done;
+    int now=AW_StanceOf(v->state,v->goal,v->magic,v->weapon),kept=v->kept && !v->loadout,done;
     say(why,size,"");
     if(v->want<AW_STANCE_NONE || v->want>AW_STANCE_MAGIC){say(why,size,"no such stance");return AW_STANCE_FAILED;}
     /* DBG-FIGHT-FISTS-WEAPON-CARRIED-76: the inventory window's equip refused the weapon to put on: failed at once, with
@@ -579,8 +579,13 @@ int AW_StanceStep(const aw_stance_view_t *v,char *why,int size){
     /* reached: the hands still in it; the weapon stance with no weapon equipped is the fists (said so), unless the
      * weapon a fists request took off, or the one a fight chose, is carried: it goes on first */
     done=now==v->want || (v->want==AW_STANCE_WEAPON && now==AW_STANCE_FISTS);
-    if(v->want==AW_STANCE_WEAPON && !v->weapon && v->kept)done=0;
+    if(v->want==AW_STANCE_WEAPON && !v->weapon && kept)done=0;
     if(done)return AW_STANCE_DONE;
+    if(v->want==AW_STANCE_FISTS && v->weapon && v->loadout){
+        say(why,size,"the practice loadout's weapon stays in the hand (dbg combat loadout off or the fists loadout "
+            "ends it); nothing was taken off");
+        return AW_STANCE_FAILED;
+    }
     if(v->waited>=AW_STANCE_GIVE_UP){
         if(why && size>0)snprintf(why,(size_t)size,"the hands did not come to %s in %.0f s of play (%s now, %d presses)",
                                   AW_StanceWord(v->want),(double)AW_STANCE_GIVE_UP,AW_StanceWord(now),v->presses);
@@ -595,7 +600,7 @@ int AW_StanceStep(const aw_stance_view_t *v,char *why,int size){
     switch(v->want){
     case AW_STANCE_NONE:return now==AW_STANCE_MAGIC?AW_STANCE_PRESS_R:AW_STANCE_PRESS_F;   /* its own key lowers it */
     case AW_STANCE_MAGIC:return AW_STANCE_PRESS_R;          /* from the weapon or none: R (the weapon goes away) */
-    case AW_STANCE_WEAPON:return !v->weapon && v->kept?AW_STANCE_PUT_ON:AW_STANCE_PRESS_F;   /* from none or magic: F */
+    case AW_STANCE_WEAPON:return !v->weapon && kept?AW_STANCE_PUT_ON:AW_STANCE_PRESS_F;   /* from none or magic: F */
     default:return v->weapon?AW_STANCE_TAKE_OFF:AW_STANCE_PRESS_F;                         /* the fists */
     }
 }

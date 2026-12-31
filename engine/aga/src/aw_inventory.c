@@ -1303,9 +1303,57 @@ int AW_InventoryCanEquip(const aw_inventory_item_t *item){
     }
     return 1;
 }
+/* ARENA-LOADOUT-WEAPON-LOST-78: a set fighter with a weapon loadout (config/arena_player.json; the Vivec Arena, dbg
+ * combat loadout) fights with the loadout's own weapon and shield, which its sheet has (arena/player.txt). Before, the
+ * fight read the character's hands into that sheet: the loadout's sword was gone, fists when he held nothing, and a
+ * blow wore his own gear down. While one is on, the sheet stays as it is, nothing the character wears is read into the
+ * fight, worn down or cast by a blow, and the hands show the loadout's items. His slots are never written. The fists
+ * loadout is not in the table: with it he fights with what he holds. */
+static const struct {const char *name,*weapon,*shield;} loadouts[]={
+    {"sword_shield","steel longsword","steel_shield"},{"mace_shield","steel mace","iron_shield"},
+    {"axe_shield","steel war axe","chitin_shield"},{"shortsword","steel shortsword",NULL},
+    {"spear","steel spear",NULL},{"claymore","steel claymore",NULL}};
+static struct {int on;aw_inventory_item_t hand[2];} loadout;   /* the right hand's, the left's; no id: nothing drawn */
+void AW_InventoryLoadout(const char *name);   /* NULL or one without a weapon: the character's own hands again */
+void AW_InventoryLoadout(const char *name){
+    extern const char *aw_duel_weapon;        /* aw_ui.c: the weapon box of the HUD */
+    int i;
+    memset(&loadout,0,sizeof(loadout));aw_duel_weapon=NULL;
+    for(i=0;name && i<(int)(sizeof(loadouts)/sizeof(loadouts[0]));i++){
+        if(strcmp(name,loadouts[i].name))continue;
+        loadout.on=1;
+        if(AW_InventoryRead(loadouts[i].weapon,&loadout.hand[0]))aw_duel_weapon=loadouts[i].weapon;
+        else loadout.hand[0].id[0]=0;
+        if(!loadouts[i].shield || !AW_InventoryRead(loadouts[i].shield,&loadout.hand[1]))loadout.hand[1].id[0]=0;
+    }
+}
+/* what a hand fights with: the loadout's item while one is on, else the character's */
+int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);
+int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out){
+    if(!loadout.on || (slot!=AW_SLOT_RIGHT && slot!=AW_SLOT_LEFT))return AW_InventoryEquippedItem(slot,out);
+    if(!loadout.hand[slot==AW_SLOT_LEFT].id[0])return 0;
+    *out=loadout.hand[slot==AW_SLOT_LEFT];return 1;
+}
+/* 1 while a loadout's weapon is fought with: nothing of the character's own is put on or taken off for a fight */
+int AW_InventoryLoadoutOn(void);
+int AW_InventoryLoadoutOn(void){return loadout.on;}
+/* the id of what a hand fights with ("" none), and the right one's weapon type as AW_InventoryEquippedWeaponType
+ * counts it: what the player's body shows in its hands (aw_view.c) */
+const char *AW_InventoryHeldId(int slot);
+const char *AW_InventoryHeldId(int slot){
+    if(slot<0 || slot>=AW_INVENTORY_SLOTS)return "";
+    if(!loadout.on || (slot!=AW_SLOT_RIGHT && slot!=AW_SLOT_LEFT))return aw_state.inventory.equipped[slot];
+    return loadout.hand[slot==AW_SLOT_LEFT].id;
+}
+int AW_InventoryHeldWeaponType(void);
+int AW_InventoryHeldWeaponType(void){
+    aw_inventory_item_t item;
+    if(!AW_InventoryHeldItem(AW_SLOT_RIGHT,&item) || item.category!=AW_INV_WEAPON || item.weapon<1)return -1;
+    return item.weapon-1;
+}
 static int inv_block_item(char id[64],char model[64]){
     aw_inventory_item_t item;
-    if(!AW_InventoryEquippedItem(AW_SLOT_LEFT,&item) || item.category!=AW_INV_ARMOUR ||
+    if(!AW_InventoryHeldItem(AW_SLOT_LEFT,&item) || item.category!=AW_INV_ARMOUR ||
        item.subtype!=8 || !item.model[0])return 0;
     strcpy(id,item.id);strcpy(model,item.model);return 1;
 }
@@ -1314,7 +1362,7 @@ static int inv_block_item(char id[64],char model[64]){
  * type, OpenMW 0.51 weapontype.cpp getActiveWeapon; the same item the strike key uses, aw_security.c tool_in_hand). */
 static int inv_weapon_item(int *weapon,char model[64]){
     aw_inventory_item_t item;
-    if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) || !item.model[0])return 0;
+    if(!AW_InventoryHeldItem(AW_SLOT_RIGHT,&item) || !item.model[0])return 0;
     if((item.flags&AW_INV_TOOL) && (item.tool_kind==AW_TOOL_PICK || item.tool_kind==AW_TOOL_PROBE)){
         *weapon=AW_HAND_PICKPROBE_ITEM;strcpy(model,item.model);return 1;
     }
@@ -1324,7 +1372,7 @@ static int inv_weapon_item(int *weapon,char model[64]){
 /* the right hand holds a bow, crossbow or thrown weapon (aw_combat.c: no melee blow with it) */
 static int inv_ranged(void){
     aw_inventory_item_t item;
-    return AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) && item.category==AW_INV_WEAPON && AW_INV_RANGED(item.weapon);
+    return AW_InventoryHeldItem(AW_SLOT_RIGHT,&item) && item.category==AW_INV_WEAPON && AW_INV_RANGED(item.weapon);
 }
 /* INVENTORY-EQUIP-KINDS-NOT-YET-67 (aw_combat.c aw_combat_player_round and aw_combat_player_spend_round, declared there):
  * the player's round for the right-hand weapon, as OpenMW 0.53 takes it (mwmechanics/character.cpp 1319-1329: a bow's
@@ -1391,7 +1439,7 @@ void AW_InventoryRoundsBind(void){
  * enchanted, the default "enchanted weapons are magical") */
 static int inv_weapon_normal(void){
     aw_inventory_item_t item;
-    if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) || item.category!=AW_INV_WEAPON)return 1;
+    if(!AW_InventoryHeldItem(AW_SLOT_RIGHT,&item) || item.category!=AW_INV_WEAPON)return 1;
     return !(item.weapon_flags&(AW_WEAPON_MAGICAL|AW_WEAPON_SILVER)) && !item.enchantment[0];   /* AW_CombatIsNormalWeapon */
 }
 static float inv_condition(const char *id){
@@ -1474,6 +1522,7 @@ void AW_MagicFrame(float seconds){
 }
 static void inv_store(const aw_fighter_t *sheet){
     int kind,index,slot;float current,maximum,value;aw_inventory_item_t item;
+    if(loadout.on)return;                 /* the wear is the loadout's, not his own sword's of the same kind */
     for(kind=0;kind<2;kind++){
         slot=kind?AW_SLOT_LEFT:AW_SLOT_RIGHT;
         if(!AW_InventoryEquippedItem(slot,&item))continue;
@@ -1489,7 +1538,7 @@ static void inv_store(const aw_fighter_t *sheet){
 }
 static void inv_combat(aw_fighter_t *sheet){
     aw_inventory_item_t item;int i;float base;
-    if(!aw_state.inventory.initialized)return;
+    if(!aw_state.inventory.initialized || loadout.on)return;   /* a loadout: the sheet has its weapon and shield */
     /* Replace the held fields with actual owned inventory. No passive ring
      * spell is applied: CastWhenUsed is not a wearing effect. */
     sheet->weapon=0;sheet->weapon_skill=AW_SK_H2H;sheet->shield=0;
@@ -1864,7 +1913,7 @@ int AW_InventoryGearWear(int hit,int points){
     static const unsigned char equip[10]={AW_SLOT_CUIRASS,AW_SLOT_HELMET,AW_SLOT_GREAVES,AW_SLOT_BOOTS,AW_SLOT_LPAULDRON,
         AW_SLOT_RPAULDRON,AW_SLOT_LGAUNTLET,AW_SLOT_RGAUNTLET,AW_SLOT_LEFT,AW_SLOT_RIGHT};
     aw_inventory_item_t item;int slot;
-    if(hit<0 || hit>9)return -1;
+    if(hit<0 || hit>9 || loadout.on)return -1;
     slot=equip[hit];
     if(!AW_InventoryEquippedItem(slot,&item) || !(item.health>0) ||
        (hit<9?item.category!=AW_INV_ARMOUR || AW_InventoryHitSlot(AW_InventoryArmourSlot(item.subtype))!=hit:

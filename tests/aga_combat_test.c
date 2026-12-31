@@ -21,6 +21,12 @@ unsigned long aw_sv_move_calls;aw_character_t aw_character;
 int (*aw_combat_enemy_bar)(float *,float *);void (*aw_combat_scene)(void);int (*aw_combat_input_locked)(void);
 int (*aw_combat_buttons)(int);int (*aw_combat_guard_marker)(void);   /* cl_input.c, aw_ui.c */
 void (*aw_defaults_migrate)(int level);                                /* aw_fog.c: the saved configuration's defaults level */
+/* the loadout the hands were given last (aw_inventory.c), "" his own */
+static char hands_loadout[32];
+void AW_InventoryLoadout(const char *name);void AW_CombatWorldLoadout(void);
+void AW_InventoryLoadout(const char *name){strcpy(hands_loadout,name?name:"");}
+static int arena_visit;                                                 /* aw_arena.c: an Arena visit goes on */
+int AW_ArenaActive(void){return arena_visit;}
 /* CORPSE-SINKS-INTO-GROUND-70: the body's rest hook and record (aw_combat.c, not in aw_combat.h); the test's hook answers
  * REST_ANSWER with the origin REST_LIFT over where the actor fell, and keeps what it was asked */
 extern int (*aw_combat_body_rest)(edict_t *e,const float base[3],int first,float out[3]);
@@ -682,6 +688,20 @@ static void see_blow(struct edict_s *attacker,struct edict_s *victim,int attack,
                      const aw_fighter_t *a,const aw_fighter_t *v){
     (void)attacker;(void)attack;(void)out;(void)a;
     if(victim==paralyzed_edict){seen_blows++;seen_paralyzed=v->paralyzed;}}
+/* SERIAL-CONSOLE-PLAIN-TERMINAL-78: the hits told to dbg playstate (aw_combat.c aw_combat_hit_seen, NULL while its readout
+ * is off): since TELL, how many of each kind, their damage, who struck whom last, and the new maps told */
+extern void (*aw_combat_hit_seen)(struct edict_s *from,struct edict_s *on,const char *kind,float damage);
+static struct {unsigned long blows,shots,fatigue,maps,all;float damage;edict_t *from,*on;} told;
+static void see_hit(struct edict_s *from,struct edict_s *on,const char *kind,float damage){
+    if(!on){assert(!from && !kind && !damage);told.maps++;return;}
+    assert(from && from!=on && damage>=0);
+    if(!strcmp(kind,"blow"))told.blows++;else if(!strcmp(kind,"shot"))told.shots++;
+    else{assert(!strcmp(kind,"fatigue"));told.fatigue++;}
+    told.all++;told.damage+=damage;told.from=from;told.on=on;}
+static void tell(int on){memset(&told,0,sizeof(told));aw_combat_hit_seen=on?see_hit:NULL;}
+/* the damage the player gave and took, health and fatigue, as the fight counts it */
+static float given_all(void){return AW_CombatStats()->dealt_health+AW_CombatStats()->dealt_fatigue;}
+static float taken_all(void){return AW_CombatStats()->taken_health+AW_CombatStats()->taken_fatigue;}
 /* NPC-DRINK-POTIONS-74: the item catalogue's side of a fighter's potions (aw_alchemy.c in the game): AITM row 44 a
  * potion of Restore Health 20 points for 1 s (base cost 1), any other row no potion; every ask counted. The drink (the
  * landing on the fighter and the Drink sound) is counted with its fighter, its time and its effects; it heals nothing
@@ -809,15 +829,66 @@ int main(void){
         write_file("arena/player.txt","AWAP2\ndefault fists\nloadout:fists\tArena Challenger\t9\t67 36 59 60 66 55 35 40\t"
             "23 6 16 11 33 11 16 11 38 6 6 6 6 6 6 23 6 38 15 47 47 32 15 32 15 15 47\t93.0 72 241\t0 0\t0 26 0 0 0 0 0 0 0 0 0\t8.618 0\tp\t0 0 0\n"
             "loadout:sword_shield\tArena Challenger\t9\t67 36 59 60 66 55 35 40\t"
-            "40 6 16 11 33 40 16 11 38 6 6 6 6 6 6 23 6 38 15 47 47 32 15 32 15 15 47\t93.0 72 241\t0 0\t2 5 2 14 1 20 4 18 1.0 1.35 20.0\t9.5 1\tp\t900 300 2\n");
+            "40 6 16 11 33 40 16 11 38 6 6 6 6 6 6 23 6 38 15 47 47 32 15 32 15 15 47\t93.0 72 241\t0 0\t2 5 2 14 1 20 4 18 1.0 1.35 20.0\t9.5 1\tp\t900 300 2\n"
+            /* its name is right and its attributes are not eight numbers */
+            "loadout:broken\tArena Challenger\t9\t67 36 59\t"
+            "40 6 16 11 33 40 16 11 38 6 6 6 6 6 6 23 6 38 15 47 47 32 15 32 15 15 47\t93.0 72 241\t0 0\t2 5 2 14 1 20 4 18 1.0 1.35 20.0\t9.5 1\tp\t900 300 2\n"
+            /* its skills are not 27 numbers: a word after the second, a word after the last, one number too many or too few */
+#define SKILLS_ROW(NAME,SKILLS) "loadout:" NAME "\tArena Challenger\t9\t67 36 59 60 66 55 35 40\t" SKILLS \
+            "\t93.0 72 241\t0 0\t2 5 2 14 1 20 4 18 1.0 1.35 20.0\t9.5 1\tp\t900 300 2\n"
+            SKILLS_ROW("word","40 6 X")
+            SKILLS_ROW("after","40 6 16 11 33 40 16 11 38 6 6 6 6 6 6 23 6 38 15 47 47 32 15 32 15 15 47 X")
+            SKILLS_ROW("many","40 6 16 11 33 40 16 11 38 6 6 6 6 6 6 23 6 38 15 47 47 32 15 32 15 15 47 9")
+            SKILLS_ROW("few","40 6 16 11 33 40 16 11 38 6 6 6 6 6 6 23 6 38 15 47 47 32 15 32 15 15")
+            SKILLS_ROW("spaced","40 6 16 11 33 40 16 11 38 6 6 6 6 6 6 23 6 38 15 47 47 32 15 32 15 15 47 "));
+#undef SKILLS_ROW
         assert(AW_CombatLoadout("",&preset,used) && !strcmp(used,"fists") && preset.skills[AW_SK_H2H]==47 && preset.health_max==93);
         assert(AW_CombatLoadout("sword_shield",&preset,used) && preset.weapon==2 && preset.shield && preset.weapon_health_max==900 &&
                preset.shield_health_max==300 && preset.shield_class==2);
         assert(!AW_CombatLoadout("claymore",&preset,used) && !AW_CombatLoadout("sword",&preset,used));
+        /* a row that does not read leaves the sheet and the name as they were */
+        assert(!AW_CombatLoadout("broken",&preset,used) && preset.weapon==2 && preset.health_max==93 && preset.level==9 &&
+               !strcmp(used,"sword_shield"));
+        {
+            static const char *const bad[]={"word","after","many","few"};aw_fighter_t before=preset;
+            for(i=0;i<4;i++)assert(!AW_CombatLoadout(bad[i],&preset,used) && !memcmp(&preset,&before,sizeof(before)) &&
+                                   !strcmp(used,"sword_shield"));
+            assert(AW_CombatLoadout("spaced",&preset,used) && !memcmp(&preset.skills,&before.skills,sizeof(before.skills)));
+        }
         assert(AW_CombatLoadout(NULL,&preset,used));
         aw_combat_player_preset=&preset;AW_CombatPlayerSheet(&f);
         assert(f.skills[AW_SK_H2H]==47 && f.health==60 && f.health_max==93 && !strcmp(f.name,"You") && f.armor>8.6f);
         aw_combat_player_preset=NULL;
+        /* dbg combat loadout, and an Arena visit in between (ARENA-LOADOUT-WEAPON-LOST-78): the Arena sets its own sheet
+         * and hands, and AW_CombatWorldLoadout gives the practice loadout back */
+        run("aw_combat_cmd loadout sword_shield");
+        assert(aw_combat_player_preset && aw_combat_player_preset->weapon==2 && !strcmp(hands_loadout,"sword_shield"));
+        aw_combat_player_preset=&preset;AW_InventoryLoadout("fists");
+        AW_CombatWorldLoadout();
+        assert(aw_combat_player_preset!=&preset && aw_combat_player_preset->weapon==2 && !strcmp(hands_loadout,"sword_shield"));
+        /* an unknown name, or a row that does not read, changes nothing */
+        run("aw_combat_cmd loadout nobody");run("aw_combat_cmd loadout broken");
+        assert(aw_combat_player_preset && aw_combat_player_preset->weapon==2 && aw_combat_player_preset->health_max==93 &&
+               !strcmp(hands_loadout,"sword_shield"));
+        /* another name in the Arena is refused: its fight keeps its own, and the one before comes back after it */
+        arena_visit=1;aw_combat_player_preset=&preset;AW_InventoryLoadout("fists");run("aw_combat_cmd loadout fists");
+        assert(aw_combat_player_preset==&preset && !strcmp(hands_loadout,"fists"));
+        arena_visit=0;AW_CombatWorldLoadout();
+        assert(aw_combat_player_preset!=&preset && aw_combat_player_preset->weapon==2 && !strcmp(hands_loadout,"sword_shield"));
+        /* off in the Arena: the Arena's stays for its fight, the rematch too, and nothing comes back after it */
+        arena_visit=1;aw_combat_player_preset=&preset;AW_InventoryLoadout("fists");
+        run("aw_combat_cmd loadout sword_shield");run("aw_combat_cmd loadout off");
+        assert(aw_combat_player_preset==&preset && !strcmp(hands_loadout,"fists"));
+        aw_combat_player_preset=&preset;run("aw_combat_cmd loadout off");
+        assert(aw_combat_player_preset==&preset && !strcmp(hands_loadout,"fists"));
+        arena_visit=0;AW_CombatWorldLoadout();assert(!aw_combat_player_preset && !hands_loadout[0]);
+        /* his own character in the Arena (aw_arena_player 0): neither changes his hands */
+        arena_visit=1;run("aw_combat_cmd loadout sword_shield");assert(!aw_combat_player_preset && !hands_loadout[0]);
+        run("aw_combat_cmd loadout off");assert(!aw_combat_player_preset && !hands_loadout[0]);
+        arena_visit=0;AW_CombatWorldLoadout();assert(!aw_combat_player_preset && !hands_loadout[0]);
+        /* off in the world: his own hands at once */
+        run("aw_combat_cmd loadout fists");assert(aw_combat_player_preset && !strcmp(hands_loadout,"fists"));
+        run("aw_combat_cmd loadout off");assert(!aw_combat_player_preset && !hands_loadout[0]);
     }
     AW_CombatPlayerSheet(&f);
     assert(f.health==60 && f.fatigue_max==200 && f.skills[AW_SK_H2H]==30 && !f.weapon && f.armor>5.84f && f.armor<5.86f);
@@ -1069,6 +1140,12 @@ int main(void){
                AW_CombatHostiles()==hostiles && aw_combat_input_locked());
         assert(live->weapon==2 && live->shield && live->armor==12 &&
                live->weapon_health==123 && live->shield_health==45);
+        /* dbg combat loadout in an Arena fight, and off with none on in the world: the fighter who is down stays down,
+         * his sheet the same one (ARENA-LOADOUT-WEAPON-LOST-78) */
+        arena_visit=1;run("aw_combat_cmd loadout sword_shield");run("aw_combat_cmd loadout off");arena_visit=0;
+        run("aw_combat_cmd loadout off");
+        assert(AW_CombatPlayer()==live && live->health==hp && live->fatigue==fp && live->knocked==2 &&
+               live->weapon_health==123 && aw_combat_input_locked() && !aw_combat_player_preset);
         /* A disabled combat simulation must not retain its movement lock:
          * recovery is suspended while the raw cvar is off. */
         Cvar_SetValue("aw_combat",0);
@@ -2355,6 +2432,25 @@ int main(void){
      AW_CombatClear();aw_combat_blow_seen=NULL;aw_combat_effect_magnitude=NULL;paralyzed_edict=NULL;paralyze_magnitude=0;
      stationary=0;p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=was_z;
      p->v.mins[2]=was_mins;}
+    /* SERIAL-CONSOLE-PLAIN-TERMINAL-78: every blow of an NPC that lands on the player is told once, with the damage the
+     * fight counts, and no miss and no block is; in god mode it is told with no damage */
+    {int k,god,was_flags=(int)p->v.flags;float taken0,was_z=p->v.origin[2],was_mins=p->v.mins[2];unsigned long hits0,past0;
+     for(god=0;god<2;god++){
+         AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;p->v.origin[2]=0;p->v.mins[2]=0;
+         npc->v.solid=SOLID_BBOX;npc->v.health=0;npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];
+         npc->v.origin[2]=0;stationary=1;p->v.flags=(float)(god?(was_flags|FL_GODMODE):(was_flags&~FL_GODMODE));
+         assert(AW_CombatActorLoad("mevil molor",&f) && f.weapon);assert(AW_CombatEngage(npc,&f,NULL));
+         hits0=AW_CombatStats()->npc_hits;past0=AW_CombatStats()->npc_misses;taken0=taken_all();tell(1);
+         for(k=0;k<20000 && (AW_CombatStats()->npc_hits<hits0+5 || AW_CombatStats()->npc_misses==past0);k++)tick(1);
+         printf("hits told (an NPC's blows%s): %lu of %lu hits, %lu missed or blocked, damage %.2f of %.2f\n",god?", god mode":"",
+                told.all,AW_CombatStats()->npc_hits-hits0,AW_CombatStats()->npc_misses-past0,(double)told.damage,
+                (double)(taken_all()-taken0));
+         fflush(stdout);
+         assert(told.all>=5 && told.all==AW_CombatStats()->npc_hits-hits0 && told.blows==told.all);
+         assert(AW_CombatStats()->npc_misses>past0 && told.from==npc && told.on==p && !told.maps);
+         assert(fabsf(told.damage-(taken_all()-taken0))<.01f && (god?told.damage==0:told.damage>0));
+     }
+     tell(0);AW_CombatClear();stationary=0;p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[2]=was_z;p->v.mins[2]=was_mins;}
     /* ACTOR-BLOCK-RULES-DIFFER-69: Mevil Molor (a mace and a shield) faces the player's blows, every one he can block
      * blocked (iBlockMinChance 100). (1) Standing, held from swinging (the kit's draw): the block plays from its clip's
      * first frame, "block start" (the code before: from its hit key, frame 32), and once the draw is over his next swing
@@ -2419,11 +2515,15 @@ int main(void){
          assert(AW_CombatEngage(npc,&a,layout));
          for(k=0;k<300;k++){tick(1);if(AW_CombatSwingClock(npc,&sec,&hit,&q) && q>=0)break;}
          assert(q>=0 && q<.1f && sec>5.9f && sec<6.1f);
-         swings=AW_CombatStats()->npc_swings;hits=AW_CombatStats()->player_hits;
+         swings=AW_CombatStats()->npc_swings;hits=AW_CombatStats()->player_hits;tell(1);
+         {float given0=given_all();
          p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
          for(k=0;k<60 && AW_CombatStats()->player_hits==hits;k++)tick(1);
          fields[1][0]._float=2;tick(2);
          assert(AW_CombatStats()->player_hits==hits+1 && AW_CombatStats()->npc_swings==swings);
+         /* SERIAL-CONSOLE-PLAIN-TERMINAL-78: his fist on a standing foe takes fatigue alone, told so with what it took */
+         assert(told.all==1 && told.fatigue==1 && told.from==p && told.on==npc && told.damage>0);
+         assert(fabsf(told.damage-(given_all()-given0))<.01f);tell(0);}
          printf("hit mid-swing (%s): its swing at %.2f after the blow\n",who?"a creature":"a person",
                 AW_CombatSwingClock(npc,&sec,&hit,&q)?(double)q:-1.0);
          assert(AW_CombatSwingClock(npc,&sec,&hit,&q) && q>0 && q<1);         /* it goes on */
@@ -2996,7 +3096,7 @@ int main(void){
      inv_n=0;sheet_right=-1;sheet_left=43;
      assert(AW_CombatEngage(npc,&a,"idle:0:4:0.6667 run:4:6:0.1556 attack:10:8:0.1500:0.667 hit:18:3:0.3333 "
                                    "knock:21:4:0.6667 death:25:6:0.3333 block:31:4:0.3333"));tick(20);
-     blocks=AW_CombatStats()->npc_blocks;hits2=AW_CombatStats()->player_hits;
+     blocks=AW_CombatStats()->npc_blocks;hits2=AW_CombatStats()->player_hits;tell(1);
      for(run_no=0;run_no<3;run_no++){   /* three swings: the first blocked breaks the shield, the others land */
          unsigned long hits1=AW_CombatStats()->player_hits,blocks1=AW_CombatStats()->npc_blocks;
          p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
@@ -3009,6 +3109,7 @@ int main(void){
             f && f->shield?"on":"off");
      fflush(stdout);
      assert(AW_CombatStats()->npc_blocks==blocks+1 && broke_calls==1 && broke_row==43 && broke_actor==npc && f && !f->shield);
+     assert(told.all==AW_CombatStats()->player_hits-hits2);tell(0);   /* the blocked blow is not told */
      AW_CombatClear();Cvar_SetValue("aw_combat_dice",was_dice);model.numframes=31;kit_drawing=0;
      aw_combat_settings.iBlockMinChance=10;aw_combat_settings.iBlockMaxChance=50;
      if(&aw_combat_item_broke)aw_combat_item_broke=NULL;
@@ -3080,14 +3181,14 @@ int main(void){
      /* stationary: out of arrows an archer closes in by hand (ACTOR-RANGED-COMBAT-MISSING-66), and that blow is no round's
       * hit; with the archer held in place every hit counted here is a shot (gate 17767: 3 casts of 4 hits, stationary 0) */
      ranged_actor=1;arrows=3;removed=0;shot_player=p;shot_body=NULL;stationary=1;charms=0;charm_item=-2;
-     hits0=AW_CombatStats()->npc_hits;
-     assert(AW_CombatEngage(npc,&a,NULL));
+     assert(AW_CombatEngage(npc,&a,NULL));hits0=AW_CombatStats()->npc_hits;tell(1);
      for(k=0;k<3000 && removed<3;k++)tick(1);
      tick(300);
      printf("enchanted rounds, an archer's: %d cast of %lu hits on the player, row %d, the archer at %.0f (from 500)\n",charms,
             AW_CombatStats()->npc_hits-hits0,charm_item,(double)npc->v.origin[0]);
      fflush(stdout);
      assert(removed==3 && charms>0 && (unsigned long)charms==AW_CombatStats()->npc_hits-hits0);
+     assert(told.shots==(unsigned long)charms && told.all==told.shots && told.from==npc && told.on==p && told.damage>0);tell(0);
      assert(charm_shooter==npc && charm_victim==p && charm_item==40 && !charm_id[0]);
      AW_CombatClear();ranged_actor=0;shot_player=NULL;stationary=0;aw_combat_shot_enchant=NULL;
      aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;
@@ -3184,7 +3285,7 @@ int main(void){
      aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
      aw_combat_shot_seen=test_shot_seen;memset(&seen_shot,0,sizeof(seen_shot));
      assert(AW_CombatEngage(resident,&b,NULL));
-     uses0=skill_uses[AW_SK_MARKSMAN];hits0=AW_CombatStats()->player_hits;
+     uses0=skill_uses[AW_SK_MARKSMAN];hits0=AW_CombatStats()->player_hits;tell(1);
      for(k=0;k<31;k++){
          if(k==30){p->v.v_angle[0]=45;p->v.v_angle[1]=0;}                /* the last one away from it, down at the floor */
          p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
@@ -3200,6 +3301,8 @@ int main(void){
      assert(seen_shot.hits>0 && seen_shot.misses>0 && seen_shot.skill==AW_SK_MARKSMAN && seen_shot.weapon==10);
      assert(skill_uses[AW_SK_MARKSMAN]-uses0==seen_shot.hits);           /* a hit trains, a miss and a stop never */
      assert(AW_CombatStats()->player_hits-hits0==(unsigned long)seen_shot.hits);   /* the observer's hits are the game's */
+     assert(told.shots==(unsigned long)seen_shot.hits && told.all==told.shots && told.from==p && told.on==resident);
+     assert(told.damage>0);tell(0);                                       /* no miss and no stopped shot is told */
      AW_CombatClear();shot_body=NULL;stationary=0;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;
      aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;aw_combat_shot_seen=NULL;
      aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
@@ -3401,7 +3504,8 @@ int main(void){
      npc->v.solid=SOLID_BBOX;npc->v.origin[0]=p->v.origin[0]-100;npc->v.origin[1]=p->v.origin[1];
      fields[2][4]._float=341046;assert(AW_CombatEngage(npc,&crab,NULL) && AW_CombatSlotState(npc,NULL)==1);
      /* the map changes: SV_SpawnServer drops the old server's fights before the new map's entities spawn */
-     AW_CombatServerReset();
+     tell(1);AW_CombatServerReset();
+     assert(told.maps==1 && !told.all);tell(0);   /* SERIAL-CONSOLE-PLAIN-TERMINAL-78: the last hit is the old map's */
      npc->v.netname=add_string("Fargoth");fields[2][4]._float=128964;      /* the new map's resident at that edict */
      assert(AW_CombatSlotState(npc,NULL)==0 && !AW_CombatFighter(npc) && AW_CombatHostiles()==0);
      assert(!AW_PlayerInCombat() && !AW_CombatRetryAvailable());

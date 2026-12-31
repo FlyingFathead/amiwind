@@ -271,6 +271,8 @@ int AW_InventoryEquippedItem(int slot,aw_inventory_item_t *out){
     return slot>=0 && slot<AW_INVENTORY_SLOTS && aw_state.inventory.equipped[slot][0] &&
            AW_InventoryRead(aw_state.inventory.equipped[slot],out);
 }
+int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);   /* no practice loadout on: what he wears */
+int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out){return AW_InventoryEquippedItem(slot,out);}
 int AW_InventoryCarried(void (*row)(void *ctx,int state_row,const aw_inventory_item_t *it,int file_row),void *ctx){
     int i,n=0;
     for(i=0;i<aw_state.items.count;i++)if(AW_ITEM_ROW(&aw_state,i)->value>0){row(ctx,i,record_of(AW_ITEM_ID(&aw_state,i)),-1);n++;}

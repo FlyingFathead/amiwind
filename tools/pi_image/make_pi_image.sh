@@ -51,6 +51,7 @@ for t in curl xz sha256sum parted losetup e2fsck resize2fs mkfs.exfat partprobe 
   command -v "$t" >/dev/null || die "missing tool: $t (on Raspberry Pi OS: sudo apt install curl xz-utils parted e2fsprogs exfatprogs python3)"
 done
 
+bash "$HERE/clean/amiwind-start" --check-serial "$HERE/amiwind.uae" || die "restore the local serial settings in amiwind.uae"
 W=$OUT/work; R=$W/root; mkdir -p "$W/dl" "$R"
 LOOP=
 cleanup() {
@@ -105,7 +106,9 @@ rm -rf "$R/var/cache/amiwind"
 chroot "$R" dpkg -s amiberry | grep -E '^(Package|Version):'
 
 # ---- the amiwind user (by name: Pi OS keeps a disabled pi user as uid 1000), no first-boot wizard, no cloud-init
-chroot "$R" id amiwind >/dev/null 2>&1 || chroot "$R" useradd -m -s /bin/bash -G video,render,input,audio,plugdev amiwind
+# dialout: a USB serial adapter's device; a user who is there already gets the groups too
+chroot "$R" id amiwind >/dev/null 2>&1 || chroot "$R" useradd -m -s /bin/bash amiwind
+chroot "$R" usermod -aG video,render,input,audio,plugdev,dialout amiwind
 chroot "$R" passwd -l amiwind >/dev/null
 chroot "$R" systemctl disable userconfig.service >/dev/null 2>&1 || true
 # the wizard's SSH banner ("SSH may not work until a valid user has been set up") is wrong once amiwind exists
@@ -131,28 +134,11 @@ umount "$R/opt/amiwind/data"
 # ---- the preset (Amiberry's default configuration), with the Fast RAM asked for
 install -d "$R/home/amiwind/.config/amiberry/conf"
 sed "s/^z3mem_size=.*/z3mem_size=$FAST_MB/" "$HERE/amiwind.uae" > "$R/home/amiwind/.config/amiberry/conf/default.uae"
+bash "$HERE/clean/amiwind-start" --check-serial "$R/home/amiwind/.config/amiberry/conf/default.uae" || die "invalid serial preset"
 chroot "$R" chown -R amiwind:amiwind /home/amiwind
 
 # ---- the start: pick the newest AmiWind image, show the banner, then Amiberry on tty1 through KMSDRM
-cat > "$R/usr/local/bin/amiwind-start" <<'EOF'
-#!/bin/bash
-# Before Amiberry takes the screen: link the newest AmiWind-v*.hdf on the AMIWIND drive, check the Kickstart, and show
-# "Starting AmiWind v<version> on Amiberry <version> on the Raspberry Pi <model>" on tty1 (a failed start never looks
-# like a hang).
-T=/dev/tty1; D=/opt/amiwind/data
-cols=$(stty size < "$T" 2>/dev/null | cut -d' ' -f2); line=$(printf '%*s' "${cols:-80}" '' | tr ' ' '-')
-say() { printf '\033[2J\033[H\n%s\n  %s\n%s\n' "$line" "$1" "$line" > "$T"; }
-hdf=$(ls "$D"/AmiWind-v*.hdf 2>/dev/null | sort -V | tail -n 1)
-[ -n "$hdf" ] || { say "No AmiWind-v*.hdf on the AMIWIND drive: copy your AmiWind image onto it."; sleep 30; exit 1; }
-[ -f "$D/kick.rom" ] || { say "No kick.rom on the AMIWIND drive: copy your Kickstart 3.1 ROM onto it as kick.rom."; sleep 30; exit 1; }
-ln -sfn "$hdf" /opt/amiwind/current.hdf
-aw=$(basename "$hdf" .hdf); aw=${aw#AmiWind-v}
-ab=$(dpkg-query -W -f='${Version}' amiberry 2>/dev/null | cut -d+ -f1)
-pi=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null | sed 's/^Raspberry Pi //')
-say "Starting AmiWind v$aw on Amiberry $ab on the Raspberry Pi $pi"
-sleep 2
-EOF
-chmod 755 "$R/usr/local/bin/amiwind-start"
+install -m 755 "$HERE/clean/amiwind-start" "$R/usr/local/bin/amiwind-start"
 cat > "$R/etc/systemd/system/amiwind.service" <<'EOF'
 [Unit]
 Description=AmiWind on Amiberry (straight to the Amiga at boot)
@@ -171,7 +157,8 @@ StandardInput=tty
 StandardOutput=journal
 Environment=SDL_VIDEODRIVER=kmsdrm
 WorkingDirectory=/home/amiwind
-ExecStartPre=+/usr/local/bin/amiwind-start
+TimeoutStartSec=infinity
+ExecStartPre=+/usr/local/bin/amiwind-start --personal
 ExecStart=/usr/bin/amiberry -G -f /home/amiwind/.config/amiberry/conf/default.uae
 Restart=on-failure
 RestartSec=3

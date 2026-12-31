@@ -9,7 +9,9 @@ say() { printf '\033[2J\033[H\n  %s\n' "$1" > /dev/tty1 2>/dev/null || true; }
 say "AmiWind, first start: installing Amiberry from the image (about two minutes, no network needed)..."
 DEBIAN_FRONTEND=noninteractive dpkg -i "$D"/*.deb > "$LOG" 2>&1 || {
   say "AmiWind, first start: the Amiberry install failed; details in $LOG (console: Ctrl+Alt+F2)"; exit 1; }
-id amiwind > /dev/null 2>&1 || useradd -m -s /bin/bash -G video,render,input,audio,plugdev amiwind
+# dialout: a USB serial adapter's device; a user who is there already gets the groups too
+id amiwind > /dev/null 2>&1 || useradd -m -s /bin/bash amiwind
+usermod -aG video,render,input,audio,plugdev,dialout amiwind
 passwd -l amiwind > /dev/null
 install -d -o amiwind -g amiwind /home/amiwind/.config /home/amiwind/.config/amiberry /home/amiwind/.config/amiberry/conf
 install -m 644 -o amiwind -g amiwind /usr/local/share/amiwind/amiwind.uae /home/amiwind/.config/amiberry/conf/default.uae

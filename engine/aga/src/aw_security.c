@@ -168,9 +168,11 @@ static void trespass(const target_t *t){
     trespasses++;AW_CrimeTrespass(owner,faction,0);
 }
 
-/* ---- the tool in the right hand ---- */
+/* ---- the tool in the right hand (ARENA-LOADOUT-WEAPON-LOST-78: with a practice loadout on the hand has its weapon,
+ * and a pick or probe of the character's own neither takes the strike nor is spent) ---- */
+extern int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);   /* aw_inventory.c: a loadout's item, else his own */
 static int tool_in_hand(aw_inventory_item_t *it){
-    return AW_InventoryEquippedItem(AW_SLOT_RIGHT,it) && (it->flags&AW_INV_TOOL) &&
+    return AW_InventoryHeldItem(AW_SLOT_RIGHT,it) && (it->flags&AW_INV_TOOL) &&
            (it->tool_kind==AW_TOOL_PICK || it->tool_kind==AW_TOOL_PROBE);
 }
 static int uses_of(const aw_inventory_item_t *it){return (int)(it->health+.5f);}

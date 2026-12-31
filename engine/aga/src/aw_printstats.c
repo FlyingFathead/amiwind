@@ -329,9 +329,10 @@ static void vitals(void){
         record(names[i],label);kv("current","","%.1f",(double)pr->sheet.current[i]);kv("max","/","%.1f",(double)pr->sheet.maximum[i]);
     }
 }
+extern int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);   /* aw_inventory.c: a practice loadout's item, else his own */
 static void hand(const char *field,const char *label,int slot){
     aw_inventory_item_t it;
-    if(AW_InventoryEquippedItem(slot,&it) && it.id[0])kv(field,label,"%s (%s)",it.name[0]?it.name:it.id,it.id);
+    if(AW_InventoryHeldItem(slot,&it) && it.id[0])kv(field,label,"%s (%s)",it.name[0]?it.name:it.id,it.id);
     else kv(field,label,"nothing");
 }
 /* the hands now (AW_STANCE_*), as dbg ready reads them (aw_fight.c: the hand fields, the magic, a weapon in the right) */
@@ -341,7 +342,7 @@ static int stance_now(void){
         if((v=GetEdictFieldValue(p,"aw_hand_state"))!=NULL)state=(int)v->_float;
         if((v=GetEdictFieldValue(p,"aw_hand_goal"))!=NULL)goal=v->_float!=0;
     }
-    right=AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) && it.category==AW_INV_WEAPON;
+    right=AW_InventoryHeldItem(AW_SLOT_RIGHT,&it) && it.category==AW_INV_WEAPON;
     return AW_StanceOf(state,goal,AW_CastReady(),right);
 }
 static void stance(void){
@@ -351,7 +352,7 @@ static void stance(void){
     kv("magic_ready","magic",AW_CastReady()?"ready":"put away");
     record("held","Holding");hand("right","right",AW_SLOT_RIGHT);hand("left","left",AW_SLOT_LEFT);
     pr->record[0]=0;human_flush();
-    if(AW_InventoryEquippedItem(AW_SLOT_LEFT,&it) && (it.flags&AW_INV_LIGHT)){
+    if(AW_InventoryHeldItem(AW_SLOT_LEFT,&it) && (it.flags&AW_INV_LIGHT)){
         float t=AW_InventoryLightLeft(&aw_state,&it);
         kv("light","  Light in hand","%s",it.name[0]?it.name:it.id);
         kv("light_lit","",aw_inventory_light_lit && aw_inventory_light_lit()?"lit":"not lit");

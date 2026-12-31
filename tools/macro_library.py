@@ -1129,11 +1129,20 @@ def stream_records(data):
             lines.append(data[at + 3:at + 3 + n].decode('latin-1'))
             at += 3 + n
             continue
-        need = 3 + (12 if flags & 1 else 0)
+        need, keys = 3 + (12 if flags & 1 else 0), 0
         if flags & 2:
             if left < need + 1 or data[at + need] > 32:
                 raise bad
-            need += 1 + 2 * data[at + need]
+            keys = data[at + need]
+            need += 1 + 2 * keys
+        if flags & 16:    # the mouse's moves, each after the key events it came after, in their order
+            n = data[at + need] if left > need else 0
+            if not 1 <= n <= 32 or left < need + 1 + 5 * n:
+                raise bad
+            before = [data[at + need + 1 + 5 * i] for i in range(n)]
+            if before != sorted(before) or before[-1] > keys:
+                raise bad
+            need += 1 + 5 * n
         if flags & 4:
             if left < need + 2:
                 raise bad

@@ -627,6 +627,161 @@ print(commands('x'))
 '''
 
 
+HASHED = '''import hashlib
+from multiprocessing import get_context
+from pathlib import Path
+from helper import value
+
+ROOT = Path('.')
+FILES = ('tools/hashed.py', 'tools/runner.py', 'tools/helper.py', 'src/mwad/masters.py')
+
+
+def key(root=ROOT):
+    h = hashlib.sha256()
+    for name in FILES:
+        p = Path(root) / name
+        h.update(name.encode() + b'\\0' + (hashlib.sha256(p.read_bytes()).digest() if p.is_file() else b'-'))
+    return h.digest()
+
+
+if __name__ == '__main__':
+    print(key('.'), value(), get_context())
+'''
+
+
+class HashedListTests(unittest.TestCase):
+    """HASHED_LISTS: the files of a list that its module only hashes count whole in a stage key, and none is followed as a
+    run (GAME-MAP-KEY-FOLLOWS-CLI-DEFAULT-77: the game map's list named tools/world_mechanisms.py, whose main() took
+    docs/mwscript-features.json into the map stage's key)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.repository = Path(self.temp.name) / 'repo'
+        make_repository(self.repository)
+        for name, text in (('hashed.py', HASHED), ('runner.py', RUNNER), ('helper.py', 'def value():\n    return 1\n')):
+            (self.repository / 'tools' / name).write_text(text)
+        self.script = self.repository / 'tools' / 'hashed.py'
+        self.reader = self.repository / 'src' / 'mwad' / 'masters.py'       # a content-keyed reader
+        self.reader.parent.mkdir(parents=True, exist_ok=True)
+        self.reader.write_text('def merged():\n    return 1\n')
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def index(self, form=None):
+        return build_cache.SourceIndex(self.repository, top_format=form or build_cache.STAGE_TOP_FORMAT)
+
+    def declared(self):
+        return patch.object(build_cache, 'HASHED_LISTS', frozenset({('tools/hashed.py', 'FILES')}))
+
+    def test_an_undeclared_list_is_followed_as_runs(self):
+        python, _, uncertain = self.index().closure(self.script)
+        self.assertIn('tools/runner.py', python)
+        self.assertTrue(uncertain)
+
+    def test_a_declared_list_counts_its_files_whole_and_runs_none(self):
+        with self.declared():
+            python, data, uncertain = self.index().closure(self.script)
+            before, _ = self.index().selection(self.script)
+            (self.repository / 'tools/runner.py').write_text(RUNNER + '# a comment\n')
+            after, _ = self.index().selection(self.script)
+            (self.repository / 'tools/helper.py').write_text('def value():\n    return 1\n\n\ndef other():\n    return 2\n')
+            helper, _ = self.index().selection(self.script)
+        self.assertNotIn('tools/runner.py', python)
+        self.assertIn('tools/helper.py', python)                # a real import is followed as before
+        self.assertFalse(uncertain)
+        self.assertLessEqual({'tools/runner.py', 'tools/helper.py', 'tools/hashed.py'}, data)
+        self.assertNotEqual(before, after)                      # every byte of a hashed file counts, as in the list's hash
+        self.assertNotEqual(after, helper)                      # of an imported one too, beyond the function it reaches
+
+    def test_a_content_keyed_reader_in_the_list_counts_by_its_bytes(self):
+        """The list's own hash holds the reader's bytes, so the stage's key does: as its fixed text alone an edit of it kept
+        the key while the product's own key moved, and the old product was reused."""
+        self.assertIn('src/mwad/masters.py', build_cache.CONTENT_KEYED_READERS)
+        with self.declared():
+            before, _ = self.index().selection(self.script)
+            self.reader.write_text(self.reader.read_text() + '# a comment\n')
+            index = self.index()
+            after, _ = index.selection(self.script)
+            self.assertEqual({path: index.files[path] for path in index.hashed_files(self.script)},
+                             {path: after[path] for path in ('tools/hashed.py', 'tools/runner.py', 'tools/helper.py',
+                                                             'src/mwad/masters.py')})
+        self.assertNotEqual(before, after)
+        self.assertEqual({path for path in after if after[path] != before.get(path)}, {'src/mwad/masters.py'})
+        self.assertNotIn(build_cache.CONTENT_KEYED_READERS['src/mwad/masters.py'], after.values())
+
+    def test_a_list_put_to_another_use_is_followed_again(self):
+        update = 'h.update(name.encode()'
+        self.assertEqual(HASHED.count(update), 1)
+        variants = {
+            'other bytes': HASHED.replace('p.read_bytes()', 'open(p).read()'),
+            'a name beside the digest': HASHED.replace('return h.digest()', 'return (h.digest(), name)'),
+            'a nested function': HASHED.replace('    return h.digest()', '    def last():\n        return name\n    return last'),
+            'a call under a hash call\'s name': HASHED.replace('    h = hashlib.sha256()', '    h = hashlib.sha256()\n    update = get_context')
+            .replace(update, 'update(name);' + update),
+            'a call with the name': HASHED.replace(update, 'get_context(name);' + update),
+            'another reader': HASHED + '\n\ndef run():\n    return [get_context(n) for n in FILES]\n',
+            'an alias': HASHED + '\nCOPY = FILES\n',
+            'a second binding': HASHED + "\nFILES = ('tools/runner.py',)\n",
+            'an addition': HASHED + "\nFILES += ('tools/runner.py',)\n",
+            'a binding in a function': HASHED + "\n\ndef put():\n    global FILES\n    FILES = ()\n",
+            'its name as text': HASHED + "\nCOPY = getattr(__import__('hashed'), 'FILES')\n",
+            'an attribute': HASHED + '\nimport hashed\nCOPY = hashed.FILES\n',
+            'names by text': HASHED + "\nCOPY = globals()\n",
+            'a star import': HASHED + '\nfrom helper import *\n',
+            'another hashlib': HASHED + '\nimport helper as hashlib\n',
+            'another Path': HASHED + '\n\ndef Path(name):\n    return name\n',
+            'another sha256': HASHED + '\nhashlib.sha256 = value\n',
+            'hashlib twice and no Path': HASHED.replace('from pathlib import Path', 'import hashlib'),
+            'the rest of a match': HASHED + '\nmatch {}:\n    case {**FILES}:\n        pass\n',
+            'the rest of a match, a call\'s name': HASHED + '\nmatch {}:\n    case {**hashlib}:\n        pass\n',
+            'a decorated reader': HASHED.replace('def key(', '@value\ndef key('),
+            'a computed list': HASHED.replace("'src/mwad/masters.py')", "'src/mwad/masters.py', str(value()))"),
+        }
+        for what, text in variants.items():
+            with self.subTest(what):
+                self.assertNotEqual(text, HASHED)
+                compile(text, what, 'exec')
+                self.assertFalse(build_cache.hashes_only(text, 'FILES'))
+                self.script.write_text(text)
+                with self.declared():
+                    python, _, _ = self.index().closure(self.script)
+                    self.assertEqual(self.index().hashed_files(self.script), set())
+                self.assertIn('tools/runner.py', python)
+        self.assertTrue(build_cache.hashes_only(HASHED, 'FILES'))
+
+    def test_the_unit_keys_keep_their_reach(self):
+        with self.declared():
+            python, _, _ = self.index(2).closure(self.script)
+        self.assertIn('tools/runner.py', python)
+
+    def test_the_game_map(self):
+        """The map stage's key: the page's data is not in it, every file of the map's own key is, whole; the tool run by
+        itself still reads the page's data."""
+        import game_map
+        for path, unit in build_cache.HASHED_LISTS:
+            self.assertTrue(build_cache.hashes_only((ROOT / path).read_text(encoding='utf-8'), unit), path)
+        index = build_cache.SourceIndex(top_format=build_cache.STAGE_TOP_FORMAT)
+        python, data, uncertain = index.closure(ROOT / 'tools/game_map.py')
+        self.assertFalse(uncertain)
+        self.assertNotIn('docs/mwscript-features.json', data)
+        self.assertLessEqual(set(game_map.CODE), data)
+        # each by its bytes, as code_digest has it, the two content-keyed readers too
+        selected, _ = index.selection(ROOT / 'tools/game_map.py')
+        self.assertLessEqual({'src/mwad/masters.py', 'src/mwad/archives.py'}, set(game_map.CODE))
+        self.assertEqual({path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in game_map.CODE},
+                         {path: selected.get(path) for path in game_map.CODE})
+        # and no other module of the repository reads the list: hashes_only sees its own module only
+        for path in index.files:
+            if path.endswith('.py') and path != 'tools/game_map.py' and not path.startswith('tests/'):
+                text = (ROOT / path).read_text(encoding='utf-8', errors='replace')
+                if 'game_map' in text:
+                    self.assertNotRegex(text, r'\bgame_map\.CODE\b|import[^\n]*\bCODE\b', path)
+        self.assertIn('tools/world_mechanisms.py', python)      # imported by the map: followed as an import
+        self.assertNotIn('main', index.reached_units(ROOT / 'tools/game_map.py')['tools/world_mechanisms.py'])
+        self.assertIn('docs/mwscript-features.json', index.closure(ROOT / 'tools/world_mechanisms.py')[1])
+
+
 class ScriptLabelTests(unittest.TestCase):
     """RUN_PLAN_LABELS: a declared unit names scripts only as the text of the command lines it writes, so the closure does
     not follow them as runs, while its module cannot start a process (runs_no_files). Origin: the image step reached the

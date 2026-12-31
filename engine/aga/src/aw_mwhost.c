@@ -11634,6 +11634,7 @@ static void wolf_run_tick(int want){
     wolf_run_until=realtime+(wolf_play(wolf_row("WolfRun"),CHAN_WOLF_RUN,&seconds)?seconds:1.0);   /* none: asked again in 1 s */
 }
 static void hands_item_sound(int up){
+    extern int AW_InventoryHeldItem(int slot,aw_inventory_item_t *out);   /* aw_inventory.c: a loadout's, else his own */
     aw_inventory_item_t it;const char *id;
     /* WEREWOLF-PLAYER-NO-ATTACK-73: the claws readied (the hand-to-hand weapon type taken in the form) play a WolfEquip;
      * put away, nothing (character.cpp 1483-1491) */
@@ -11641,7 +11642,7 @@ static void hands_item_sound(int up){
         if(up)Con_DPrintf("Hands: WolfEquip %s\n",wolf_sound("WolfEquip")?"played":"not played (not in this build's sound table)");
         return;
     }
-    if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) || !(id=AW_InventoryReadySound(&it,up)))return;
+    if(!AW_InventoryHeldItem(AW_SLOT_RIGHT,&it) || !(id=AW_InventoryReadySound(&it,up)))return;
     Con_DPrintf("Hands: %s %s\n",id,ui_sound(id)?"played":"not played (not in this build's sound table)");
 }
 static void console_sound(int k,int who,edict_t *e,int command,const aw_mwcon_line_t *l,char *answer,int capacity){

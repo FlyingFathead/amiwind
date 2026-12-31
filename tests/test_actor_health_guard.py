@@ -147,6 +147,7 @@ src/aw_gym.c state_row health 1 | the player
 src/aw_hands.c AW_HandsTick health 1 | the player
 src/aw_inspect.c pin_target health 1 | an entity with no actor values (no record id: not a person or creature of the game data): its own fields printed as they are; an actor's line is actor_health (sheet, record, table)
 src/aw_inventory.c AW_InventoryDropHere health 1 | the player
+src/aw_keycombo.c ended health 1 | the player: his death lets go every key dbg sendkeycombo holds
 src/aw_lava.c AW_LavaPhysics health 3 | the player
 src/aw_levelup.c box_ok health 2 | the player
 src/aw_levelup.c set_level health 1 | the player
@@ -170,6 +171,7 @@ src/aw_mwhost.c player_store health 3 | the player: his entity's health from his
 src/aw_npc_parts.c body_assemble slotdead 1 | the body's drawn pose: a fight's body lies in its death frame, which the slot holds
 src/aw_npc_parts.c np_frame slotdead 1 | the body's drawn pose: a fight's body lies in its death frame, which the slot holds
 src/aw_opening.c AW_OpeningTick health 2 | the player
+src/aw_playstate.c sample health 1 | the player (dbg playstate, line P1; the aimed actor's is his sheet or record)
 src/aw_quickchar.c finish health 1 | the player
 src/aw_quickchar.c race_command health 1 | the player
 src/aw_quickchar.c set_command health 1 | the player

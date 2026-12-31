@@ -1943,18 +1943,20 @@ static float drop_cost(edict_t *p,float height){
  * object's box (its goal: a load door's use box's middle, plan_route, else its point nearest the eye): within the use
  * reach less its margin at the height of that point over the eye (aw_interact.h AW_InteractLocalReach, at least the
  * walk's stop), the reach the use itself measures, so within it of the box too; the walk on from there is the WALK
- * stage's (a good place, or stalled within the reach with a clear line, or its focus). A stalled walk (local_stall
- * from the WALK stage) keeps the walk's stop: a way round what is in its line. A person or creature, an unmeasured
- * target: the walk's stop; a point: a route point's reach; toward another map or past a window: twice the least
- * reach. Up to this fix (since 548ca76b9) a measured box's was the stop too: the Lower Waistworks door's use box lies
+ * stage's (a good place, or stalled within the reach with a clear line, or its focus). A walk within that reach of
+ * GOAL already (stalled there: local_stall from the WALK stage) keeps the walk's stop: a way round what is in its
+ * line (AW_InteractLocalEnd; the WALK stage alone says nothing: a walk begun near its target plans its first route
+ * in it). A person or creature, an unmeasured target: the walk's stop; a point: a route point's reach; toward
+ * another map or past a window: twice the least reach. Up to this fix (since 548ca76b9) a measured box's was the stop too: the Lower Waistworks door's use box lies
  * 34.8 behind where its doorway stops the player's box, and no lattice had a place within 32 of it */
-static float lr_target_reach(edict_t *p){
+static float lr_target_reach(edict_t *p,const float *goal){
     float eye[3];
     if(ix.spot)return AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
     if(ix.far || ix.window)return AW_PF_REACH_MIN*2;
-    if(ix.being || !ix.measured || ix.stage==IX_WALK)return stop_distance();
+    if(ix.being || !ix.measured)return stop_distance();
     eye_of(p,eye);
-    return AW_InteractLocalReach(ix.aim[2]-eye[2],use_reach(),stop_distance());
+    return AW_InteractLocalEnd(ix.stage==IX_WALK,flat_to(p,goal),
+                               AW_InteractLocalReach(ix.aim[2]-eye[2],use_reach(),stop_distance()),stop_distance());
 }
 /* to the run's target: plan_route's goal (a door's use box, a person's feet, a window's end), else the aim point; a
  * point given (dbg goto point) is the box's middle there, as the HUD gives the player's place, and its height counts
@@ -1967,7 +1969,7 @@ static void lr_target(edict_t *p,const char *why){
     /* a point's height counts once it was reached on another floor (spot_frame); before that the reach on the level
      * decides, as the walk judges it (a point typed a little off the ground's height is still reached) */
     drop_setup(p,goal);   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76 */
-    lr_start(p,goal,ix.spot && ix.lr_floor,lr_target_reach(p),LR_END_TARGET,why);
+    lr_start(p,goal,ix.spot && ix.lr_floor,lr_target_reach(p,goal),LR_END_TARGET,why);
 }
 /* to the grid route's point LEG (its way off the grid, or a stalled stretch of it) */
 static void lr_leg(edict_t *p,const char *why){

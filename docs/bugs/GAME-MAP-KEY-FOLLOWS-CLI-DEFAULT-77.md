@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 29 December 2026, in v0.0.77 |
-| Last checked | 29 December 2026, in v0.0.77, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 29 December 2026, in v0.0.77. |
+| Last checked | 30 December 2026 18:29 UTC, in v0.0.78-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev4. |
 | Filed | By the developer, on 29 December 2026 at 03:06 UTC, in v0.0.77 |
 | Closed | Not closed |
 | Where | tools/build_cache.py stage key analysis, tools/game_map.py |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (Found in the builder's reuse preflight outside the game; it is the same on every platform.) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-29 | v0.0.77 | noticed | v0.0.77-dev6 | - | - | - | review | - |
+| 2026-12-29T03:06Z | v0.0.77 | filed | - | - | - | - | the developer | - |
+| 2026-12-30 20:29 +0200 | v0.0.78-dev4 | seen again | - | - | - | - | - | The check of a development build stopped it because the game map stage would be rebuilt after a change to a documentation table that no output of the stage uses; the build was started again with that rebuild accepted. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-29: reported in v0.0.77
+- 2026-12-30 20:29 +0200: seen again in v0.0.78-dev4: The check of a development build stopped it because the game map stage would be rebuilt after a change to a documentation table that no output of the stage uses; the build was started again with that rebuild accepted.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

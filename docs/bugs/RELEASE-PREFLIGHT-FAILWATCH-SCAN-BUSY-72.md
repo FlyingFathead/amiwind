@@ -216,6 +216,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-PATCH-TARGET-VERSION-39](RELEASE-PATCH-TARGET-VERSION-39.md): RC1 publication baseline lacks its target version
 - [RELEASE-TEST-GIT-WORKTREE-LINK-76](RELEASE-TEST-GIT-WORKTREE-LINK-76.md): The release file test fails in a linked checkout whose git link uses a Windows drive path when it runs on Linux
 - [REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72](REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72.md): The test state's screen value names the inventory or talk window under a message box instead of the box, so a test step that waits for or answers a box does not see a box raised over a window
+- [ROAD-POINT-CHECK-RULE-DIFFERS-78](ROAD-POINT-CHECK-RULE-DIFFERS-78.md): The road point check and the game disagree on when a walked point counts as reached: four points on steep ground are refused by the check and accepted by the game
 - [ROOM-SCENE-TRACES-HULL-NOT-TABLE-76](ROOM-SCENE-TRACES-HULL-NOT-TABLE-76.md): Route tests judge a walk on a tilted room model by its rotated hull, where the game itself uses the model's piece table
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image

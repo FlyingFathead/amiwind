@@ -1,13 +1,18 @@
 # Networking notes: the two-Amiga arena and future transports
 
-_Last updated with AmiWind v0.0.78-dev3 (30 December 2026)._
+_Last updated with AmiWind v0.0.78-dev4 (30 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [What the engine already has](#what-the-engine-already-has)
 - [The arena duel](#the-arena-duel)
+  - [The cable duel in v0.0.78-dev1](#the-cable-duel-in-v0078-dev1)
+  - [Starting an Arena trial on both machines](#starting-an-arena-trial-on-both-machines)
+  - [Dedicated Vivec Arena matches](#dedicated-vivec-arena-matches)
 - [One socket interface for TCP/IP](#one-socket-interface-for-tcpip)
+  - [A proposed startup check](#a-proposed-startup-check)
+  - [Before relying on a stack](#before-relying-on-a-stack)
 - [TCP/IP stacks to evaluate](#tcpip-stacks-to-evaluate)
 - [What would be measured before choosing](#what-would-be-measured-before-choosing)
 - [The test channel](#the-test-channel)
@@ -79,8 +84,8 @@ The order of work:
 ### The cable duel in v0.0.78-dev1
 
 **Experimental. Since v0.0.78-dev3 two complete games have fought it to its end, on two emulated Amigas with their
-serial ports joined; not yet played on two real Amigas or over a real cable, and its memory and timing are not
-measured.**
+serial ports joined: the win, the loss and the return to the campaign. Not yet played on two real Amigas or over a real
+cable, and its memory and timing are not measured.**
 
 - **Starting it.** Join two Amigas with a null-modem cable. On one, type `aw_pit host` in the console; on the other,
   `aw_pit join`. Each first shows a warning about the cable, with Cancel selected; **Cable connected** opens
@@ -89,13 +94,21 @@ measured.**
   from your own AmigaOS 3.x installation, as described in [the serial debug link](EXPERIMENTAL-SERIAL.md).
 - **The fight.** Both fighters use the fixed duel loadout. The inventory, equipment, stats and magic windows pause
   nothing: the fight goes on while they are open, and controls held when a window opens are let go. T throws a
-  taunt from the voice lines of your own race and sex, shown in the subtitle box. Both screens show and sound the
-  fight since v0.0.78-dev3: swings, hits, the health bars and the fall. Always use best attack is left
-  out of the duel and shown greyed in the Preferences; the solo debug Arena keeps its options.
+  taunt from the voice lines of your own race and sex, shown in the subtitle box. New in v0.0.78-dev4: you can taunt once
+  every 5 seconds, and the console variable `aw_arena_taunt_seconds` sets the wait on your own machine, 5 to 60. A taunt is
+  sent once: when the line loses it, the other player does not hear it. Both screens show and sound the fight
+  since v0.0.78-dev3: swings, hits, the health bars and the fall. Always use best attack is left out of the duel and
+  shown greyed in the Preferences; the solo debug Arena keeps its options.
 - **What the duel refuses.** The journal, the map, Wait, Rest, New, Save and Load are each refused with the game's
   own box, for example "Journal is disabled in the Vivec Arena mode." The quick save and quick load keys and the
   console's load and save commands do nothing to the campaign. The Esc menu says the duel goes on; Leave Arena asks
   first, with Cancel selected. A game without the duel pauses as before.
+- **When the link is lost.** A game that hears nothing from the other one says "Waiting for cable". During the fight each
+  machine keeps its own time: 2 seconds without a valid message from the other end the duel there, with "Lost peer" and
+  "Esc to return", and neither player has won or lost. The two need not end in the same moment. A result that was already
+  decided stays as it was. The duel does not go on when the link comes back. Esc takes each player back to their own
+  campaign, as it was before the duel. Before a fight has started, the wait for the other machine is 30 seconds.
+- **The cable itself.** Plug it in and pull it out only while both Amigas are switched off.
 - **Not yet in it.** No inventory or spell effects are kept in step between the two machines, and the duel uses only
   the cable. The duel starts only with the serial debug link already off and its port closed, so the two never share
   the line.
@@ -111,8 +124,8 @@ For a trial of the duel between two machines, build the Arena Pit on both and st
   `--quick-character Nord,Barbarian,Arena` (race, class and an optional name, all of them in your game files).
 - Before measuring any link delay, check on both machines that the map resolved (`vai000`, the only cell
   `Vivec, Arena Pit`) and that the character start completed. A start that did not happen is not a network timeout.
-- The [serial debug link](EXPERIMENTAL-SERIAL.md) is closed during any arena fight, so it does
-  not share the line with the duel.
+- The [serial debug link](EXPERIMENTAL-SERIAL.md) stays closed during a duel between two machines, so it does
+  not share the line with it. A practice fight against the computer keeps it open.
 
 ### Dedicated Vivec Arena matches
 
@@ -132,7 +145,7 @@ room can fall back to another scene.
 themselves ready. The four Arena commands stay the same. `connect` joins the selected match, `host` opens a
 direct duel, `disconnect` leaves and `combatlog` reads the local history. The dedicated process runs separately.
 With network cards both clients can connect directly. A serial-only Amiga could instead use a local serial-to-network
-bridge that forwards duel messages. Keep debug access off in every Arena mode and in network, dedicated and demo
+bridge that forwards duel messages. Keep debug access off in every duel between two players and in network, dedicated and demo
 sessions, and keep file transfers and campaign saves outside the match.
 
 **Running a round.** The server accepts two compatible fighters. It checks the game version, arena data, rules

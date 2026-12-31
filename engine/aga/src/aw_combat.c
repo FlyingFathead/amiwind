@@ -536,8 +536,10 @@ static int parse_actor(char *line,aw_fighter_t *o) {
     strcpy(o->id,field[0]);strcpy(o->name,field[1]);o->level=(short)atoi(field[2]);
     if(Q_sscanf(field[3],"%d %d %d %d %d %d %d %d",v,v+1,v+2,v+3,v+4,v+5,v+6,v+7)!=8)return 0;
     for(i=0;i<8;i++)o->attributes[i]=(unsigned char)(v[i]<0?0:v[i]>255?255:v[i]);
-    for(n=0,s=field[4];n<27 && *s;n++){v[n]=(int)strtol(s,&s,10);while(*s==' ')s++;}
-    if(n!=27)return 0;
+    /* 27 numbers and nothing else: strtol leaves a word where it is, so "40 6 X" once read as 40, 6 and 25 zeroes */
+    for(n=0,s=field[4];n<27;n++){char *end;v[n]=(int)strtol(s,&end,10);if(end==s)return 0;s=end;}
+    while(*s==' ')s++;
+    if(*s)return 0;
     for(i=0;i<27;i++)o->skills[i]=(unsigned char)(v[i]<0?0:v[i]>255?255:v[i]);
     if(Q_sscanf(field[5],"%f %f %f",&a,&b,&c)!=3)return 0;
     o->health=o->health_max=a;o->magicka=b;o->fatigue=o->fatigue_max=c;
@@ -723,9 +725,11 @@ bad:
 /* The player: the character sheet and the live health. Hand to hand, no
  * armour worn (all slots unarmoured), no shield. */
 /* A loadout of arena/player.txt ("AWAP2", "default NAME", rows "loadout:NAME ...");
- * loadout NULL or "" = the default. chosen (24 bytes) gets the name. */
+ * loadout NULL or "" = the default. chosen (24 bytes) gets the name. 0 leaves out and chosen as they were, a row with
+ * the name and a field that does not read included (parse_actor clears its sheet first: v0.0.78 cleared the sheet a
+ * fighter was using and kept its name and hands). */
 int AW_CombatLoadout(const char *loadout,aw_fighter_t *out,char *chosen) {
-    FILE *f=NULL;char line[512],want[40],def[24];int ok=0;
+    FILE *f=NULL;char line[512],want[40],def[24];int ok=0;aw_fighter_t found;
     if(COM_FOpenFile("arena/player.txt",&f)<0 || !f)return 0;
     if(!read_line(f,line,sizeof(line)) || strcmp(line,"AWAP2") || !read_line(f,line,sizeof(line)) ||
        Q_sscanf(line,"default %23s",def)!=1){fclose(f);return 0;}
@@ -734,11 +738,12 @@ int AW_CombatLoadout(const char *loadout,aw_fighter_t *out,char *chosen) {
     strcpy(want,"loadout:");strcat(want,loadout);
     while(!ok && read_line(f,line,sizeof(line))){
         char *tab=strchr(line,'\t');if(!tab)continue;
-        if((int)(tab-line)==(int)strlen(want) && !strncmp(line,want,strlen(want)))ok=parse_actor(line,out);
+        if((int)(tab-line)==(int)strlen(want) && !strncmp(line,want,strlen(want)))ok=parse_actor(line,&found);
     }
     fclose(f);
-    if(ok && chosen)strcpy(chosen,loadout);
-    return ok;
+    if(!ok)return 0;
+    *out=found;if(chosen)strcpy(chosen,loadout);
+    return 1;
 }
 /* The arena's set fighter for the player (aw_arena.c), NULL = the character. */
 const aw_fighter_t *aw_combat_player_preset;
@@ -2183,6 +2188,15 @@ static unsigned long disease_contacts;
  * use, with the attacker's and the victim's sheets after it. Not in aw_combat.h (the CHIM world's key). */
 void (*aw_combat_blow_seen)(struct edict_s *attacker,struct edict_s *victim,int attack,const aw_swing_t *out,
                             const aw_fighter_t *a,const aw_fighter_t *v);
+/* SERIAL-CONSOLE-PLAIN-TERMINAL-78: the last hit for dbg playstate (aw_playstate.c sets it while its readout is on;
+ * NULL: none, one pointer test a hit): a blow or a shot between the player and an actor that landed, with the damage
+ * it did (KIND "fatigue": to the fatigue alone; 0 in god mode and against a full resistance), a miss and a block
+ * left out. FROM and ON NULL: a new map (AW_CombatServerReset). Not in aw_combat.h (the CHIM world's key). */
+void (*aw_combat_hit_seen)(struct edict_s *from,struct edict_s *on,const char *kind,float damage);
+static void hit_seen(edict_t *from,edict_t *on,const char *kind,const aw_swing_t *out) {
+    if(aw_combat_hit_seen && out->outcome>=AW_HIT_FATIGUE)
+        aw_combat_hit_seen(from,on,out->outcome==AW_HIT_FATIGUE?"fatigue":kind,out->no_effect?0:out->damage);
+}
 /* SUMMONED-CREATURES-62 (COMBAT-SUMMON-ALLY-62): a blow, a shot or a harmful spell that reached its victim (an actor or the
  * player), a hit or a miss, reported for the hit attempt records a summoned creature takes its summoner's foes by
  * (OpenMW 0.53 apps/openmw/mwclass/npc.cpp onHit 699-712; aw_summon.h, aw_mwhost.c summon_hit_attempt; the spells are
@@ -2228,6 +2242,7 @@ static void npc_strike(slot_t *s,edict_t *p) {
      if(AW_VanishFlags(p)&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}}
     you.block_off=0;
     if(aw_combat_blow_seen)aw_combat_blow_seen(s->e,p,s->attack,&out,&s->f,&you);   /* STATS-GYM-73 */
+    hit_seen(s->e,p,"blow",&out);
     totals.npc_swings++;cost.swings++;
     mapped=swing_sounds(&out,&you,0,s->were);
     if(out.outcome==AW_HIT_BLOCKED){
@@ -2952,6 +2967,7 @@ static void player_strike(edict_t *p) {
      if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&before,&out);}
     s->f.aware=1;cost.swings++;
     if(aw_combat_blow_seen)aw_combat_blow_seen(p,t,attack,&out,&you,&s->f);         /* STATS-GYM-73 */
+    hit_seen(p,t,"blow",&out);
     /* LEVEL-UP-58: Weapon_SuccessfulHit for the weapon's skill, Hand-to-hand for fists. MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74:
      * on every blow past the hit chance, a blocked one and one of no effect too (OpenMW 0.53 mwclass/npc.cpp hit 636-641:
      * the use comes after the hit roll, 600-606, and the resistance, 624, and before blockMeleeAttack, 667; read, not
@@ -3899,6 +3915,7 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
     shot_swing(&s->f,chop,s->e,-1,&you,p,strength,&before,&out);   /* its launcher and round (shot_normal) */
     shot_launcher_broke(s,&out);
     if(AW_VanishFlags(p)&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}   /* vanish as god (DBG-VANISH-72) */
+    hit_seen(s->e,p,"shot",&out);
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.npc_misses++;shots_missed++;}
     else{
         totals.npc_hits++;shots_hit++;
@@ -4108,6 +4125,7 @@ static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned 
     shot_swing(&you,chop,p,you.weapon_normal,&s->f,t,strength,&victim_before,&out);
     if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&you_before,&out);
     if(aw_combat_shot_seen)aw_combat_shot_seen(p,t,1,strength,&out,&you,&s->f);   /* GYM-MARKSMAN-STATION-74 */
+    hit_seen(p,t,"shot",&out);
     s->f.aware=1;cost.swings++;
     if(out.no_effect)resist_notice();
     mapped=swing_sounds(&out,&s->f,1,0);
@@ -5038,21 +5056,49 @@ static int fight_check(slot_t *s,edict_t *p) {
  * on the floor there (AW_ActorGroundSettle, searched within the chunk's ground range), and the path finder judges the
  * rest on the real collision: a target on a roof, across deep water or up a cliff ends in the flight as before. Its
  * refused steps count as the path finder's stalls: after OFFGROUND_STALLS in a row it gives up and flees, and its flight
- * beyond the collision moves the same way. Cost per think beyond the collision: two ground lookups and one chunk range
- * (the chunk grid) and at most one layer lookup of four heights; no trace (the path finder's think there cost up to two
- * traces and the step three). The landing: two traces, once. */
+ * beyond the collision moves the same way. Cost per think beyond the collision: two ground lookups and at most two chunk
+ * ranges (the chunk grid) and two layer lookups of four heights (six at most where the ground falls off under him, five
+ * for one who waits); no trace (the path finder's think there cost up to two traces and the step three). The landing: one
+ * settle attempt is up to two traces (AW_ActorGroundSettle: up, then down), once, and at each think while it finds no
+ * floor.
+ * FIGHTER-DROPS-OFF-BRIDGE-FAR-78 (v0.0.78): the terrain is not what holds a fighter who stands on a bridge, a deck, a
+ * quay or a rock. Snowy Granius (reference 83144) on the Dwemer bridge before Arkngthand saw the player from 620 units and
+ * his first step set his feet from 623 to 391, the valley floor; there the fight ended (straight below its target). So the
+ * step asks first what is under him where he stands (offground_over): feet over the terrain under his whole box by more
+ * than a stair are on something built (on a slope the box rests on its highest corner, up to 11 over the ground at its
+ * middle: judged there alone a man on a steep bank stood on something built). He waits on it, in a flight too, and the
+ * wait is no stall: nothing out here says how far a deck goes on, how it slopes or where it is broken, so a step from it
+ * would be a guess, into the deck, off its end or over a gap. When the held ground comes to him (the player within the
+ * active radius) he is set on the floor at his feet and the path finder brings him over the real deck. Not covered: one
+ * who starts on open ground takes the terrain's way, also where a bridge would carry him. */
 #define OFFGROUND_STALLS (AW_PATH_STALL*(AW_PATH_PINGS+2))   /* 20 thinks: 2 s at the 0.1 s think */
 #define OFFGROUND_CLIMB 1.049f    /* tan(acos(AW_WALKABLE_Z 0.69)): the rise over a unit of the walk's steepest floor */
 #define OFFGROUND_WATER 0.0f      /* the exterior frames' water level (chim_far.c FLOOR_WATER, tools/chim/far.py) */
 extern int (*aw_chim_floor)(const vec3_t origin,float *lowest,float *surface);   /* aw_walk.c: chim_far.c Floor */
 static unsigned long offground_steps,offground_layer,offground_water,offground_steep,offground_lost,offground_landed,
-                     offground_missed;   /* dbg combat */
-/* the fighter of S stands on the held ground now: set on the floor there, searched from the chunk's highest ground down
- * to its lowest (else 16 up and 32 down, as the residents land: aw_ambient.c); 0 when no floor holds it there */
-static int offground_land(slot_t *s) {
+                     offground_missed,offground_waits;   /* dbg combat */
+/* 1 when the terrain is not what E stands on: its feet over the layer's surface at its middle and at the four corners of
+ * its box, or without a layer over the chunk's highest ground, by more than a stair (above) */
+static int offground_over(edict_t *e) {
+    float feet=e->v.origin[2]+e->v.mins[2],lowest,surface,zmin,zmax;vec3_t at;int k;
+    if(aw_chim_floor && aw_chim_floor(e->v.origin,&lowest,&surface)){
+        if(feet-surface<=STEP_UP)return 0;
+        for(k=0;k<4;k++){
+            at[0]=e->v.origin[0]+(k&1?e->v.maxs[0]:e->v.mins[0]);at[1]=e->v.origin[1]+(k&2?e->v.maxs[1]:e->v.mins[1]);
+            at[2]=e->v.origin[2];
+            if(aw_chim_floor(at,&lowest,&surface) && feet-surface<=STEP_UP)return 0;
+        }
+        return 1;
+    }
+    return aw_chim_ground_span && aw_chim_ground_span(e->v.origin,&zmin,&zmax) && feet-zmax>STEP_UP;
+}
+/* the fighter of S stands on the held ground now: set on the floor there, searched from the chunk's highest ground (from
+ * his own feet when he stood OVER the terrain) down to its lowest (else 16 up and 32 down, as the residents land:
+ * aw_ambient.c); 0 when no floor holds it there: it is as it was, still off the ground (think asks again) */
+static int offground_land(slot_t *s,int over) {
     edict_t *e=s->e;float feet=e->v.origin[2]+e->v.mins[2],zmin,zmax,up=16,down=32;
     if(aw_chim_ground_span && aw_chim_ground_span(e->v.origin,&zmin,&zmax)){
-        if(zmax-feet+8>up)up=zmax-feet+8;
+        if(!over && zmax-feet+8>up)up=zmax-feet+8;
         if(feet-zmin+8>down)down=feet-zmin+8;
     }
     if(!AW_ActorGroundSettle(e,up,down)){offground_missed++;return 0;}
@@ -5061,31 +5107,30 @@ static int offground_land(slot_t *s) {
     return 1;
 }
 /* one step of the fighter of S beyond the collision, STEP units straight toward TX TY, its feet toward TFEET (above);
- * 1 when it moved */
+ * 1 when it moved, -1 when it waits on something built (above) */
 static int offground_move(slot_t *s,float tx,float ty,float tfeet,float step) {
     edict_t *e=s->e;vec3_t at,from;int layer=0;
     float dx=tx-e->v.origin[0],dy=ty-e->v.origin[1],len=(float)sqrt(dx*dx+dy*dy),feet,climb,z,lowest,surface,zmin,zmax;
     if(len<.5f || step<=0)return 0;
+    if(offground_over(e)){offground_waits++;return -1;}
     if(step>len)step=len;
     feet=e->v.origin[2]+e->v.mins[2];climb=step*OFFGROUND_CLIMB;
     at[0]=e->v.origin[0]+dx*step/len;at[1]=e->v.origin[1]+dy*step/len;at[2]=e->v.origin[2];
+    z=tfeet;if(z>feet+climb)z=feet+climb;if(z<feet-climb)z=feet-climb;
     if(aw_chim_floor && aw_chim_floor(at,&lowest,&surface)){
         if(surface<=OFFGROUND_WATER){offground_water++;return 0;}          /* water */
         if(surface-feet>climb+STEP_UP){offground_steep++;return 0;}        /* a rise the walk does not take */
         z=surface;layer=1;
-    }else{
-        z=tfeet;if(z>feet+climb)z=feet+climb;if(z<feet-climb)z=feet-climb;
-        if(aw_chim_ground_span && aw_chim_ground_span(at,&zmin,&zmax)){
-            if(zmax<=OFFGROUND_WATER){offground_water++;return 0;}       /* a chunk that is all water */
-            if(z>zmax)z=zmax;
-            if(z<zmin)z=zmin;
-        }
+    }else if(aw_chim_ground_span && aw_chim_ground_span(at,&zmin,&zmax)){
+        if(zmax<=OFFGROUND_WATER){offground_water++;return 0;}             /* a chunk that is all water */
+        if(z>zmax)z=zmax;
+        if(z<zmin)z=zmin;
     }
     VectorCopy(e->v.origin,from);
     e->v.origin[0]=at[0];e->v.origin[1]=at[1];e->v.origin[2]=z-e->v.mins[2];
     SV_LinkEdict(e,false);
     /* onto the held ground: on its floor, else back where it stood */
-    if(aw_chim_ground && aw_chim_ground(e->v.origin) && !offground_land(s)){
+    if(aw_chim_ground && aw_chim_ground(e->v.origin) && !offground_land(s,0)){
         VectorCopy(from,e->v.origin);SV_LinkEdict(e,false);return 0;
     }
     offground_steps++;offground_layer+=layer;
@@ -5162,7 +5207,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
             /* CREATURE-HOSTILE-FLEES-67: beyond the collision its flight moves as its chase there (offground_move) */
             if(aw_chim_ground && !aw_chim_ground(s->e->v.origin))
                 fled=offground_move(s,s->e->v.origin[0]+away[0],s->e->v.origin[1]+away[1],
-                                    s->e->v.origin[2]+s->e->v.mins[2],fighter_speed(s)*dt);
+                                    s->e->v.origin[2]+s->e->v.mins[2],fighter_speed(s)*dt)>0;
             else{pass_player(1);fled=AW_ActorStep(s->e,away,host_frametime>0?host_frametime:dt);pass_player(0);}
             s->e->v.angles[1]=AW_PathHeading((int)-away[0],(int)-away[1])*360.0f/AW_PATH_FAN+90;
             s->f.moving=(unsigned char)fled;s->group=fled?G_RUN:G_IDLE;
@@ -5359,11 +5404,12 @@ static void think(slot_t *s,edict_t *p,float dt) {
             AW_PathReset(&s->path,(int)floor(s->e->v.origin[0]),(int)floor(s->e->v.origin[1]));
         }
         moved=offground_move(s,p->v.origin[0],p->v.origin[1],p->v.origin[2]+p->v.mins[2],(float)step);
-        if(moved)s->off_stalls=0;
+        if(moved)s->off_stalls=0;          /* a step, or a wait on something built */
         else if(++s->off_stalls>=OFFGROUND_STALLS){s->off_stalls=0;lost=1;offground_lost++;}
+        moved=moved>0;
     }else{
         /* the collision holds it again (the ring came to it): on its floor first */
-        if(s->off_ground){offground_land(s);s->off_ground=0;}
+        if(s->off_ground && offground_land(s,offground_over(s->e)))self[2]=(int)floor(s->e->v.origin[2]+s->e->v.mins[2]);
         io.context=s->e;io.sweep=sweep;io.cell=cell;
         pass_player(1);
         if(AW_PathThink(&s->path,&io,self,goal,step,&heading)){
@@ -5373,6 +5419,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
             before=aw_sv_move_calls;
             moved=AW_ActorStep(s->e,move,host_frametime>0?host_frametime:dt);
             cost.traces+=aw_sv_move_calls-before;
+            if(moved)s->off_ground=0;      /* the step found the floor its landing did not */
         }
         pass_player(0);
     }
@@ -5678,6 +5725,7 @@ void AW_CombatServerReset(void) {
     /* ROUTE-WALK-DEATH-CAUSE-NOT-NAMED-77: and what hurt him last, the old map's: the new map's clock starts again and
      * passes its time (up to 30e2c3b714 a death there named the old map's hurt) */
     memset(&hurt_last_seen,0,sizeof(hurt_last_seen));
+    if(aw_combat_hit_seen)aw_combat_hit_seen(NULL,NULL,NULL,0);   /* and the last hit of dbg playstate */
 }
 /* ACTOR-HEALTH-STATES-74 H2: every fight's sheet onto its record. Before a place unloads (aw_save.c AW_SaveLeave: the
  * slots are emptied after it with no release, AW_CombatServerReset, AW_CombatSceneSpawn) and before a save copies the
@@ -5727,8 +5775,9 @@ static void report(void) {
         ai_ok?"loaded":"missing (rebuild the image)",(long)totals.npc_flees);
     /* CREATURE-HOSTILE-FLEES-67 */
     Con_Printf("Chases beyond the collision: %lu steps (%lu on the far terrain layer), refused at water %lu and at a rise "
-        "too steep %lu, gave up and fled %lu; %lu stood on the held ground (%lu found no floor)\n",offground_steps,
-        offground_layer,offground_water,offground_steep,offground_lost,offground_landed,offground_missed);
+        "too steep %lu, gave up and fled %lu; %lu stood on the held ground (%lu found no floor); waited on something "
+        "built %lu times\n",offground_steps,offground_layer,offground_water,offground_steep,offground_lost,
+        offground_landed,offground_missed,offground_waits);
     /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 */
     Con_Printf("Fight and Flee effects: %s; fights on sight refused under a Calm %lu, flee decisions with a changed Flee %lu\n",
         aw_combat_ai_effects?"connected":"not connected",calm_aggro,ai_flee_reads);
@@ -5950,16 +5999,31 @@ static void alt_up(void) {guard_key=0;}
 /* No swing while guarding (release the block button to attack). */
 static int guard_buttons(int bits) {return AW_CombatGuarding()?bits&~1:bits;}
 /* dbg combat loadout NAME: a test loadout of arena/player.txt for fights in the
- * world (the arena sets its own); "off" = the character again. */
+ * world (the arena sets its own); "off" = the character again. During an Arena visit the fight there is never touched,
+ * whoever fights it (aw_arena_player 0 too): NAME is refused, and off only drops the one that would come back after it. */
 static aw_fighter_t world_loadout;
+static char world_used[24];   /* its name while it is on, "" off: the Arena fights with its own and gives it back */
+extern void AW_InventoryLoadout(const char *name);   /* aw_inventory.c: its weapon and shield, in the hands too */
+void AW_CombatWorldLoadout(void);
+void AW_CombatWorldLoadout(void) {
+    aw_combat_player_preset=world_used[0]?&world_loadout:NULL;you_valid=0;
+    AW_InventoryLoadout(world_used[0]?world_used:NULL);
+}
 static void loadout_command(char *name) {
     char used[24];
     if(!Q_strcasecmp(name,"off")){
-        if(aw_combat_player_preset==&world_loadout)aw_combat_player_preset=NULL;
-        you_valid=0;Con_Printf("Combat loadout off: you fight as your character.\n");return;
+        world_used[0]=0;
+        if(AW_ArenaActive()){Con_Printf("Combat loadout off: after this Arena visit you fight as your character.\n");return;}
+        /* none on: nothing to give back, and the fight's own state (a knockdown) stays */
+        if(aw_combat_player_preset==&world_loadout)AW_CombatWorldLoadout();
+        Con_Printf("Combat loadout off: you fight as your character.\n");return;
+    }
+    if(AW_ArenaActive()){
+        Con_Printf("Combat loadout: not during an Arena visit, which sets its own (dbgmode arenapit loadout NAME, for its next fight).\n");
+        return;
     }
     if(!AW_CombatLoadout(name,&world_loadout,used)){Con_Printf("No loadout %s in arena/player.txt (config/arena_player.json).\n",name);return;}
-    aw_combat_player_preset=&world_loadout;you_valid=0;
+    strcpy(world_used,used);AW_CombatWorldLoadout();
     Con_Printf("Combat loadout %s: %s, level %ld (test sheet; \"dbg combat loadout off\" ends it).\n",used,world_loadout.name,(long)world_loadout.level);
 }
 /* dbg combat music (COMBAT-MUSIC-NEVER-ENDS-65): the battle music's state and each fighter's part in it; its distance
