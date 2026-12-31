@@ -1,15 +1,17 @@
 #% macro 1
-#% what: Main quest rung 0 on the ship from its first frame: the name typed at Jiub's question, the guard's hint closed, up through the hatch onto the deck
+#% what: Main quest rung 0 on the ship from its first frame: the name typed at Jiub's question, the guard's hint closed, after the guard up the stairs until his second line, then up the hatch onto the deck
 #% feature: quest-main
 #% register: none
-#% todo: DBG-NEWGAME-MAINMENU-ALIASES-77, OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% todo: DBG-NEWGAME-MAINMENU-ALIASES-77, OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
 #% kind: waypoint-assisted
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
+#% place: map prison interior base cell "Imperial Prison Ship" local 8.6 201.6 33.6 ref 397568 object "chargen boat guard 2"
+#% place: map prison interior base cell "Imperial Prison Ship" local 47 52 43 object "the upper deck beside the guard's last place"
 #% place: map prison interior base cell "Imperial Prison Ship" object chargen_shipdoor
 #% expect: map seyda; journal A1_1_FindSpymaster = 0; health > 0
-#% budget: 900
+#% budget: 1200
 #% last-pass: unrecorded
 #% args: NAME
 #% end
@@ -17,12 +19,21 @@
 # new game was started: by quests/main/seg_restart_ship (dbg completegamerestart skipintro) or by the title menu's own
 # New game row (mechanics/menus-options/seg_title_new_game, DBG-NEWGAME-MAINMENU-ALIASES-77). Stage name: NAME typed
 # at Jiub's question by dbg charactermenu (the name entry's own keys), then the guard's movement hint closed with Enter.
-# Stage hatch (a road of one leg): behind the guard to the hold (aw_view walk role 2, until his second line), then the
-# hatch, the overhead door chargen_shipdoor, used by dbg interact (its way and its use key). Not seen in play yet: the
-# hatch's use by dbg interact (the old journey left the ship by a console map change at this point).
-# The guard's last walk (Morrowind.esm, his script CharGenWalkNPC, state 53: AITravel 185 174 170, "so he turns around")
-# leaves him at the foot of the hold's stairs, on the grid's way to the hatch (map prison, Interior, local about 46 44
-# 43): the walk goes round him as a player does. Near the hatch (within 300 of the original's units) the script
+# Stage hatch (a road of one leg): after the guard until he has said his second line, then the hatch, the overhead door
+# chargen_shipdoor, used by dbg interact (its way and its use key; seen in play first on the v0.0.76-dev2 image).
+# The guard's walk (Morrowind.esm, his script CharGenWalkNPC; engine/aga/src/aw_intro.c): he leads the player through
+# the hold and up its stairs, waiting while the player is more than 96 away, turns at their top (AITravel 185 174 170;
+# local about 46 44 43) and says his second line there, chargenwalk2, once the player is within 50 of him, the height
+# counted. The lower deck runs on right under that place, some 52 lower: the straight walk behind him that stood here up
+# to v0.0.77 (aw_view walk role 2) stops once it is near him on the level, and on 30 December 2026 it left the player
+# below him, at local 29 72 -9 (map prison, Interior, facing SE 153), where the line never came.
+# Now a loop follows him by walks over the room's path grid, which come up the stairs with the player's own keys (dbg
+# goto, walk path; no teleport): to the guard himself while he leads (aw_intro_status: guard 50), so that he goes on
+# too; once he stands at the top (guard 60) to local 47 52 43 on the upper deck, 8 from him, since a walk to a person
+# ends at talking distance, which can be more than those 50. The loop ends by the guard's state (guard 70, the line
+# said), read again after every try, never by the line itself, which may come while a walk is waited for. Ninety tries
+# without it stop the run here by name.
+# Near the hatch (within 300 of the original's units) the script
 # CharGenCustomsDoor (reference 397569) shows its tutorial box once, whichever way the player comes: the walk holds
 # while it is up, and the opening's messagebox handler (quests/main/seg_box_ok) presses its Ok as a player does; the
 # walk goes on. On the v0.0.75-dev3 image that box ended the walk "interrupted" (at local 32 54 43, facing S 164, P:0)
@@ -33,10 +44,19 @@ dbg charactermenu name $1
 waitfor line "charactermenu: name $1: done" timeout 330
 dbg charactermenu ok
 waitfor line "charactermenu: ok: done" timeout 330
-echo ladder hatch: leg 1 of 1, behind the guard to the hold, then up through the hatch onto the deck
-aw_view walk role 2
-waitfor line "Intro speech: chargenwalk2" timeout 180
-aw_view walk off
+echo ladder hatch: leg 1 of 1, after the guard to the top of the hold's stairs, then up through the hatch onto the deck
+until line "/ guard 70 /" tries 90
+aw_intro_status
+if line "/ guard 60 /"
+dbg goto point 47 52 43 walk path
+waitfor line "goto: done" timeout 300
+else
+dbg goto ref 397568 walk path
+waitfor line "goto: done" timeout 300
+end
+sleep 1
+aw_intro_status
+end
 until map seyda tries 3
 dbg interact chargen_shipdoor walk path
 waitfor line "interact: done" timeout 600

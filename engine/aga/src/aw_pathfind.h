@@ -400,14 +400,16 @@ int AW_BodyStateOf(struct edict_s *e,aw_body_t *b,int trace);
 /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the place of POINT against where the player P stands, probed at the moment it
  * would count (aw_pathfind.h AW_RoutePointCredit's SURFACE): its floor found by P's box dropped at its x y (POINT a
  * floor's height; MIDDLE: a box middle's, as the HUD gives a place, the range then a box height wider; a point the box
- * cannot stand on, by a counter or in a corner, keeps its own height), and P's box walked from where he stands toward
+ * cannot stand on, by a counter or in a corner, keeps its own height; one inside a walkable slope that runs through
+ * under it takes the slope's floor: aw_localroute.h AW_LocalSlopeFloor), and P's box walked from where he stands toward
  * its x y by the walk's step rule (aw_localroute.h AW_LocalWalk: each step up or down a walkable slope or a step, swept;
  * the people and creatures not counted) up to the point's window (AW_RoutePointAt) short of it, the rest counted at the
  * steepest walkable rise and a step. SAME: the walk ends on that floor; OTHER: on another one (under a balcony, a
  * staircase, on the floor below); NONE: no floor near its height and the walk reaches its place (the grid's height
  * off); NOWAY: no walk from here onto it (a wall, a drop, water between); UNLOADED. *FLOOR_Z (may be NULL): the floor's
  * height found (the feet's), *KIND (may be NULL): what closed the walk (aw_localroute.h AW_LR_). At most
- * 2 + 3 x (its level distance / AW_LR_STEP + 1) box traces. */
+ * 2 + AW_LR_SLOPE_PROBES + 3 x (its level distance / AW_LR_STEP + 1) traces, the slope's only at a point the box
+ * cannot stand on. */
 int AW_PathfindPointSurface(struct edict_s *p,const float point[3],int middle,float *floor_z,int *kind);
 /* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: 1 when LOCAL (the scene's units) is in play (AW_RouteInPlay above: the running map's
  * terrain, or a cell whose frame the CHIM window holds). The walk's "here" (aw_interact.c) and the outdoor path grid's

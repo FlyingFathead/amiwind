@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 December 2026, in v0.0.75-dev4 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026, in v0.0.75-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev4. |
+| Status reason | Not seen or checked since v0.0.75-dev4 (3 releases); the last look: first noticed, 18 December 2026. |
 | Filed | By the developer, on 18 December 2026 at 22:22 UTC, in v0.0.75-dev3 |
 | Closed | Not closed |
 | Where | the action line under the view on a lock held by its key alone (the Assemanu Shrine doors, two ancestral tomb chests) |

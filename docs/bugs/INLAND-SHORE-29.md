@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.61 (16 releases); the last look: a return, 7 November 2026. Came back 1 time; last between a version not recorded and v0.0.61. |
+| Status reason | Not seen or checked since v0.0.61 (17 releases); the last look: a return, 7 November 2026. Came back 1 time; last between a version not recorded and v0.0.61. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Reopened | &bull; 7 November 2026, time not recorded, version v0.0.61 |
@@ -29,7 +29,7 @@
 | Severity | medium: Regressed in v0.0.61 (was low): Angular jagged shoreline in terrain and water; visual only, cause unconfirmed. |
 | Family | Mesh converter geometry (`converter-geometry`) |
 | Feature | Vvardenfell exteriors (`exterior-world`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): needed: the shore of Suran (cell 6,-7) from one camera in the original and in the reduced land, with the water crossings judged apart from the compression |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between a version not recorded (commit not recorded) and v0.0.61 (commit not recorded) |
 
@@ -63,7 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-05: INLAND-SHORE-29: angular inland shoreline reported (OPEN): Observed version: v0.0.29-dev1.
 - 2026-11-07: seen again in v0.0.61: Seen again on the v0.0.61 release image: saw-tooth water edges in Suran (cell 6,-7) and at ponds across the map.
 - 2026-11-07: came back in v0.0.61 (closed before): Seen on the v0.0.61 release image: the water edge at shores and ponds runs in saw-tooth steps, in Suran (cell 6,-7) and at ponds across the map (tracker COASTLINE-JAGGED-62).
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): needed: the shore of Suran (cell 6,-7) from one camera in the original and in the reduced land, with the water crossings judged apart ...
 
 <!-- END GENERATED TIMELINE -->
 

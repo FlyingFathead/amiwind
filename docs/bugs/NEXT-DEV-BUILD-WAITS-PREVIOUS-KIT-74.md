@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 14 December 2026, in v0.0.74-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev1 (3 releases); the last look: first noticed, 14 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev1 (4 releases); the last look: first noticed, 14 December 2026. |
 | Filed | By the developer, on 14 December 2026 at 18:48 UTC, in v0.0.74-dev1 |
 | Closed | Not closed |
 | Where | the delivery chain of a development snapshot: the publish step before the build |

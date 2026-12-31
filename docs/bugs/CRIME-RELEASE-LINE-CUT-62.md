@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.62-dev1 (15 releases); the last look: first noticed, 7 November 2026. Its last fix step: shipped, v0.0.63 (e1fd058533), 9 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (16 releases); the last look: first noticed, 7 November 2026. Its last fix step: shipped, v0.0.63 (e1fd058533), 9 November 2026. |
 | Filed | By someone not recorded, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Engine: the message box (the release line with every changed skill after jail) |

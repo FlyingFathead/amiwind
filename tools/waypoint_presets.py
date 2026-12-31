@@ -385,12 +385,14 @@ paths](../../../docs/WAYPOINT_PATHS.md#the-format-line-by-line).
 ## How a macro walks one
 
 ```
-call quests/main/seg_waypoint seyda_neen_to_pelagiad
+call quests/main/seg_waypoint seyda_neen_to_pelagiad "run path"
 ```
 
-`quests/main/seg_waypoint FILE` walks the file by `dbg goto waypoint FILE run path`; a point the walk does not
-reach is walked again from that point (`resume`), a fight on the way first, never skipped and never a teleport. A
-session that runs a macro carries the waypoint files its macros name (`awpoint waypoints/NAME N`, tools/macro_library.py
+`quests/main/seg_waypoint FILE HOW` walks the file by `dbg goto waypoint FILE HOW`: `"run path"` the whole file,
+`"run path to 88"` its first 88 points, `"run path from 89"` the rest; a point the walk does not reach is walked
+again from that point (`resume`), a fight on the way first, never skipped and never a teleport. A walk the game
+refuses before its first step stops the run: with nothing kept to resume, `resume` is the whole file from its first
+point, its USE lines too. A session that runs a macro carries the waypoint files its macros name (`awpoint waypoints/NAME N`, tools/macro_library.py
 session). At the console: `dbg goto waypoint ID|NAME|"TITLE" [walk|run] [path] [from N] [to M] [reverse]
 [resume] [followground on]`, `dbg goto waypoint list [WORD ...] [N]` (the index, 20 routes a page; with words only
 the routes that hold them), `dbg goto status`, `dbg goto stop`.

@@ -1,6 +1,6 @@
 # Waypoint paths
 
-_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
+_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -443,7 +443,10 @@ again from a saved folder (`tools/public_routes.py`).
 Every route of the library ships in the game image, under `awdbg/waypoints/`, with the index beside them, so any copy of
 the game walks them. The image step reads each file as the game reads it, and a file that does not read, a name over
 30 characters or a file without its index line stops the build rather than reaching the game. A macro walks one with
-`call quests/main/seg_waypoint NAME`, and a test session carries the waypoint files its macros name.
+`call quests/main/seg_waypoint NAME "run path"` (a stretch of it with `"run path to N"` or `"run path from N"`), and a
+test session carries the waypoint files its macros name. It resumes only a walk that began (its failed done line says
+`resume walks`); a walk refused before its first step stops the run, because `resume` with nothing kept is the whole
+file.
 
 ## The validated stretches
 

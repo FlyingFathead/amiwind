@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
-| Last checked | 15 December 2026, in v0.0.74-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev5 (3 releases); the last look: first noticed, 15 December 2026. |
+| Status | Open, since 15 December 2026, in v0.0.74-dev5 |
+| Last checked | 31 December 2026 01:49 UTC, in v0.0.78-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 31 December 2026, in v0.0.78-dev5. |
 | Filed | By the developer, on 15 December 2026 at 14:05 UTC, in v0.0.74-dev5 |
 | Closed | Not closed |
 | Where | Arkngthand, Cells of Hollow Hand: the Dwemer puzzle box (misc_dwrv_ark_cube00, reference 369136) on the Dwemer bookshelf (furn_dwrv_bookshelf00, reference 369183) |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-15 | v0.0.74-dev5 | noticed | v0.0.74-dev5 | `ri273ed45816` (interior, the base game) | local 850 682 3688; facing NE 067, tilt P:35; cell Arkngthand, Cells of Hollow Hand; from a session report | - | developer | - |
+| 2026-12-15T14:05Z | v0.0.74-dev5 | filed | - | - | - | - | the developer | - |
+| 2026-12-31 03:49 +0200 | v0.0.78-dev5 | seen again | - | - | - | - | - | In the Cells of Hollow Hand (local 852 696 3688, facing east, looking down 40 degrees) the box had no focus, while from local 849 695 3688, three units further back, it was focused and taken in the same build. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-15: reported in v0.0.74-dev5
+- 2026-12-31 03:49 +0200: seen again in v0.0.78-dev5: In the Cells of Hollow Hand (local 852 696 3688, facing east, looking down 40 degrees) the box had no focus, while from local 849 695 3688, three units further back, it was focused and taken in the same build.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

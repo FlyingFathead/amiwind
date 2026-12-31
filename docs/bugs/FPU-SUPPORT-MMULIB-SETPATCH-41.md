@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
 | Last checked | 16 October 2026, in v0.0.41, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.41 (36 releases); the last look: first noticed, 16 October 2026. |
+| Status reason | Not seen or checked since v0.0.41 (37 releases); the last look: first noticed, 16 October 2026. |
 | Filed | By a build check, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
 | Closed | Not closed |
 | Where | boot disk with --amiga-libs on a 68060: mmu.library refuses to run before SetPatch |
@@ -93,6 +93,7 @@ Family: FPU and CPU behaviour (68040/68060) (`fpu-cpu`). Results must not depend
 - [EXTENTS-FPU-RULE-31](EXTENTS-FPU-RULE-31.md): Surface extents and lightmap sizes depended on the FPU's arithmetic
 - [FIGHT-ASIN-FPU-UNIMPL-75](FIGHT-ASIN-FPU-UNIMPL-75.md): The automatic fight's ally turn used the library arcsine, which reaches instructions the 68040 does not implement
 - [FPU-CHECK-MISALIGNED-DECODE-73](FPU-CHECK-MISALIGNED-DECODE-73.md): The engine build's instruction check reads the first instructions of about one function in five out of step, after text or a table stored before it, and cannot see a trapping instruction there
+- [FPU-CHECK-SPLIT-ROW-FOLLOWED-78](FPU-CHECK-SPLIT-ROW-FOLLOWED-78.md): The 68060 instruction check follows a branch that is half text and half function
 - [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have
 - [FPU-CHECK-TABLE-OVERREAD-75](FPU-CHECK-TABLE-OVERREAD-75.md): The 68060 instruction check reads code after a switch's jump table as table entries and then counts text elsewhere as an instruction the 68060 lacks
 - [REPAIR-AMOUNT-EXTENDED-PRECISION-75](REPAIR-AMOUNT-EXTENDED-PRECISION-75.md): A successful repair can restore one condition point less than the original when the tool's quality times the roll falls just below a whole number

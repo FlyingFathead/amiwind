@@ -16,6 +16,7 @@ the big rock on the land, never over its top. Here: the engine's half (aw_intera
 probes, the land told from an object's top), its build and release lists, and its cost row."""
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -345,6 +346,208 @@ class Engine(unittest.TestCase):
         row = [l for l in cost.splitlines() if l.startswith('| The local route of a path run')]
         self.assertEqual(len(row), 1)
         self.assertIn('not measured on the Amiga', row[0])
+
+
+SHIP_DECKS = r"""
+#include "quakedef.h"
+#include "aw_localroute.h"
+#include "aw_pathfind.h"
+#include <assert.h>
+/* the prison ship by its deck: solid at height 17, from local y 100 to 300; the stairs beyond it are open. A board
+ * across at y BOARD, solid from height LOW to HIGH: a counter's top, a low beam, a cabin wall on the deck */
+vec3_t vec3_origin;
+enum {LR_END_TARGET,LR_END_LEG,LR_END_RV};
+static struct {int being,far,window,lr_end,lr_undo_legs;float half,aim[3],lr_goal[3];} ix;
+static int traces,deck=1;static float board,low,high,sneak;static aw_pf_step_t last;
+float AW_MoveEyeDrop(const struct edict_s *p){(void)p;return sneak;}
+const aw_pf_step_t *AW_PathfindStep(int i){return i>=0 && i==ix.lr_undo_legs-1?&last:NULL;}
+trace_t SV_Move(vec3_t a,vec3_t mins,vec3_t maxs,vec3_t b,int type,edict_t *pass)
+{
+    trace_t t;float k,y,z;(void)pass;
+    assert(mins==vec3_origin && maxs==vec3_origin && type==MOVE_NOMONSTERS);traces++;   /* a line; a person is no wall */
+    memset(&t,0,sizeof(t));t.fraction=1;
+    if(deck && (a[2]-17)*(b[2]-17)<0){k=(17-a[2])/(b[2]-a[2]);y=a[1]+k*(b[1]-a[1]);if(y>=100 && y<=300)t.fraction=k;}
+    if(high>low && (a[1]-board)*(b[1]-board)<0){
+        k=(board-a[1])/(b[1]-a[1]);z=a[2]+k*(b[2]-a[2]);if(z>=low && z<=high && k<t.fraction)t.fraction=k;
+    }
+    return t;
+}
+static void grid_end(float x,float y,float z){last.at[0]=x;last.at[1]=y;last.at[2]=z-24;ix.lr_undo_legs=6;}   /* feet */
+static void beam(float y,float from,float to){board=y;low=from;high=to;}
+%s
+static aw_lr_search_t s;static edict_t p;
+static int ends(float x,float y,float z){s.points=2;s.route[1][0]=x;s.route[1][1]=y;s.route[1][2]=z;return end_blind(&p,&s);}
+int main(void)
+{
+    p.v.view_ofs[2]=22;p.v.mins[2]=-24;s.reach=48;s.step=8;
+    ix.being=1;ix.lr_end=LR_END_TARGET;ix.half=7;grid_end(12,241,43);   /* the grid's last point: his own deck */
+    ix.lr_goal[0]=ix.aim[0]=9;ix.lr_goal[1]=ix.aim[1]=225;ix.lr_goal[2]=43;ix.aim[2]=51;   /* the guard on the upper deck */
+    assert(ends(9,268,-9));                    /* on the deck under him: what won up to v0.0.78-dev5 */
+    assert(ends(9,225,-9));
+    assert(!ends(9,268,43));                   /* on his own deck */
+    ix.aim[2]=-1;ix.lr_goal[2]=-9;assert(!ends(20,180,-9));ix.aim[2]=51;ix.lr_goal[2]=43;   /* both below: the first legs */
+    /* what stands in the line's last few units is at the person itself */
+    ix.aim[2]=20;assert(!ends(9,225,-9));ix.aim[2]=51;
+    /* the grid route ends no better: under him too, or it has no end to ask */
+    grid_end(30,150,-9);assert(!ends(9,268,-9));
+    grid_end(12,241,43);ix.lr_undo_legs=0;assert(!ends(9,268,-9));
+    /* a cabin wall between him and the grid's end on his deck: still his floor, and the way below is not */
+    grid_end(12,275,43);beam(250,17,90);assert(ends(9,268,-9));
+    grid_end(12,275,9);assert(!ends(9,268,-9));            /* an end on neither floor */
+    beam(0,0,0);
+    /* a trader on his own floor, a beam low over the counter between: the last look says nothing for a grid route that
+     * ends before the counter too, however the plans' lengths compare */
+    deck=0;ix.aim[2]=-1;ix.lr_goal[2]=-9;beam(200,5,40);
+    grid_end(60,170,-9);assert(!ends(9,180,-9));
+    grid_end(20,232,-9);assert(ends(9,180,-9));            /* one that comes round behind it, in his sight, is better */
+    sneak=10;assert(!ends(9,180,-9));sneak=0;              /* sneaking he looks under the beam: his eye, as the game has it */
+    deck=1;beam(0,0,0);ix.aim[2]=51;ix.lr_goal[2]=43;grid_end(12,241,43);
+    /* judged for a person in this scene, by the plan's own end */
+    traces=0;
+    ix.being=0;assert(!ends(9,268,-9));ix.being=1;
+    ix.far=1;assert(!ends(9,268,-9));ix.far=0;ix.window=1;assert(!ends(9,268,-9));ix.window=0;
+    ix.lr_end=LR_END_LEG;assert(!ends(9,268,-9));ix.lr_end=LR_END_TARGET;
+    assert(!ends(9,300,-9));                   /* its kept points stop short of its end */
+    s.points=0;assert(!end_blind(&p,&s));
+    assert(!traces);
+    return 0;
+}
+"""
+
+
+@unittest.skipIf(os.name == 'nt' or not shutil.which('cc'), 'a Linux C compiler')
+class RouteUnderAPerson(unittest.TestCase):
+    """SHIP-GUARD-FOLLOW-STOPS-BELOW-78: the ship's guard waited on the upper deck; the local route to the place under him,
+    on the deck below, was shorter than the grid route to his own deck and won, and the walk went back and forth below
+    until the leg's time was up. A found way whose end cannot see the person never wins against a grid route that ends
+    better: in his sight, or on his floor when the found way does not. A beam or a counter in the last look alone decides
+    nothing."""
+
+    def setUp(self):
+        self.glue = code('aw_interact.c')
+
+    def compiled(self, blind):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, exe = Path(tmp) / 'decks.c', Path(tmp) / 'decks'
+            source.write_text(SHIP_DECKS.replace('%s', blind), encoding='latin-1')
+            built = subprocess.run(['cc', '-std=gnu89', '-O1', '-w', *UBSAN, '-I' + str(SRC), str(source), '-lm', '-o', str(exe)],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            return subprocess.run([str(exe)], capture_output=True, text=True)
+
+    def test_a_route_that_ends_under_him_is_out_of_his_sight(self):
+        blind = '\n'.join(function(self.glue, head) for head in (
+            'static int seen_from(edict_t *p,const float *at){', 'static int end_blind(edict_t *p,const aw_lr_search_t *s){'))
+        done = self.compiled(blind)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        # each broken copy fails there
+        for old, new in (('eye[2]+=p->v.view_ofs[2]-AW_MoveEyeDrop(p);', 'eye[2]=to[2];'), ('-AW_MoveEyeDrop(p)', ''),
+                         ('<=ix.half+4;', '<=ix.half+400;'), ('<=ix.half+4;', '<=0;'),
+                         ('if(!ix.being || ', 'if('), ('ix.lr_end!=LR_END_TARGET || ', ''),
+                         ('>s->reach+s->step ||', '>s->reach+400 ||'), ('MOVE_NOMONSTERS', 'MOVE_NORMAL'),
+                         (' || seen_from(p,at))return 0;', ')return 0;'), ('if(seen_from(p,end))return 1;', ''),
+                         ('if(seen_from(p,end))return 1;', 'return 1;'), ('end[2]-=p->v.mins[2];', ''),
+                         ('return fabs(at[2]-ix.lr_goal[2])>AW_LR_LEVEL && ', 'return '),
+                         (' && fabs(end[2]-ix.lr_goal[2])<=AW_LR_LEVEL;', ';'), ('ix.lr_undo_legs-1)', 'ix.lr_undo_legs)')):
+            self.assertEqual(blind.count(old), 1, old)
+            self.assertNotEqual(self.compiled(blind.replace(old, new)).returncode, 0, old)
+
+    def test_the_grid_route_is_taken_then(self):
+        planned = function(uncommented(self.glue), 'static void lr_planned(edict_t *p,int st){')
+        self.assertIn('int blind=st==AW_LR_FOUND && !ix.lr_drop && end_blind(p,s);', planned)
+        self.assertRegex(planned, r'int grid=st==AW_LR_NONE \|\| blind \|\|\s+\(!ix\.lr_drop && AW_LocalPreferGrid\(')
+        # asked before the grid route is given up, only where there is one
+        self.assertLess(planned.index('if(ix.lr_grid_estimate>0){'), planned.index('end_blind(p,s)'))
+        self.assertLess(planned.index('end_blind(p,s)'), planned.index('ix.route=IX_RK_STRAIGHT;'))
+
+
+PERSON_MOVED = r"""
+#include "quakedef.h"
+#include "aw_interact.h"
+#include <assert.h>
+/* a walk to a person who walks on: planned to 1 363 27 (his feet) at the stairs' top, he goes on along the upper deck */
+enum {IX_OFF,IX_KEYS,IX_WALK};
+#define IX_TALK_STOP 48
+#define IX_PERSON_PLANS 3
+static struct {int being,path,far,window,person_plans,retried,avoiding,waits,stage;
+    int lr_goal_set,lr_undo_legs,lr_leg_tried,lr_ahead,lr_searching;float lr_grid_estimate,lr_plan_goal[3];
+    double evade_until,wait_until;aw_ix_walk_t walk;char label[8];} ix;
+double realtime=5;
+static edict_t guard,p;static int there=1,scene=1,said;
+static int here(float *at){VectorCopy(guard.v.origin,at);return scene;}
+static edict_t *being_now(const float *near){(void)near;return there?&guard:NULL;}
+static const char *verb(void){return "goto";}
+static void place_words(edict_t *e,char *out,int n){(void)e;(void)n;out[0]=0;}
+static void say(const char *fmt,...){(void)fmt;said++;}
+static void stage(int s){ix.stage=s;}
+void AW_InteractWalkStart(aw_ix_walk_t *w,double now){(void)w;assert(now==5);}
+%s
+static int at(float x,float y,float feet){
+    guard.v.origin[0]=x;guard.v.origin[1]=y;guard.v.origin[2]=feet+24;guard.v.mins[2]=-24;
+    ix.stage=IX_WALK;ix.lr_goal_set=1;ix.lr_leg_tried=2;ix.lr_undo_legs=3;ix.lr_searching=1;
+    ix.lr_plan_goal[0]=1;ix.lr_plan_goal[1]=363;ix.lr_plan_goal[2]=27;
+    return person_moved(&p);
+}
+int main(void)
+{
+    ix.being=ix.path=1;
+    assert(!at(1,363,27) && !at(1,318,27) && ix.stage==IX_WALK && !said && !ix.person_plans);   /* within the walk's stop */
+    assert(at(46,44,27) && ix.stage==IX_KEYS && said==1 && ix.person_plans==1);        /* on along his deck */
+    assert(!ix.lr_goal_set && !ix.lr_leg_tried && !ix.lr_undo_legs && !ix.lr_searching);   /* nothing of the old way */
+    assert(at(1,363,-25) && ix.person_plans==2);                                      /* a deck lower, the same place */
+    /* a thing or a point, no path run, another map, a window's end; gone or dead */
+    ix.being=0;assert(!at(46,44,27));ix.being=1;ix.path=0;assert(!at(46,44,27));ix.path=1;
+    ix.far=1;assert(!at(46,44,27));ix.far=0;ix.window=1;assert(!at(46,44,27));ix.window=0;
+    there=0;assert(!at(46,44,27));there=1;scene=0;assert(!at(46,44,27));scene=1;
+    assert(ix.person_plans==2);
+    assert(at(46,44,27) && !at(46,44,27) && ix.person_plans==3 && ix.stage==IX_WALK);   /* never without end */
+    return 0;
+}
+"""
+
+
+@unittest.skipIf(os.name == 'nt' or not shutil.which('cc'), 'a Linux C compiler')
+class PersonWalksOn(unittest.TestCase):
+    """SHIP-GUARD-FOLLOW-STOPS-BELOW-78: the grid route came up the ship's stairs to where the guard had stood; he had gone
+    on, and the straight walk after him took the stairs down again and ended under him, every later plan still to the
+    stairs' top."""
+
+    def setUp(self):
+        self.glue = code('aw_interact.c')
+
+    def compiled(self, moved):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, exe = Path(tmp) / 'moved.c', Path(tmp) / 'moved'
+            source.write_text(PERSON_MOVED.replace('%s', moved), encoding='latin-1')
+            built = subprocess.run(['cc', '-std=gnu89', '-O1', '-w', *UBSAN, '-I' + str(SRC), str(source), '-lm', '-o', str(exe)],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            return subprocess.run([str(exe)], capture_output=True, text=True)
+
+    def test_he_is_planned_to_where_he_stands_now(self):
+        moved = function(self.glue, 'static int person_moved(edict_t *p){')
+        done = self.compiled(moved)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        # each broken copy fails there
+        for old, new in (('at[2]+=e->v.mins[2];', ''), ('off<=IX_TALK_STOP', 'off<0'), ('off<=IX_TALK_STOP', 'off<=400'),
+                         ('VectorSubtract(at,ix.lr_plan_goal,d);', 'VectorSubtract(at,ix.lr_plan_goal,d);d[2]=0;'),
+                         (' || ix.person_plans>=IX_PERSON_PLANS', ''), ('!ix.being || ', ''), (' || !ix.path', ''),
+                         (' || ix.far', ''), (' || ix.window', ''), ('ix.lr_leg_tried=0;', ''), ('stage(IX_KEYS);', '')):
+            self.assertEqual(moved.count(old), 1, old)
+            self.assertNotEqual(self.compiled(moved.replace(old, new)).returncode, 0, old)
+
+    def test_the_walk_asks_it_before_every_way_to_where_he_stood(self):
+        glue = uncommented(self.glue)
+        last = function(glue, 'static void last_leg(edict_t *p){')
+        self.assertLess(last.index('if(person_moved(p))return;'), last.index('lr_target(p,'))
+        stall = function(glue, 'static int local_stall(edict_t *p,const float *to,const char *what,int being){')
+        self.assertLess(stall.index('AW_PathfindFailAdd('), stall.index('if(person_moved(p))return 1;'))
+        self.assertLess(stall.index('if(person_moved(p))return 1;'), stall.index('if(ix.stage==IX_LOCAL){'))
+        no_way = function(glue, 'static void lr_no_way(edict_t *p){')
+        self.assertLess(no_way.index('if(ix.lr_end!=LR_END_RV && person_moved(p))return;'),
+                        no_way.index('if(ix.lr_end==LR_END_LEG){'))
+        self.assertRegex(glue, r'if\(ix\.far \|\| ix\.window\)\{next_plan\(p\);return;\}\n\s*if\(person_moved\(p\)\)return;\s*\n'
+                               r'\s*lr_walk_again\(\);stage\(IX_WALK\);')
 
 
 class OverheadTarget(unittest.TestCase):

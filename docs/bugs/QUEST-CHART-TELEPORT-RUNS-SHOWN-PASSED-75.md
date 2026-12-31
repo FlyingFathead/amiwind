@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 21 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 21 December 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
 | Filed | By the developer, on 21 December 2026 at 04:42 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | the macro library's quest chart and its tries ledger; reproduced by the automated run of the macro quests/main/from_corprus_orders_to_divayth_fyr (tests/macros/quests/main/from_corprus_orders_to_divayth_fyr.awdbg, the step at line 6; page docs/macros/quest-main.md#rung-24); macro quests/main/from_corprus_cured_to_caius_recalled (tests/macros/quests/main/from_corprus_cured_to_caius_recalled.awdbg, the step at line 6; page docs/macros/quest-main.md#rung-27) |

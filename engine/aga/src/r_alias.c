@@ -520,9 +520,13 @@ void R_AliasSetUpTransform (int trivial_accept)
 
     aw_fist_clip_scale = 1.0f;
     /* the hands' near clip: the baked arms (28 frames) and the arms from parts (skeletal: aw_view.c, the only
-     * skeletal models drawn as the view model) */
+     * skeletal models drawn as the view model); and what a hand holds, a model of one frame (a weapon, a shield, a
+     * candle or a lantern, aw_hand_models.c): with the world's five units a long axe head lost the blade that comes
+     * nearest to the eye while the hands were whole (HELD-WEAPON-NEAR-CUT-78). The old baked torch arms (8 frames)
+     * keep the five: their cut arm ends lie behind it */
     if (currententity == &cl.viewent &&
-        ((pmdl->numframes == 28 &&
+        (pmdl->numframes == 1 ||
+         (pmdl->numframes == 28 &&
           (!strcmp(currententity->model->name, "progs/v_nord.mdl") ||
            !strncmp(currententity->model->name, "progs/hands/", 12))) ||
          (paliashdr && paliashdr->aw_skel)))

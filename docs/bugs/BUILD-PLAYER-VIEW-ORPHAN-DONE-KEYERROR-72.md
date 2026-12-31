@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev6 (5 releases); the last look: first noticed, 5 December 2026. Its last fix step: shipped, v0.0.72-dev6 (03147db0a, build 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db), 6 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (6 releases); the last look: first noticed, 5 December 2026. Its last fix step: shipped, v0.0.72-dev6 (03147db0a, build 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db), 6 December 2026. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | build stage player-view (tools/player_view_schedule.py) |

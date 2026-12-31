@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026 21:58 UTC, in v0.0.72-dev7, a report |
-| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.73 (1f6e3aecf5), 14 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (6 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.73 (1f6e3aecf5), 14 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 17:58 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Every outdoor smoke and steam emitter of the smoke table (531 rows: chimneys, camp fires, torches, lava vents, volcano steam); seen on the two green chimney smokes of Caldera (chimney_smoke_green, references 248737 and 441345) on the v0.0.72-dev7 image |

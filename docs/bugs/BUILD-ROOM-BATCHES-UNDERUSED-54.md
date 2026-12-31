@@ -32,7 +32,7 @@
 | Severity | medium: Rule 6: a stage under half its cores for minutes; the build waits on it. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): v0.0.78-dev5 reused this stage; its end on the Vivec rooms is measured from an empty cache, beside the player stage |
 | Playtest version | 2026_10_28_v0.0.54-dev2_full-dev2-try2_dea1bef |
 | From commit | source dea1bef, engine dea1bef, CHIM world dea1bef |
 | CHIM engine version | CHIM 0.2.2, engine dea1bef, world format 0.13 |
@@ -66,7 +66,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28 19:27 +0200: seen again in v0.0.69-dev6: Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and ...
 - 2026-12-22 02:49 +0200: seen again in v0.0.73-dev6: Measured again on the last build that built the stage (v0.0.73-dev6): 3 hours 7 minutes on 15.2 of 16.2 allowed cores on average; one stretch of about 3 minutes ran on 2.4 of 8 cores with 3 units queued.
 - 2026-12-25 22:12 +0200: seen again in v0.0.76: Seen again in the v0.0.76 release build: the room batches stage averages about 1.2 cores over 208 s; most of it is the residents' cache lookup and restore, which is bound by disk reads and writes rather than by cores.
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): v0.0.78-dev5 reused this stage; its end on the Vivec rooms is measured from an empty cache, beside the player stage
 
 <!-- END GENERATED TIMELINE -->
 

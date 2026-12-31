@@ -664,6 +664,15 @@ class NativeSourceTests(unittest.TestCase):
             ('r_aclip.c','r_alias.c','aw_skel.c')],
             cflags=['-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all'])
 
+    def test_default_game_keeps_still_first_person_hands(self):
+        import build_aga
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / 'default-game.cfg'
+            cfg.write_bytes(b'// settings')
+            build_aga.stage_actor_logic_config(tmp)
+            lines = cfg.read_bytes().splitlines()
+            self.assertEqual([s for s in lines if s.startswith(b'aw_fp_sway ')], [b'aw_fp_sway 2'])
+
     def test_torch_stride_depth_and_actual_alias_transform(self):
         self.compile_run('aga_viewmodel_bob_test.c', [Path(SOURCE)/'src'/n for n in
             ('view.c','r_alias.c','r_sprite.c','mathlib.c','aw_skel.c')],

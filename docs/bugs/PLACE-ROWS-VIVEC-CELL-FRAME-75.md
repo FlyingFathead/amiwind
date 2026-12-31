@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev10 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026 14:17 UTC, in v0.0.75-dev10, a report |
-| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev10 (3 releases); the last look: a sighting, 20 December 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
 | Filed | By a worker, on 20 December 2026 at 14:07 UTC, in v0.0.75-dev10 |
 | Closed | Not closed |
 | Where | the main quest macros at Ebonheart's dock (cell 2,-13) and the Foreign Quarter's canton door (cell 3,-10), and the ladder model's canton door row; reproduced by the automated run of the macro quests/main/from_prophecies_to_ebonheart_back (tests/macros/quests/main/from_prophecies_to_ebonheart_back.awdbg, the step at line 16; page docs/macros/quest-main.md); macro quests/main/from_ebonheart_back_to_prophecies_told (tests/macros/quests/main/from_ebonheart_back_to_prophecies_told.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_from_ebonheart_back (tests/macros/quests/main/seg_from_ebonheart_back.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_kept_ebonheart_back (tests/macros/quests/main/seg_kept_ebonheart_back.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_vevrana_boat (tests/macros/quests/main/seg_vevrana_boat.awdbg, the step at line 10; page docs/macros/quest-main.md) |

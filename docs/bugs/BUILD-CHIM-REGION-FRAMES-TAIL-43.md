@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 5 December 2026 04:48 UTC, in v0.0.71, a report |
-| Status reason | Not seen or checked since v0.0.71 (6 releases); the last look: a sighting, 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.71 (7 releases); the last look: a sighting, 5 December 2026. |
 | Filed | By a build check, on 19 October 2026, time not recorded, in v0.0.43 |
 | Closed | Not closed |
 | Where | CHIM region frame preparation (33-chim.log, frames 1244-1283 of 1351) |

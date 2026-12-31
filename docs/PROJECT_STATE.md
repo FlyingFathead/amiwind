@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated with AmiWind v0.0.77 (29 December 2026)._
+_Last updated with AmiWind v0.0.78 (31 December 2026)._
 
 This page says where the project stands and which page holds each part of the state. It carries no counts of its own: every
 number lives on a page that is written from data and compared with a fresh render by the test suite, so it follows the
@@ -9,13 +9,14 @@ v0.0.69](history/superseded/PROJECT_STATE_v0.0.69.md).
 
 ## The newest release and the version in development
 
-The newest release is [v0.0.77: And The Seventh Brings Return](releases/notes/RELEASE-v0.0.77.md), made on 29 December
-2026. It runs on CHIM Engine v0.2.2 and needs 32 MB of Fast RAM. It is about the game keeping more of the player's state
-in a save and about the tools around the game (the script editor, floppy exchange disks, the serial debug link, the
-Toolkit's map and the automated route walks), and brings no new space of its own. What it changed, what is seen in play of each change and what is known to be wrong are in its release notes; the
-front page, the [README](../README.md), summarises it.
+The newest release is [v0.0.78: Vivec Arena Is Open](releases/notes/RELEASE-v0.0.78.md), made on 31 December 2026. It
+runs on CHIM Engine v0.2.2 and needs 32 MB of Fast RAM. It is about the two-player Vivec Arena duel over a null-modem
+cable, a serial link another computer can play over (both experimental and off until asked for) and the automated
+playthrough of the main quest, and brings no new space of its own. What it changed, what is seen in play and what is known
+to be wrong are in its release notes; the front page, the [README](../README.md), summarises it.
 
-The next version is v0.0.78, with no snapshot yet. The [changelog](CHANGELOG.md) lists every snapshot and release.
+The next version is v0.0.79, "Slim Fit", with no snapshot yet. The [changelog](CHANGELOG.md) lists every snapshot and
+release.
 
 ## Where each part of the state is kept
 

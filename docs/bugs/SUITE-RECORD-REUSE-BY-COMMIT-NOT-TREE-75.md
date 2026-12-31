@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev11 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev11. |
+| Status reason | Not seen or checked since v0.0.75-dev11 (3 releases); the last look: first noticed, 20 December 2026. |
 | Filed | By the developer, on 20 December 2026 at 20:43 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | the release kit's suite record step |

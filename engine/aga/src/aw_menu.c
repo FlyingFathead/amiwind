@@ -372,9 +372,9 @@ static const control_t controls[]={
 #define CONTROL_STYLE (CONTROL_FIRST+CONTROL_ACTIONS)
 #define CONTROL_DICE (CONTROL_STYLE+1)
 #define CONTROL_BLOCK (CONTROL_STYLE+2)
-/* Weapon sway (FP-WEAPON-SWAY-61, the maintainer's decision of 5 November 2026): AmiWind groove (aw_fp_sway 1, the
- * default: the held weapon bobs and lags behind the turn) / Morrowind stiff (2: the hands stay still, only the attack
- * moves them) */
+/* Weapon sway (FP-WEAPON-SWAY-61, the maintainer's decisions of 5 November and 31 December 2026): Morrowind stiff
+ * (aw_fp_sway 2, the default: the hands stay still, only the attack moves them) / AmiWind groove (1: the held weapon
+ * bobs and lags behind the turn) */
 #define CONTROL_SWAY (CONTROL_STYLE+3)
 /* Sneak key (PLAYER-SNEAK-NOT-HELD-69): Toggle (aw_sneak_toggle 1, the default: one press sneaks, the next stands up;
  * OpenMW 0.53's "toggle sneak") / Hold (0: sneak while the key is held, as the original); the same saved value as the

@@ -687,7 +687,8 @@ Rung 0, before the census office's door, is `quests/main/opening_restart_to_seyd
 played as a player plays it, in four segments whose words are the character. `seg_restart_ship NAME`: `dbg
 completegamerestart skipintro` (every reset New Game makes, then the prison ship; stage `start`), then
 `seg_ship_hatch NAME`: the name typed at Jiub's question and the guard's movement hint closed (stage `name`),
-behind the guard and up through the hatch (stage `hatch`, a road of one leg). `seg_restart_pier RACE`: down the plank to the dock guard and the race window (stage
+after the guard up the hold's stairs by walks to him until he has said his second line, and up through the hatch
+(stage `hatch`, a road of one leg). `seg_restart_pier RACE`: down the plank to the dock guard and the race window (stage
 `race`), then up the pier once he stands at his post (stage `office`). `seg_restart_register CLASS SIGN`: the clerk's
 class (from the list), birthsign and review windows (stage `register`), the papers read and taken with the reader's
 Take (stage `papers`), the hall door (stage `hall`), the dagger (stage `dagger`). `seg_restart_release`: the yard, the
@@ -709,8 +710,9 @@ those lines, or with them before the use, fails the stage.
 `quests/main/chain_to_puzzle_box` is that chain one rung further: the road into Arkngthand, Cells of Hollow Hand
 (stage `ark`, five legs, all walked: out of the guild, then over the map borders by the points `tools/walk_route.py`
 planned to the crank of Arkngthand's gate in cell 0,-2, both in the macro's own lines; `seg_ark_road`, the gate opened
-with that crank and the door behind it used in one loop, so that a try which finds the gate shut turns the crank
-again, then the Hall of Centrifuge crossed by `seg_walked_door_leg` with its bandits fought back; then `seg_ark_box`,
+with that crank and the door behind it used in one loop: the crank only when its script's own value says that the
+gate is at rest, the run round to the door only when the same value then says that it turns, the door only from a
+front that was reached, and a try short of any of them starts over with the crank; then the Hall of Centrifuge crossed by `seg_walked_door_leg` with its bandits fought back; then `seg_ark_box`,
 the walk to the box, the bandits there fought when they fight the player), and the Dwemer puzzle
 box used with the player's use key (stage `box`, a take stage: its script sets `A1_2_AntabolisInformant` to 7 and the
 box is carried); `seg_kept_box` then checks the journal over a quicksave and its load (stage `boxkept`): every stage set

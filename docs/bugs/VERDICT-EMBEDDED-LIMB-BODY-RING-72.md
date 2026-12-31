@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026 07:00 UTC, in v0.0.72-dev6, a report |
-| Status reason | Not seen or checked since v0.0.72-dev6 (5 releases); the last look: a sighting, 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (6 releases); the last look: a sighting, 7 December 2026. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | the actor geometry verdict (ring cut), measured on the guar's calf, thigh and spine |

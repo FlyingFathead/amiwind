@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 05:42 UTC, in v0.0.72-dev2, a report |
-| Status reason | Not seen or checked since v0.0.72-dev2 (5 releases); the last look: a sighting, 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev2 (6 releases); the last look: a sighting, 4 December 2026. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
 | Closed | Not closed |
 | Where | tooling: the copy of the register's pages into a release line |

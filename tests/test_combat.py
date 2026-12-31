@@ -403,7 +403,7 @@ class CombatSourceContractTests(unittest.TestCase):
         self.assertIn('aw_defaults_migrate=AW_CombatDefaultsMigrate;', code('aw_combat.c'))
         # the defaults level 2 hands a configuration to the combat options; level 4 (v0.0.70) the falling weather on;
         # level 6 (v0.0.78) best attack off again
-        self.assertIn('#define DEFAULTS_LEVEL 6',(SRC / 'aw_fog.c').read_text(encoding='utf-8'))
+        self.assertIn('#define DEFAULTS_LEVEL 7',(SRC / 'aw_fog.c').read_text(encoding='utf-8'))
 
     def test_settings_names_match_the_builder(self):
         names = re.findall(r'"(\w+)"', code('aw_combat_rules.c').split('names[AW_COMBAT_SETTING_COUNT]={')[1].split('};')[0])

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 15 December 2026, in v0.0.74-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev6 (3 releases); the last look: first noticed, 15 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev6 (4 releases); the last look: first noticed, 15 December 2026. |
 | Filed | By the developer, on 15 December 2026 at 20:46 UTC, in v0.0.74-dev6 |
 | Closed | Not closed |
 | Where | The development tooling that starts scripted emulator sessions |

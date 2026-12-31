@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 November 2026, in v0.0.67 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026 18:20 UTC, in v0.0.75, a report |
-| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.61 and v0.0.67. |
+| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: a sighting, 22 December 2026. Its last fix step: shipped, v0.0.76-dev2 (00d3fbb05), 23 December 2026. Came back 1 time; last between v0.0.61 and v0.0.67. |
 | Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 20 November 2026, 12:47 UTC, version v0.0.67 |
@@ -20,7 +20,7 @@
 | Severity | medium: Regressed in v0.0.67 (was low): readable but cramped; the key help line is cut off at the bottom |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Death and bodies (`death-corpses`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): needed: a container and a corpse shown at native size, with the spacing, both buttons, long names and the key hints |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.61 (commit not recorded) and v0.0.67 (commit not recorded) |
 | Playtest version | v0.0.61-dev1 |
@@ -65,7 +65,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-lootwin, not yet gated, v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin); tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's label measured inside its frame: now 1 to 4 clear rows above and below; the old 14-row buttons -3 rows, past the frame), tests/aga_container_strip_test.c and aga_container_strip_open_test.c (the button row's layout and drawing), tests/test_dialogue_window_ui.py and test_companion_share.py; session tests/sessions/loot_window_buttons.txt not yet run in play: the loot window's buttons are 24 rows high as the original's, each label centred inside its frame with clear rows above and below, and Dispose of Corpse, Take All and Close are laid out together in one row; these tests fail on the base ...
 - 2026-12-22 20:20 +0200: seen again in v0.0.75: Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons.
 - 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit e69042d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): needed: a container and a corpse shown at native size, with the spacing, both buttons, long names and the key hints
 
 <!-- END GENERATED TIMELINE -->
 

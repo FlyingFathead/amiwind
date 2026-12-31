@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 10 December 2026, in v0.0.73-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev2 (4 releases); the last look: first noticed, 10 December 2026. Its last fix step: shipped, v0.0.73-dev3 (980a8cf07, build 2026_12_11_v0.0.73-dev3_full-v0.0.73-dev3_980a8cf), 11 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev2 (5 releases); the last look: first noticed, 10 December 2026. Its last fix step: shipped, v0.0.73-dev3 (980a8cf07, build 2026_12_11_v0.0.73-dev3_full-v0.0.73-dev3_980a8cf), 11 December 2026. |
 | Filed | By a worker, on 10 December 2026 at 20:56 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
 | Where | the inventory window: equipping and taking off (the use key, a double-click, the right button's menu), dropping (D), the category tabs, the right button's menu entries, the count box's buttons |

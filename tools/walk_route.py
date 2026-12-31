@@ -1316,14 +1316,14 @@ class Baked:
     """The standing hull of the CHIM world WORLD (world_folder), traced in map units (the original's global units times
     SCALE): each place in the frame of the nearest frame cell whose ground holds it with EDGE map units to spare (the
     frames overlap), the frame's own standing hull (chim.collision.FrameScene of chim.validate.load_frame), at most
-    KEEP frames held at once."""
+    KEEP frames held at once. HULL 0: a point's trace instead of the standing box's."""
     EDGE = 256.0
 
-    def __init__(self, world, keep=6):
+    def __init__(self, world, keep=6, hull=1):
         from chim import format as F
         from chim import placed, placement_light, reach, room_records, terc, thgt  # noqa: F401  (the format versions)
         from chim.validate import _world_file
-        self.F, self.world, self.keep = F, Path(world), keep
+        self.F, self.world, self.keep, self.hull = F, Path(world), keep, hull
         self.root = self.world / 'chim'
         self._file = _world_file
         files = F.read_index(_world_file(self.root, 'world.cwi'))[1]
@@ -1369,7 +1369,7 @@ class Baked:
                 self.held.pop(self.used.pop(0))
             row, models = load_frame(self.world, k)
             c = self._head(k)['centre']
-            self.held[k] = (FrameScene({'frames': [row], 'models': models}, 0), (c[0] * SCALE, c[1] * SCALE))
+            self.held[k] = (FrameScene({'frames': [row], 'models': models}, 0, hull=self.hull), (c[0] * SCALE, c[1] * SCALE))
         if k in self.used:
             self.used.remove(k)
         self.used.append(k)

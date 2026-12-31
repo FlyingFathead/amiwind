@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (6 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | Akulakhan's Chamber, the Heart's death animation |

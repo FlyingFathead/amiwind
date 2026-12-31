@@ -1790,15 +1790,28 @@ void AW_InventoryGrantCommand(void){
     }
     /* dbg inventory wear "<id>": one of it given (test only) and worn, as the window's E */
     if(cmd_source==src_command && sv.active && svs.maxclients==1 && Cmd_Argc()==3 && !Q_strcasecmp(Cmd_Argv(1),"wear")){
-        if(!AW_InventoryRead(Cmd_Argv(2),&item) || !AW_InventoryCanEquip(&item)){Con_Printf("Diagnostic inventory wear refused.\n");return;}
+        int32_t had;int given,worn;
+        if(!AW_InventoryRead(Cmd_Argv(2),&item)){Con_Printf("Diagnostic inventory wear refused: not a catalogue item.\n");return;}
         /* DBG-GOLD-TRANSACTION-LOG-75; the words name it as its own reply does (Diagnostic inventory wear): with the
-         * command's own spelling in them, tests/test_debug_help_coverage.py takes them for a command with no help row */
-        AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
+         * command's own spelling in them, tests/test_debug_help_coverage.py takes them for a command with no help row.
+         * DBG-INVENTORY-WEAR-GIVES-FIRST-78: given before the window's rule is asked, which lets a weapon, a shield or
+         * ammunition be put on only while one is carried; taken back when it still says no. The fight's wear is stored
+         * after the yes: with the copy given for a moment beside a worn one, the store makes the worn one a copy of its
+         * own (AW_InventorySlotSetCondition), which taking the count back would leave in the save */
+        had=AW_StateGet(&aw_state,AW_ITEM,item.id);
         AW_TX_CAUSE(("the diagnostic inventory wear of %s (test only)",item.id));
-        AW_StateSet(&aw_state,AW_ITEM,item.id,AW_StateGet(&aw_state,AW_ITEM,item.id)+1);
+        given=had<INT32_MAX && AW_StateSet(&aw_state,AW_ITEM,item.id,had+1);
         AW_TX_CAUSE_END();
-        AW_CombatEquipmentStore();
-        if(!AW_InventoryEquipped(&aw_state,item.id) && !AW_InventoryEquip(&aw_state,&item)){Con_Printf("Diagnostic inventory wear refused.\n");return;}
+        if(!given){Con_Printf("Diagnostic inventory wear refused: %s cannot be given.\n",item.id);return;}
+        AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
+        worn=AW_InventoryCanEquip(&item);
+        if(worn){AW_CombatEquipmentStore();worn=AW_InventoryEquipped(&aw_state,item.id) || AW_InventoryEquip(&aw_state,&item);}
+        if(!worn){
+            AW_TX_CAUSE(("the diagnostic inventory wear of %s refused: taken back (test only)",item.id));
+            AW_StateSet(&aw_state,AW_ITEM,item.id,had);
+            AW_TX_CAUSE_END();
+            Con_Printf("Diagnostic inventory wear refused: %s cannot be put on now.\n",item.id);return;
+        }
         AW_CombatEquipmentChanged();Con_Printf("DIAGNOSTIC inventory wear: %s at %.0f ms.\n",item.id,Sys_FloatTime()*1000);return;
     }
     if(cmd_source==src_command && sv.active && svs.maxclients==1 && Cmd_Argc()==3 && !Q_strcasecmp(Cmd_Argv(1),"unequip")){

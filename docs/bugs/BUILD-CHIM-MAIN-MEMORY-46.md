@@ -18,7 +18,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 3 December 2026 04:25 UTC, in v0.0.71, a report |
-| Status reason | Not seen or checked since v0.0.71 (6 releases); the last look: a sighting, 3 December 2026. |
+| Status reason | Not seen or checked since v0.0.71 (7 releases); the last look: a sighting, 3 December 2026. |
 | Filed | By the developer, on 20 October 2026, time not recorded, in v0.0.46 |
 | Closed | Not closed |
 | Where | chim stage, world frames step (tools/chim/build.py, the scheduler memory guard) |

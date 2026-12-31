@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 30 December 2026, in v0.0.78-dev4 |
 | Last checked | 30 December 2026 20:54 UTC, in v0.0.78-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev4. |
+| Status reason | The fix shipped in v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a), 31 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 30 December 2026 at 20:07 UTC, in v0.0.78-dev4 |
 | Closed | Not closed |
 | Where | practice fights in the world with dbg combat loadout, map vai000 and any other |
@@ -31,6 +31,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.78-dev5 (d2fc49a3) | 2026-12-31 | gate 18575 | A practice loadout takes both hands, the left one from a carried light too, and is given back after a visit to the Arena. Fix commit f0da95c09d, 200649df31 and 35eeefce84. |
+| shipped | the v0.0.78-dev5 snapshot build | v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a) | 2026-12-31 02:33 +0200 | the delivered build's commit d2fc49a3d holds the fix commit d2fc49a3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -43,6 +50,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-12-30: reported in v0.0.78-dev4
 - 2026-12-30 22:54 +0200: seen again in v0.0.78-dev4: In the Vivec Arena Pit (interior, local 437 0 -7, facing 270, tilt 0) a carried torch kept the left hand when the sword and shield practice loadout was switched on: the shield blocked blows and was not drawn.
+- 2026-12-31: fixed in source: a gated commit, v0.0.78-dev5 (d2fc49a3); gate 18575: A practice loadout takes both hands, the left one from a carried light too, and is given back after a visit to the Arena.
+- 2026-12-31 02:33 +0200: shipped: the v0.0.78-dev5 snapshot build, v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a); the delivered build's commit d2fc49a3d holds the fix commit d2fc49a3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -138,6 +147,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68](COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68.md): A fight between two actors comes back as a fight against the player after a load or when their area joins again
 - [COMBAT-SETUP-DICE-BLOCK-33](COMBAT-SETUP-DICE-BLOCK-33.md): The Arena setup offers no dice/style choice before a fight, and there is no block button
 - [COMBAT-SHIELD-EFFECT-NO-ARMOR-61](COMBAT-SHIELD-EFFECT-NO-ARMOR-61.md): A Shield effect on the player does not lower the damage of the blows that land on the player
+- [COMBAT-SKILL-ROW-WORDS-READ-AS-ZERO-78](COMBAT-SKILL-ROW-WORDS-READ-AS-ZERO-78.md): A fighter's skill row that holds a word is read as skills of zero
 - [COMBAT-STYLE-PRESETS-62](COMBAT-STYLE-PRESETS-62.md): Requested: combat style presets for fights, such as the dice and best-attack choices, chosen before a fight
 - [COMBAT-THINK-COST-68040-54](COMBAT-THINK-COST-68040-54.md): On the slow 68040 preset one combat decision step (think) costs 34 ms with one fighter and 44 ms with four
 - [COMBAT-WEAPON-CHOICE-SKILL-66](COMBAT-WEAPON-CHOICE-SKILL-66.md): The weapon a fighter took into a fight ignored its skills: the highest maximum damage won
@@ -484,6 +494,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72](SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72.md): With fights switched off for debugging, a creature hit by a damage spell strong enough to kill it stays standing
 - [SPELL-DOT-KILL-NOT-PLAYERS-76](SPELL-DOT-KILL-NOT-PLAYERS-76.md): An actor killed by a damage-over-time spell the player cast does not count as killed by the player
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file
+- [SPELL-RESISTED-NO-MESSAGE-78](SPELL-RESISTED-NO-MESSAGE-78.md): A spell resisted in full shows no message
 - [STEAL-WITNESS-NO-ATTACK-69](STEAL-WITNESS-NO-ATTACK-69.md): NPCs who see the player steal shout but often do not turn hostile; the reaction differs from NPC to NPC and does not follow the original crime rule
 - [STEAL-WITNESSED-NO-CRIME-60](STEAL-WITNESSED-NO-CRIME-60.md): Taking an owned item in full view of its owner or other people has no consequence
 - [STOLEN-GOODS-SOLD-BACK-TO-OWNER-75](STOLEN-GOODS-SOLD-BACK-TO-OWNER-75.md): An item stolen from a merchant can be sold back to him without consequence

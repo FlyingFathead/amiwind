@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026 05:39 UTC, in v0.0.73-dev2, a report |
-| Status reason | Not seen or checked since v0.0.73-dev2 (4 releases); the last look: a sighting, 11 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev2 (5 releases); the last look: a sighting, 11 December 2026. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | tools/prepare_ui.py, Magic Cards TrueType font (GOG edition) |

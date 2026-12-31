@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026 23:38 UTC, in v0.0.73-dev6, a report |
-| Status reason | Not seen or checked since v0.0.73-dev6 (4 releases); the last look: a sighting, 11 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev6 (5 releases); the last look: a sighting, 11 December 2026. |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
 | Closed | Not closed |
 | Where | tools/pass_cache.py, tools/unit_store.py, tools/build_cache.py |

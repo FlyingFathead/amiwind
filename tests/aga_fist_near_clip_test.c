@@ -69,6 +69,14 @@ int main(void)
     check("progs/custom.mdl",1,28,32,1,805306368,0);
     check("progs/hands/nord_m_t.mdl",1,8,8,0,0,0);
     check("progs/hands/nord_m_t.mdl",1,8,32,1,805306368,0);
+    /* HELD-WEAPON-NEAR-CUT-78: what a hand holds (one frame) is cut where the hands are, 1.25 units from the eye: drawn at
+     * 2 units, not at 1, its depth and perspective as before at 8; the same model in the world keeps the five units */
+    check("progs/items/iron_battle_axe.mdl",1,1,8,1,2147418112,0);
+    check("progs/inv/iron_shield.mdl",1,1,8,1,2147418112,3);
+    check("progs/items/iron_battle_axe.mdl",1,1,4,0,0,0);
+    check("progs/items/iron_battle_axe.mdl",1,1,32,1,805306368,0);
+    check("progs/items/iron_battle_axe.mdl",0,1,8,0,0,0);
+    check("progs/items/iron_battle_axe.mdl",0,1,32,1,268435456,0);
     puts("fist near clipping: perspective, depth saturation/bias, stale metadata and world/custom/torch exclusions passed");
     return 0;
 }

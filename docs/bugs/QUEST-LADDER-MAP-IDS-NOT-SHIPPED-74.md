@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 December 2026, in v0.0.74-dev6 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026 06:14 UTC, in v0.0.75-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev1. |
+| Status reason | Not seen or checked since v0.0.75-dev1 (3 releases); the last look: a sighting, 18 December 2026. |
 | Filed | By the developer, on 15 December 2026 at 20:29 UTC, in v0.0.74-dev6 |
 | Closed | Not closed |
 | Where | The main quest's scripted playthrough from the Vivec informants rung on (the Library of Vivec, the Black Shalk Cornerclub, the Foreign Quarter Lower Waistworks, St. Olms Waistworks and Underworks, Jobasha's Rare Books) |

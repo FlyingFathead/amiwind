@@ -1430,6 +1430,7 @@
     "COMBAT-SETUP-DICE-BLOCK-33",
     "COMBAT-SHIELD-EFFECT-NO-ARMOR-61",
     "COMBAT-SHOT-POOL-FULL-SKIPS-68",
+    "COMBAT-SKILL-ROW-WORDS-READ-AS-ZERO-78",
     "COMBAT-START-SHEET-READS-61",
     "COMBAT-STYLE-PRESETS-62",
     "COMBAT-SUMMON-ALLY-62",
@@ -1444,6 +1445,7 @@
     "GUARDS-FIGHT-EACH-OTHER-65",
     "HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74",
     "HELD-ITEM-TABLE-FULL-69",
+    "HELD-WEAPON-NEAR-CUT-78",
     "HELD-WEAPON-WRONG-MODEL-62",
     "LOADOUT-LIGHT-AND-ARENA-RETURN-78",
     "NPC-BOW-RIGHT-HAND-69",
@@ -1591,6 +1593,7 @@
    "missing": "Per effect in docs/MAGIC_EFFECTS.md \"Every effect\". Not in the engine yet: Reflect, Command, the disintegrations, Cure Corprus Disease and Vampirism (Mark and Recall since v0.0.73, seen in play; Soultrap since v0.0.73, on the player's gems; Divine and Almsivi Intervention and Telekinesis since v0.0.74, made and tested, not seen in play yet; Paralyze holds a fighter since v0.0.74, seen in play on the v0.0.74-dev6 image). Partial: another person or creature carries its bound weapon or armour but does not put the armour on; summoned creatures do not fight; an ended Fortify Attribute on the player leaves its drop counted as damage, and Fortify Maximum Magicka from an item, a potion or a scroll does not raise the most magicka; attribute and skill effects on another character do not count in its blows; the spell absorption look does not show; Detect Animal, Detect Key and Detect Enchantment mark what they detect with plain coloured squares, not the game's own icons, and Detect Key and Detect Enchantment do not look among the levelled items a person or creature carries.",
    "bugs": [
     "ACTIVE-EFFECTS-BOX-320-LINES-CUT-75",
+    "ACTOR-CHAMELEON-DRAWN-SOLID-78",
     "ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70",
     "ATRONACH-FLAME-MESH-62",
     "BOUND-ACTORS-LOOKUP-STALL-72",
@@ -1657,7 +1660,8 @@
     "CURE-BLIGHT-CURES-CORPRUS-70",
     "MAGIC-SELECT-ITEM-NOT-EQUIPPED-75",
     "OWN-LIST-REGEN-NOT-ACTING-70",
-    "SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72"
+    "SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72",
+    "SPELL-RESISTED-NO-MESSAGE-78"
    ],
    "measured": {},
    "todo": {
@@ -3726,8 +3730,8 @@
     "tracker": "quests",
     "ref": "quest-main"
    },
-   "evidence": "104 quests with 366 journal stages, from the first orders to the Heart of Lorkhan; every stage is set by the game's own conversations and scripts, which run, and the console's quest command shows where each one is set. The opening, from the prison ship to the first orders, plays in the opening journeys of every dev build.",
-   "missing": "Two steps of the scripted playthrough have not passed on the release build yet: the one from the Blades apprentice to the Vivec informants stops in its debug training ring (a fault of the debug spawn tool, not of the quest), and the one on to Mehra Milo was not run on it. The rest of the quest, to its end, is not yet played.",
+   "evidence": "104 quests with 366 journal stages, from the first orders to the Heart of Lorkhan; every stage is set by the game's own conversations and scripts, which run, and the console's quest command shows where each one is set. The opening, from the prison ship to the first orders, plays in the opening journeys of every dev build. The automated playthrough has taken one character without help from a new game to the Dwemer puzzle box in Arkngthand in one sitting of about 23 minutes (31 December 2026, v0.0.78-dev6); with debug help it has played most of the steps from there to the cure of corprus, one at a time, and the ending in one run.",
+   "missing": "Most of the steps between the cure of corprus and the ending have no recorded run, with or without help, and the quest has not been played from start to end in one go. docs/macros/quest-main.md lists every step and the recorded tries.",
    "bugs": [],
    "measured": {
     "quests": 104,
@@ -4298,6 +4302,16 @@
    "version": "v0.0.74",
    "title": "In Good Company, released on 17 December 2026",
    "text": "Released on 17 December 2026, made from the ninth snapshot with the version and its documents on top ([release notes](releases/notes/RELEASE-v0.0.74.md); snapshots [dev1](releases/notes/RELEASE-v0.0.74-dev1.md) to [dev9](releases/notes/RELEASE-v0.0.74-dev9.md)). The version is named for the company the player keeps and for alchemy. Followers go through load doors with the player and keep following, a summoned creature fights its summoner's foes, fighters drink the potions they carry and use their enchanted items, and people put on the armour and clothing they are given and start dressed as the original dresses them. Alchemy works: each item's use is named in the inventory's key line, every apparatus opens the alchemy window, and potions are made several at a time; seen in play on the seventh snapshot's image are a potion drunk, an ingredient eaten, the window opened from a mortar and pestle, two potions made and a stronger one made with a retort. Fights start from a character's real health and keep every blow, rests name what ended them, and every spell of the three masters is in the spell table; Paralyze holding a fighter was seen in play. The werewolf's own sounds and claws that strike once readied were seen in play, and its first-person view is made and tested. The game can be played further by script: a stats gym that measures each skill and attribute against the original's numbers, a dialogue command, walks that use what they reach, the main quest's road to the rank of Blades Apprentice as automated rungs that passed in play, and trackers that measure the spells, powers and scrolls and the original's scripts. Apart from the parts said, the changes are made and tested and not yet seen in play. The character and creature models ship as an exception: they do not pass the model shape check yet. Moved to v0.0.75: the character and creature models kept to the original's outer measurements with a build that stops on a model that is not, the rest of the werewolf form, the sounds of the original that do not play yet, more rooms in the stats gym, the quests played through end to end by script, and the rest of the open entries."
+  },
+  {
+   "version": "v0.0.78",
+   "title": "Vivec Arena Is Open, released on 31 December 2026",
+   "text": "Released on 31 December 2026, made from the sixth snapshot ([release notes](releases/notes/RELEASE-v0.0.78.md); snapshots [dev1](releases/notes/RELEASE-v0.0.78-dev1.md) to [dev6](releases/notes/RELEASE-v0.0.78-dev6.md)). It brings a first two-player duel in the Vivec Arena over a null-modem serial cable and a serial link another computer can play over, both experimental, off until the player asks for them and used between emulated Amigas only; the duel over TCP/IP is not offered as working. Weapons in first person keep the part nearest to the eye and the hands hold still by default, the inventory gets sort buttons and stolen-item marks, TCP/IP starts only on request, and the automated playthrough follows people who walk on and takes stairs it used to stop on. Seen in play: the duel between two emulated Amigas, and the playthrough without help, with one character in one sitting, from a new game to the Dwemer puzzle box in Arkngthand; the main quest has never been played from start to end in one go. The character and creature models ship as an exception: they do not pass the model shape check yet."
+  },
+  {
+   "version": "v0.0.79",
+   "title": "Slim Fit, the next version",
+   "text": "A smaller installation: the whole game, both expansions and its saves on one 2 GB partition, by packing the converted files and storing a model once that is stored again today for every tilt it stands at. No snapshot yet."
   }
  ],
  "reconcile": [

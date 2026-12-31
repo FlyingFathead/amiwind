@@ -19,9 +19,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026 00:33 UTC, in v0.0.75-dev11, a report |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev11. |
+| Status reason | Not seen or checked since v0.0.75-dev11 (3 releases); the last look: a sighting, 21 December 2026. |
 | Filed | By the developer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | tools/bug_register.py report or add, run in the project's shell container on a worktree of the shared project folder: the entry is saved in docs/bugs/bugs.json, then writing the rendered docs/BUGS.md fails with OSError Errno 22 (Invalid argument) in pathlib write_text; a second render a minute later succeeds. Seen twice on 2026-11-18 within half an hour (SCROLL-CAST-MISSING-64 and NPC-WEREWOLF-NO-MODEL-66 reports), and earlier days. |

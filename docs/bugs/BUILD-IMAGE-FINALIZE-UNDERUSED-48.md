@@ -38,7 +38,7 @@
 | Severity | critical: Regressed in v0.0.72-dev7 (was high): The image finalize runs on one core again (54 s on 8 allowed cores in v0.0.54-dev1). |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the final step of v0.0.78-dev5 took 590 s on 5.4 of 24 threads; the time spent queued is measured apart from the disk time |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.54-dev1 (commit not recorded)<br>Came back between v0.0.57 (commit not recorded) and v0.0.72-dev7 (a7fbc68) |
 | Playtest version | 2026_10_22_v0.0.48-dev2_miniwind-balmora-rooms-bsp_1336ba94 |
@@ -97,7 +97,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22 01:33 +0200: seen again in v0.0.75: Seen again in the v0.0.75 release build: the image step's disk-writing phase ran on about one of 24 cores for about two minutes with work queued.
 - 2026-12-25 22:11 +0200: seen again in v0.0.76: Seen again in the v0.0.76 release build: the image's final steps take 600 s at about 6 of 24 cores; the CHIM world volume's readback and layout check run on one core after its write, and the expansion stores' worlds are read twice.
 - 2026-12-27 12:45 +0200: seen again in v0.0.77-dev4: In a development build of v0.0.77 the steps that open the image's finalize phase again ran on about four of the 24 cores for about five minutes while 1323 units waited; they ran faster than in the previous development build.
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the final step of v0.0.78-dev5 took 590 s on 5.4 of 24 threads; the time spent queued is measured apart from the disk time
 
 <!-- END GENERATED TIMELINE -->
 

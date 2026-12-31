@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 21 December 2026, in v0.0.75-dev11 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev11 (3 releases); the last look: first noticed, 21 December 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
 | Filed | By a worker, on 21 December 2026 at 00:11 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | Ghostgate (exterior cell 2,4, Ashlands Region), the passage through the gate building ex_gg_01 (reference 248212) between the portcullises; its south mouth at global 20736 38998 1323, facing north, tilt 0; reproduced by the automated run of the macro mechanics/levers/ghostgate_switch (tests/macros/mechanics/levers/ghostgate_switch.awdbg, the step at line 1; page docs/macros/features.md) |
@@ -117,6 +117,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STAIRS-SEYDA-WAREHOUSE-32](STAIRS-SEYDA-WAREHOUSE-32.md): A spiral stair in the Seyda Neen warehouse tower is blocked
 - [STAIRS-VIVEC-ROOMS-JOINT-36](STAIRS-VIVEC-ROOMS-JOINT-36.md): Six flight steps in three Vivec rooms are blocked where one stair piece meets the next
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
+- [STEP-RISER-34-TO-35-NOT-CLIMBED-78](STEP-RISER-34-TO-35-NOT-CLIMBED-78.md): A step between 34 and 35 units high is not climbed from a standstill
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
 - [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach

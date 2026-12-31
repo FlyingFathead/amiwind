@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 14:41 UTC, in v0.0.72-dev9, a report |
-| Status reason | Not seen or checked since v0.0.72-dev9 (5 releases); the last look: a sighting, 8 December 2026. Its last fix step: fixed in source, v0.0.72-hairfix (8a22e3195, on the v0.0.72-dev9 push; not merged), 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (6 releases); the last look: a sighting, 8 December 2026. Its last fix step: fixed in source, v0.0.72-hairfix (8a22e3195, on the v0.0.72-dev9 push; not merged), 8 December 2026. |
 | Filed | By the developer, on 8 December 2026 at 07:35 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | the model bake's whole-model check (people and creatures) |

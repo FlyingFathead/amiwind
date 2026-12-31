@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev11 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev11 (3 releases); the last look: first noticed, 20 December 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
 | Filed | By the developer, on 20 December 2026 at 22:49 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | the journal: a topic's page opened from the Topics letter index |

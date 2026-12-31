@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 24 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: first noticed, 24 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (6 releases); the last look: first noticed, 24 December 2026. |
 | Filed | By a worker, on 24 December 2026 at 16:38 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | the strip under the view with the debug HUD on (engine/aga/src/aw_fxrow.c hud_draw) |

@@ -99,8 +99,10 @@ int AW_SkyHazeNow(void) {
  * 5 (v0.0.75, RENDER-FOG-RAY-SKIP-75) the fog pass by rows on: a configuration saved by v0.0.75-dev12 while it was off by
  * default holds aw_fog_rows 0.
  * 6 (v0.0.78, BEST-ATTACK-OPTION-62) "Always use best attack" off, the original's default again (aw_defaults_migrate,
- * aw_combat.c): a configuration saved while it was on by default holds aw_combat_best_attack 1. Each level runs once. */
-#define DEFAULTS_LEVEL 6
+ * aw_combat.c): a configuration saved while it was on by default holds aw_combat_best_attack 1.
+ * 7 (v0.0.78, FP-WEAPON-SWAY-61) the first-person hands still, Morrowind stiff (view.c aw_fp_sway 2): a configuration
+ * saved while the sway was the default holds aw_fp_sway 1. Each level runs once. */
+#define DEFAULTS_LEVEL 7
 static cvar_t aw_horizon_defaults={"aw_horizon_defaults","0",true};
 void (*aw_defaults_migrate)(int level);
 void (*aw_atmos_migrate)(int level);
@@ -116,6 +118,7 @@ static void horizon_migrate(void) {
     if(aw_defaults_migrate)aw_defaults_migrate(level);
     if(level<4 && aw_atmos_migrate)aw_atmos_migrate(level);   /* WEATHER-RAIN-67: the falling weather on */
     if(level<5)Cvar_SetValue("aw_fog_rows",1);                /* RENDER-FOG-RAY-SKIP-75: the fog pass by rows */
+    if(level<7)Cvar_SetValue("aw_fp_sway",2);                 /* FP-WEAPON-SWAY-61: the hands still */
     Cvar_SetValue("aw_horizon_defaults",DEFAULTS_LEVEL);
 }
 #define SKYLINE_LEVEL 12

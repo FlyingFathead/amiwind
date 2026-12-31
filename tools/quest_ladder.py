@@ -530,9 +530,9 @@ QUESTS['quests/main/opening_chain_to_hasphat'] = {
 # The chain one rung further (DBG-PLAYTHROUGH-73): the road into Arkngthand, Cells of Hollow Hand, the puzzle box taken
 # there (a take stage: an item whose script moves the quest when it is used) and the journal kept over a quicksave,
 # whose save is the waypoint puzzle_box. The road is walked, every leg (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75,
-# quests/main/seg_ark_road): out of the Guild of Mages (where the potions are bought), over the map borders to the
-# crank of Arkngthand's gate, the gate opened with it and the door behind it used, through the Hall of Centrifuge to
-# the cells (its bandits fought back), the box.
+# quests/main/seg_ark_road and seg_ark_hall): out of the Guild of Mages (where the potions are bought), over the map
+# borders to the crank of Arkngthand's gate by the waypoint library's route guild_to_arkngthand, the gate opened with it
+# and the door behind it used, through the Hall of Centrifuge to the cells (its bandits fought back), the box.
 _HASPHAT = QUESTS['quests/main/opening_chain_to_hasphat']['stages']
 QUESTS['quests/main/chain_to_puzzle_box'] = {
     'title': 'the main quest as segments from the census office to the Dwemer puzzle box: the opening, Hasphat '

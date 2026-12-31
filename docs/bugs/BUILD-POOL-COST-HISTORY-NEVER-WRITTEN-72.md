@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 5 December 2026, in v0.0.71, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71 (6 releases); the last look: first noticed, 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.71 (7 releases); the last look: first noticed, 5 December 2026. |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
 | Closed | Not closed |
 | Where | the builder's cost history (build_costs.costed_map) and four of its callers: the CHIM area frames, the image's CHIM frame maps, the town regions and the town rooms |

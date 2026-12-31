@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 24 November 2026, in v0.0.68 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026 23:33 UTC, in v0.0.75-dev12, a report |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev12. |
+| Status reason | Not seen or checked since v0.0.75-dev12 (3 releases); the last look: a sighting, 20 December 2026. |
 | Filed | By the developer, on 24 November 2026, time not recorded, in v0.0.68 |
 | Closed | Not closed |
 | Where | the bug tracker's tools |

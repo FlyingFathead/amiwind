@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev8 (3 releases); the last look: first noticed, 16 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev8 (4 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By the developer, on 16 December 2026 at 16:04 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | the macro library's actor-health entries; reproduced by the automated run of the macro mechanics/crime/actor_health_crime (tests/macros/mechanics/crime/actor_health_crime.awdbg, the step at line 42; page docs/MACROS.md); macro mechanics/melee-ranged/actor_health_blow (tests/macros/mechanics/melee-ranged/actor_health_blow.awdbg, the step at line 43; page docs/MACROS.md); macro mechanics/melee-ranged/actor_health_shot (tests/macros/mechanics/melee-ranged/actor_health_shot.awdbg, the step at line 40; page docs/MACROS.md); macro mechanics/melee-ranged/actor_health_part1 (tests/macros/mechanics/melee-ranged/actor_health_part1.awdbg, the step at line 48; page docs/MACROS.md); macro mechanics/melee-ranged/actor_health_sight (tests/macros/mechanics/melee-ranged/actor_health_sight.awdbg, the step at line 37; page docs/MACROS.md); macro mechanics/death-corpses/actor_health_kill (tests/macros/mechanics/death-corpses/actor_health_kill.awdbg, the step at line 37; page docs/MACROS.md) |

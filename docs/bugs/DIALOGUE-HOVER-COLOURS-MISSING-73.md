@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 13 December 2026 19:09 UTC, in v0.0.73-dev11, a report |
-| Status reason | Not seen or checked since v0.0.73-dev11 (4 releases); the last look: a return, 13 December 2026. Came back 2 times; last between v0.0.73-dev11 and v0.0.73-dev11. |
+| Status reason | Not seen or checked since v0.0.73-dev11 (5 releases); the last look: a return, 13 December 2026. Came back 2 times; last between v0.0.73-dev11 and v0.0.73-dev11. |
 | Filed | By the developer, on 10 December 2026 at 02:07 UTC, in v0.0.73-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 13 December 2026, 10:42 UTC, version v0.0.73-dev9<br>&bull; 13 December 2026, 19:09 UTC, version v0.0.73-dev11 |

@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The player healed before a danger he knows of: his breath got back, then rests until the rest window says that nothing is left to heal; not healed, or not to be told, the run stops here
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.78): what a player does on the road before a fight he knows is coming
+# (the bridge before Arkngthand, the bandits beside the puzzle box). Whoever fights him is fought first, then he stands
+# until his fatigue is back (up to 40 seconds): the chance to hit falls with it, and the road is run. Then his health is
+# asked of the rest window (quests/main/seg_health_ask) until the window itself says that health and magicka are full:
+# any wound is slept off (dbg rest healed: the window's own Until Healed, its clicks skipped; a tenth of his Endurance an
+# hour), a rest cut short is asked again, a fight in between is fought and followed by another ask, and a level gained
+# in the rest is answered by the run's own line on levelup call quests/main/seg_levelup_due before the next ask, which
+# reads the maximum as it is then. No number stands for the maximum here.
+# The run stops at this loop, before the danger, when eight asks do not end with the window's word: the player is still
+# hurt, or the window refuses every rest (an enemy near, a town), so his health cannot be compared with its maximum; the
+# refusal and the line for the operator are above the stop. Sleeping costs a risk of its own: a character may be visited
+# by Tribunal's assassin in any rest; he is fought as anyone else, and the next ask heals the wounds.
+# The words name the magicka too: a character whose magicka no rest gives back (the birthsign The Atronach) is never told
+# them, and the run stops here for him.
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+if fatigue < 140
+sleep 20
+end
+if fatigue < 140
+sleep 20
+end
+until line "nothing to heal: health and magicka are full" tries 8
+call quests/main/seg_health_ask
+end
+assert health > 0

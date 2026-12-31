@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev9 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb), 20 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev9 (3 releases); the last look: first noticed, 20 December 2026. Its last fix step: shipped, v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb), 20 December 2026. |
 | Filed | By a worker, on 20 December 2026 at 11:32 UTC, in v0.0.75-dev9 |
 | Closed | Not closed |
 | Where | Place rows of the main quest macros (rungs 30 and 32 to 38) and the ladder tests' place table: 48 rows in maps vf0747, vf0801, vf0822, vf0894, vf0977, vf0978, vf1050, vf1051, vf2419, vf2420; reproduced by the automated run of the macro quests/main/from_milo_freed_to_holamayan (tests/macros/quests/main/from_milo_freed_to_holamayan.awdbg, the step at line 11; page docs/macros/quest-main.md); macro quests/main/from_prophecies_to_ebonheart_back (tests/macros/quests/main/from_prophecies_to_ebonheart_back.awdbg, the step at line 15; page docs/macros/quest-main.md); macro quests/main/from_ebonheart_back_to_prophecies_told (tests/macros/quests/main/from_ebonheart_back_to_prophecies_told.awdbg, the step at line 17; page docs/macros/quest-main.md); macro quests/main/from_prophecies_told_to_kogoruhn_orders (tests/macros/quests/main/from_prophecies_told_to_kogoruhn_orders.awdbg, the step at line 12; page docs/macros/quest-main.md); macro quests/main/from_kogoruhn_orders_to_kogoruhn_cup (tests/macros/quests/main/from_kogoruhn_orders_to_kogoruhn_cup.awdbg, the step at line 14; page docs/macros/quest-main.md); macro quests/main/from_kogoruhn_cup_to_kogoruhn_key (tests/macros/quests/main/from_kogoruhn_cup_to_kogoruhn_key.awdbg, the step at line 11; page docs/macros/quest-main.md); macro quests/main/from_kogoruhn_shield_to_cavern_orders (tests/macros/quests/main/from_kogoruhn_shield_to_cavern_orders.awdbg, the step at line 17; page docs/macros/quest-main.md) |

@@ -22,7 +22,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026 00:55 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (5 releases); the last look: a sighting, 5 December 2026. Its last fix step: shipped, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec), 26 December 2026. Came back 1 time; last between v0.0.61-dev1 and v0.0.64-dev3. |
+| Status reason | Not seen or checked since v0.0.72-dev4 (6 releases); the last look: a sighting, 5 December 2026. Its last fix step: shipped, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec), 26 December 2026. Came back 1 time; last between v0.0.61-dev1 and v0.0.64-dev3. |
 | Filed | By the maintainer, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
 | Closed | Not closed |
 | Reopened | &bull; 10 November 2026, 10:52 UTC, version v0.0.64-dev3 |
@@ -36,7 +36,7 @@
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): Seen in gates 6858 and 6866 on the corpseaim branch; the reruns passed, so each hit costs a gate rerun |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the last gate passed; how long a loaded machine takes until the game answers is measured against the time allowed |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.61-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded) |
 | Playtest version | unknown |
@@ -98,7 +98,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05 02:55 +0200: seen again in v0.0.72-dev4: Seen again in a scripted session on a MiniWind effects test build: the game ran but the remote control did not answer within 20 seconds of the boot; the same build answered after 15 seconds in the two runs before.
 - 2026-12-25: fixed in source: a gated commit, v0.0.77-dev1 (f261667be7); tests/test_engine_smoke.py RemoteUpPhaseTests: the boot check under a fake clock against a state file the game empties for 60 ms of every rewrite; gate 18282 passed, its boot smoke included: The old check fails there as the gate and session logs did (ten empty looks in a row, no remote control after 20 s) and passes when the rewrite period drifts; the new check reads the file and needs its end line, 27 looks 0.37 s apart, and ...
 - 2026-12-26 06:20 +0200: shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commit f261667be (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the last gate passed; how long a loaded machine takes until the game answers is measured against the time allowed
 
 <!-- END GENERATED TIMELINE -->
 

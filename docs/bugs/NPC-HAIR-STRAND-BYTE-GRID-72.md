@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 18:45 UTC, in v0.0.72-dev9, a report |
-| Status reason | Not seen or checked since v0.0.72-dev9 (5 releases); the last look: a sighting, 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (6 releases); the last look: a sighting, 8 December 2026. |
 | Filed | By a worker, on 8 December 2026 at 04:49 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | the skeletal resident bake's vertex encoding (tools/skeletal_actor.py) and the hair verdict of the decoded model (tools/hair_verdict.py) |

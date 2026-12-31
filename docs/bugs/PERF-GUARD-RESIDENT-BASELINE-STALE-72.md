@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026, in v0.0.72-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev5 (5 releases); the last look: first noticed, 5 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev5 (6 releases); the last look: first noticed, 5 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
 | Closed | Not closed |
 | Where | the builder, the performance guard |

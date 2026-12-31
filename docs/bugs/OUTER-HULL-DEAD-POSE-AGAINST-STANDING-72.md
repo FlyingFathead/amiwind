@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: first noticed, 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (6 releases); the last look: first noticed, 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 16:38 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tools/outer_hull.py (check_npc, NpcSource), used by tools/actor_hull_check.py |

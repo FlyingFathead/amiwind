@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026 18:14 UTC, in v0.0.72-dev5, a report |
-| Status reason | Not seen or checked since v0.0.72-dev5 (5 releases); the last look: a sighting, 5 December 2026. Its last fix step: fixed in source, v0.0.70 (the gate tooling, kept outside the repository: no commit), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev5 (6 releases); the last look: a sighting, 5 December 2026. Its last fix step: fixed in source, v0.0.70 (the gate tooling, kept outside the repository: no commit), 29 November 2026. |
 | Filed | By the maintainer, on 28 November 2026, time not recorded, in v0.0.70-dev2 |
 | Closed | Not closed |
 | Where | the gate's pre phase (staging, the pre-check, the early release checks) and the stall watch |

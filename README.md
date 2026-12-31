@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
+_Last updated with AmiWind v0.0.78 (31 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,92 +33,74 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.77: And The Seventh Brings Return.** It brings an in-game script editor, floppy disk
-support for saves and scripts, and a serial cable connection to a second machine, and the game keeps more of the
-player's state in a save. No space is new. The character and creature models do not pass the model shape check yet and
-ship as an exception; floppy support and the serial connection are experimental, and writing a save to another drive is
-held back (the release notes' Known list). The headlines:
-
-*New in the game*
-
-- **An in-game script editor** (`dbg script`): it works with an Amiga keyboard, lists its keys on Help or F1, and opens,
-  saves and runs scripts from any mounted drive, the floppy drive included.
-- **Floppy disk support for saves and scripts** (experimental): a save loads from a floppy, and scripts open, save and run
-  from one; the disk tool makes exchange disks whole or not at all and without boot code. Writing a save to a floppy from
-  the game, and saving over an existing disk, are held back in this version. A game started from the hard disk image no
-  longer looks for a floppy.
-- **A serial cable connection** (experimental): compiled into the game and closed until you switch it on from the
-  console (`aw_serial_debug 1` to `3`); then a second machine on the Amiga's serial port, or an emulator's serial
-  connection, types console commands, follows the console log, sends and runs scripts and follows the player on the
-  Toolkit's map, with a client tool on that machine ([the serial link](docs/EXPERIMENTAL-SERIAL.md)). AmigaOS must
-  be able to open serial.device: on a private copy of the image, put it from your own Workbench 3.x into a Devs folder
-  at the root of the boot drive (create the folder if there is none), or start the game from a Workbench set-up that
-  has it; AmiWind does not include the driver.
+**The newest release is v0.0.78: Vivec Arena Is Open.** It needs 32 MB of Fast RAM.
 
 *The game*
 
-- A save keeps the selected spell, the powers used, the breath left under water and a stored item's condition and charge;
-  the save and load lists show each slot's title, character, place and time, and a manual save asks for its title.
-- The title menu scrolls and has three styles and a Credits choice, the look range is the original's, and creatures at a
-  town's edge are placed once, and spawned and summoned creatures each get a spot of their own.
+- A first two-player Vivec Arena duel over a null-modem cable, and a serial link another computer can play over: both
+  experimental, off until you ask for them, used between emulated Amigas only. The duel over TCP/IP is not offered as
+  working.
+- Weapons in first person keep the part nearest to the eye (the longest still reach past the top of the picture), and the
+  hands hold still by default; a setting saved by an earlier version changes once.
+- Inventory sort buttons and stolen-item marks, Always use best attack off by default, and TCP/IP started only on request.
 
 *The builder*
 
-- A build is faster and reuses more: the image stage uses the free cores and the unit caches are keyed by the code their
-  units run.
+- The game map is made again only when a file it is made from changes.
 
 *The tools*
 
-- The Toolkit's Map page draws the game's map from your own game files, with routes the game walks, retired and checked
-  paths and a live walk read from the serial connection; the checked routes ship in the public route library.
-- The automated runs walk saved routes, rest after a fight and fight back, and print and compare the character and the
-  inventory across a save and its load; the gameplay recorder goes on in numbered parts.
+- The automated playthrough follows people who walk on and takes stairs it used to stop on, and the Toolkit has a Serial
+  tab for the link.
 
-**Seen working in play**: nothing of this version yet. The changes are made and tested by the native and Python tests;
-what v0.0.75 was seen doing stands ([its notes](docs/releases/notes/RELEASE-v0.0.75.md)). The main quest has not been
-played to its end in the honest automated run; how far each rung has been played is on
-[the main quest: tries and outcomes](docs/macros/quest-main.md#the-chain-rung-by-rung).
+**Seen working in play**: the duel between two emulated Amigas, from the first step to the winning blow, and the parts of
+the main quest listed under the current development version below. Most other changes are not yet seen in play.
 
-**Known.** The character and creature models are not repaired yet. The frame rate may drop on the opening ship and at the
-docks on the Raspberry Pi 4B. The entry of the floor in front of the Heart of Lorkhan stays open until it is seen holding
-in play.
+**Known.** The character and creature models are not repaired yet. The main quest has never been played from start to end
+in one go. The disk image is about 3.9 GB; a smaller installation is planned for v0.0.79.
 
-The detail of v0.0.77: the [v0.0.77 release notes](docs/releases/notes/RELEASE-v0.0.77.md), with its six development
-snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.77-FS-UAE.fs-uae` and
-`AmiWind-v0.0.77-WinUAE.uae`, both with 32 MB of Fast RAM. After it: the roadmap's next work, feature by feature
+The detail of v0.0.78: the [v0.0.78 release notes](docs/releases/notes/RELEASE-v0.0.78.md), with its six development
+snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.78-FS-UAE.fs-uae` and
+`AmiWind-v0.0.78-WinUAE.uae`, both with 32 MB of Fast RAM. After it: the roadmap's next work, feature by feature
 ([the roadmap](docs/ROADMAP.md)).
 
 ## Current development version
 
-The newest development snapshot is **v0.0.78-dev5** ([its notes](docs/releases/notes/RELEASE-v0.0.78-dev5.md)). Its
-emulator presets are `AmiWind-v0.0.78-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev5-WinUAE.uae`, both with 32 MB of
-Fast RAM. New in it: a fighter on a far bridge stays on it, a practice shield is drawn in the hand, and a serial
-session survives a burst of output. The serial link is experimental, off until a player turns it on, and not yet
-tried on a real Amiga.
+The v0.0.78 development line ends with the release above; the next version, v0.0.79, has no snapshot yet.
 
-**What v0.0.78 is for.** v0.0.78, "Vivec Arena Is Open", is about the two-player Vivec Arena duel and the networking it
-needs: the duel over a null-modem cable first, then over TCP/IP. v0.0.79, "Slim Fit", is about the game's size: the
-whole game, both expansions and its saves on one 2 GB partition, by sharing what the converted world stores twice. The
-rest of the open work is in
-[the roadmap](docs/ROADMAP.md): the save comparison with the original's, the character and creature models repaired so
-that they keep the original's shape, and the main quest played to its end by the automated playthrough.
+**What v0.0.79 is for.** v0.0.79, "Slim Fit", is about the game's size: a smaller installation, with the whole game, both
+expansions and its saves on one 2 GB partition, by packing the converted files and storing a model once that is stored
+again today for every tilt it stands at. The rest of the open work is in [the roadmap](docs/ROADMAP.md): the save
+comparison with the original's, the character and creature models repaired so that they keep the original's shape, and
+the main quest played to its end by the automated playthrough.
 
-**New in v0.0.78 so far** (not yet seen in play): a first test of a two-player Vivec Arena duel over
-a null-modem serial cable (experimental, off until `aw_pit host` and `aw_pit join`; taunts on T, windows that pause
-nothing, the journal and map refused with a box, Always use best attack left out of the duel); inventory sort buttons
-and marked stolen items; Always use best attack off by default again; a drop that says what was done and plays no use
-sound; Exit game as the last title row; a body searched as long as it lies there; journal topic pages that list earlier
-entries' topics; and TCP/IP started only on request.
+**New in v0.0.79 so far**: nothing yet.
 
-**Seen working in play**: nothing of the next version yet.
+**Seen working in play**, by the automated playthrough, which uses the player's own keys and windows and a character
+set up by its script:
+
+- **Without help:** one character, in one sitting of about 23 minutes, from a new game on the prison ship through Seyda
+  Neen and Balmora to Caius Cosades and on to the Dwemer puzzle box in Arkngthand, the roads and the fights on the way
+  included. Played on 31 December 2026 on v0.0.78-dev6.
+- **With help** (teleports on the roads and other debug aids, each named in the run's record): most of the steps from
+  there to the cure of corprus, one at a time, and the ending in one run, from the first chamber of Dagoth Ur's facility
+  to the Ring of Azura.
+- **Not played yet:** most of the steps between the cure and the ending have no recorded run, with or without help, and
+  the main quest has not been played from start to end in one go. Every step and the recorded tries:
+  [the main quest: tries and outcomes](docs/macros/quest-main.md).
+
+Two Arena practice fights were also played and won over the serial link, on an emulated Amiga.
 
 **Being worked on now:** the rest of the save parity comparison, with a public table of every field; the creature and
 character models; recorded routes that the automated playthrough follows, drawn on the Toolkit's map and walked in the
-game; and seeing in play what v0.0.77 changed.
+game; and seeing in play what v0.0.78 changed.
 
 ## Earlier releases
 
-The release before it, **v0.0.76: Groove Is In The Heart Chamber**, was about the end of the main quest in Akulakhan's
+The release before it, **v0.0.77: And The Seventh Brings Return**, brought an in-game script editor, floppy disk support
+for saves and scripts and a serial cable connection to a second machine (both experimental), and a save that keeps more of
+the player's state ([its notes](docs/releases/notes/RELEASE-v0.0.77.md), with its six development snapshots in the
+changelog). Before it, **v0.0.76: Groove Is In The Heart Chamber**, was about the end of the main quest in Akulakhan's
 Chamber and about the game keeping to the original's rules around it: fights and magic, followers and people who wander,
 saves that survive a change of build, and the memory of a long game ([its notes](docs/releases/notes/RELEASE-v0.0.76.md),
 with its four development snapshots in the changelog). Before it, **v0.0.75: Waiting For The Nerevarine**, brought trading with haggling and the Mercantile skill,
@@ -198,7 +180,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.78**, in development as the snapshot v0.0.78-dev5; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The newest version is v0.0.78**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -245,8 +227,8 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the newest release, v0.0.77, are
-`AmiWind-v0.0.77-FS-UAE.fs-uae` and `AmiWind-v0.0.77-WinUAE.uae` (in [resources/emulators](resources/emulators/)); both start with 32 MB of Fast
+The emulator presets of the newest release, v0.0.78, are
+`AmiWind-v0.0.78-FS-UAE.fs-uae` and `AmiWind-v0.0.78-WinUAE.uae` (in [resources/emulators](resources/emulators/)); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

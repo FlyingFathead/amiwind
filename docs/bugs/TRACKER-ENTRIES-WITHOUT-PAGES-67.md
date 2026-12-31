@@ -20,7 +20,7 @@
 | Severity | high: Regressed in v0.0.76 (was medium): no effect on the game; a reader of the tracker cannot open half of the entries, the newest most of all, so the links betwe... |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
-| Deferred by the maintainer | 2026-12-29: deferred by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): one older entry (SKEL-ITEM-TAGS-52) still has no page in the list; every generated link, the archived entries included, is checked against the files before this closes |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.67 (0541f1d) and v0.0.76 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -55,7 +55,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-19: Before the regression: shipped, v0.0.67-dev3 (a375b13f) (a development build; the fix commit 0541f1d7 is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head: the dev3 build holds the register tool making every live ...
 - 2026-11-19: Before the regression: confirmed by a test, v0.0.67-dev3 (a375b13f) (a test module; tests/test_bug_register_pages.py (add and render make the page, check names an entry without one, every live entry of the register has its page), run by ...
 - 2026-12-25T19:22Z: came back in v0.0.76 (fixed in v0.0.67 before): A fixed entry, SKEL-ITEM-TAGS-52, still has no report page: the category lists name it without a page to open.
-- 2026-12-29: deferred by the maintainer: deferred by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): one older entry (SKEL-ITEM-TAGS-52) still has no page in the list; every generated link, the archived entries included, is checked ...
 
 <!-- END GENERATED TIMELINE -->
 

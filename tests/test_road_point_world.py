@@ -78,7 +78,7 @@ STOPS = (('try 1', (-5645.0, -45490.0, 388.0)), ('try 2', (-5649.0, -45486.0, 39
 RUN_REACH = 43.0                               # the run's "within 43": AW_RoutePointReach at its speed and frame
 COVER_MARGIN = 24.0                            # aw_world.c AW_WorldContains: the cover less 24
 MARGIN_PAST = 44.0                             # the run's image: the point 44 past vf0930's terrain
-HALF_W = MAXS[0]                               # the box's half width (p->v.maxs[0])
+HALF_W, HALF_D = MAXS[:2]                      # the box's half widths (p->v.maxs): x and y differ
 HALF = -MINS[2]                                # its half height
 GATEPASS_MACROS = tuple(ROOT / 'tests' / 'macros' / 'quests' / 'main' / (name + '.awdbg') for name in (
     'from_ghostgate_blessed_to_ghostfence', 'from_ghostgate_blessed_to_ghostfence_unmarked',
@@ -110,6 +110,25 @@ FLOOR_FN = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_float, ctype
 SWEEP_FN = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_float),
                             ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_int))
 
+LAND_FN = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_float, ctypes.c_float, ctypes.c_float,
+                           ctypes.c_float, ctypes.c_int, ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float))
+WIDE = (ctypes.c_float * 2)(HALF_W, HALF_D)
+
+
+def land_over(box_trace, ray_trace):
+    """aw_lr_land_t over two traces (start, end) -> None or {fraction, normal}: the standing box's and a point's"""
+    def land(_ctx, x, y, top, bottom, box, z, n):
+        hit = (box_trace if box else ray_trace)((x, y, top), (x, y, bottom))
+        if hit is None:
+            return -1
+        if hit['fraction'] <= 0:
+            return 0
+        z[0] = top + (bottom - top) * hit['fraction']
+        for k in range(3):
+            n[k] = hit['normal'][k]
+        return 1
+    return LAND_FN(land)
+
 
 def build(tmp):
     lib = Path(tmp) / 'librpw.so'
@@ -133,9 +152,12 @@ def build(tmp):
     lib.rpw_reach.argtypes = [ctypes.c_float] * 3
     lib.rpw_at.argtypes = [ctypes.c_float]
     lib.rpw_far_at_point.argtypes = [ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_int]
-    lib.rpw_surface.argtypes = [ctypes.POINTER(ctypes.c_float), ctypes.c_float, ctypes.c_float,
+    lib.rpw_surface.argtypes = [ctypes.POINTER(ctypes.c_float), ctypes.c_float, ctypes.POINTER(ctypes.c_float),
                                 ctypes.POINTER(ctypes.c_float), ctypes.c_int, ctypes.POINTER(ctypes.c_float),
                                 ctypes.POINTER(ctypes.c_int)]
+    lib.rpw_land.argtypes = [LAND_FN]
+    lib.rpw_land.restype = None
+    lib.rpw_land(LAND_FN())
     return lib
 
 
@@ -157,7 +179,7 @@ class Judge:
         expect = self.walkable if point[2] > R.SEA else self.any_valid   # place_expect: its middle in the water
         first = lib.rpw_credit(flat, flat, dz, RUN_REACH, self.at, 1, state, expect, lib.rpw_enum(b'surf_unprobed'))
         floor_z, kind = ctypes.c_float(), ctypes.c_int()
-        surface = lib.rpw_surface((ctypes.c_float * 3)(*stand), HALF, HALF_W, (ctypes.c_float * 3)(*point), 1,
+        surface = lib.rpw_surface((ctypes.c_float * 3)(*stand), HALF, WIDE, (ctypes.c_float * 3)(*point), 1,
                                   ctypes.byref(floor_z), ctypes.byref(kind))
         verdict = lib.rpw_credit(flat, flat, dz, RUN_REACH, self.at, 1, state, expect, surface)
         far = lib.rpw_far_at_point(1, flat, RUN_REACH, lib.rpw_counts(verdict))
@@ -188,6 +210,8 @@ class WorldCase(unittest.TestCase):
         cls.lib = build(cls.tmp.name)
         cls.callbacks = (FLOOR_FN(cls.world.floor), SWEEP_FN(cls.world.sweep))
         cls.lib.rpw_probes(*cls.callbacks)
+        cls.land = land_over(cls.world.trace, cls.world.ray)
+        cls.lib.rpw_land(cls.land)
         cls.judge = Judge(cls.lib)
         cls.out = []
 
@@ -347,7 +371,7 @@ class SurfaceMirror(unittest.TestCase):
     """rpw_surface is the engine's AW_PathfindPointSurface over the probes: the same lines, both ways (a change on
     either side fails here until the other follows); and the sweep's probe takes the same numbers"""
     MAP = (('lr_floor(&lr_who,', 'io.floor(io.context,'), ('&lr_io,', '&io,'), ('p->v.origin', 'origin'),
-           ('p->v.maxs[0]', 'half_w'), ('VectorCopy(origin,end);', 'memcpy(end,origin,sizeof(end));'))
+           ('&lr_who,lr_land,', 'NULL,land,'), ('p->v.maxs', 'maxs'), ('VectorCopy(origin,end);', 'memcpy(end,origin,sizeof(end));'))
 
     @staticmethod
     def lines(text):
@@ -371,6 +395,9 @@ class SurfaceMirror(unittest.TestCase):
         self.assertIn('bottom=o-AW_PF_POINT_FLOOR-(middle?half:0);', mine)
         self.assertIn('if(k==AW_LR_SOLID)k=io.floor(io.context,point[0],point[1],o,bottom,&z,&nz,&blocker);', mine)
         self.assertIn('if(k==AW_LR_SOLID){have=1;z=o;}', mine)
+        # GRID-POINT-IN-SLOPE-NOT-COUNTED-78: then, and only then, the slope the point lies in
+        self.assertLess(mine.index('if(k==AW_LR_SOLID)k=io.floor(io.context,point[0],point[1],o,bottom,&z,&nz,&blocker);'),
+                        mine.index('if(k==AW_LR_SOLID && AW_LocalSlopeFloor(NULL,land,point,o,half,maxs,&z)){k=AW_LR_OPEN;nz=1;}'))
         tool = (ROOT / 'tools' / 'road_point_check.py').read_text(encoding='utf-8')
         self.assertIn("top = z + n['AW_LR_STEP_HEIGHT'] + n['AW_LR_RISE_MARGIN'] + half", tool)
         self.assertIn("bottom = z - n['AW_PF_POINT_FLOOR'] - half", tool)
@@ -385,6 +412,273 @@ class SurfaceMirror(unittest.TestCase):
         self.assertEqual(glue.count('credit=point_credit(p,at,1,NULL,IX_SPOT_KEY,'), 0)
         ground = glue[glue.index('static const float *ground_at('):]
         self.assertIn('if(!ix.ground)return at;', ground[:ground.index('\n}')])
+
+
+class Faces:
+    """Made-up ground of faces, each a plane (its height at the point X0 Y0, its rise to the east and to the north) over
+    the ground where every edge holds (a x + b y >= c, from X0 Y0), the last face there on top (a face that ends where
+    the next begins is cut there): a ray meets the ground under it, the player's box (its two half widths) rests on the
+    highest of what is under its footprint. Worked out from the footprint's own corners, not by the rule under test.
+    CEILING: the free height over the standing box, under a ceiling that follows the ground (None: none)"""
+
+    def __init__(self, x0, y0, faces, ceiling=None):
+        self.x0, self.y0, self.faces, self.ceiling = x0, y0, faces, ceiling
+
+    @staticmethod
+    def normal(east, north):
+        up = 1 / math.sqrt(1 + east * east + north * north)
+        return -east * up, -north * up, up
+
+    def ground(self, x, y):
+        x, y, found = x - self.x0, y - self.y0, None
+        for z, east, north, edges in self.faces:
+            if all(a * x + b * y >= c for a, b, c in edges):
+                found = z + east * x + north * y, self.normal(east, north)
+        return found
+
+    def rest(self, x, y):
+        """(the box's middle standing at X Y, what it rests on) or None"""
+        x, y, best = x - self.x0, y - self.y0, None
+        corners = [(x + i * HALF_W, y + j * HALF_D) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        for z, east, north, edges in self.faces:
+            shape = corners
+            for a, b, c in edges:                      # the footprint cut to the face's own ground
+                kept = []
+                for p, q in zip(shape, shape[1:] + shape[:1]):
+                    dp, dq = a * p[0] + b * p[1] - c, a * q[0] + b * q[1] - c
+                    if dp >= 0:
+                        kept.append(p)
+                    if (dp >= 0) != (dq >= 0):
+                        t = dp / (dp - dq)
+                        kept.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+                shape = kept
+            for p in shape:
+                h = z + east * p[0] + north * p[1]
+                if best is None or h > best[0] + 1e-9:
+                    # by the box's own corner on the face; by an edge of the ground the box's level underside
+                    best = h, self.normal(east, north) if p in corners else (0.0, 0.0, 1.0)
+        return best and (best[0] + HALF, best[1])
+
+
+class PointInSlope(unittest.TestCase):
+    """GRID-POINT-IN-SLOPE-NOT-COUNTED-78: the engine's surface rule (rpw_surface, held to it above) over made-up ground
+    (Faces). The numbers are the Balmora Guild of Fighters' stairs (map bmfighters, Interior, cell "Balmora, Guild of
+    Fighters"), traced in the room as it is installed: the grid's point 30 at local 248 66 -62, the stairs 0.7071 upright
+    and 7.53 over it, the box's middle there at -30.52. A route point is a feet's height (MIDDLE 0)"""
+    X, Y, Z = POINT = (248.0, 66.0, -62.0)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.lib = build(cls.tmp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.lib.rpw_land(LAND_FN())
+        cls.tmp.cleanup()
+
+    def surface(self, faces, x=0.0, y=0.0):
+        """The rule's answer for the walker standing X Y off the point, and the height it gives the point's floor over
+        the point"""
+        self.probes = self.rays = 0
+
+        def drop(at, top, bottom, box):
+            if at is None or at[0] < bottom:
+                return -1
+            if at[0] > top or (box and faces.ceiling is not None and top > at[0] + faces.ceiling):
+                return 0
+            return 1
+
+        def floor(_ctx, fx, fy, top, bottom, z, nz, blocker):
+            self.probes += 1
+            blocker[0] = -1
+            at = faces.rest(fx, fy)
+            k = drop(at, top, bottom, 1)
+            if k == 1:
+                z[0], nz[0] = at[0], at[1][2]
+            return self.lib.rpw_enum({1: b'lr_open', 0: b'lr_solid', -1: b'lr_drop'}[k])
+
+        def land(_ctx, fx, fy, top, bottom, box, z, n):
+            self.probes += 1
+            self.rays += not box
+            at = faces.rest(fx, fy) if box else faces.ground(fx, fy)
+            k = drop(at, top, bottom, box)
+            if k == 1:
+                z[0] = at[0]
+                n[0], n[1], n[2] = at[1]
+            return k
+
+        def sweep(_ctx, _a, _b, blocker):
+            blocker[0] = -1
+            return 1
+        keep = (FLOOR_FN(floor), SWEEP_FN(sweep), LAND_FN(land))
+        self.lib.rpw_probes(*keep[:2])
+        self.lib.rpw_land(keep[2])
+        stand = (ctypes.c_float * 3)(self.X + x, self.Y + y, faces.rest(self.X + x, self.Y + y)[0])
+        found, kind = ctypes.c_float(), ctypes.c_int()
+        got = self.lib.rpw_surface(stand, HALF, WIDE, (ctypes.c_float * 3)(*self.POINT), 0, ctypes.byref(found),
+                                   ctypes.byref(kind))
+        return self.lib.rpw_surface_name(got).decode(), found.value - self.Z
+
+    @classmethod
+    def ground(cls, *faces, **more):
+        """FACES with their heights over the point's own"""
+        return Faces(cls.X, cls.Y, [(cls.Z + z, east, north, edges) for z, east, north, edges in faces], **more)
+
+    @classmethod
+    def slope(cls, over, rise=1.0, turn=0.0, **more):
+        """Ground OVER the point under it, falling to the east (TURN degrees round) by RISE a unit"""
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        return cls.ground((over, -rise * c, -rise * s, ()), **more)
+
+    def test_the_made_up_stairs_are_the_rooms(self):
+        self.assertAlmostEqual(self.slope(7.53).rest(self.X, self.Y)[0], -30.52, delta=.01)
+        self.assertAlmostEqual(self.slope(7.53).ground(self.X, self.Y)[0], self.Z + 7.53, delta=.01)
+
+    def test_on_the_stairs_at_the_point_and_short_of_it(self):
+        for x in (0.0, -1.0, 1.0, 3.0, -7.0):
+            name, over = self.surface(self.slope(7.53), x)
+            self.assertEqual(name, 'its floor', x)
+            self.assertAlmostEqual(over, 7.53 + HALF_W, delta=.1)
+
+    def test_a_slope_that_falls_any_way(self):
+        for turn in range(0, 360, 15):
+            for over in (0.0, 4.0, 7.53):
+                self.assertEqual(self.surface(self.slope(over, turn=turn))[0], 'its floor', (turn, over))
+
+    def test_a_raised_ramp_only_the_side_touches(self):
+        # a level floor at the point's height, a ramp beginning 6.82 to the east of it, 14.9 over the floor there
+        ledge = self.ground((0, 0, 0, ()), (8.055, 1, 0, [(1, 0, 6.82)]))
+        for x in (-1.0, -4.0, -8.0):
+            self.assertEqual(self.surface(ledge, x)[0], 'its floor', x)     # beside it, on the point's own floor
+        for x in (1.0, 3.0):
+            self.assertEqual(self.surface(ledge, x)[0], 'another floor', x)
+        self.assertAlmostEqual(self.surface(ledge, -1.0)[1], 0, delta=.01)
+
+    def test_a_raised_ramp_across_the_corner(self):
+        # it begins across the box's north-east corner: the box moved half a width west, or south, still touches it
+        ledge = self.ground((0, 0, 0, ()), (8, math.sqrt(.5), math.sqrt(.5), [(1, 1, 6.5)]))
+        self.assertAlmostEqual(ledge.rest(self.X, self.Y)[0] - HALF - self.Z, 18.2106, places=3)
+        self.assertAlmostEqual(ledge.ground(self.X, self.Y)[0], self.Z)
+        self.assertEqual(self.surface(ledge, -4.25, -4.25)[0], 'its floor')
+        self.assertEqual(self.surface(ledge, 1.0)[0], 'another floor')
+
+    def test_a_raised_ramp_under_the_corner_alone(self):
+        # a level floor 4 over the point, a ramp of 45 degrees whose plane goes through the ground under the middle and that
+        # begins at the corner: the slope would explain the box's height, the ramp's end is a jump of over a step
+        t = math.sqrt(.5)
+        for i, j in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            for begins in (12.1, 12.5, 13.0, 13.5, 14.0, 14.2, 14.4):
+                self.assertGreater(begins * t, self.lib.rpw_number(b'step_height'))
+                ledge = self.ground((4, 0, 0, ()), (4, i * t, j * t, [(i, j, begins)]))
+                self.assertGreater(ledge.rest(self.X, self.Y)[0] - HALF - self.Z, 14)
+                self.assertEqual(self.surface(ledge)[0], 'another floor', (i, j, begins))
+        ledge = self.ground((4, 0, 0, ()), (4, t, t, [(1, 1, 13.5)]))
+        self.assertEqual(self.surface(ledge, 1.0)[0], 'another floor')
+        self.assertEqual(self.surface(ledge, -1.0)[0], 'its floor')
+        # the same slope from the middle on, or from anywhere on the way without a jump: the place's own floor
+        for begins in (0.0, 3.0, 6.0, 9.0, 12.0):
+            ramp = self.ground((4, 0, 0, ()), (4 - begins * t, t, t, [(1, 1, begins)]))
+            self.assertEqual(self.surface(ramp)[0], 'its floor', begins)
+
+    def test_a_crate_beside_the_point(self):
+        # a level floor 2 over the point, a level top 8 over that floor from 3 east of it on: less than a step, and no slope
+        crate = self.ground((2, 0, 0, ()), (10, 0, 0, [(1, 0, 3)]))
+        self.assertAlmostEqual(crate.rest(self.X, self.Y)[0] - HALF - self.Z, 10)
+        self.assertEqual(self.surface(crate)[0], 'another floor')
+
+    def test_a_bank_too_steep_between_the_point_and_the_boxs_side(self):
+        # stairs under the middle, a bank too steep to walk from 1 to 5 east of it, the level the box stands on above it
+        for rise, name in ((1.5, 'another floor'), (1.0, 'its floor')):
+            bank = self.ground((4, 1, 0, [(-1, 0, -1)]), (5 - rise, rise, 0, [(1, 0, 1), (-1, 0, -5)]),
+                               (5 + 4 * rise, 0, 0, [(1, 0, 5)]))
+            self.assertEqual(self.surface(bank)[0], name, rise)
+
+    def test_the_boxs_two_widths(self):
+        # the ground under the point a step over it at most, whichever way it falls: x and y are not alike
+        self.assertNotEqual(HALF_W, HALF_D)
+        step = self.lib.rpw_number(b'step_height')
+        for turn in (0, 45, 90, 135, 180, 270):
+            self.assertEqual(self.surface(self.slope(step - .1, turn=turn))[0], 'its floor', turn)
+            self.assertEqual(self.surface(self.slope(step + .1, turn=turn))[0], 'another floor', turn)
+
+    def test_a_turn_of_the_stairs(self):
+        # two faces under the box, as at the point 113 of ri2eb8679f5b (local -51 51 -116): the ground 6.345 over the
+        # point, the box carried by the other face 4.0 over that
+        turn = self.ground((6.345, -.5712, 0, ()), (6.345 + .0128, -.5712, -.5712, [(0, -1, 7.0)]))
+        self.assertAlmostEqual(self.slope(6.345, .5712).rest(self.X, self.Y)[0] - HALF - self.Z, 10.526, places=2)
+        self.assertGreater(turn.rest(self.X, self.Y)[0], self.slope(6.345, .5712).rest(self.X, self.Y)[0])
+        self.assertEqual(self.surface(turn)[0], 'its floor')
+
+    @classmethod
+    def upto(cls, over, rise, edge):
+        """A slope rising to the east by RISE a unit, OVER the point at it, up to a level floor from EDGE on"""
+        return cls.ground((over, rise, 0, [(-1, 0, -edge)]), (over + rise * edge, 0, 0, [(1, 0, edge)]))
+
+    @classmethod
+    def foot(cls, over, rise, edge):
+        """A level floor OVER the point, a slope rising to the east by RISE a unit from EDGE on"""
+        return cls.ground((over, 0, 0, [(-1, 0, -edge)]), (over - rise * edge, rise, 0, [(1, 0, edge)]))
+
+    def test_the_top_and_the_foot_of_the_stairs(self):
+        # the box carried by the floor the stairs run up to, or by the stairs that begin beside the point
+        for over in (0.0, 4.0, 8.0):
+            for edge in (1.0, 4.0, 7.0):
+                for ground in (self.upto(over, 1, edge), self.foot(over, 1, edge)):
+                    for x in (0.0, -2.0, 2.0):
+                        self.assertEqual(self.surface(ground, x)[0], 'its floor', (over, edge, x))
+        self.assertAlmostEqual(self.surface(self.upto(8, 1, 7))[1], 15, delta=.01)
+        self.assertAlmostEqual(self.surface(self.foot(8, 1, 1))[1], 8 + HALF_W - 1, delta=.01)
+
+    def test_a_slope_too_steep_under_the_box_or_under_the_point(self):
+        self.assertEqual(self.surface(self.upto(8, 1.3, 5))[0], 'another floor')
+        self.assertEqual(self.surface(self.foot(8, 1.3, 1))[0], 'another floor')
+        self.assertEqual(self.surface(self.upto(8, 1.3, 1))[0], 'another floor')     # under the point's own middle alone
+        self.assertEqual(self.surface(self.upto(8, 1.0, 1))[0], 'its floor')
+
+    def test_a_tilted_top_over_the_point_is_another_floor(self):
+        # a face 20 degrees from level that carries the box 12.5 over the point's height, whichever way it falls
+        rise = math.tan(math.radians(20))
+        for turn in (0, 45, 90, 200):
+            c, s = abs(math.cos(math.radians(turn))), abs(math.sin(math.radians(turn)))
+            top = self.slope(12.5 - (HALF_W * c + HALF_D * s) * rise, rise, turn)
+            self.assertAlmostEqual(top.rest(self.X, self.Y)[0] - self.Z - HALF, 12.5, places=3)
+            self.assertEqual(self.surface(top)[0], 'another floor', turn)
+
+    def test_a_level_top_over_the_point_is_another_floor(self):
+        self.assertEqual(self.surface(self.ground((15.4, 0, 0, ())))[0], 'another floor')
+
+    def test_no_ground_straight_under_it(self):
+        # a slope with a hole where the point is: nothing under the box's middle
+        hole = self.ground((7.53, -1, 0, [(-1, 0, 3.0)]))
+        self.assertIsNone(hole.ground(self.X, self.Y))
+        self.assertEqual(self.surface(hole)[1], 0)
+
+    def test_a_slope_too_steep_to_walk_is_not_taken(self):
+        self.assertEqual(self.surface(self.slope(5.0, 1.3))[0], 'another floor')
+        self.assertEqual(self.rays, 0)                       # seen on the slope he would rest on: no ray for it
+
+    def test_the_stairs_under_a_low_ceiling(self):
+        for room in (8.0, 4.0, 2.0):
+            self.assertEqual(self.surface(self.slope(7.53, ceiling=room))[0], 'its floor', room)
+        # no room to stand there: the point keeps its own height, as one by a counter does
+        self.assertEqual(self.surface(self.slope(7.53, ceiling=-1.0))[1], 0)
+
+    def test_the_most_probes(self):
+        most = int(self.lib.rpw_number(b'slope_probes'))
+        self.surface(self.slope(7.53, ceiling=-1.0))         # every start tried, none free: no ray
+        self.assertEqual((self.probes - 2, self.rays), (most - 9, 0))
+        self.surface(self.slope(7.53))                       # open stairs: two drops, one start, a ray and four on
+        self.assertEqual((self.probes, self.rays), (8, 5))
+        for turn in range(0, 360, 15):
+            for room in (8.0, 4.0, 2.0):
+                self.surface(self.slope(7.53, turn=turn, ceiling=room))
+                self.assertLessEqual(self.probes - 2, most, (turn, room))
+        self.surface(self.ground((0, 0, 0, ())))
+        self.assertEqual(self.probes, 1)                     # a point he can stand on: its one drop, as before
+
+    def test_a_point_on_a_level_floor_as_before(self):
+        self.assertEqual(self.surface(self.ground((0, 0, 0, ())))[0], 'its floor')
 
 
 class Ground:

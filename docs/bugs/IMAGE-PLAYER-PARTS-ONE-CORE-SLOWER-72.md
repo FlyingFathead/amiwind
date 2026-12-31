@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 December 2026, in v0.0.72-dev8 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026 22:01 UTC, in v0.0.75-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev3. |
+| Status reason | Not seen or checked since v0.0.75-dev3 (3 releases); the last look: a sighting, 18 December 2026. |
 | Filed | By a build check, on 8 December 2026 at 02:36 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | the image step: player parts install (tools/build_aga.py image) |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev3 (5 releases); the last look: first noticed, 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev3 (6 releases); the last look: first noticed, 4 December 2026. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the CHIM room batches stage, Vivec |

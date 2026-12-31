@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev6 (5 releases); the last look: first noticed, 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (6 releases); the last look: first noticed, 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 12:40 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | the skeletal actor bake's vertex encoding (tools/skeletal_actor.py ground_grid, engine_pose) and the engine's posed vertices (aw_skel.c AW_SkelPoseVerts, r_alias.c) |

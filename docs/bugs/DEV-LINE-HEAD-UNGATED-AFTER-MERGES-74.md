@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev8 (3 releases); the last look: first noticed, 16 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev8 (4 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By the developer, on 16 December 2026 at 17:46 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | the development line's merge step (the gate ran on each change, not on the merged result) |

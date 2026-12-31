@@ -204,6 +204,8 @@
 #define AW_LR_SLOPE_RISE 1.0487f   /* sqrt(1 - 0.69^2) / 0.69: the rise per run on the steepest walkable floor */
 #define AW_LR_EASY_RISE 0.7002f    /* tan 35 degrees: steeper, a step costs more (walk_route EASY_RISE) */
 #define AW_LR_RISE_MARGIN 0.5f     /* the floor probe's range past the rise a step may take */
+#define AW_LR_SLOPE_LOWER 2.0f     /* AW_LocalSlopeFloor: a start lowered by this under a low ceiling */
+#define AW_LR_SLOPE_PROBES 15      /* the most traces it takes: 6 starts, 9 rays (one and 5 on open stairs) */
 #define AW_LR_LIP_RUN 0.25f        /* LOCALROUTE-LIP-BETWEEN-POINTS-76 (rule 4 above): a rise past the step height between
                                     * two points split down to this run; past the step height within it, a lip */
 #define AW_LR_LIP_PROBES 16        /* the most floor probes rule 4 takes for one step (then the step is refused) */
@@ -400,6 +402,20 @@ int AW_LocalStep(const aw_lr_io_t *io,const float a[3],float bx,float by,float b
  * step refused; END (may be NULL) where the box stood last. aw_pathfind.c AW_PathfindSideOpen's side check */
 int AW_LocalWalk(const aw_lr_io_t *io,const float a[3],const float dir[2],float distance,float step,float end[3],
                  int *blocker,long *traces);
+/* GRID-POINT-IN-SLOPE-NOT-COUNTED-78: a place AT whose own height (O, the middle of a box HALF high standing on it) lies
+ * inside a slope: a ramp, a staircase's walked surface. The path grid gives the ground under the walker's middle, and
+ * that a step off at most; his box rests on a slope by its uphill side, so at such a place it stands higher than that
+ * and no start at O or a step over it is free. 1 with *Z the box's middle standing there when the ground straight under
+ * that (one ray) is within a step of the place, and the box over it by no more than the slope explains, by the box's
+ * half widths WIDE (x and y: they differ), and when the ground goes on from there to the box's corner on that slope
+ * without a jump of more than a step (a ray at every quarter of the way). 0 otherwise: a ramp or a raised thing only the
+ * box's side or corner touches while the place itself is on the floor beside it, a top further than a step over the
+ * place, a slope too steep to walk, no room to stand, no ground under it. At most AW_LR_SLOPE_PROBES traces.
+ * LAND: the box (BOX 1) or a point (BOX 0) dropped at X Y from TOP to BOTTOM: 1 it lands, *Z where its middle is then
+ * and N what it lands on; 0 its start is not free; -1 nothing there */
+typedef int (*aw_lr_land_t)(void *context,float x,float y,float top,float bottom,int box,float *z,float n[3]);
+int AW_LocalSlopeFloor(void *context,aw_lr_land_t land,const float at[2],float o,float half,const float wide[2],
+                       float *z);
 
 /* the route's line (aw_interact.c follows it): AT the player's place (level), *SEG the stretch he is on (from point SEG
  * to SEG + 1; 0 at first), LOOK how far on the steering point lies. The steering point into TO, the way walked along

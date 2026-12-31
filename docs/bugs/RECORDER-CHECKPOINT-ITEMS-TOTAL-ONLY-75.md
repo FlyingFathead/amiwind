@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 21 December 2026, in v0.0.75-dev12 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026, in v0.0.75-dev12, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev12. |
+| Status reason | Not seen or checked since v0.0.75-dev12 (3 releases); the last look: first noticed, 21 December 2026. |
 | Filed | By the maintainer, on 21 December 2026 at 05:37 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | the macro recorder's checkpoints and their comparison on replay |

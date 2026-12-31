@@ -633,9 +633,13 @@ class WaypointList(unittest.TestCase):
         two = [r['id'] for r in rows if places_hold(r, 'alternative')][self.page:2 * self.page]
         self.assertEqual(self.ids(self.listed(self.lib, 'alternative', '2')), two)
         # the places passed are the description's "through" part only: a word only elsewhere in it keeps nothing
-        self.assertTrue(any('signpost' in r['description'] for r in rows))
-        self.assertFalse(any(places_hold(r, 'signpost') for r in rows))
-        self.assertEqual(self.ids(self.listed(self.lib, 'signpost')), [])
+        self.assertTrue(any('game units' in r['description'] for r in rows))
+        self.assertFalse(any(places_hold(r, 'game units') for r in rows))
+        self.assertEqual(self.ids(self.listed(self.lib, 'game units')), [])
+        # and a word of many descriptions that one route's title holds keeps that route alone
+        self.assertGreater(sum('signpost' in r['description'] for r in rows), 1)
+        self.assertEqual(self.ids(self.listed(self.lib, 'signpost')),
+                         [r['id'] for r in rows if r['file'] == 'signpost_to_caius.awpoint'])
         # a region's name keeps the routes that cross it, also those whose title, ends and file do not name it (the
         # pages of 'west gash region' above reached every one of them)
         crossing = [r['id'] for r in rows if places_hold(r, 'west gash region') and
@@ -786,19 +790,24 @@ class Library(unittest.TestCase):
             self.assertTrue(name_says_its_places(f['from'], f['to'], f['title'], f['name']), (f['name'], f['title']))
             self.assertNotIn('\r', f['path'].read_text(encoding='ascii'))
         # the opening rung's road points, as its macro names them, and no game data: coordinates and words only. Since
-        # v0.0.77 (WALK-WEDGED-BALMORA-CAIUS-77) its leg 9 walks a file of the library, whose points count as its own;
+        # v0.0.77 (WALK-WEDGED-BALMORA-CAIUS-77) its leg 9 walks a file of the library, whose points count as its own,
+        # and so do those of a file it replaces (balmora_east_to_caius, r010, walked up to v0.0.77, which
+        # moonmoth_to_caius holds; since v0.0.78 leg 9 walks its revision, signpost_to_caius);
         # a route a later line of the index replaces stays as it was drawn (moonmoth_to_balmora, r003, whose leg 9 went
         # over the hillside above Balmora: its revision is moonmoth_to_caius, r011)
         rung = (ROOT / 'tests/macros/quests/main/opening_seyda_to_caius.awdbg').read_text(encoding='utf-8')
         named = {tuple(int(v) for v in m.groups()) for m in re.finditer(
             r'call quests/main/seg_road_point (-?\d+) (-?\d+) (-?\d+)', rung)}
-        walked = re.findall(r'^call quests/main/seg_waypoint ([a-z0-9_]+)$', rung, re.M)
-        self.assertEqual(walked, ['balmora_east_to_caius'])
-        for n in walked:
-            named |= set(awpoint.read_file(ROOT / wp.FOLDER / (n + awpoint.EXT)).points)
+        walked = re.findall(r'^call quests/main/seg_waypoint ([a-z0-9_]+) "run path"$', rung, re.M)
+        self.assertEqual(walked, ['signpost_to_caius'])
         rows = wi.read(ROOT / wp.FOLDER)
         replaced = {r['replaces'] for r in rows if r['replaces']}
         ids = {r['file']: r['id'] for r in rows}
+        files = {r['id']: r['file'] for r in rows}
+        before = [files[r['replaces']] for r in rows if r['file'] == 'signpost_to_caius.awpoint']
+        self.assertEqual(before, ['balmora_east_to_caius.awpoint'])
+        for n in [w + awpoint.EXT for w in walked] + before:
+            named |= set(awpoint.read_file(ROOT / wp.FOLDER / n).points)
         self.assertEqual((ids['moonmoth_to_balmora.awpoint'], ids['moonmoth_to_caius.awpoint']), ('r003', 'r011'))
         self.assertIn('r003', replaced)
         mine = []
@@ -892,13 +901,31 @@ class Library(unittest.TestCase):
         lib = ml.Library(ROOT)
         e = lib.get('quests/main/seg_waypoint')
         self.assertEqual(e['errors'], [])
-        self.assertEqual((e['header']['args'], e['header']['kind']), (['FILE'], 'waypoint-assisted'))
+        self.assertEqual((e['header']['args'], e['header']['kind']), (['FILE', 'HOW'], 'waypoint-assisted'))
         body = [s['text'] for s in e['steps']]
-        self.assertEqual(body[0], 'dbg goto waypoint $1 run path')
+        self.assertEqual(body[0], 'dbg goto waypoint $1 $2')
+        # HOW is the walk's words, whole or a stretch; the resume has no "from" and no "to": the game keeps both
         self.assertIn('dbg goto waypoint $1 run path resume', body)
         self.assertIn('dbg fightallhostiles once', body)
         self.assertLess(body.index('dbg fightallhostiles once'), body.index('dbg goto waypoint $1 run path resume'))
         self.assertFalse([s for s in body if re.search(r'\b(tp|teleport|coc)\b', s)])
+
+    def test_seg_waypoint_resumes_only_a_walk_that_began(self):
+        # a resume with nothing kept walks the whole file from its first point, its USE lines too (docs/WAYPOINT_PATHS.md
+        # "resume"): so the words of a walk that can be resumed are asked for after every failed one, right after its
+        # done line, before any resume; a refusal's line ("nothing walked") has none of them
+        body = [s['text'] for s in ml.Library(ROOT).get('quests/main/seg_waypoint')['steps']]
+        self.assertEqual(body, [
+            'dbg goto waypoint $1 $2', 'waitfor line "goto: done" timeout 1800', 'if line "goto: done: failed"',
+            'assert line "resume walks"', 'until line "goto: done: reached" tries 8', 'if hostile',
+            'dbg fightallhostiles once', 'waitfor line "killed, " timeout 300', 'end',
+            'dbg goto waypoint $1 run path resume', 'waitfor line "goto: done" timeout 1800',
+            'if line "goto: done: failed"', 'assert line "resume walks"', 'end', 'end', 'end'])
+        src = (ROOT / 'engine/aga/src/aw_interact.c').read_text(encoding='latin-1')
+        said = [x for x in re.findall(r'"((?:[^"\\]|\\.)*)"', re.sub(r'"\s*\n\s*"', '', src)) if 'goto: done: failed' in x]
+        refused = [x for x in said if x.endswith('nothing walked\\n') or 'nothing walked' in x]
+        self.assertTrue(refused)
+        self.assertFalse([x for x in refused if 'resume walks' in x])
 
 
 def try_row(entry, version, date, run, walks, time='00:00'):

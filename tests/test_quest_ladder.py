@@ -206,7 +206,7 @@ class LadderTests(unittest.TestCase):
         # the v0.0.75-dev11 hull, each stretch judged by the engine's own route rules (walk_route.engine_split). Leg 9's
         # four points on the stairs into Balmora, where no walk could stand (v0.0.76), gave way to one on the ground
         # below them in v0.0.77 (12 points before, 9 after); since WALK-WEDGED-BALMORA-CAIUS-77 the leg walks the
-        # library's waypoint file balmora_east_to_caius instead (LEG9, test_leg_9_walks_balmoras_streets)
+        # library's waypoint file signpost_to_caius instead (LEG9, test_leg_9_walks_balmoras_streets)
         legs = [road_points(QUEST, after, to) for after, to, _ in ROAD]
         self.assertEqual([len(x) for x in legs], [11, 3, 8, 4, 32, 9, 5])
         for entry in (QUEST, CHAIN, BOX, 'routes/walk_seyda_to_balmora'):
@@ -242,24 +242,26 @@ class LadderTests(unittest.TestCase):
         hillside above Balmora (global -15920 -17296 1129, 750 units above the road) and down beside a house, where
         the walk was held between the house's wall and the slope (map balmora, Exterior, cell -2,-2, local 1071 -989
         139, global -16193 -16244 558, facing E 105, tilt 0) and the run ended blocked. Since v0.0.77 the leg walks
-        the library's waypoint file balmora_east_to_caius by the town's streets, in the opening, its two chains, the
-        route and the road back of the rung after the tomb, then uses the door as before."""
+        a waypoint file of the library by the town's streets, in the opening, its two chains, the route and the road
+        back of the rung after the tomb, then uses the door as before; since v0.0.78 the file is signpost_to_caius
+        (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75), every leg checked on the collision, its end a step before the door."""
         import awpoint
         after, to, name, cells = LEG9
         f = awpoint.read_file(ROOT / 'tests' / 'macros' / 'waypoints' / (name + '.awpoint'))
         self.assertEqual(f.find_words(), 'door ref %d' % to)   # the walk ends at the door; the rung uses it
         self.assertFalse(f.interior)
-        # its first four points are the leg's first four road points as they were; none is the hillside's
-        self.assertEqual(f.points[:4], [(-10352, -18864, 620), (-12176, -18864, 414), (-13904, -18960, 306),
-                                        (-14416, -18800, 379)])
+        # it starts by the signpost leg 8 ends at (reference 323901); none of its points is the hillside's
+        self.assertEqual(f.points[0], (-10480, -18832, 611))
         self.assertNotIn((-15920, -17296, 1129), f.points)
         # every point in Balmora's streets' cells, none above where the walk starts by the signpost east of the town
-        # (620; the hillside's point was 1129), the last the landing before the door (global -15253 -12653 565)
-        self.assertEqual(f.points[-1], (-15253, -12653, 565))
+        # (611; the hillside's point was 1129), the last on the double steps a step before the door: the end of the
+        # file before it, global -15253 -12653 565, lies inside the door's own box
+        self.assertEqual(f.points[-1], (-15248, -12720, 456))
+        self.assertNotIn((-15253, -12653, 565), f.points)
         for x, y, z in f.points:
             self.assertIn((x // 8192, y // 8192), cells, (x, y, z))
             self.assertLessEqual(z, f.points[0][2], (x, y, z))
-        self.assertEqual(f.points[0][2], 620)
+        self.assertEqual(f.points[0][2], 611)
         heads = MACRO.read_text(encoding='utf-8')
         for entry in (QUEST, CHAIN, BOX, 'routes/walk_seyda_to_balmora', CULT):
             # the leg: no road point, the file walked once and resumed where it ended (seg_waypoint), nothing else
@@ -269,13 +271,14 @@ class LadderTests(unittest.TestCase):
             # and the map read after it: the walk ended on Balmora's map, before the door
             texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
             walked = texts.index('dbg goto waypoint %s run path resume' % name)
-            self.assertEqual(texts[walked + 1:walked + 5], ['waitfor line "goto: done" timeout 1800', 'end', 'end',
-                                                            'assert map balmora'], entry)
+            self.assertEqual(texts[walked + 1:walked + 8], [
+                'waitfor line "goto: done" timeout 1800', 'if line "goto: done: failed"', 'assert line "resume walks"',
+                'end', 'end', 'end', 'assert map balmora'], entry)
             text = (ROOT / 'tests' / 'macros' / (entry + '.awdbg')).read_text(encoding='utf-8')
             self.assertNotIn('-15920 -17296 1129', '\n'.join(t for t in text.split('\n') if not t.startswith('#')))
         # the opening's place rows: the route's start, its bridges, the gate, the canal, the stairs and its end
-        for g in ('-14501 -19209 344', '-19058 -19759 298', '-22746 -17304 428', '-20295 -14061 156',
-                  '-19514 -12964 285', '-16336 -12989 229', '-15253 -12653 565'):
+        for g in ('-10480 -18832 611', '-14448 -19056 340', '-18064 -19824 289', '-22736 -17904 407',
+                  '-19952 -12976 180', '-16848 -13008 168', '-15248 -12720 456'):
             self.assertIn(' global %s\n' % g, heads, g)
             self.assertIn(tuple(int(v) for v in g.split()), f.points, g)
         self.assertNotIn(' global -15920 -17296 1129\n', heads)
@@ -286,16 +289,16 @@ class LadderTests(unittest.TestCase):
                          (9, 'door used', 'waypoint-assisted'))
         # a walk of the file that ends failed is walked on from where it ended (resume), a fight first, 8 times; then
         # the road fails at leg 9 with its reason, never a teleport
-        k, total = f.points.index((-22746, -17304, 428)) + 1, len(f.points)   # the point inside the west gate
-        stop = ('goto: done: failed: blocked: point -22746 -17304 428 (waypoint %d of %d) the walk to the point stopped '
-                '120 from it; at map balmora, Exterior, cell -3,-3 (West Gash Region), local -566 -1254 107, global '
-                '-22746 -17304 428, facing N; waypoint-assisted; route grid, waypoint route "%s" (%s.awpoint), points 1 '
+        k, total = f.points.index((-22736, -17904, 407)) + 1, len(f.points)   # the point before the west gate
+        stop = ('goto: done: failed: blocked: point -22736 -17904 407 (waypoint %d of %d) the walk to the point stopped '
+                '120 from it; at map balmora, Exterior, cell -3,-3 (West Gash Region), local -564 -1404 102, global '
+                '-22736 -17904 407, facing N; waypoint-assisted; route grid, waypoint route "%s" (%s.awpoint), points 1 '
                 'to %d, find door ref %d, from %d or resume walks on from there' % (k, total, f.title, name, total, to,
                                                                                     k))
         change = {('dbg goto waypoint %s run path' % name, 1): {'out': [stop]}}
         change.update({('dbg goto waypoint %s run path resume' % name, i): {'out': [stop]} for i in range(1, 9)})
         v = self.assertFails(MadeRun(change=change).log(), 2, 'road', 'leg 9 of 9', 'not true after 8 tries',
-                             'goto: done: failed: blocked: point -22746 -17304 428')
+                             'goto: done: failed: blocked: point -22736 -17904 407')
         self.assertEqual(v.legs[8]['tries'], 1 + 8)
         # one failed walk resumed to its end: the leg goes on to the door
         v, line = judge(MadeRun(change={('dbg goto waypoint %s run path' % name, 1): {'out': [stop]}}).log())
@@ -562,7 +565,11 @@ class PuzzleBoxTests(unittest.TestCase):
         texts = [t for _, t in steps]
         before = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (CHAIN + '.awdbg'))]
         a = next(i for i, t in enumerate(texts) if t.startswith('echo ladder shoproad:'))
-        self.assertEqual(texts[:a], before[:a])          # the Hasphat chain's own lines, up to its end
+        # the Hasphat chain's own lines, up to its end; its level-up handler answers the box instead (a rest on the ark
+        # road may open it, quests/main/seg_rest_when_low, since v0.0.78)
+        due = 'on levelup call quests/main/seg_levelup_due'
+        self.assertEqual(texts[3], due)
+        self.assertEqual([x if x != due else before[3] for x in texts[:a]], before[:a])
         self.assertTrue(before[a].startswith('echo ladder end:'))
         self.assertEqual(texts[-3:], before[-3:])         # its end
         self.assertIn('aw_quicksave', texts[a:])          # the waypoint save, after the box
@@ -600,46 +607,370 @@ class PuzzleBoxTests(unittest.TestCase):
         kept = [why for s, r, ok, why in v.report if s == 'boxkept' and ok][0]
         self.assertIn('assert journal A1_2_AntabolisInformant = 7', kept)
 
-    def test_the_ark_road_runs_its_points_to_the_crank_and_opens_the_gate(self):
-        # GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: the cells east of Balmora have no path grid and Arkngthand's door stands
-        # behind a gate its crank opens (Morrowind.esm, script Arkn_doors); leg 2 runs the points tools/walk_route.py
-        # planned from the Guild of Mages' door to the crank, then to the crank; leg 3 turns the crank, runs to the
-        # gate's front by its points, gives the leaves three seconds of the game's time and uses the door, in one until
-        # loop, so a try that finds the gate shut turns the crank again
-        texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (BOX + '.awdbg'))]
-        a, b = (next(i for i, t in enumerate(texts) if t.startswith('echo ladder ark: leg %d of 5' % n)) for n in (2, 3))
-        road = [x for x in texts[a:b] if x.startswith('dbg goto point ')]
-        self.assertGreater(len(road), 10)
-        self.assertEqual([x for x in texts[a:b] if x.startswith(('dbg goto ref', 'dbg interact'))],
-                         ['dbg goto ref 210972 run path'])
-        heads = (ROOT / 'tests/macros' / (BOX + '.awdbg')).read_text(encoding='utf-8')
-        segment = (ROOT / 'tests/macros/quests/main/seg_ark_road.awdbg').read_text(encoding='utf-8')
-        for x in road:   # each with its place row in the chain's header, from Balmora's cell east to 0,-2
-            self.assertTrue(POINT.match(x) and x.endswith(' run path'), x)
-            self.assertIn(' global %s %s %s' % tuple(x.split()[3:6]), heads, x)
-            self.assertIn(tuple(int(v) // 8192 for v in x.split()[3:5]),
-                          ((-3, -2), (-2, -2), (-2, -3), (-1, -2), (-1, -3), (0, -2)), x)
-        end = texts.index('waitfor map ri0affe0bf72 timeout 300', b)
-        loop = texts[texts.index('until map ri0affe0bf72 tries 4', b):end]
-        moves = [x for x in loop if x.startswith(('dbg interact ', 'dbg goto ', 'sleep 3'))]
-        self.assertEqual(moves[0], 'dbg interact ref 210972 walk path')
-        self.assertEqual(moves[-2:], ['sleep 3', 'dbg interact ref 83130 walk path'])
-        gate = moves[1:-2]
-        self.assertTrue(gate)
-        for x in gate:
-            self.assertTrue(POINT.match(x) and x.endswith(' run path'), x)
-            self.assertIn(' global %s %s %s' % tuple(x.split()[3:6]), segment, x)
-            self.assertEqual(tuple(int(v) // 8192 for v in x.split()[3:5]), (0, -2), x)
+    def test_the_ark_road_walks_the_librarys_route_to_the_crank_and_opens_the_gate(self):
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.78): the cells east of Balmora have no path grid and
+        # Arkngthand's door stands behind a gate its crank opens (Morrowind.esm, script Arkn_doors); leg 2 walks the
+        # library's route guild_to_arkngthand in two stretches, the player's health looked at before the bridge and by
+        # the crank; leg 3 turns the crank, runs round to the gate's front by the route's own points and uses the door,
+        # in one until loop, so a try that finds the gate shut turns the crank again. The bridge entry of the whole main
+        # quest (from_caius_orders_to_puzzle_box) walks the same lines
+        import awpoint
+        name = 'guild_to_arkngthand'
+        f = awpoint.read_file(ROOT / 'tests' / 'macros' / 'waypoints' / (name + '.awpoint'))
+        self.assertEqual((len(f.points), f.find_words()), (150, 'door ref 83130'))
+        self.assertEqual([u[:2] for u in f.uses], [(138, 210972)])   # the crank's own USE: outside every stretch below
+        # point 88: before the bridge (it begins at point 90), farther from the bandit beyond it (reference 83144, the
+        # master's place) than the 3000 units inside which his Fight term refuses a rest
+        self.assertEqual(f.points[87], (-4720, -14448, 2146))
+        self.assertEqual(f.points[89], (-3888, -13584, 2436))
+        self.assertGreater(math.dist(f.points[87][:2], (539, -13474)), 5000)
+        self.assertLess(math.dist(f.points[136], (3184, -14484, 3564)), 150)     # point 137: by the crank
+        ways = []
+        for entry in (BOX, 'quests/main/from_caius_orders_to_puzzle_box'):
+            texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
+            a, b, c = (next(i for i, t in enumerate(texts) if t.startswith('echo ladder ark: leg %d of 5' % n))
+                       for n in (2, 3, 4))
+            ways.append(texts[a:c])
+            moves = [x for x in texts[a:b] if x.startswith(('dbg goto ', 'dbg interact ', 'dbg rest '))]
+            rest = ['dbg rest healed']     # asked until the window has nothing left to heal (seg_rest_when_low)
+            walk, again = 'dbg goto waypoint %s run path ' % name, 'dbg goto waypoint %s run path resume' % name
+            # by the crank (seg_rest_by_crank) asked twice, then back down the road, rested there and up again
+            self.assertEqual(moves, [walk + 'to 88', again] + rest + [walk + 'from 89 to 137', again] + rest * 2 + [
+                self.DOWN, self.LOWER] + rest + [walk + 'from 128 to 137', again], entry)
+            self.assertEqual(f.points[127], (2384, -13968, 3062))            # the place down the road, point 128
+            heads = (ROOT / 'tests/macros' / (entry + '.awdbg')).read_text(encoding='utf-8')
+            for k in (1, 63, 88, 106, 137):   # the start, the signpost, before the bridge, on it, by the crank
+                self.assertIn(' global %d %d %d\n' % f.points[k - 1], heads, (entry, k))
+            loop = texts[texts.index('until map ri0affe0bf72 tries 6', b):c]
+            self.assertEqual([x for x in loop if x.startswith(('dbg interact ', 'dbg goto ', 'dbg rest ', 'sleep 23'))],
+                             ['dbg rest healed', 'sleep 23', self.CRANK, walk + 'from 139 to 149', self.DOOR], entry)
+            # each of them behind what must be seen first, in the same try, else the try ends with nothing more used:
+            # the rest window's word and the gate at rest before the crank, the gate turning before the run, the gate's
+            # front reached before the door
+            rest, moves = 'if line "local 1 = 0 / 0"', 'waitfor line "reference 210972)" timeout 10'
+            i, j, k = (loop.index(x) for x in (self.CRANK, walk + 'from 139 to 149', self.DOOR))
+            self.assertEqual(loop[i - 3:i], [self.LOCALS, moves, rest], entry)
+            self.assertEqual(loop[i + 2:i + 6], [self.LOCALS, moves, 'assert line "local 1 = "', rest], entry)
+            self.assertEqual((loop[j - 1], loop[k - 1]), ('else', 'if line "goto: done: reached"'), entry)
+            self.assertLess(loop.index('if line "%s"' % self.FULL), i, entry)
+        self.assertEqual(ways[0], ways[1])
+        self.assertEqual({(x // 8192, y // 8192) for x, y, _ in f.points[138:149]}, {(0, -2)})
 
-    def test_the_ark_roads_stretch_by_balmoras_east_bank_is_cut_both_ways(self):
+    # Arkngthand's crank, its script's own values read (Arkn_doors: local 1 is start), the door behind its gate
+    CRANK = 'dbg interact ref 210972 walk path'
+    LOCALS = '"in_dwrv_crank_arkn"->showvars'
+    DOOR = 'dbg interact ref 83130 walk path'
+    ROUND = 'dbg goto waypoint guild_to_arkngthand run path from 139 to 149'
+    # the walk up to the bridge, after which the health is asked; the road on over it; the Hall's door to the cells
+    BRIDGE = 'dbg goto waypoint guild_to_arkngthand run path to 88'
+    OVER = 'dbg goto waypoint guild_to_arkngthand run path from 89 to 137'
+    CELLS = 'dbg interact ref 369436 walk path'
+    FULL = 'nothing to heal: health and magicka are full'
+    OPERATOR = 'OPERATOR health not verified here no rest is offered compare health with its maximum before going on'
+
+    def asked(self, log, step):
+        """What the rest window said last before each run of STEP in LOG (the model prints a command's lines, then its
+        step line): the numbers of its health, "nothing to heal" before each one, else the test fails."""
+        said, out = None, []
+        for x in log:
+            if x.startswith(('dbg rest: ', 'dbg rest healed: ')):
+                said = x
+            elif x.startswith('batch q1 step ') and ' completed in ' in x and (': %s at ' % step in x):
+                self.assertIn(self.FULL, said or '', step)
+                out.append(re.search(r'; health (\d+/\d+),', said).group(1))
+        return out
+
+    def test_the_health_is_asked_of_the_window_before_the_bridge_and_before_the_cells(self):
+        # quests/main/seg_rest_when_low and seg_health_ask (since v0.0.78): no number stands for the maximum; the
+        # player goes on only when the rest window has said that nothing is left to heal, his health full
+        texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (BOX + '.awdbg'))]
+        self.assertEqual({x for x in texts if re.match(r'^(if|until|waitfor|assert) health ', x)}, {'assert health > 0'})
+        plain = self.run_box()
+        self.assertEqual(sum(self.FULL in x for x in plain if x.startswith('dbg rest: OK: ')), 5)     # by the crank twice
+        self.assertEqual([x for x in plain if x.startswith('dbg rest healed: resting ')], [])
+        for step in (self.OVER, self.CRANK, self.CELLS):
+            self.assertEqual(self.asked(plain, step), ['80/80'], step)
+        # a wound, the smallest too, of a character with another maximum: rested off before the bridge
+        for have, full, hours in ((40, 55, 3), (54, 55, 1), (1, 55, 11), (79, 80, 1), (30, 80, 10), (56, 92, 8)):
+            log = self.run_box(change={(self.BRIDGE, 1): {'game': {'health': have, 'health_max': full}}})
+            first = [x for x in log if x.startswith('dbg rest healed: resting ')]
+            self.assertEqual(len(first), 1, (have, full))
+            self.assertIn('resting %d hours' % hours, first[0])
+            self.assertIn('before: health %d/%d,' % (have, full), first[0])
+            self.assertEqual(self.asked(log, self.OVER), ['%d/%d' % (full, full)])
+            self.assertEqual(judge(log)[1], judge(plain)[1], (have, full))
+            self.assertFalse([x for x in log if x.startswith('inventory: use: done: 1 p_restore_health_s')])
+        # in the Hall of Centrifuge the same, the bandits' blows taken on its floor
+        log = self.run_box(change={('dbg goto ref 369436 walk path', 1): {'game': {'health': 27, 'health_max': 55}}})
+        self.assertEqual(self.asked(log, self.CELLS), ['55/55'])
+        a = next(i for i, t in enumerate(texts) if t.startswith('echo ladder ark: leg 4 of 5'))
+        b = next(i for i, t in enumerate(texts) if t.startswith('echo ladder ark: leg 5 of 5'))
+        # its bandits met on its floor, a stop before the walk to the door, whose loop fights whoever has come first
+        self.assertEqual([x for x in texts[a:b] if x.startswith(('dbg goto ', 'dbg interact ', 'dbg rest '))],
+                         [self.FLOOR, self.RAMP, self.LEDGE, 'dbg goto ref 369436 walk path', 'dbg rest healed', self.CELLS])
+
+    REFUSED = ['goto: done: failed: refused: waypoint guild_to_arkngthand.awpoint: no file '
+               'awdbg/waypoints/guild_to_arkngthand.awpoint in the remote folder or the game folder; nothing walked']
+
+    def ran(self, log, *steps):
+        """The steps of STEPS as LOG ran them, in order (a skipped one is not run)."""
+        found = (re.search(r'^batch q1 step \S+ completed in \S+ s: (?:try \d+/\d+: )?(.*) at \S+$', x) for x in log)
+        return [m.group(1) for m in found if m and m.group(1) in steps]
+
+    def test_a_walk_refused_before_its_start_stops_and_is_not_resumed(self):
+        # a resume with nothing kept is the whole route, points 1 to 150 with its USE line of the crank: never walked
+        # after a refusal, neither the stretch's first walk's nor a resumed one's
+        again = 'dbg goto waypoint guild_to_arkngthand run path resume'
+        log = self.run_box(change={(self.OVER, 1): {'instead': self.REFUSED}})
+        self.assertFails(log, 2, 'ark', 'leg 2 of 5', 'assert line "resume walks"')
+        self.assertEqual(self.ran(log, self.OVER, again, self.CRANK, self.DOOR), [self.OVER])
+        self.assertFalse([x for x in log if x.startswith('goto: use: ') or 'points 1 to 150' in x])
+        failed = {'instead': [
+            'goto: done: failed: blocked: point -464 -13456 2497 (waypoint 106 of 150) the walk to the point stopped 90 '
+            'from it; at map vf0944, Exterior, cell -1,-2 (West Gash Region), local unknown, facing E; waypoint-assisted; '
+            'route grid, 9 of 20 points walked, 0 seams, 3 side steps, 1 time round, 3 plans, waypoint route "Balmora '
+            'Guild of Mages to Arkngthand by the south bridge" (guild_to_arkngthand.awpoint), points 89 to 137, from 106 '
+            'or resume walks on from there']}
+        log = self.run_box(change={(self.OVER, 1): failed, (again, 1): {'instead': self.REFUSED}})
+        self.assertFails(log, 2, 'ark', 'leg 2 of 5', 'assert line "resume walks"')
+        self.assertEqual(self.ran(log, self.OVER, again, self.CRANK, self.DOOR), [self.OVER, again])
+        # the model walks what the engine walks: a resume with nothing kept is the whole route, and its USE line turns
+        # the crank before point 138, so a macro that resumed after a refusal shows it here
+        run = MadeRun(quest=BOX, total=BOX_STEPS)
+        run.game['map'] = 'balmora'
+        out = run.command(again, 1)
+        self.assertIn('points 1 to 150 of its 150, nothing to resume: from its first', out[0])
+        self.assertEqual(sum(x.startswith('goto: use: done: ref 210972: lever moved: ') for x in out), 1)
+        self.assertNotEqual(run.gate()[0], 0)
+
+    def test_the_run_and_the_door_only_behind_a_gate_seen_turning(self):
+        plain = judge(self.run_box())[1]
+        steps = (self.CRANK, self.ROUND, self.DOOR)
+        self.assertEqual(self.ran(self.run_box(), *steps), list(steps))
+        # the crank not reached, or a use the script did not take (its value still 0 after it, whatever the use's own
+        # line says): no run and no door in that try; the next one uses the crank again
+        away = {'instead': ['interact: done: failed: not reached: in_dwrv_crank_arkn (reference 210972) no nearer after '
+                            'going round; at map vf1025, Exterior, cell 0,-2 (Molag Amur Region), local unknown, global '
+                            '3300 -14600 3600, facing W; waypoint-assisted; route grid, 1 of 2 points walked, 0 seams, 0 '
+                            'side steps, 1 time round']}
+        false = {'instead': ['interact: done: lever moved: in_dwrv_crank_arkn (reference 210972) (scripted movers away '
+                             'from their start: 3, were 2); at map vf1025, Exterior, cell 0,-2 (Molag Amur Region), local '
+                             'unknown, global 3150 -14500 3564, facing E; waypoint-assisted; route grid, 1 of 1 points '
+                             'walked, 0 seams, 0 side steps, 0 times round']}
+        for bad in (away, false):
+            log = self.run_box(change={(self.CRANK, 1): bad})
+            self.assertEqual(self.ran(log, *steps), [self.CRANK] + list(steps))
+            self.assertEqual(judge(log)[1], plain)
+            log = self.run_box(change={(self.CRANK, k): bad for k in range(1, 7)})
+            self.assertFails(log, 2, 'ark', 'leg 3 of 5', 'until map ri0affe0bf72', 'not true after 6 tries')
+            self.assertEqual(self.ran(log, *steps), [self.CRANK] * 6)
+        # the run round ended short: too late for the open leaves, so the door is not tried
+        short = {'out': ['goto: done: failed: blocked: point 3312 -15312 3693 (waypoint 145 of 150) the walk to the point '
+                         'stopped 80 from it; at map vf1025, Exterior, cell 0,-2 (Molag Amur Region), local unknown, '
+                         'facing S; waypoint-assisted; route grid, 6 of 11 points walked, 0 seams, 1 side step, 1 time '
+                         'round, 2 plans, waypoint route "Balmora Guild of Mages to Arkngthand by the south bridge" '
+                         '(guild_to_arkngthand.awpoint), points 139 to 149, from 145 or resume walks on from there']}
+        log = self.run_box(change={(self.ROUND, 1): short})
+        self.assertEqual(self.ran(log, *steps), [self.CRANK, self.ROUND] + list(steps))
+        self.assertEqual(judge(log)[1], plain)
+        # a fight at the door: fought and slept off before the crank is used again
+        log = self.run_box(change={(self.DOOR, 1): {'instead': [
+            'interact: done: failed: interrupted: door_dwrv_double00 (reference 83130) someone fights the player; at map '
+            'vf1025, Exterior, cell 0,-2 (Molag Amur Region), local unknown, facing S; waypoint-assisted; route grid'],
+            'game': {'hostile': True, 'fight_cost': 30}}})
+        self.assertEqual(self.asked(log, self.CRANK), ['80/80'] * 2)
+        self.assertEqual([re.search(r'before: health (\S+),', x).group(1) for x in log
+                          if x.startswith('dbg rest healed: resting ')], ['50/80'])
+        self.assertEqual(judge(log)[1], plain)
+
+    def test_the_crank_is_used_only_when_its_gate_is_at_rest(self):
+        # a try that fails fast leaves the gate turning for the rest of its 23 seconds, and a use then does nothing: the
+        # script's own value is read before every use, 23 seconds waited where it is not 0, and read again. No use of
+        # the crank falls into a cycle, whichever step of a try fails and however early
+        fast = {'instead': ['goto: done: failed: refused: waypoint guild_to_arkngthand.awpoint: line 9: a point is X Y Z; '
+                            'nothing walked']}
+        for change in ({(self.ROUND, 1): fast}, {(self.ROUND, 1): fast, (self.ROUND, 2): fast},
+                       {(self.DOOR, 1): {'instead': ['interact: done: failed: out of reach: door_dwrv_double00 is 70 '
+                                                     'from the eye, the use reach 48; at map vf1025, Exterior, cell '
+                                                     '0,-2 (Molag Amur Region), local unknown, facing S; full gameplay; '
+                                                     'route straight']}}):
+            log = self.run_box(change=change)
+            self.assertFalse([x for x in log if 'nothing happened: in_dwrv_crank_arkn' in x])
+            uses = [i for i, x in enumerate(log) if x.startswith('interact: done: lever moved: in_dwrv_crank_arkn')]
+            self.assertEqual(len(uses), len(change) + 1)
+            for i in uses:
+                self.assertEqual([x for x in log[:i] if x.startswith('  local 1 = ')][-1], '  local 1 = 0 / 0')
+            waits = [x for x in log if re.search(r' completed in 23\.0 s: (?:try \d+/\d+: )?sleep 23 ', x)]
+            self.assertEqual(len(waits), len(change))
+            self.assertEqual(judge(log)[1], judge(self.run_box())[1])
+        # still turning after the 23 seconds (another use): this try uses nothing
+        turning = {'out': ['ShowVars: script 311, 2 locals (Arkn_doors, reference 210972)', '  local 0 = 1 / 2.5',
+                           '  local 1 = 2 / 2.8026e-45']}
+        log = self.run_box(change={(self.LOCALS, 1): turning, (self.LOCALS, 2): turning})
+        self.assertEqual(self.ran(log, self.LOCALS, self.CRANK)[:5], [self.LOCALS] * 4 + [self.CRANK])
+        # its values not to be read (the crank not in the scene): the run stops there by name, the crank not used
+        none = {'out': ['ShowVars: reference 210972 has no script locals here (no script attached or parked, or one with '
+                        'none)']}
+        log = self.run_box(change={(self.LOCALS, 1): none})
+        self.assertFails(log, 2, 'ark', 'leg 3 of 5', 'waitfor line "reference 210972)" timeout 10')
+        self.assertEqual(self.ran(log, self.CRANK), [])
+        # after a use that failed, the script named and its second value not: no word of a gate that turns, so no run
+        # round and no door, and the run stops there by name
+        away = {'instead': ['interact: done: failed: not reached: in_dwrv_crank_arkn (reference 210972) no nearer after '
+                            'going round; at map vf1025, Exterior, cell 0,-2 (Molag Amur Region), local unknown, facing '
+                            'W; waypoint-assisted; route grid']}
+        header = {'out': ['ShowVars: script 311, 2 locals (Arkn_doors, reference 210972)', '  local 0 = 0 / 0']}
+        log = self.run_box(change={(self.CRANK, 1): away, (self.LOCALS, 3): header})
+        self.assertFails(log, 2, 'ark', 'leg 3 of 5', 'assert line "local 1 = "')
+        self.assertEqual(self.ran(log, self.CRANK, self.ROUND, self.DOOR), [self.CRANK])
+
+    # where he goes when an enemy keeps every rest by the crank refused (seg_rest_by_crank), and what the window says
+    DOWN = 'dbg goto point 2960 -14224 3316 run path'
+    LOWER = 'dbg goto point 2384 -13968 3062 run path'
+    UP = 'dbg goto waypoint guild_to_arkngthand run path from 128 to 137'
+    RACER = 'Cliff Racer (reference 392217, Fight term 101 at 1825 units)'
+
+    def test_a_rest_refused_by_the_crank_is_taken_down_the_road(self):
+        # the run of 31 December 2026: a cliff racer 1825 units off, near enough to refuse the rest, too far to fight
+        steps = (self.DOWN, self.LOWER, self.UP, self.CRANK)
+        self.assertEqual(self.ran(self.run_box(), *steps), [self.CRANK])          # not refused: no way back
+        hurt = {'game': {'health': 40, 'health_max': 55, 'enemies': self.RACER}}
+        log = self.run_box(change={(self.OVER, 1): hurt, (self.LOWER, 1): {'game': {'enemies': None}}})
+        self.assertEqual(self.ran(log, *steps), list(steps))
+        self.assertEqual(self.asked(log, self.UP), ['55/55'])
+        self.assertEqual(judge(log)[1], judge(self.run_box())[1])
+        # it comes to him on the way down: fought first, then the rest
+        log = self.run_box(change={(self.OVER, 1): hurt, (self.DOWN, 1): {'game': {'enemies': None, 'hostile': True}}})
+        self.assertEqual(self.ran(log, self.DOWN, 'dbg fightallhostiles once', self.LOWER, self.UP)[-4:],
+                         [self.DOWN, 'dbg fightallhostiles once', self.LOWER, self.UP])
+        # refused there too: the run stops by name, the crank not used
+        log = self.run_box(change={(self.OVER, 1): hurt})
+        self.assertFails(log, 2, 'ark', 'leg 2 of 5', self.FULL, 'not true after 8 tries')
+        self.assertEqual(self.ran(log, *steps), [self.DOWN, self.LOWER])
+
+    BOX_USE = 'dbg interact ref 369136 walk path'
+    BOX_BACK = 'dbg goto point 812 716 3688 walk path'
+
+    def both_uses(self, what):
+        """A failed use of the box is made once more (seg_ark_box): WHAT for the first and the second."""
+        return {(self.BOX_USE, 1): what, (self.BOX_USE, 2): what}
+
+    def test_a_box_hidden_by_its_shelf_is_tried_once_more_from_a_stretch_back(self):
+        hidden = {'instead': ['interact: done: failed: blocked: misc_dwrv_ark_cube00 the straight walk stopped 26 from it, '
+                              'in the way: the map (a wall or a fixed shape); at map ri273ed45816, Interior, cell '
+                              '"Arkngthand, Cells of Hollow Hand", local 862 695 3688, facing E 092 P:0; full gameplay; '
+                              'route local']}
+        self.assertEqual(self.ran(self.run_box(), self.BOX_USE, self.BOX_BACK), [self.BOX_USE])
+        log = self.run_box(change={(self.BOX_USE, 1): hidden})
+        self.assertEqual(self.ran(log, self.BOX_USE, self.BOX_BACK), [self.BOX_USE, self.BOX_BACK, self.BOX_USE])
+        self.assertEqual(judge(log)[1], judge(self.run_box())[1])
+        # hidden from there too: the box not carried, the run fails there
+        log = self.run_box(change={(self.BOX_USE, 1): hidden, (self.BOX_USE, 2): hidden})
+        self.assertEqual(judge(log)[0].as_json()['result'], 'FAIL')
+
+    # the ramp's end and the ledge above it, crossed at y 612, where the ramp comes nearest to the ledge
+    RAMP = 'dbg goto point -240 612 156 walk path'
+    LEDGE = 'dbg goto point -284 612 169 walk path'
+    # the stop on the Hall's floor, the path grid's point 34, where its bandits are met on the level
+    FLOOR = 'dbg goto point -19 616 55 walk path'
+    SHORT = {'out': ['goto: done: failed: blocked: point -19 616 55 the walk to the point stopped 180 from it; at map '
+                     'ri0affe0bf72, Interior, cell "Arkngthand, Hall of Centrifuge", local -150 700 140, facing SE; '
+                     'waypoint-assisted; route grid, 5 of 9 points walked, 0 seams, 3 side steps, 2 times round'],
+             'game': {'map': 'ri0affe0bf72', 'hostile': True}}
+
+    def test_the_halls_floor_is_reached_before_the_rest_and_the_door(self):
+        texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (BOX + '.awdbg'))]
+        i = texts.index(self.FLOOR)
+        self.assertEqual(texts[i - 5:i + 7], [
+            'until line "goto: done: reached" tries 4', 'if hostile', 'dbg fightallhostiles once',
+            'waitfor line "killed, " timeout 300', 'end', self.FLOOR, 'waitfor line "goto: done" timeout 900', 'end',
+            'sleep 3', 'until line "goto: done: reached" tries 4', 'if hostile', 'dbg fightallhostiles once'])
+        # stopped once on the way down, someone on him: fought, the stop reached by the second walk, then the leg as ever
+        log = self.run_box(change={(self.FLOOR, 1): self.SHORT})
+        ran = [m.group(1) for m in (re.search(r' completed in \S+ s: (?:try \d+/\d+: )?(dbg .*?) at ', x) for x in log) if m]
+        k = ran.index(self.FLOOR)
+        self.assertEqual(ran[k:k + 6], [self.FLOOR, 'dbg fightallhostiles once', self.FLOOR, self.RAMP, self.LEDGE,
+                                        'dbg goto ref 369436 walk path'])
+        self.assertEqual(self.asked(log, self.CELLS), ['80/80'])
+        self.assertEqual(judge(log)[1], judge(self.run_box())[1])
+        # never reached: the leg ends there by name after its four walks, no step toward the door and no rest after it
+        log = self.run_box(change={(self.FLOOR, k): self.SHORT for k in range(1, 5)})
+        v = self.assertFails(log, 2, 'ark', 'leg 4 of 5', 'until line "goto: done: reached"', 'not true after 4 tries')
+        self.assertEqual(v.as_json()['result'], 'FAIL')
+        after = log[next(k for k, x in enumerate(log) if 'point -19 616 55 the walk to the point stopped' in x):]
+        self.assertFalse([x for x in after if ' ref 369436 ' in x or 'dbg rest' in x])
+
+    def test_a_health_the_window_refuses_to_compare_stops_before_the_bridge(self):
+        # someone who would attack stands near: every rest refused. One health of 55, no potion: the bridge is not
+        # walked; nor is it at a full health, which nothing has compared with its maximum there
+        near = 'snowy granius, fight 85, 2400 units away'
+        for have in (1, 55):
+            log = self.run_box(change={(self.BRIDGE, 1): {'game': {
+                'health': have, 'health_max': 55, 'enemies': near, 'items': {'p_restore_health_s': 0}}}})
+            v = self.assertFails(log, 2, 'ark', 'leg 2 of 5', self.FULL, 'not true after 8 tries')
+            self.assertEqual(v.as_json()['result'], 'FAIL')
+            self.assertEqual(sum(x == self.OPERATOR for x in log), 8)
+            self.assertEqual(sum(x == 'Rest refused: enemies near: ' + near for x in log), 8)
+            self.assertFalse([x for x in log if self.OVER in x or 'inventory: use: ' in x], have)
+        # the same in the Hall: its door to the cells is not used
+        log = self.run_box(change={('dbg goto ref 369436 walk path', 1): {'game': {'health': 27, 'enemies': near}}})
+        self.assertFails(log, 2, 'ark', 'leg 4 of 5', 'until map ri273ed45816', 'not true after 8 tries')
+        self.assertEqual(sum(x == self.OPERATOR for x in log), 8)
+        self.assertEqual(self.asked(log, self.CELLS), [])     # no use of it, asked or not
+        # he comes while the run waits and is fought: the wounds are slept off, then the bridge
+        log = self.run_box(change={
+            (self.BRIDGE, 1): {'game': {'health': 30, 'enemies': near, 'fight_cost': 12}},
+            ('echo ' + self.OPERATOR, 2): {'game': {'enemies': None, 'hostile': True}}})
+        self.assertEqual(sum(x == self.OPERATOR for x in log), 2)
+        self.assertEqual([re.search(r'before: health (\S+),', x).group(1) for x in log
+                          if x.startswith('dbg rest healed: resting ')], ['18/80'])
+        self.assertEqual(self.asked(log, self.OVER), ['80/80'])
+        self.assertEqual(judge(log)[1], judge(self.run_box())[1])
+
+    def test_a_rest_cut_short_or_a_level_gained_is_asked_again(self):
+        # an attacker breaks the sleep after its first hour: fought, then the rest is asked again
+        log = self.run_box(change={(self.BRIDGE, 1): {'game': {'health': 40, 'health_max': 55, 'woken': True,
+                                                               'fight_cost': 5}}})
+        self.assertEqual(sum('; NOT healed: health 45/55, below its maximum' in x for x in log), 1)
+        self.assertEqual([re.search(r'before: health (\S+),', x).group(1) for x in log
+                          if x.startswith('dbg rest healed: resting ')], ['40/55', '40/55'])
+        self.assertEqual(self.asked(log, self.OVER), ['55/55'])
+        self.assertEqual(judge(log)[1], judge(self.run_box())[1])
+        # the rest opens the level-up box, answered by the run's handler, and the maximum is higher after it: the next
+        # ask reads the maximum as it is then
+        log = self.run_box(change={(self.BRIDGE, 1): {'game': {'health': 40, 'health_max': 55, 'level_up': 61}}})
+        self.assertIn('Level up: level 2, health 55/61.', log)
+        self.assertEqual(sum('; health 55/55 before the level-up box\'s choices: not judged here' in x for x in log), 1)
+        self.assertEqual([re.search(r'before: health (\S+),', x).group(1) for x in log
+                          if x.startswith('dbg rest healed: resting ')], ['40/55', '55/61'])
+        self.assertEqual(self.asked(log, self.OVER), ['61/61'])
+        self.assertEqual(judge(log)[1], judge(self.run_box())[1])
+
+    def test_a_fight_at_the_halls_door_is_followed_by_another_ask(self):
+        # the door's first use ends short, someone on him: the next try fights, sleeps the wounds off and uses nothing;
+        # the one after it has the window's word and goes through. Every use has the word right before it
+        short = {'out': ['interact: done: failed: not reached: door_dwrv_load00 (reference 369436) no nearer after going '
+                         'round; at map ri0affe0bf72, Interior, cell "Arkngthand, Hall of Centrifuge", local -300 560 '
+                         '176, facing W; waypoint-assisted; route grid, 2 of 3 points walked, 0 seams, 1 side step, 1 '
+                         'time round'], 'game': {'map': 'ri0affe0bf72', 'hostile': True, 'fight_cost': 30}}
+        log = self.run_box(change={(self.CELLS, 1): short})
+        self.assertEqual(self.asked(log, self.CELLS), ['80/80', '80/80'])
+        self.assertEqual([re.search(r'before: health (\S+),', x).group(1) for x in log
+                          if x.startswith('dbg rest healed: resting ')], ['50/80'])
+        self.assertEqual(judge(log)[1], judge(self.run_box())[1])
+        # someone stays near who does not come: no further use of the door, the leg ends there by name
+        stay = {'out': short['out'], 'game': {'map': 'ri0affe0bf72', 'enemies': 'frink ruuz, fight 90, 700 units away'}}
+        log = self.run_box(change={(self.CELLS, 1): stay})
+        self.assertFails(log, 2, 'ark', 'leg 4 of 5', 'until map ri273ed45816', 'not true after 8 tries')
+        self.assertEqual(self.asked(log, self.CELLS), ['80/80'])
+
+    def test_the_ark_roads_stretch_by_balmoras_east_bank_is_cut_on_the_way_back(self):
         # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): the stretch between Balmora's east bank (cell -2,-3)
         # and the hill toward the ark (-1,-2) was one dbg goto point of 4192 units out and 4209 back; by the engine's
         # own route rules (tools/walk_route.py engine_route) the way out went to Balmora's path grid first, its nearest
         # point 3366 off the line, and the way back along it to a last point 3960 short of the end. Points planned on the
-        # v0.0.75-dev11 hull cut it, the same in the box's chain and the way back to Hasphat
-        for entry, a, b, cut in ((BOX, '-9968 -16624 799', '-6032 -15632 1848',
-                                  ['-8176 -16176 1204', '-6448 -15760 1713']),
-                                 (NOTES, '-6128 -15632 1820', '-10096 -16624 827', ['-8560 -16304 1088'])):
+        # v0.0.75-dev11 hull cut it on the way back to Hasphat; the way out walks the library's route since v0.0.78
+        for entry, a, b, cut in ((NOTES, '-6128 -15632 1820', '-10096 -16624 827', ['-8560 -16304 1088']),):
             texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
             at = texts.index('dbg goto point %s run path' % a)
             to = texts.index('dbg goto point %s run path' % b, at)
@@ -684,38 +1015,52 @@ class PuzzleBoxTests(unittest.TestCase):
     def test_box_rung_1_the_item_in_its_room(self):
         self.assertFails(self.run_box(change={('dbg goto ref 369136 walk path', 1): {'game': {'map': 'bmfighters'}}}),
                          1, 'box', 'assert map ri273ed45816')
-        self.assertFails(self.run_box(change={('dbg interact ref 369136 walk path', 1): {'out': [
+        self.assertFails(self.run_box(change=self.both_uses({'out': [
             'interact: done: failed: missing reference: misc_dwrv_ark_cube00 is not in its scene now (taken, disabled '
             'or not placed); at map ri273ed45816, Interior, cell "Arkngthand, Cells of Hollow Hand", local 120 -64 30, '
-            'facing E; full gameplay; route none']}}), 1, 'box', 'failed: missing reference')
+            'facing E; full gameplay; route none']})), 1, 'box', 'failed: missing reference')
 
     def test_box_rung_2_the_approach_and_its_fight(self):
-        self.assertFails(self.run_box(change={('dbg interact ref 369136 walk path', 1): {'out': [
+        self.assertFails(self.run_box(change=self.both_uses({'out': [
             'interact: done: failed: not reached: misc_dwrv_ark_cube00 90 units away after 30 s; at map ri273ed45816, '
             'Interior, cell "Arkngthand, Cells of Hollow Hand", local 40 -64 30, facing E; waypoint-assisted; route '
-            'grid, 2 of 5 points walked, 0 seams, 0 side steps, 2 times round']}}), 2, 'box', 'failed: not reached')
+            'grid, 2 of 5 points walked, 0 seams, 0 side steps, 2 times round']})), 2, 'box', 'failed: not reached')
         # a death on the way in (the second goto wait of 600 s: the guild's last leg, then the ark's last, to the box;
         # the eight road legs and the run to Arkngthand wait 900 s)
         # and at the box, while the use waits (the bandits beside it), before any done line
         self.assertFails(self.run_box(change={('waitfor line "goto: done" timeout 600', 2): {'event': 'death'}}),
                          2, 'ark', 'leg 5 of 5', 'interrupted by death')
-        # the run to the crank of Arkngthand's gate that cannot go on: it ends there by name after its four tries,
-        # never a teleport
-        v = self.assertFails(self.run_box(change={('dbg goto ref 210972 run path', i): {'out': [
-            'goto: done: failed: blocked: in_dwrv_crank_arkn no nearer after going round; at map vf1025, Exterior, '
-            'cell -1,-2 (West Gash Region), local unknown, facing E; waypoint-assisted; route grid, 9 of 20 points '
-            'walked, 0 seams, 3 side steps, 1 time round, 3 plans, 1 map border walked over (balmora to vf1025)'],
-            'game': {'map': 'vf1025'}} for i in range(1, 5)}), 2, 'ark', 'leg 2 of 5', 'not true after 4 tries')
+        # the walk over the bridge that cannot go on: walked again from where it ended eight times, then it ends there by
+        # name, never a teleport
+        stop = {'out': [
+            'goto: done: failed: blocked: point -464 -13456 2497 (waypoint 106 of 150) the walk to the point stopped 90 '
+            'from it; at map vf0944, Exterior, cell -1,-2 (West Gash Region), local unknown, facing E; '
+            'waypoint-assisted; route grid, 9 of 20 points walked, 0 seams, 3 side steps, 1 time round, 3 plans, '
+            'waypoint route "Balmora Guild of Mages to Arkngthand by the south bridge" (guild_to_arkngthand.awpoint), '
+            'points 89 to 137, from 106 or resume walks on from there']}
+        over = 'dbg goto waypoint guild_to_arkngthand run path '
+        change = {(over + 'from 89 to 137', 1): stop}
+        change.update({(over + 'resume', i): stop for i in range(1, 9)})
+        v = self.assertFails(self.run_box(change=change), 2, 'ark', 'leg 2 of 5', 'not true after 8 tries')
         self.assertEqual(v.as_json()['result'], 'FAIL')
+        # stopped once: walked on to the stretch's own end by the crank, then the gate
+        log = self.run_box(change={(over + 'from 89 to 137', 1): stop})
+        v, line = judge(log)
+        self.assertEqual((v.legs[-4]['outcome'], v.legs[-4]['tries']), ('reached', 3))
+        self.assertIn('points 106 to 137', v.legs[-4]['route'])
+        self.assertEqual(line, judge(self.run_box())[1])
+        self.assertEqual(sum('32 points from waypoints/guild_to_arkngthand.awpoint: points 106 to 137 of its 150, '
+                             'resumed where its last walk ended' in x for x in log), 1)
+        self.assertFalse([x for x in log if x.startswith('goto: use: ')])   # the route's own USE of the crank not walked
         # the gate shut: the door's walk stopped at its leaves; every try of leg 3 turns the crank again before the run
-        # to the door, and a door never reached ends the leg there by name after its four tries
+        # to the door, and a door never reached ends the leg there by name after its six tries
         shut = {'out': [
             'interact: done: failed: not reached: door_dwrv_double00 (reference 83130) no nearer after going round, in '
             'the way: arkn_door00 (reference 210967); at map vf1025, Exterior, cell 0,-2 (Molag Amur Region), local '
             'unknown, global 3440 -15530 3672, facing S; waypoint-assisted; route grid, 2 of 3 points walked, 0 seams, '
             '1 side step, 1 time round'], 'game': {'map': 'vf1025'}}
-        v = self.assertFails(self.run_box(change={('dbg interact ref 83130 walk path', i): shut for i in range(1, 5)}),
-                             2, 'ark', 'leg 3 of 5', 'not true after 4 tries')
+        v = self.assertFails(self.run_box(change={('dbg interact ref 83130 walk path', i): shut for i in range(1, 7)}),
+                             2, 'ark', 'leg 3 of 5', 'not true after 6 tries')
         self.assertEqual(v.as_json()['result'], 'FAIL')
         # shut on the first try only: the second turns the crank again and goes through
         v, line = judge(self.run_box(hostile=[369136], change={('dbg interact ref 83130 walk path', 1): shut}))
@@ -723,7 +1068,7 @@ class PuzzleBoxTests(unittest.TestCase):
                                                   'armdagger (equip 1 chargen dagger), arm (equip 1 iron battle axe)'
                                        % BOX_PURCHASES), '\n'.join(v.lines()))
         self.assertEqual([(lg['what'][:11], lg['outcome'], lg['tries']) for lg in v.legs[-3:-2]],
-                         [('leg 3 of 5,', 'door used', 10)])
+                         [('leg 3 of 5,', 'door used', 6)])   # crank, run, door, twice each
         # a leg of the ark road that came by teleport fails the road: it is walked from its first leg
         self.assertFails(self.run_box(change={('dbg goto ref 369136 walk path', 1): {
             'out': [x.replace('; waypoint-assisted; route grid', '; teleport-assisted; route grid') for x in [
@@ -739,10 +1084,10 @@ class PuzzleBoxTests(unittest.TestCase):
             2, 'box', 'no interact done line', 'interrupted by death')
 
     def test_box_rung_6_the_box_not_taken(self):
-        self.assertFails(self.run_box(change={('dbg interact ref 369136 walk path', 1): {'out': [
+        self.assertFails(self.run_box(change=self.both_uses({'out': [
             'interact: done: failed: nothing happened: misc_dwrv_ark_cube00 no window, other scene, item, mover or door '
             'changed in 10 s after the use; at map ri273ed45816, Interior, cell "Arkngthand, Cells of Hollow Hand", '
-            'local 120 -64 30, facing E; full gameplay; route straight']}}), 6, 'box', 'failed: nothing happened')
+            'local 120 -64 30, facing E; full gameplay; route straight']})), 6, 'box', 'failed: nothing happened')
         # taken, but the Event line of the item never came
         out = [x for x in USES[369136] if not x.startswith('Event: Item added')] + [
             'interact: done: item taken: misc_dwrv_ark_cube00 (misc_dwrv_ark_cube00 carried 1, was 0); at map '
@@ -773,7 +1118,7 @@ class PuzzleBoxTests(unittest.TestCase):
         """ARK-PUZZLE-BOX-NO-FOCUS-74: where the use ends "failed: blocked" the box's stage fails there by name. Since
         v0.0.75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) no console activate stands in for the player's use (up to v0.0.74
         seg_ark_box's declared fallback took the box, its rungs 2 and 6 INTERVENED)."""
-        lines = self.run_box(change={('dbg interact ref 369136 walk path', 1): {'out': self.BLOCKED}})
+        lines = self.run_box(change=self.both_uses({'out': self.BLOCKED}))
         self.assertFails(lines, 2, 'box', 'failed: blocked')
         texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (BOX + '.awdbg'))]
         self.assertFalse([x for x in texts if re.search(r'->activate\b|^activate\b|^dbg aim ', x)])
@@ -781,10 +1126,10 @@ class PuzzleBoxTests(unittest.TestCase):
 
     def test_any_other_end_of_the_use_fails_the_box(self):
         """Every end of the use but the take fails the box's stage, never a fallback."""
-        lines = self.run_box(change={('dbg interact ref 369136 walk path', 1): {'out': [
+        lines = self.run_box(change=self.both_uses({'out': [
             'interact: done: failed: out of reach: misc_dwrv_ark_cube00 is 70 from the eye, the use reach 48; the focus '
             'is nothing; at map ri273ed45816, Interior, cell "Arkngthand, Cells of Hollow Hand", local 120 -64 30, '
-            'facing E; full gameplay; route straight']}})
+            'facing E; full gameplay; route straight']}))
         v = self.assertFails(lines, 2, 'box', 'failed: out of reach')
         self.assertEqual([(s, sc) for s, _, sc, _ in v.intervened], [])
 
@@ -2394,9 +2739,13 @@ class HuleeyaTests(unittest.TestCase):
                 # (CavernIncarnateDoor: DisablePlayerControls, a timer over 5, then Activate), past the use's watch of
                 # 4: three seconds there, so that no second use walks into its load
                 held = 'dbg interact ref %d walk path' % CAVERN_DOOR in body
-                self.assertEqual(body[use[-1] + 1:], ['waitfor line "interact: done" timeout 600',
-                                                      'sleep 3' if held else 'sleep 1', 'waitfor loaded timeout 300'],
-                                 path.name)
+                # Arkngthand's gate (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.78): the door is used inside the
+                # crank's checks only: the window's word, the gate at rest, the gate turning, its front reached
+                gate = ['end'] * 3 + ['dbg autorest off', 'end'] if path.name == 'seg_ark_road.awdbg' else []
+                # the Hall's door is used only after the rest window's word, inside its if (seg_health_ask)
+                gate += ['dbg autorest off', 'end'] * (path.name == 'seg_ark_hall.awdbg')
+                self.assertEqual(body[use[-1] + 1:], ['waitfor line "interact: done" timeout 600'] + gate + [
+                                 'sleep 3' if held else 'sleep 1', 'waitfor loaded timeout 300'], path.name)
                 self.assertEqual(steps[end + 1:end + 3], ['waitfor loaded timeout 300',
                                                           'waitfor map %s timeout 300' % x.split()[2]], path.name)
         # 54 since the Canon Offices' way round the Hall of Wisdom's held corridor (INTERACT-WALK-BLOCKED-BY-WANDERER-75):
@@ -2406,7 +2755,8 @@ class HuleeyaTests(unittest.TestCase):
         # Caius's orders: its guild door out, written out once more
         # 56 since rung 1's resumes (WALK-WEDGED-BALMORA-CAIUS-77, from_road_pelagiad_to_caius and
         # from_road_moonmoth_to_caius) repeat its leg 9 to Caius's door
-        self.assertEqual(legs, 56)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
+        # 57 since the Hall of Centrifuge's door is a segment of its own (seg_ark_hall, v0.0.78)
+        self.assertEqual(legs, 57)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
         #                             seg_run_door_leg (rung 51: the same leg with the run key),
         #                             seg_escort_door_leg and seg_escort_door_in (rung 52: the same leg with
         #                             Sinnammu Mirpal following, her reads before or after the use),

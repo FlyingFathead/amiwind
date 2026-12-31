@@ -1,6 +1,6 @@
 # Experimental serial debug channel
 
-_Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
+_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -11,6 +11,8 @@ _Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
 - [Toolkit Serial](#toolkit-serial)
 - [Keys sent to the game](#keys-sent-to-the-game)
 - [The play readout](#the-play-readout)
+  - [The fight in one line](#the-fight-in-one-line)
+  - [What the readout leaves alone](#what-the-readout-leaves-alone)
 - [Receiving is not running](#receiving-is-not-running)
 - [The log stream and lost lines](#the-log-stream-and-lost-lines)
 - [Full log dumps, read back](#full-log-dumps-read-back)
@@ -510,6 +512,8 @@ like any other, and its lines are console lines: `log --follow`, `console` and `
 | `dbg playstate on` | A sample in each second of real time, until `off` or until the link closes |
 | `dbg playstate off` | Ends it; `dbg all off` does too |
 | `dbg playstate once` | One sample now, also while the readout is off |
+| `dbg playstate line` | [The fight in one line](#the-fight-in-one-line), now |
+| `dbg playstate line 4` | That line 4 times a second (1 to 5), in place of the sample, until `on`, `off` or the link's end |
 
 One sample:
 
@@ -566,6 +570,54 @@ is no sample. The lines P1 and C1 are about 190 bytes together, and each line E1
 **It ends with the link**: at level 0, a new level, a device error or any other reason the link closes for, the game
 prints `playstate: off (serial link closed)`. Without a link it goes on until `off`. A new map, a load and New Game leave
 it on. It is not saved.
+
+### The fight in one line
+
+`dbg playstate line` is the same fight for a player that is a program: everything it decides by in one line, as often as
+five times a second, with what stands in its way.
+
+    S n=42 t=812 win=game me=42/60 ft=89/120 op=31/55 at=0,-48,72 face=90 op@=45 d=128 dz=-6 gap=113 can=0 opface=315 opdo=wind wall=F36:wall,L--,R80:actor,B-- hit=0 ref=18 foes=1
+
+The opponent is the nearest of those that fight him, the first E1 above. Without one its fields are `-`. Every direction
+is a whole number of degrees to the right of a facing, 0 to 359: 0 ahead, 90 right, 180 behind, 270 left.
+
+| Field | What it is |
+| --- | --- |
+| `n`, `t`, `win` | The line's number, the game's ticks and the window open, as `n`, `tick` and `win` above |
+| `me`, `ft` | The player's health and fatigue, now and at most |
+| `op` | The opponent's health, now and at most |
+| `at`, `face` | His place on the map and the compass heading he looks along, as `local` and `hdg` above |
+| `op@` | Where the opponent is from where he looks |
+| `d`, `dz` | How far it stands on the ground, middle to middle, and how much higher |
+| `gap` | The room between their two bodies on the ground, never below 0 |
+| `can` | 1 when a blow with the weapon in his hand would land on this opponent now, by the rule a swing's own hit uses: its reach, the aim, and nobody nearer in the way. 0 with a lockpick or a probe in his hand and while he is vanished (`dbg vanish`), which strike no one. `-` when the attack key is no blow: with a weapon that shoots, or a spell ready |
+| `opface` | Where he is from where the opponent looks: 0 when it faces him, 180 when its back is to him |
+| `opdo` | What it does: `idle`, `move`, `wind` (a swing whose blow has not come yet), `swing` (the rest of it), `cast`, `block`, `dodge`, `hurt`, `down`, `flee` or `dead` |
+| `wall` | What stops him ahead (F), left (L), right (R) and behind (B) of where he looks: how far his body can go that way and what is there, `--` when nothing stops him within 128 units. It goes by the walk's own rules, those in force (`aw_step_rules`, `sv_nostep`): a step he can climb and a slope he can walk up do not count and what stands behind them does; a creature as low as a step does count, for a walk never climbs one. Eight things on the way are looked at; with more of them, on long stairs, the side reads `F60:?`: nothing stopped him for 60 units and what comes after is not known. The edge of a drop is not told, nor a low creature on lower ground behind a kerb until he has come down to it |
+| `hit` | 1 while the move he asks for goes nowhere (below) |
+| `ref` | The opponent's reference number, as in E1 |
+| `foes` | How many fight him |
+
+What is there has five words: `wall` (the map, a building, a rock, furniture that is part of the scenery), `door`, `actor`,
+`object` (any other thing that stands by itself) and `bounds` (an edge that stops the player alone, such as the end of the land).
+
+**A move that goes nowhere answers back.** While the line runs, a move asked for by the keys or the link that has gone
+nowhere for a quarter of a second prints one line of its own:
+
+    BLOCKED (collision: wall) at=0,-48,72 face=90 move=180 by=- t=812 count=1
+
+`at`, `face` and `t` are as above, at the moment he was stopped, `move` is the way he tried to go from where he looks (180
+is back), and `by` names an actor or a thing by its number. `(collision: none found)` means he does not move though
+nothing is in the way: he is held, knocked down or carries too much. It comes once; it comes again after he has moved, let
+the keys go or tried another way.
+
+While the PC has not read the last line it waits, also when he has let go or moved on by then: it is told as it was. One
+waits at a time. Stopped again before it is read, the newer one takes its place, and `count`, which goes up by one for
+each, shows the gap. A new map and New Game forget the one that waits; New Game starts `count` anew.
+
+A line is about 200 bytes. When the PC reads slower than the lines come, lines are left out and never queued, as above.
+
+### What the readout leaves alone
 
 The lines never show over the view, and they come with the console stream off too (`dbg consolestream off`), as the reply
 to a command does. Nothing in the game changes for them: no actor's record is made, and nothing the game keeps is

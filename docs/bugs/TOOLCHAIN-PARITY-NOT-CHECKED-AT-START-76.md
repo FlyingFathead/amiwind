@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.75 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026, in v0.0.75, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 22 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: first noticed, 22 December 2026. Its last fix step: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 22 December 2026. |
 | Filed | By the maintainer, on 22 December 2026 at 13:35 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the builder's start: the dependency check and the early preflight checks |

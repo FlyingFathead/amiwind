@@ -28,7 +28,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 17 December 2026 13:10 UTC, in v0.0.74, a report |
-| Status reason | Not seen or checked since v0.0.74 (3 releases); the last look: a sighting, 17 December 2026. |
+| Status reason | Not seen or checked since v0.0.74 (4 releases); the last look: a sighting, 17 December 2026. |
 | Filed | By the developer, on 30 November 2026, time not recorded, in v0.0.70 |
 | Closed | Not closed |
 | Where | tooling: the build's slow-stage alert (the stall reports of the build monitor) |

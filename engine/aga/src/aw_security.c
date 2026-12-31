@@ -175,6 +175,9 @@ static int tool_in_hand(aw_inventory_item_t *it){
     return AW_InventoryHeldItem(AW_SLOT_RIGHT,it) && (it->flags&AW_INV_TOOL) &&
            (it->tool_kind==AW_TOOL_PICK || it->tool_kind==AW_TOOL_PROBE);
 }
+/* the same for one that only asks (aw_playstate.c): nothing is tried and no use is spent */
+int AW_SecurityToolInHand(void);
+int AW_SecurityToolInHand(void){aw_inventory_item_t it;return tool_in_hand(&it);}
 static int uses_of(const aw_inventory_item_t *it){return (int)(it->health+.5f);}
 static int uses_left(const aw_inventory_item_t *it){
     return AW_SecurityUsesLeft(AW_InventorySlotCondition(&aw_state,AW_SLOT_RIGHT),uses_of(it));

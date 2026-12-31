@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026, in v0.0.72-dev9, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev9 (5 releases); the last look: first noticed, 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (6 releases); the last look: first noticed, 8 December 2026. |
 | Filed | By the developer, on 8 December 2026 at 12:26 UTC, in v0.0.72-dev9 |
 | Closed | Not closed |
 | Where | The test state file written for test sessions (the screen value); the box steps of the test sessions |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026, in v0.0.70-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev6 (7 releases); the last look: first noticed, 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev6 (8 releases); the last look: first noticed, 29 November 2026. |
 | Filed | By a build check, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
 | Closed | Not closed |
 | Where | build: the image step's room checks and room fits, the chim-interiors stage's early room heap check |

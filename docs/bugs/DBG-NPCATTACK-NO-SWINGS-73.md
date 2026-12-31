@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 13 December 2026, in v0.0.73-dev8, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev8 (4 releases); the last look: a confirmation (confirmed in play), 13 December 2026. Its last fix step: shipped, v0.0.73-dev8 (2736a5b6e, build 2026_12_13_v0.0.73-dev8_full-v0.0.73-dev8-try2_2736a5b), 13 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev8 (5 releases); the last look: a confirmation (confirmed in play), 13 December 2026. Its last fix step: shipped, v0.0.73-dev8 (2736a5b6e, build 2026_12_13_v0.0.73-dev8_full-v0.0.73-dev8-try2_2736a5b), 13 December 2026. |
 | Filed | By the developer, on 13 December 2026 at 01:16 UTC, in v0.0.73-dev7 |
 | Closed | Not closed |
 | Where | the debug command dbg npcattack; West Gash, a mudcrab in shallow water |

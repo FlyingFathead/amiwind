@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 December 2026, in v0.0.75-dev4 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026, in v0.0.75-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev4. |
+| Status reason | Not seen or checked since v0.0.75-dev4 (3 releases); the last look: first noticed, 19 December 2026. |
 | Filed | By the developer, on 19 December 2026 at 10:42 UTC, in v0.0.75-dev5 |
 | Closed | Not closed |
 | Where | the scripted session runner, after a key press in a conversation; reproduced by the automated run of the macro mechanics/barter/merchant_gold_runs_out (tests/macros/mechanics/barter/merchant_gold_runs_out.session, the step at line 1; page docs/MACROS.md) |

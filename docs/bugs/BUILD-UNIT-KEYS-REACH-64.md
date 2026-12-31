@@ -34,7 +34,7 @@
 | Severity | high: The v0.0.64-dev5 build stopped at its reuse check: about 3 hours of bakes would have run again; no effect on the game. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): an earlier settings repair does not cover the later case of 1,769 rooms; to be shown with the expansions off, by identical records and one changed record |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 8a36dfa |
 | CHIM engine version | none: legacy engine |
@@ -84,7 +84,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 16:34 +0200: seen again in v0.0.72-meshguard: With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it.
 - 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 875fe7b87, cc0dc10d4, 2c417edf4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-25: confirmed by a build: the v0.0.76 release build, v0.0.76 (5f696ee); the unit keys of the NPC appearance, creature model and resident caches worked out in the container on the v0.0.76 build sources, and the stored units counted against them in the build volume (worker unitkeys77): The NPC appearance unit key is d50e7d948957 on 42f582c, 4c818dd, 5f696ee and dc3173656d; the release line's 575 stored NPC appearances and 2326 stored residents are all found under the keys the release code gives.
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): an earlier settings repair does not cover the later case of 1,769 rooms; to be shown with the expansions off, by identical records and ...
 
 <!-- END GENERATED TIMELINE -->
 

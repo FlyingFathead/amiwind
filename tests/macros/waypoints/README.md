@@ -55,12 +55,14 @@ paths](../../../docs/WAYPOINT_PATHS.md#the-format-line-by-line).
 ## How a macro walks one
 
 ```
-call quests/main/seg_waypoint seyda_neen_to_pelagiad
+call quests/main/seg_waypoint seyda_neen_to_pelagiad "run path"
 ```
 
-`quests/main/seg_waypoint FILE` walks the file by `dbg goto waypoint FILE run path`; a point the walk does not
-reach is walked again from that point (`resume`), a fight on the way first, never skipped and never a teleport. A
-session that runs a macro carries the waypoint files its macros name (`awpoint waypoints/NAME N`, tools/macro_library.py
+`quests/main/seg_waypoint FILE HOW` walks the file by `dbg goto waypoint FILE HOW`: `"run path"` the whole file,
+`"run path to 88"` its first 88 points, `"run path from 89"` the rest; a point the walk does not reach is walked
+again from that point (`resume`), a fight on the way first, never skipped and never a teleport. A walk the game
+refuses before its first step stops the run: with nothing kept to resume, `resume` is the whole file from its first
+point, its USE lines too. A session that runs a macro carries the waypoint files its macros name (`awpoint waypoints/NAME N`, tools/macro_library.py
 session). At the console: `dbg goto waypoint ID|NAME|"TITLE" [walk|run] [path] [from N] [to M] [reverse]
 [resume] [followground on]`, `dbg goto waypoint list [WORD ...] [N]` (the index, 20 routes a page; with words only
 the routes that hold them), `dbg goto status`, `dbg goto stop`.
@@ -77,7 +79,7 @@ is generated with the pages of the library (`tools/macro_library.py index write`
 
 ## The routes
 
-_Generated from `tests/macros/waypoints` with AmiWind v0.0.78-dev3._
+_Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
 
 | Id | Start | End | Title | Points | Status | The run behind it |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -253,6 +255,7 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.78-dev3._
 | `r205` | Sheogorad Region (cell 8,20, global 66357 170589) | Sheogorad Region (cell 8,20, global 72130 170066) | Sheogorad Region to Sheogorad Region ([sheogorad_to_sheogorad.awpoint](sheogorad_to_sheogorad.awpoint)) | 29 | drawn |  |
 | `r065` | Sheogorad Region (cell -1,21, global -488 172348) | Vas (cell 0,22, global 7372 186461) | Sheogorad Region to Vas ([sheogorad_to_vas.awpoint](sheogorad_to_vas.awpoint)) | 24 | drawn |  |
 | `r147` | Shishi (cell -4,15, global -27369 123338) | Sha-Adnius (cell -6,16, global -42989 134316) | Shishi to Sha-Adnius ([shishi_to_sha_adnius.awpoint](shishi_to_sha_adnius.awpoint)) | 13 | drawn |  |
+| `r242` | east of Balmora, by its signpost 323901: map balmora, Exterior, cell -2,-3, global -10480 -18832 611 | Caius Cosades' House, its door (reference 32637): map balmora, Exterior, cell -2,-2, global -15259 -12649 565 | The signpost east of Balmora to Caius Cosades' House by the south bridge ([signpost_to_caius.awpoint](signpost_to_caius.awpoint)) | 97 | verified | v0.0.78-dev6, 2026-12-31, run `box8` (`quests/main/opening_seyda_to_caius`) |
 | `r180` | Skaal Village (cell -20,25, global -158977 212638) | Skaal Village (cell -20,24, global -159100 201109) | Skaal Village to Skaal Village (alternative 2) ([skaal_to_skaal_2.awpoint](skaal_to_skaal_2.awpoint)) | 27 | drawn |  |
 | `r178` | Skaal Village (cell -20,25, global -158975 212094) | Skaal Village, The Greathall (cell -20,25, global -158963 212604) | Skaal Village to Skaal Village, The Greathall (alternative 2) ([skaal_to_skaal_the_2.awpoint](skaal_to_skaal_the_2.awpoint)) | 3 | drawn |  |
 | `r179` | Skaal Village (cell -20,25, global -158998 211795) | Skaal Village (cell -20,25, global -159137 208898) | Skaal Village to Skaal Village ([skaal_to_skaal_village.awpoint](skaal_to_skaal_village.awpoint)) | 91 | drawn |  |

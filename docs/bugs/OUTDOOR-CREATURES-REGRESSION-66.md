@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026 10:07 UTC, in v0.0.70-dev7, a report |
-| Status reason | Not seen or checked since v0.0.70-dev7 (7 releases); the last look: a return, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. Came back 1 time; last between v0.0.67-dev2 and v0.0.70-dev7. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (8 releases); the last look: a return, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. Came back 1 time; last between v0.0.67-dev2 and v0.0.70-dev7. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Reopened | &bull; 30 November 2026, 10:07 UTC, version v0.0.70-dev7 |
@@ -29,7 +29,7 @@
 | Severity | critical: the island has no wildlife: no creatures to fight, a core part of the game gone |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Creatures (`creatures`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): creatures outdoors were met in normal play of v0.0.78-dev5 (a rat and a cliff racer); what is left is how many there are and the coast: mudcrabs and slaughterfish counted on the reported route |
 | Regression guard | test `tests/test_aw_actors_native.py::ActorsNativeTests.test_home_cell_joins_its_levelled_points` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Regression window | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded) |
 | Playtest version | v0.0.65 |
@@ -81,7 +81,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-30T10:07Z: came back in v0.0.70-dev7 (fixed in v0.0.67-dev2 before): Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited.
 - 2026-12-01 02:04 +0200: shipped: the v0.0.71-dev2 snapshot build, v0.0.71-dev2 (17a33250f, build 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325); the delivered build's commit 17a33250f holds the fix commit c21a2cbd (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-04: fixed in source: a gated commit, v0.0.71-dev2 (c21a2cbd); gate 14794: the item that carried the fix is finished
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): creatures outdoors were met in normal play of v0.0.78-dev5 (a rat and a cliff racer); what is left is how many there are and the coast ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -208,6 +208,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-BAKED-KIT-ONE-CHOP-69](ACTOR-BAKED-KIT-ONE-CHOP-69.md): Fighters without a skeletal table swing one chop for every attack type, never draw, and a two-handed hammer takes the staff stance
 - [ACTOR-BLOCK-RULES-DIFFER-69](ACTOR-BLOCK-RULES-DIFFER-69.md): An actor in the middle of its swing cannot block, and a block plays from its hit moment and holds the defender for the rest of the clip
 - [ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69](ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69.md): A weapon or shield that breaks in a fight, or a ranged weapon out of rounds, stays drawn and keeps its stance
+- [ACTOR-CHAMELEON-DRAWN-SOLID-78](ACTOR-CHAMELEON-DRAWN-SOLID-78.md): Ghosts and everyone else under a Chameleon or Invisibility effect are drawn solid instead of see-through
 - [ACTOR-CHECKS-MISS-PLACED-MODELS-69](ACTOR-CHECKS-MISS-PLACED-MODELS-69.md): The build's actor checks cover 6 of about 3,100 placed actors and can judge a model no map uses: the animation coverage table reads only one kind of map file, and the record audit takes the first model it finds per record
 - [ACTOR-CLIP-ABOVE-DRAWN-BODY-69](ACTOR-CLIP-ABOVE-DRAWN-BODY-69.md): Every creature collides in a person-sized box, so a creature lower than a person has collision over its back where nothing is drawn, and a swimming creature's box stands above the water surface
 - [ACTOR-DRAW-STOPS-LEGS-69](ACTOR-DRAW-STOPS-LEGS-69.md): While a fighter draws its weapon the whole body takes the draw pose, so its legs stand still while it runs at its enemy

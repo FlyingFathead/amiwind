@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 December 2026, in v0.0.75-dev3 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026, in v0.0.75-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev3. |
+| Status reason | Not seen or checked since v0.0.75-dev3 (3 releases); the last look: first noticed, 18 December 2026. |
 | Filed | By a worker, on 18 December 2026 at 19:49 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
 | Where | the information box of any locked door (hinged or load door) in the Morrowind name-label style (aw_name_labels 0), for example the census hall door in the Census and Excise Office (reference 172860, lock level 100); no picture: found by a native test |

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev9 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev9 (3 releases); the last look: first noticed, 20 December 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
 | Filed | By a worker, on 20 December 2026 at 14:22 UTC, in v0.0.75-dev10 |
 | Closed | Not closed |
 | Where | the debug flight of the playtest tools (dbg goto ref N fly), Tel Branora, Upper Tower: Therana's Chamber: map rie9116b8e34, interior, the south shaft at local -44.7 254.7 from -308 up to the upper floor at -180; no camera; reproduced by the automated run of the macro quests/main/seg_fly_to (tests/macros/quests/main/seg_fly_to.awdbg, the step at line 32; page docs/macros/features.md) |

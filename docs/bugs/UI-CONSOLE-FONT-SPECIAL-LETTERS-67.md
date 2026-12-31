@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev1 (3 releases); the last look: a confirmation (confirmed in play), 18 December 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 December 2026. |
 | Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | every window that draws game text in the console font (the dialogue window, its topic list and the speaker's name, the journal's console-font pages, lists, the container strip): the game's texts are Windows-1252, the console fonts have ASCII only and the high bit was cut, so a letter past 127 became the character its low seven bits name. In the dialogue texts of the three masters: the right single quote 41 times (Tribunal), e acute twice (Bloodmoon), u acute once (Morrowind.esm, a smith's name in the Services answers); names with such letters as well; reproduced by the automated run of the macro mechanics/dialogue/dialogue_background_goodbye (tests/sessions/dialogue_background_goodbye.txt, the step at line 73; page docs/MACROS.md) |

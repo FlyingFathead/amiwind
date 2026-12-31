@@ -35,7 +35,7 @@
 | Severity | critical: Regressed in v0.0.62 (was high): Regressed in v0.0.59-dev6 (was medium): An engine-only edit reruns the CHIM world stages again (came back in v0.0.54-dev1),... |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): v0.0.78-dev5 reused the world; to be shown by changing one QuakeC spawn function, then one limit, and comparing what each rebuilds |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.54-dev1 (commit not recorded) and v0.0.59-dev6 (commit not recorded)<br>Came back between v0.0.59-dev7 (commit not recorded) and v0.0.62 (commit not recorded)<br>Came back between v0.0.63 (commit not recorded) and v0.0.72-dev5 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -102,7 +102,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-23 06:56 +0200: seen again in v0.0.76-dev3: Seen again on the v0.0.76-dev3 line: the world-flora region unit key holds the whole engine source folder (631 files), because tools/prepare_world_flora.py reads the engine limits (tools/engine_limits.py, tools/map_engine_limits.py) when ...
 - 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit 9eae492bc (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-25: confirmed by a build: the v0.0.76 release build, v0.0.76 (5f696ee); the world-flora region unit key worked out in the container from the build sources of the v0.0.76 builds in the build volume (worker unitkeys77): The world-flora region unit key is fb8119641e75 on the build sources from v0.0.76-dev3 (fedc02b) to the release (31a9c92, cad5338, 42f582c, 4c818dd, 5f696ee) and the release commit dc3173656d, seven trees, while 105 engine files differ ...
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): v0.0.78-dev5 reused the world; to be shown by changing one QuakeC spawn function, then one limit, and comparing what each rebuilds
 
 <!-- END GENERATED TIMELINE -->
 

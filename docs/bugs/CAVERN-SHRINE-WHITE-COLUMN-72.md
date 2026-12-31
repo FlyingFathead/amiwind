@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: first noticed, 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (6 releases); the last look: first noticed, 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 13:27 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Dagoth Ur, Facility Cavern (map ri71c3339d8b, Interior, Morrowind.esm), the Sixth House shrine at local XYZ 807 969 3552, seen from local 982 985 3560 facing 279, tilt 8, and from 1146 976 3562 facing 270, tilt 0; placements steam_bluegreen (365953) and furn_mist512 (258124) |

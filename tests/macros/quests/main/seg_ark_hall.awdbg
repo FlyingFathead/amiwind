@@ -1,0 +1,90 @@
+#% macro 1
+#% what: Arkngthand's Hall of Centrifuge crossed to its upper door, its bandits met on its floor and fought, the player seen healed before the door, then the door used to the Cells of Hollow Hand
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri0affe0bf72 interior base cell "Arkngthand, Hall of Centrifuge" local -408.0 580.0 176.0 ref 369436 object door_dwrv_load00
+#% expect: loaded; map ri273ed45816; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's road to the Dwemer puzzle box, its leg 4 of 5 (stage ark; up to
+# v0.0.77 a call of quests/main/seg_walked_door_leg in quests/main/seg_ark_road). The places from the master
+# (Morrowind.esm): the Hall's upper door to the cells, FRMR 369436 at -1632 2320 704, to "Arkngthand, Cells of Hollow
+# Hand" at 3040 2976 14784; an interior's local is the master's position / 4; the Hall's path grid (23 points, 7878
+# units) joins the entrance to that door. The Hall's three bandits (Surus Velvus 369378, Frink Ruuz 369379, Cristus
+# Lync 369380) attack on sight: the walk holds and fights whoever fights the player, then goes on.
+# He stops on the Hall's floor first (its path grid's point 34, local -19 616 55) and lets them come. On the run of
+# 30 December 2026 the walk's one fight back began on the ramp, a floor above them: it reached nobody and took him off
+# the ramp's edge. Walking on he was hit without a swing back, his health down from 55 to 27 when he drank, and the
+# bandit left alive below the door's ledge kept every rest refused. The other one, met on the level, fell to two swings
+# of the same axe. So the floor is a stop of its own, reached before anything else: a walk to it that ends short is made
+# again, a fight first, and after four the run stops there, the way to the door not taken.
+# The ramp ends 34.4 original units under the ledge along its north half and up to 39 along its south half (local x -264,
+# y 598 to 618), where the path grid's line crosses it: a step there is 35 at most. So he goes over that edge between two
+# stops at y 612 (STEP-RISER-34-TO-35-NOT-CLIMBED-78, the run of 31 December 2026).
+# Before the door the player is seen healed: two more bandits stand by the puzzle box, some 520 units from where the
+# door sets him down, too near for any rest there. He gets his breath back, then every try of the door's loop asks the
+# rest window, right at the door (quests/main/seg_health_ask: a fight that comes to him there is fought first), and the
+# door is used only when the window has said that nothing is left to heal; a try without that word heals him and uses
+# nothing. While the door is used dbg autorest is on: should someone attack in that moment, the use holds, he fights
+# back and rests until healed before it goes on, and hurt after a rest that could not heal him he does not go on. The
+# leg ends by its scene (until map, INTERACT-DOOR-WINDOW-LONG-FRAME-74); after its eight tries the run stops there,
+# never a teleport.
+echo ladder ark: leg 4 of 5, the Hall of Centrifuge's upper door to the Cells of Hollow Hand, reference 369436
+dbg logtofile ark_hall
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -19 616 55 walk path
+waitfor line "goto: done" timeout 900
+end
+sleep 3
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -240 612 156 walk path
+waitfor line "goto: done" timeout 900
+end
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -284 612 169 walk path
+waitfor line "goto: done" timeout 900
+end
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 369436 walk path
+waitfor line "goto: done" timeout 900
+end
+if fatigue < 140
+sleep 20
+end
+until map ri273ed45816 tries 8
+call quests/main/seg_health_ask
+if line "nothing to heal: health and magicka are full"
+dbg autorest on
+dbg interact ref 369436 walk path
+waitfor line "interact: done" timeout 600
+dbg autorest off
+end
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map ri273ed45816 timeout 300
+dbg screenshot arrived
+assert health > 0

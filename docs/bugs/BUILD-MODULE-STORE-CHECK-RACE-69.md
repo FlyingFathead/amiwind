@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev5 (5 releases); the last look: a confirmation (confirmed by a test), 5 December 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev5 (6 releases); the last look: a confirmation (confirmed by a test), 5 December 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
 | Filed | By a build check, on 28 November 2026, time not recorded, in v0.0.69-dev9 |
 | Closed | Not closed |
 | Where | the build's early check of the expansion stores, after the Mournhold, Solstheim and Solstheim sea stages |

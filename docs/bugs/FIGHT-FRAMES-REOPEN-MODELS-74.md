@@ -14,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 December 2026, in v0.0.75-dev3 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026 01:08 UTC, in v0.0.75-dev3, a report |
-| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.75-dev3 and v0.0.75-dev3. |
+| Status reason | Not seen or checked since v0.0.75-dev3 (3 releases); the last look: a return, 19 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. Came back 1 time; last between v0.0.75-dev3 and v0.0.75-dev3. |
 | Filed | By the developer, on 16 December 2026 at 03:16 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Reopened | &bull; 19 December 2026, 01:08 UTC, version v0.0.75-dev3 |

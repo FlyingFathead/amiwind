@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026 03:31 UTC, in v0.0.73-dev3, a report |
-| Status reason | Not seen or checked since v0.0.73-dev3 (4 releases); the last look: a sighting, 11 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev3 (5 releases); the last look: a sighting, 11 December 2026. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | The automated opening journey test (the census office exit into Seyda Neen); found on a v0.0.72-dev6 delivery |

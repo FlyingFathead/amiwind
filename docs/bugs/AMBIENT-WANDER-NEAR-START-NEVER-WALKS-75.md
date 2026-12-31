@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev8 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev8, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev8. |
+| Status reason | Not seen or checked since v0.0.75-dev8 (3 releases); the last look: first noticed, 20 December 2026. |
 | Filed | By a worker, on 20 December 2026 at 06:56 UTC, in v0.0.75-dev8 |
 | Closed | Not closed |
 | Where | Vivec, Hall of Wisdom, the ground-floor corridor to the south door (Delmene Helas); reproduced by the automated run of the macro mechanics/spell-effects/levitate_ministry_ascent (tests/macros/mechanics/spell-effects/levitate_ministry_ascent.awdbg, the step at line 45; page docs/MACROS.md); macro quests/main/seg_wisdom_out_south (tests/macros/quests/main/seg_wisdom_out_south.awdbg, the step at line 31; page docs/macros/quest-main.md); macro quests/main/seg_wisdom_milo_door (tests/macros/quests/main/seg_wisdom_milo_door.awdbg, the step at line 39; page docs/macros/quest-main.md) |
@@ -41,6 +41,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-BAKED-KIT-ONE-CHOP-69](ACTOR-BAKED-KIT-ONE-CHOP-69.md): Fighters without a skeletal table swing one chop for every attack type, never draw, and a two-handed hammer takes the staff stance
 - [ACTOR-BLOCK-RULES-DIFFER-69](ACTOR-BLOCK-RULES-DIFFER-69.md): An actor in the middle of its swing cannot block, and a block plays from its hit moment and holds the defender for the rest of the clip
 - [ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69](ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69.md): A weapon or shield that breaks in a fight, or a ranged weapon out of rounds, stays drawn and keeps its stance
+- [ACTOR-CHAMELEON-DRAWN-SOLID-78](ACTOR-CHAMELEON-DRAWN-SOLID-78.md): Ghosts and everyone else under a Chameleon or Invisibility effect are drawn solid instead of see-through
 - [ACTOR-CHECKS-MISS-PLACED-MODELS-69](ACTOR-CHECKS-MISS-PLACED-MODELS-69.md): The build's actor checks cover 6 of about 3,100 placed actors and can judge a model no map uses: the animation coverage table reads only one kind of map file, and the record audit takes the first model it finds per record
 - [ACTOR-CLIP-ABOVE-DRAWN-BODY-69](ACTOR-CLIP-ABOVE-DRAWN-BODY-69.md): Every creature collides in a person-sized box, so a creature lower than a person has collision over its back where nothing is drawn, and a swimming creature's box stands above the water surface
 - [ACTOR-DRAW-STOPS-LEGS-69](ACTOR-DRAW-STOPS-LEGS-69.md): While a fighter draws its weapon the whole body takes the draw pose, so its legs stand still while it runs at its enemy

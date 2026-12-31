@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.78-dev5._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.78._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -63,8 +63,8 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-31 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the ground check improved to 32.3 s on 18.1 threads in v0.0.78-dev5; the map scan and the serial heap checks are measured apart
 - 2026-12-30 [BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36](BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36.md): seen again in v0.0.78-dev2: Seen again in the v0.0.78-dev2 snapshot build: about six minutes at roughly two busy cores out of 24 while the world was read and each frame's memory was checked.
-- 2026-12-29 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
 - 2026-12-27 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.77-dev4: The performance check of a development build of v0.0.77 again failed on the world stage's validation, which ran on about five of 23 cores for almost four minutes although its frames are independent.
 - 2026-12-27 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.77-dev4: In a development build of v0.0.77 the pack step of the world stage again ran on about one core for about ten minutes after the parallel part, most of it writing the terrain records.
 - 2026-12-27 [CHIM-TERRAIN-PACK-ID-CACHE-77](CHIM-TERRAIN-PACK-ID-CACHE-77.md): seen again in v0.0.77-dev3: Seen again in a direct check of the terrain triangle lookup: a recycled list returned an old height, and a changed grid origin gave a different answer warm than cold.

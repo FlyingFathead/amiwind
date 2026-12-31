@@ -58,12 +58,12 @@ cvar_t	cl_bobup = {"cl_bobup","0.5", false};
 /* Saved inspection preference; only explicit 1 restores noclip stride bob. */
 cvar_t aw_noclipwobble = {"aw_noclipwobble","0", true};
 cvar_t aw_torch_depth_bob = {"aw_torch_depth_bob","0", true};
-/* FP-WEAPON-SWAY-61 (the maintainer's decision, 5 November 2026): the first-person hands and weapon.
- * 1 "AmiWind groove" (the default): the held weapon sways forward and back with the walking bob (Quake's view model
- * depth bob) and the ready hands play their idle clip; 2 "Morrowind stiff": the hands stay still on the screen (no
+/* FP-WEAPON-SWAY-61 (the maintainer's decisions, 5 November and 31 December 2026): the first-person hands and weapon.
+ * 1 "AmiWind groove" (the default up to v0.0.78-dev5): the held weapon sways forward and back with the walking bob (Quake's view model
+ * depth bob) and the ready hands play their idle clip; 2 "Morrowind stiff" (the default): the hands stay still on the screen (no
  * stride sway, the idle clip held on its first frame) and only drawing, putting away and the attack move them. The
  * eye's own bob (cl_bob) is not part of it. Saved; Options > Controls > Weapon sway, dbg camera sway 1|2. */
-cvar_t aw_fp_sway = {"aw_fp_sway","1", true};
+cvar_t aw_fp_sway = {"aw_fp_sway","2", true};
 /* FP-FOREARMS-BELOW-VIEW-61: the first-person model's own view, as the original and OpenMW 0.51 draw it. OpenMW draws
  * the first-person arms, the weapon and the held light with their own vertical field of view (npcanimation.cpp
  * OverrideFieldOfViewCallback; settings "first person field of view", 60), and its first-person neck turns them by

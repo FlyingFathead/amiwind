@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 9 December 2026, in v0.0.72, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72 (5 releases); the last look: first noticed, 9 December 2026. |
+| Status | Open, since 9 December 2026, in v0.0.72 |
+| Last checked | 31 December 2026 03:50 UTC, in v0.0.78-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 31 December 2026, in v0.0.78-dev6. |
 | Filed | By a build check, on 9 December 2026 at 11:58 UTC, in v0.0.72 |
 | Closed | Not closed |
 | Where | the build progress record and its time-left estimate |
@@ -25,6 +25,25 @@
 | Unknown because | the build is still running; its build.json is not written yet |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-09 | v0.0.72 | noticed | 2026_12_09_v0.0.72_full-v0.0.72-from-scratch_1a669e3 | - | - | - | build | - |
+| 2026-12-09T11:58Z | v0.0.72 | filed | - | - | - | - | a build check | - |
+| 2026-12-31 05:50 +0200 | v0.0.78-dev6 | seen again | - | - | - | - | - | Seen again on a build that only had its image stage left: the percentage went from 94.1 to 44.6 and later from 83.3 to 52.4 while the work went forward, because a running stage is weighed by its live estimate and gets its usual weight back ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-09: reported in v0.0.72
+- 2026-12-31 05:50 +0200: seen again in v0.0.78-dev6: Seen again on a build that only had its image stage left: the percentage went from 94.1 to 44.6 and later from 83.3 to 52.4 while the work went forward, because a running stage is weighed by its live estimate and gets its usual weight back ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

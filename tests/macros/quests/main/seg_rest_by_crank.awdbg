@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The player healed by the crank of Arkngthand; where an enemy near keeps the rest refused, he walks back down the road a stretch, fights what comes, rests there and returns
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 3184.0 -14484.0 3564.0 ref 210972 object in_dwrv_crank_arkn
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 3120 -14352 3438
+#% expect: health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.78): the second rest of the road to Arkngthand. On the run of 31 December
+# 2026 a cliff racer (reference 392217) stayed 1825 units off, near enough for the game to refuse every rest and too far
+# to come to the fight; quests/main/seg_rest_when_low waited for it eight times and the run stopped there. A player does
+# not stand and wait: he goes back the way he came, some 800 units down the slope, which brings the racer to him or
+# leaves it out of the rest's range, heals there and walks up again.
+# Called after an ask of the caller's own (call quests/main/seg_health_ask): a rest that ran heals him, and only the next
+# ask says that nothing is left to heal. The whole is one part of the script (64 steps with its calls), so it can be
+# called from a chain.
+call quests/main/seg_health_ask
+if line "nothing to heal: health and magicka are full"
+else
+echo no rest by the crank and he goes back down the road and rests there
+dbg goto point 2960 -14224 3316 run path
+waitfor line "goto: done" timeout 600
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point 2384 -13968 3062 run path
+waitfor line "goto: done" timeout 600
+until line "nothing to heal: health and magicka are full" tries 8
+call quests/main/seg_health_ask
+end
+call quests/main/seg_waypoint guild_to_arkngthand "run path from 128 to 137"
+end
+assert health > 0

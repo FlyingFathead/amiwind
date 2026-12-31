@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 18 December 2026. |
 | Filed | By a worker, on 18 December 2026 at 20:01 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
 | Where | the HUD's weapon box beside the health, magicka and fatigue bars, with a lockpick or probe equipped in the right hand; seen at the back door of Arrille's Tradehouse in Seyda Neen |

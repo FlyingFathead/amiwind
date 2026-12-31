@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev8 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026 05:59 UTC, in v0.0.75-dev12, a report |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev12. |
+| Status reason | Not seen or checked since v0.0.75-dev12 (3 releases); the last look: a sighting, 21 December 2026. |
 | Filed | By the developer, on 16 December 2026 at 18:21 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | the register intake's feature table refresh (tools/complete_game.py sync) |

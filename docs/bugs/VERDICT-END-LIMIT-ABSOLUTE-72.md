@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev6 (5 releases); the last look: first noticed, 7 December 2026. Its last fix step: fixed in source, v0.0.72-meshguard (9cb04cf3f, tests a5f9be1af), 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (6 releases); the last look: first noticed, 7 December 2026. Its last fix step: fixed in source, v0.0.72-meshguard (9cb04cf3f, tests a5f9be1af), 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 11:53 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tools/actor_verdict.py (part_failures, the ends of a limb, END_MAX) |

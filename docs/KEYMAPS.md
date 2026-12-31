@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.78-dev1 (29 December 2026)._
+_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -242,8 +242,8 @@ Ctrl+B until v0.0.77-dev4, whose Ctrl also toggled sneak; [GAME_RECORDER.md](GAM
 window's style 2, the default, where I on an item opens its information box and Esc closes too;
 [INVENTORY.md](INVENTORY.md)); P there opens the box, not the Stats window. `dbg ui invstyle 1` keeps the window of
 before (I or Esc closes it). In the dialogue window Up and Down move the highlighted topic or answer, Enter
-picks it and Tab switches to the conversation text, where Up and Down scroll it. Weapon sway has two styles, the
-AmiWind groove and a stiff one with still hands. Sneak key: Toggle (the default: one press sneaks, the next stands
+picks it and Tab switches to the conversation text, where Up and Down scroll it. Weapon sway has two styles,
+still hands (Morrowind stiff, the default) and the AmiWind groove. Sneak key: Toggle (the default: one press sneaks, the next stands
 up) or Hold (sneak while the key is held), the console's `aw_sneak_toggle` 1 or 0. Melee hits: Exact (the default:
 your melee blow strikes the actor on the crosshair's vertical line, a low creature too, within the original's
 up-and-down tolerance), Morrowind cone (the original's rule: the nearest actor in reach inside the cone around your

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 17 December 2026, in v0.0.74-dev9 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026 01:16 UTC, in v0.0.75, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
+| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: a sighting, 22 December 2026. |
 | Filed | By the developer, on 17 December 2026 at 14:41 UTC, in v0.0.74 |
 | Closed | Not closed |
 | Where | the delivery's tracker step: tools/toolkit_served_copy.py copy |

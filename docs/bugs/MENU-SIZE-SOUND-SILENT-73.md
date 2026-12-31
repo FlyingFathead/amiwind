@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev3 (4 releases); the last look: first noticed, 11 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev3 (5 releases); the last look: first noticed, 11 December 2026. |
 | Filed | By a worker, on 11 December 2026 at 04:49 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
 | Where | the inventory and the other game windows opened from play |

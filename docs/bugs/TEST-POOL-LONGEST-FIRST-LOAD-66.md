@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 12 December 2026 21:08 UTC, in v0.0.73-dev6, a report |
-| Status reason | Not seen or checked since v0.0.73-dev6 (4 releases); the last look: a sighting, 12 December 2026. Its last fix step: shipped, v0.0.74-dev4 (7b698c2c0, build 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2), 15 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev6 (5 releases); the last look: a sighting, 12 December 2026. Its last fix step: shipped, v0.0.74-dev4 (7b698c2c0, build 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2), 15 December 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | tests/test_pool_queue_refill.py QueueRefill.test_longest_first |

@@ -296,6 +296,7 @@ int main(void){
     strcpy((char *)hands+8+68,"progs/hands/darkelf_m.mdl");
     strcpy((char *)hands+8+132,"progs/hands/darkelf_m_t.mdl");
     CHECK(AW_HandModelsDecode(hands,sizeof(hands)));
+    aw_fp_stiff=1; /* The normal ready idle is still. Sneak paws must keep animating. */
     r_drawviewmodel.value=1;
     parts_cvar.value=player_cache_cvar.value=hand_parts_cvar.value=1;
     table_1st.frames=HAND_PART_FRAMES*12;table_w1.frames=HAND_PART_FRAMES*HAND_PART_STANCES;
@@ -360,6 +361,11 @@ int main(void){
     sneaking=1;player.v.impulse=202;
     for(k=0,stance0=1;k<20;k++){f=frame(.05f);if(f<0 || f>=HAND_PART_FRAMES)stance0=0;}
     CHECK(stance0 && (int)f_state._float==2);
+    for(k=0;k<20;k++){frame(.05f);CHECK(player.v.weaponframe==0);}
+    aw_fp_stiff=0;
+    for(k=0,lead=0;k<20;k++){frame(.05f);if(player.v.weaponframe>0)lead=1;}
+    CHECK(lead);
+    aw_fp_stiff=1;
     /* put away again (F), still sneaking: once lowered, the sneak paws from idlesneak's start */
     player.v.impulse=202;
     for(k=0;k<20 && (int)f_state._float!=0;k++)frame(.05f);

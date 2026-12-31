@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: a confirmation (confirmed in play), 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (6 releases); the last look: a confirmation (confirmed in play), 7 December 2026. |
 | Filed | By the maintainer, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | every interior with red-tinted placements (207 rooms); meant for Akulakhan's Chamber (map INT 34) only; no HUD in the picture: there is no picture, the reach of a setting found in the engine code and the build's own numbers |

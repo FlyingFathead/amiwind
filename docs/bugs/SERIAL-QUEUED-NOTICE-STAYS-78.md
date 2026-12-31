@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 30 December 2026, in v0.0.78-dev4 |
 | Last checked | 30 December 2026, in v0.0.78-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev4. |
+| Status reason | The fix shipped in v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a), 31 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 30 December 2026 at 20:07 UTC, in v0.0.78-dev4 |
 | Closed | Not closed |
 | Where | the Toolkit's Serial page, the notice above the input line |
@@ -25,6 +25,25 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.78-dev5 (d2fc49a3) | 2026-12-31 | gate 18575 | When the link drops right after the game took a command, the notice says that the command was accepted and its output is incomplete, not that it still waits. Fix commit b050fad7e2. |
+| shipped | the v0.0.78-dev5 snapshot build | v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a) | 2026-12-31 02:33 +0200 | the delivered build's commit d2fc49a3d holds the fix commit d2fc49a3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-30: reported in v0.0.78-dev4
+- 2026-12-31: fixed in source: a gated commit, v0.0.78-dev5 (d2fc49a3); gate 18575: When the link drops right after the game took a command, the notice says that the command was accepted and its output is incomplete, not that it still waits.
+- 2026-12-31 02:33 +0200: shipped: the v0.0.78-dev5 snapshot build, v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a); the delivered build's commit d2fc49a3d holds the fix commit d2fc49a3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

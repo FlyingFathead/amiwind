@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev7 (3e8a417bc), 20 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 19 December 2026. Its last fix step: fixed in source, v0.0.75-dev8 (3e8a417b), 21 December 2026. |
 | Filed | By a tester, on 19 December 2026 at 13:38 UTC, in v0.0.75-dev5 |
 | Closed | Not closed |
 | Where | the builder (tools/build.py), its preflight's early checks of the inputs, on a machine that has not built before |

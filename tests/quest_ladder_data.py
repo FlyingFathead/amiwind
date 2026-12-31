@@ -31,16 +31,17 @@ MACRO = ROOT / 'tests' / 'macros' / (QUEST + '.awdbg')
 HANDLER = ROOT / 'tests' / 'macros' / 'quests' / 'main' / 'stop_on_event.awdbg'
 ORIGIN = QUEST + '.awdbg'
 CHAIN = 'quests/main/opening_chain_to_hasphat'
-CHAIN_STEPS = 814    # chain_lines expands it to that many steps (296 before rung 1's legs 6 and 7 had road points,
+CHAIN_STEPS = 818    # chain_lines expands it to that many steps (296 before rung 1's legs 6 and 7 had road points,
                      # 624 before legs 3, 4, 5, 8 and 9 had theirs; 900 before leg 9's points on the stairs into
                      # Balmora gave way to one below them and the hasphat talk waited once per line, v0.0.77; 873
                      # before leg 9 walked the waypoint file balmora_east_to_caius, WALK-WEDGED-BALMORA-CAIUS-77)
 BOX = 'quests/main/chain_to_puzzle_box'
-BOX_STEPS = 1703     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
+BOX_STEPS = 1207     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
                      # reserve; 560 before rung 1's legs 6 and 7 had road points, 888 before the ark road's points,
                      # 1789 before leg 9's stairs into Balmora and the hasphat talk (v0.0.77, as CHAIN_STEPS)
                      # and its crank, 1497 before rung 1's legs 3, 4, 5, 8 and 9 and the ark road's cut stretch had
-                     # theirs; 1762 before leg 9 walked the waypoint file balmora_east_to_caius (as CHAIN_STEPS)
+                     # theirs; 1762 before leg 9 walked the waypoint file balmora_east_to_caius (as CHAIN_STEPS);
+                     # 1703 before the ark road walked the library's route guild_to_arkngthand (v0.0.78)
 ROAD = ((363698, 363600, ((-2, -9), (-1, -9))),                        # rung 1's legs 2 to 8 that go by road
         (363600, 341492, ((-1, -9), (0, -9))),                         # points (legs 3, 4, 5 and 8 since
         (341492, 6130, ((0, -9), (0, -8), (-1, -8), (-1, -7))),        # v0.0.75-dev12, GOTO-AVOIDANCE-ONE-SIDE-
@@ -50,8 +51,9 @@ ROAD = ((363698, 363600, ((-2, -9), (-1, -9))),                        # rung 1'
         (363253, 323901, ((-1, -3), (-2, -3))))
 # rung 1's leg 9 since v0.0.77 (WALK-WEDGED-BALMORA-CAIUS-77): from the signpost east of Balmora to the door of Caius's
 # house by the library's waypoint file (quests/main/seg_waypoint), never road points over the hillside above the town;
+# since v0.0.78 the file is signpost_to_caius, every leg checked on the collision (balmora_east_to_caius before it);
 # the cells its points lie in (Balmora's map: east of the town, the south bridge, the west gate, the upper town)
-LEG9 = (323901, 32637, 'balmora_east_to_caius', ((-2, -3), (-3, -3), (-3, -2), (-2, -2)))
+LEG9 = (323901, 32637, 'signpost_to_caius', ((-2, -3), (-3, -3), (-3, -2), (-2, -2)))
 INTERACT_WAITS = 5   # the box's use is the fifth 'waitfor line "interact: done" timeout 300' of the chain (the
                      # two shops' conversations before it since v0.0.75)
 # what the other roads stand in for when a leg teleports (their stages' 'needs' in tools/quest_ladder.py)
@@ -93,7 +95,7 @@ SHARN_ERRAND = {'map': 'bmmages', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_An
                 'items': {'fireblade': 1, 'sc_taldamsscorcher': 2, 'sc_vitality': 2, 'gold_001': 287,
                           'iron battle axe': 1}}
 CULT = 'quests/main/from_llevule_skull_to_sharn_notes'
-CULT_STEPS = 725     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
+CULT_STEPS = 729     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
                      # legs 5 and 6 of the road back had road points, 511 before legs 2, 3, 4, 7 and 8 had theirs,
                      # 808 before leg 8's four points on the stairs into Balmora gave way to one below them (v0.0.77),
                      # 784 before leg 8 walked the waypoint file balmora_east_to_caius (WALK-WEDGED-BALMORA-CAIUS-77)
@@ -1384,8 +1386,16 @@ RAN = re.compile(r'^(dbg (?:goto|interact) ref (\d+)) run path$')
 # drop off Wolverine Hall's dock into the water, GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: a route plans no step down into water)
 POINT = re.compile(r'^dbg goto point (-?\d+) (-?\d+) (-?\d+) (walk|run)( path)?$')
 # DBG-READMAP-ROUTE-77, WALK-WEDGED-BALMORA-CAIUS-77: a waypoint file of the library walked by the run key over the path
-# grid (quests/main/seg_waypoint; rung 1's leg 9 since v0.0.77), afresh or resumed where its last walk ended
-WAYPOINT_WALK = re.compile(r'^dbg goto waypoint ([a-z0-9_]+) run path( resume)?$')
+# grid (quests/main/seg_waypoint; rung 1's leg 9 since v0.0.77), whole or a stretch of it (from N, to M: the ark road
+# since v0.0.78), afresh or resumed where its last walk ended
+WAYPOINT_WALK = re.compile(r'^dbg goto waypoint ([a-z0-9_]+) run path(?: from (\d+))?(?: to (\d+))?( resume)?$')
+# the map a walked waypoint file goes over to at a point in one of these cells, the player on another map of the open
+# world: Arkngthand's, the build's door tables' own map of its door and crank (PLACES), so the uses after it are there
+WAYPOINT_MAPS = {(0, -2): 'vf1025'}
+# the seconds the opening's character takes from one point of a waypoint file to the next on the way round Arkngthand's
+# gate (points 139 to 149; a character with Speed and Athletics 100 ran them in 6), and the gate's crank and door
+WAYPOINT_SECS = 0.9
+CRANK, ARK_DOOR = 210972, 83130
 # the open world's map of each cell the entries' road points cross between maps (the first of the cell's rows in the
 # v0.0.76-dev2 image's world directory, world/regions.awr, the one the engine loads): a point in one of these cells, the
 # player outdoors on another map, is walked to over the border (MadeRun.command); a point in another cell stays in the
@@ -1413,8 +1423,9 @@ MAGIC_LIST = ('aw_magicfx spell list', 'dbg cast spell list')   # the Magic list
 
 class MadeRun:
     """The macro played against the model. CHANGE maps (step text, its occurrence from 1) to what differs there:
-    out (the lines it prints instead), game (the model's state set after it), event (an event while it waits, whose
-    handler stops the run). HOSTILE: the road legs (by reference, or a road's point by its (X, Y)) where someone fights
+    out (the lines it prints instead, the model going on as the game would), instead (the lines it prints, nothing done
+    for it in the model: a refusal, a use that never came), game (the model's state set after it), event (an event while
+    it waits, whose handler stops the run). HOSTILE: the road legs (by reference, or a road's point by its (X, Y)) where someone fights
     the player on the first try.
     CUT: the log ends after that many step lines, with no done line. QUEST and TOTAL: the macro played (its calls
     expanded) and its step count. SAVED: the state a waypoint save holds, loaded before the script (map, journal,
@@ -1444,6 +1455,7 @@ class MadeRun:
         self.talks = talks or TALKS
         self.seen = {}
         self.k = 0
+        self.seconds, self.walk_owed = 0.0, {}   # the run's seconds (its steps' and its road points'); keep_owed
         self.ended = 0
         self.talk = 0
         self.prev = []
@@ -1454,6 +1466,8 @@ class MadeRun:
     # -- the log --
     def step_line(self, no, text, state, detail='', secs=0.1, tries=None):
         self.k += 1
+        if state != 'skipped':
+            self.seconds += secs
         if self.cut is not None and self.k > self.cut and self.bid == 'q1':
             raise Stop()
         shown = 'try %d/%d: %s' % (tries[0], tries[1], text) if tries and tries[0] > 1 else text
@@ -1535,36 +1549,60 @@ class MadeRun:
             return 'map %s, Exterior, cell %s (%s), local %s, global %s, facing N' % (m, cell, region, local, glob)
         return 'map %s, Interior, cell "%s", local %s, facing E' % (m, ROOMS[m], local)
 
-    def waypoint_walk(self, name, resume):
-        """dbg goto waypoint NAME run path [resume]: the library's file tests/macros/waypoints/NAME.awpoint read as the
-        game reads it (tools/awpoint.py, the engine's reader's twin), every point walked in turn on the map in play,
-        then its FIND, the engine's lines (engine/aga/src/aw_interact.c, docs/WAYPOINT_PATHS.md "What the walk prints"):
-        the start line (the route, the file's bytes and FNV-1a), a line for each point reached, the FIND's two lines
-        and the one done line, its place the FIND's target (or the last point). RESUME: the walk before it reached
-        every point in the model, so a resume has nothing to resume and starts from its first point, as the engine says
-        it."""
+    def waypoint_walk(self, name, resume, first=None, last=None):
+        """dbg goto waypoint NAME run path [from FIRST] [to LAST] [resume]: the library's file
+        tests/macros/waypoints/NAME.awpoint read as the game reads it (tools/awpoint.py, the engine's reader's twin),
+        its points FIRST to LAST walked in turn (WAYPOINT_MAPS: over a map border on the way), then, after its last
+        point only, its FIND, the engine's lines (engine/aga/src/aw_interact.c, docs/WAYPOINT_PATHS.md "What the walk
+        prints"): the start line (the route, the file's bytes and FNV-1a), a line for each point reached, a USE line's
+        two before its point (Arkngthand's crank: use_crank), the FIND's two lines and the one done line, its place the
+        FIND's target (or the last point). RESUME: from the point the last failed walk of the file ended at to that
+        walk's own last point (walk_owed, kept by keep_owed as the engine's wp_failed is); with none kept, the whole
+        file from its first point to its last, as the engine says it, its USE lines too. A walk started afresh forgets
+        an earlier one's."""
         import awpoint
         raw = (ROOT / 'tests' / 'macros' / 'waypoints' / (name + '.awpoint')).read_bytes()
         w, g = awpoint.read(raw), self.game
-        total, find = len(w.points), w.find_words()
-        route = 'waypoint route "%s" (%s.awpoint), points 1 to %d%s' % (w.title, name, total,
-                                                                          ', find ' + find if find else '')
-        out = ['goto: route "%s": %d points from waypoints/%s.awpoint: points 1 to %d of its %d%s (the open world), '
+        total, owed = len(w.points), self.walk_owed.get(name) if resume else None
+        first, last = owed or (first or 1, last or total)
+        if not resume:
+            self.walk_owed.pop(name, None)
+        assert 1 <= first <= last <= total, (name, first, last)
+        find, crossed = w.find_words() if last == total else None, ''
+        route = 'waypoint route "%s" (%s.awpoint), points %d to %d%s' % (w.title, name, first, last,
+                                                                           ', find ' + find if find else '')
+        out = ['goto: route "%s": %d points from waypoints/%s.awpoint: points %d to %d of its %d%s (the open world), '
                'by run, path, each walked from where the last one ended, 16 read at a time; followground on (the '
                'file\'s line %d)%s; file %d bytes, fnv1a %08x' % (
-                   w.title, total, name, total, total, ', nothing to resume: from its first' if resume else '',
+                   w.title, last - first + 1, name, first, last, total,
+                   ', resumed where its last walk ended' if owed else ', nothing to resume: from its first' if resume
+                   else '',
                    w.ground, '; then find ' + find if find else '', len(raw), awpoint.fnv1a(raw))]
-        for k, (x, y, z) in enumerate(w.points, 1):
+        for k, (x, y, z) in list(enumerate(w.points, 1))[first - 1:last]:
+            self.seconds += WAYPOINT_SECS
+            for ref in [u[1] for u in w.uses if u[0] == k]:
+                assert ref == CRANK, (name, 'no model for the USE line of', ref)
+                said = self.use_crank()
+                assert said.startswith('lever moved'), (name, 'no model for a USE that moves nothing')
+                out.append('goto: use: done: ref %d: %s; before point %d of %d of route "%s" (%s.awpoint): waiting for '
+                           'what it set going to stand still (1 s without a move, 60 s at most)' % (
+                               ref, said, k, total, w.title, name))
+                self.seconds += 10    # until its leaves stand still
+            there = WAYPOINT_MAPS.get((x // 8192, y // 8192))
+            if there and there != g['map'] and outdoors(g['map']):
+                out.append('goto: map border: %s to %s by the engine\'s handoff, the player\'s place kept (12 from where '
+                           'he stood); the walk goes on from map %s' % (g['map'], there, there))
+                crossed, g['map'] = ', 1 map border walked over (%s to %s)' % (g['map'], there), there
             here = 'map %s, Exterior, cell %d,%d (West Gash Region), global %d %d %d, facing N' % (
                 g['map'], x // 8192, y // 8192, x, y, z)
             label = 'point %d %d %d (waypoint %d of %d)' % (x, y, z, k, total)
-            if k < total or find:
+            if k < last or find:
                 out.append('goto: waypoint: point %d of %d reached: %s (walked 400 units in 3 s); at %s; '
                            'waypoint-assisted; route grid; on to %s' % (
-                               k, total, label, here, 'point %d' % (k + 1) if k < total else 'its FIND: ' + find))
+                               k, total, label, here, 'point %d' % (k + 1) if k < last else 'its FIND: ' + find))
             else:
-                out.append('goto: done: reached: %s (walked 400 units in 3 s); at %s; waypoint-assisted; route grid, '
-                           '%s' % (label, here, route))
+                out.append('goto: done: reached: %s (walked 400 units in 3 s); at %s; waypoint-assisted; route grid%s, '
+                           '%s' % (label, here, crossed, route))
         if find:
             ref = w.find_ref
             kind, oid, mp, cell, region, local, glob = PLACES[ref]
@@ -1576,6 +1614,35 @@ class MadeRun:
                     'grid, 14 of 14 points walked, 0 seams, 0 side steps, 0 times round, %s' % (
                         oid, self.place(ref), route)]
         return out
+
+    def keep_owed(self, name, out):
+        """What a walk of the waypoint file NAME, its printed lines OUT, leaves to resume (aw_interact.c wp_failed): the
+        point a failed one ended at and its stretch's last; nothing of one that reached its end; a refusal before the
+        first step ("nothing walked") changes nothing."""
+        done = next((x for x in reversed(out) if x.startswith('goto: done: ')), '')
+        m = re.search(r', points \d+ to (\d+)(?:, find [^,]*)?, from (\d+) or resume walks on from there', done)
+        if m:
+            self.walk_owed[name] = int(m.group(2)), int(m.group(1))
+        elif done.startswith('goto: done: reached'):
+            self.walk_owed.pop(name, None)
+
+    def gate(self):
+        """Arkngthand's gate as its crank's script keeps it (Morrowind.esm, Arkn_doors): (start, timer) now. A use sets
+        start 1; 2 after a second, the leaves turning until 9 and held open; 3 from 14, turning back; at 23 seconds both
+        are 0 again and the leaves stand shut."""
+        at = self.game.get('crank_at')
+        t = None if at is None else self.seconds - at
+        if t is None or t >= 23:
+            return 0, 0.0
+        return 1 if t < 1 else 2 if t < 14 else 3, t
+
+    def use_crank(self):
+        """A use of the crank: its script takes it only at rest, else nothing starts."""
+        if self.gate()[0]:
+            return 'failed: nothing happened: in_dwrv_crank_arkn no window, other scene, item, mover or door changed in ' \
+                   '4 s after the use (scripted movers away from their start: 3, were 3)'
+        self.game['crank_at'] = self.seconds
+        return 'lever moved: in_dwrv_crank_arkn (scripted movers away from their start: 3, were 0)'
 
     def walked(self, auto, ref, n):
         """A walk (dbg goto or interact ... walk path): the model's auto way AUTO without its teleport. Its start line
@@ -1746,6 +1813,29 @@ class MadeRun:
 
     def command(self, text, n):
         g = self.game
+        if text == '"in_dwrv_crank_arkn"->showvars':   # aw_mwhost.c AWF_SHOWVARS: a reference's locals by their slots
+            if not outdoors(g['map']):
+                return ['ShowVars: reference %d has no script locals here (no script attached or parked, or one with '
+                        'none)' % CRANK]
+            start, timer = self.gate()
+            return ['ShowVars: script 311, 2 locals (Arkn_doors, reference %d)' % CRANK,
+                    '  local 0 = %d / %g' % (int(timer * 8388608), timer),
+                    '  local 1 = %d / %s' % (start, '0' if not start else '%ge-45' % (1.4013 * start))]
+        if text == 'dbg interact ref %d walk path' % CRANK and outdoors(g['map']):
+            g['map'] = PLACES[CRANK][2]
+            return ['interact: start: activator in_dwrv_crank_arkn, reference %d, base, Exterior cell 0,-2 at global %s; '
+                    'by walk over the path grid' % (CRANK, PLACES[CRANK][6]),
+                    'interact: done: %s; at %s; waypoint-assisted; route grid, 14 of 14 points walked, 0 seams, 0 side '
+                    'steps, 0 times round' % (self.use_crank().replace(
+                        'in_dwrv_crank_arkn (scripted', 'in_dwrv_crank_arkn (reference %d) (scripted' % CRANK),
+                        self.place(CRANK))]
+        if text == 'dbg interact ref %d walk path' % ARK_DOOR and outdoors(g['map']) and not 7 <= self.gate()[1] < 17:
+            # its leaves shut, or not turned far enough: the walk to the door stops at them
+            g['map'] = PLACES[ARK_DOOR][2]
+            return ['interact: done: failed: not reached: door_dwrv_double00 (reference %d) no nearer after going round, '
+                    'in the way: arkn_door00 (reference 210967); at map vf1025, Exterior, cell 0,-2 (Molag Amur '
+                    'Region), local unknown, global 3440 -15530 3672, facing S; waypoint-assisted; route grid, 2 of 3 '
+                    'points walked, 0 seams, 1 side step, 1 time round' % ARK_DOOR]
         m = WALKED.match(text)
         if m:   # the model's own way to the target, as auto would take it, its teleport refused (walked above)
             return self.walked(m.group(1) + ' auto path', int(m.group(2)), n)
@@ -1773,7 +1863,65 @@ class MadeRun:
                         ', 1 map border walked over (%s to %s)' % (at, there) if crossed else '')]
         m = WAYPOINT_WALK.match(text)
         if m:   # a waypoint file of the library walked (waypoint_walk below)
-            return self.waypoint_walk(m.group(1), bool(m.group(2)))
+            return self.waypoint_walk(m.group(1), bool(m.group(4)), *(int(v) if v else None for v in m.group(2, 3)))
+        if text == 'aw_inventory use "p_restore_health_s"':   # Restore Health 10 for 5 s (Morrowind.esm), its drink
+            if g['items'].get('p_restore_health_s', 0) < 1:
+                return ['Diagnostic use refused: not carried.']
+            g['items']['p_restore_health_s'] -= 1
+            full = g.get('health_max', 80)
+            g['health'] = min(full, g.get('health', full) + 50)
+            return ['DIAGNOSTIC use p_restore_health_s: done.']
+        if text == 'dbg rest healed':   # the rest window's Until Healed (aw_wait.c): a tenth of Endurance 50 an hour
+            # the run's own maximum ('health_max', 80 unless a run says so); 'enemies': someone who would attack stands
+            # near, so the window does not open at all, whatever the health; 'woken': someone breaks this one sleep
+            # after an hour and fights him; 'level_up': this full rest opens the level-up box, the maximum raised in it
+            full = g.get('health_max', 80)
+            was = g.get('health', full)
+            if g.get('enemies'):
+                return ['Rest refused: enemies near: %s' % g['enemies'],
+                        'dbg rest: REFUSED: You can\'t rest here enemies are nearby.']
+            hours = -(-(full - was) // 5)
+            if not hours:
+                return ['dbg rest: OK: nothing to heal: health and magicka are full (the window offers no Until Healed), '
+                        'no hours passed; health %d/%d, magicka 40/40, fatigue 180/180' % (full, full)]
+            start = 'dbg rest healed: resting %d hours until healed (the window\'s Until Healed) from 17 Last Seed (Day ' \
+                    '2) 10 a.m.; before: health %d/%d, magicka 40/40, fatigue 180/180' % (hours, was, full)
+            if g.pop('woken', None):
+                g['health'], g['hostile'] = min(was + 5, full), True
+                return [start, 'rest: ended: the wilderness roll after 1 of %d hours: sleep list ex_bittercoast_sleep, '
+                               '12 of 100; creature: nix-hound; at map %s, Exterior' % (hours, g['map']),
+                        'dbg rest: after: health %d/%d, magicka 40/40, fatigue 180/180; 1 of %d hours passed; now 17 Last '
+                        'Seed (Day 2) 11 a.m.; 30 frames, 30 of them asleep (GetPCSleep 1)%s' % (
+                            g['health'], full, hours, '; NOT healed: health %d/%d, below its maximum' % (
+                                g['health'], full) if g['health'] < full else '; healed: health at its maximum'),
+                        'dbg rest: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)']
+            g['health'], up = full, g.pop('level_up', None)
+            if up:   # the line is written before the box's choices; the handler of levelup answers the box
+                g['screen'], g['level_to'] = 'levelup', up
+            return [start, 'dbg rest: after: health %d/%d, magicka 40/40, fatigue 180/180; %d of %d hours passed; now 17 '
+                    'Last Seed (Day 2) 8 p.m.; 90 frames, 80 of them asleep (GetPCSleep 1)%s' % (
+                        full, full, hours, hours, '; the level-up box opened; health %d/%d before the level-up box\'s '
+                        'choices: not judged here' % (full, full) if up else '; healed: health at its maximum'),
+                    'dbg rest: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)']
+        m = re.match(r'^dbg pointer (to (\d+) (\d+)|down|up)$', text)
+        if m and g['screen'] == 'levelup' and 'level_to' in g:   # aw_levelup.c: three coins, then the OK at 258 185
+            if m.group(2):
+                g['pointer'] = (int(m.group(2)), int(m.group(3)))
+                return ['Pointer injected move 0 0', 'Pointer at %d %d (window open, key_dest 2)' % g['pointer']]
+            if m.group(1) == 'down' and g.get('pointer') == (258, 185):
+                g['level'], g['health_max'] = g.get('level', 1) + 1, g.pop('level_to')
+                g['screen'] = 'game'
+                return ['Pointer injected press', 'Level up: level %d, health %d/%d.' % (g['level'], g['health'],
+                                                                                         g['health_max'])]
+            return ['Pointer injected %s' % ('press' if m.group(1) == 'down' else 'release')]
+        if text == 'dbg levelup':
+            return ['Level %d, level progress 0/10' % g.get('level', 1)]
+        if text in ('dbg autorest on', 'dbg autorest off'):   # aw_fight.c autorest_command
+            g['autorest'] = text.endswith('on')
+            return ['dbg autorest: on: after each fight of the player\'s, a rest until healed by the rest window\'s own '
+                    'Until Healed (its refusals, its wilderness interruption and its level-up kept; enemies near: asked '
+                    'again once none is near, 300 s at most); nothing restored by it' if g['autorest'] else
+                    'dbg autorest: off (0 rests until healed asked, 0 healed)']
         if text.startswith('echo '):
             return [text[5:]]
         if text == 'dbg goto status':   # quests/main/seg_walked_door_leg's loop: the walk before it has ended
@@ -1897,6 +2045,8 @@ class MadeRun:
             return ['dbg quickload: loading %s' % about, 'Game restored: Hors.']
         if text.startswith('dbg fightallhostiles'):
             g['hostile'] = False
+            if 'fight_cost' in g:   # the health this run's fights take from him, each of them
+                g['health'] = max(0, g.get('health', g.get('health_max', 80)) - g['fight_cost'])
             return ['dbg fightallhostiles: enemy 1: cliff racer (reference 9001, creature), 300 units away',
                     'dbg fightallhostiles: OK: all enemies down after 12.0 s: 1 enemy, 1 killed, 0 failed: 9 swings, '
                     '6 hits, 3 misses, 40 health dealt, 8 taken, 1 blocked, 0 heals; once']
@@ -1993,8 +2143,12 @@ class MadeRun:
             return g['alive'], '%s: %s' % (arg.strip('"'), 'alive (dead count 0)' if g['alive'] else 'dead')
         if kind == 'hostile':
             return bool(g.get('hostile')), 'hostile' if g.get('hostile') else 'no one fights the player'
-        if kind == 'health':
-            return True, 'health 80 of 80'
+        if kind in ('health', 'fatigue'):   # aw_exec_values.c: the player's own numbers, 80 and 180 unless a run says so
+            full = g.get('health_max', 80) if kind == 'health' else 180
+            have, (op, num) = g.get(kind, full), arg.split(' ', 1)
+            ok = {'=': have == float(num), '>': have > float(num), '>=': have >= float(num), '<': have < float(num),
+                  '<=': have <= float(num), '!=': have != float(num)}[op]
+            return ok, '%s %d of %d' % (kind, have, full)
         if kind in ('journal', 'item'):
             ident, op, num = arg.rsplit(' ', 2)
             ident = ident.strip('"')
@@ -2117,13 +2271,15 @@ class MadeRun:
         self.lines.append('batch q1 resume step %d/64: %s (handler %s.awdbg completed in 1.0 s)' % (
             self.k % 64 + 1, text, name))
 
-    def mark(self):
-        """Where a step of the batch starts in the lines (an until's end reads the last two: aw_exec.c, line_seen)."""
+    def mark(self, at_once=False):
+        """Where a step of the batch starts in the lines (an until's end reads the last two: aw_exec.c, line_seen);
+        AT_ONCE: an if, else, end or assert, over in the frame it starts, so it cuts no look back (aw_exec.c at_once):
+        the last two are counted without those at the try's end."""
         self.marks = getattr(self, 'marks', [])
-        self.marks.append(len(self.lines))
+        self.marks.append((len(self.lines), at_once))
 
     def run_step(self, no, text, tries=None):
-        self.mark()
+        self.mark(text.startswith('assert '))
         self.seen[text] = n = self.seen.get(text, 0) + 1    # its occurrence, the tries of an until counted
         ch = self.change.get((text, n), {})
         if text.startswith('on '):     # read before the run (aw_script.c check_handlers): no step of its own
@@ -2151,11 +2307,15 @@ class MadeRun:
                                tries=tries)
                 self.failed = (no, text)
                 raise Stop()
-            if text.startswith('assert '):   # a waitfor's lines came while it waited: the next step sees them too
-                self.prev = []
-            return
-        out = self.gold_events(self.window_word(text, n))    # the model goes on as the game would, whatever this run
-        out = ch.get('out', out)                              # prints
+            return    # a waitfor's lines came while it waited, an assert took no time: the next step sees them too
+        if 'instead' in ch:     # the command refused or ended short: its lines only, nothing the model does for it
+            out = list(ch['instead'])
+        else:
+            out = self.gold_events(self.window_word(text, n))    # the model goes on as the game would, whatever this
+            out = ch.get('out', out)                              # run prints
+        m = WAYPOINT_WALK.match(text)
+        if m:
+            self.keep_owed(m.group(1), out)
         out = self.magic_model(text, out)
         self.events(out)
         if 'game' in ch:
@@ -2181,14 +2341,14 @@ class MadeRun:
                 # its else included, skipped)
                 at = next((k for k, b in enumerate(body) if b[0] == 'else'), None)
                 then, other = (body, []) if at is None else (body[:at], body[at + 1:])
-                self.mark()     # the if and its end are steps of their own (an until's end may read them)
+                self.mark(True)     # the if and its end are steps of their own (an until's end may read them)
                 ok, seen = self.condition(text.split(' ', 1)[1], self.prev)
                 self.step_line(no, text, 'completed', '%s: %s' % (
                     'true, then' if ok else 'false, else' if at is not None else 'false, to its end', seen))
                 if ok:
                     self.play(then)
                     if at is not None:
-                        self.mark()
+                        self.mark(True)
                         self.step_line(body[at][1], 'else', 'completed', 'the then part ran: to its end')
                         for b in other:
                             self.step_line(b[1], b[2], 'skipped')
@@ -2196,7 +2356,7 @@ class MadeRun:
                     for b in then + ([body[at]] if at is not None else []):
                         self.step_line(b[1], b[2], 'skipped')
                     self.play(other)
-                self.mark()
+                self.mark(True)
                 self.step_line(end, 'end', 'completed')
             else:
                 _, no, text, body, end = node
@@ -2226,7 +2386,9 @@ class MadeRun:
                     # never a line of an earlier step of the try (seen on v0.0.75-dev2 2026-12-18: the yurt door's
                     # arrival line, three steps before the end, never ended seg_urshilaku_door_out's loop)
                     tail = self.marks[k0:]
-                    since = tail[-2] if len(tail) >= 2 else first
+                    while tail and tail[-1][1]:
+                        tail.pop()
+                    since = tail[-2][0] if len(tail) >= 2 else first
                     said = [x for x in self.lines[since:] if not x.startswith('batch ')]
                     ok, seen = self.condition(text.split(' ', 1)[1], said)
                     if ok:

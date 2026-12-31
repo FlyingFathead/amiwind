@@ -19,7 +19,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 15 December 2026 13:58 UTC, in v0.0.74-dev6, a report |
-| Status reason | Not seen or checked since v0.0.74-dev6 (3 releases); the last look: a sighting, 15 December 2026. Its last fix step: shipped, v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff), 15 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev6 (4 releases); the last look: a sighting, 15 December 2026. Its last fix step: shipped, v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff), 15 December 2026. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | tests/test_build_stall.py StartupAndReaderTests.test_a_watch_started_before_the_run_name_writes_once_it_has_one |

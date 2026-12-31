@@ -89,6 +89,24 @@ class AmmunitionSlotTests(unittest.TestCase):
                                    'aw_combat_rules.c')],
                 arguments=[str(id1)], cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
 
+    @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+    @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+    def test_the_wear_command_gives_before_it_asks(self):
+        """DBG-INVENTORY-WEAR-GIVES-FIRST-78: a weapon, a shield or ammunition the character does not carry yet is given
+        and put on; what still cannot be put on is not kept. The command's own block, cut out of the engine's file."""
+        import test_aga_native_source as native
+        engine = (SRC / 'aw_inventory.c').read_text(encoding='latin-1')
+        block = engine[engine.rindex('\n', 0, engine.index('!Q_strcasecmp(Cmd_Argv(1),"wear")){')) + 1:]
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = catalogue(tmp, quiver_master())
+            (Path(tmp) / 'wear_slice.c').write_text(block[:block.index('\n    }\n') + 7], encoding='latin-1')
+            native.NativeSourceTests().compile_run(
+                'aga_inventory_wear_test.c',
+                [SRC / n for n in ('aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c', 'mathlib.c',
+                                   'aw_combat_rules.c')],
+                arguments=[str(id1)],
+                cflags=['-I' + tmp, '-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
+
     def test_the_loadouts_match_the_config_and_both_hands_ask_for_them(self):
         """ARENA-LOADOUT-WEAPON-LOST-78: the engine's table is config/arena_player.json's weapon and shield of every
         loadout that has a weapon; the hands, the ranged test, the ordinary-weapon test and a blow's enchantment ask for

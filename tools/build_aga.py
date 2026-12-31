@@ -815,7 +815,8 @@ def check_engine_fpu(binary,map_path,sdk,out,engine_cpu='68040',static_memory_ju
     disassembly=subprocess.run([str(objdump),'-d','-r','-m','m68k:68040',str(binary)],check=True,capture_output=True,text=True).stdout
     map_text=Path(map_path).read_text(encoding='utf-8',errors='replace')
     allowlist=check_fpu_unimplemented.allowlist_path(engine_cpu)
-    result=check_fpu_unimplemented.check(disassembly,map_text,json.loads(allowlist.read_text(encoding='utf-8')),engine_cpu)
+    decode=check_fpu_unimplemented.decoder(objdump)     # the instructions at a start the listing decoded across
+    result=check_fpu_unimplemented.check(disassembly,map_text,json.loads(allowlist.read_text(encoding='utf-8')),engine_cpu,decode)
     (out/'fpu-unimplemented.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
     if not result['passed']:
         raise SystemExit(f'Engine code reaches {engine_cpu}-unimplemented instructions: '+'; '.join(
@@ -829,7 +830,7 @@ def check_engine_fpu(binary,map_path,sdk,out,engine_cpu='68040',static_memory_ju
     if engine_cpu=='68060':
         summary['trap_kinds']=result['trap_kinds']
     else:
-        info=check_fpu_unimplemented.check(disassembly,map_text,{'allowed':[]},'68060')
+        info=check_fpu_unimplemented.check(disassembly,map_text,{'allowed':[]},'68060',decode)
         (out/'fpu-unimplemented-68060.json').write_text(json.dumps(info,indent=2)+'\n',encoding='utf-8',newline='\n')
         summary['traps_on_68060']={'trap_kinds':info['trap_kinds'],
             'engine_functions':sum(1 for row in info['functions_by_kind'].values() if row['engine']),
@@ -2081,7 +2082,7 @@ ACTOR_LOGIC_LINES = (b'// Compiled game logic (default on since v0.0.57): the ga
                      b'// Wander packages. "dbg mwscript off" and "chim actors ambient off" in the console switch them off.\n'
                      b'aw_mwscript 1\n'
                      b'chim actors ambient on\naw_player_cache 1\naw_ambient_areas 1\naw_npc_tables_areas 1\n'
-                     b'aw_player_stances 1\naw_fp_sway 1\naw_fp_view 1\nchim actors ambient settle on\n'
+                     b'aw_player_stances 1\naw_fp_sway 2\naw_fp_view 1\nchim actors ambient settle on\n'
                      b'// Walking creatures without a baked ground point drop onto what is under them (OpenMW\'s\n'
                      b'// placement rule, CREATURE-FLOATING-62); off = the 32-unit snap of every actor.\n'
                      b'chim actors ambient drop on\n'

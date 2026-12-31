@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 30 December 2026, in v0.0.78-dev3 |
 | Last checked | 30 December 2026, in v0.0.78-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev3. |
+| Status reason | The fix shipped in v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a), 31 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 30 December 2026 at 18:47 UTC, in v0.0.78-dev4 |
 | Closed | Not closed |
 | Where | The Dwemer bridge before Arkngthand, West Gash Region: Snowy Granius, when he notices the player from more than about 500 units |
@@ -28,6 +28,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.78-dev5 (d2fc49a3) | 2026-12-31 | gate 18575 | A fighter on a bridge beyond the loaded collision waits on the bridge until the ground under it is known, and no longer drops to the ground below. Fix commit 35e92eea6c and 825f928891. |
+| shipped | the v0.0.78-dev5 snapshot build | v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a) | 2026-12-31 02:33 +0200 | the delivered build's commit d2fc49a3d holds the fix commit d2fc49a3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-30: reported in v0.0.78-dev3
+- 2026-12-31: fixed in source: a gated commit, v0.0.78-dev5 (d2fc49a3); gate 18575: A fighter on a bridge beyond the loaded collision waits on the bridge until the ground under it is known, and no longer drops to the ground below.
+- 2026-12-31 02:33 +0200: shipped: the v0.0.78-dev5 snapshot build, v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a); the delivered build's commit d2fc49a3d holds the fix commit d2fc49a3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -43,6 +62,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-BAKED-KIT-ONE-CHOP-69](ACTOR-BAKED-KIT-ONE-CHOP-69.md): Fighters without a skeletal table swing one chop for every attack type, never draw, and a two-handed hammer takes the staff stance
 - [ACTOR-BLOCK-RULES-DIFFER-69](ACTOR-BLOCK-RULES-DIFFER-69.md): An actor in the middle of its swing cannot block, and a block plays from its hit moment and holds the defender for the rest of the clip
 - [ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69](ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69.md): A weapon or shield that breaks in a fight, or a ranged weapon out of rounds, stays drawn and keeps its stance
+- [ACTOR-CHAMELEON-DRAWN-SOLID-78](ACTOR-CHAMELEON-DRAWN-SOLID-78.md): Ghosts and everyone else under a Chameleon or Invisibility effect are drawn solid instead of see-through
 - [ACTOR-CHECKS-MISS-PLACED-MODELS-69](ACTOR-CHECKS-MISS-PLACED-MODELS-69.md): The build's actor checks cover 6 of about 3,100 placed actors and can judge a model no map uses: the animation coverage table reads only one kind of map file, and the record audit takes the first model it finds per record
 - [ACTOR-CLIP-ABOVE-DRAWN-BODY-69](ACTOR-CLIP-ABOVE-DRAWN-BODY-69.md): Every creature collides in a person-sized box, so a creature lower than a person has collision over its back where nothing is drawn, and a swimming creature's box stands above the water surface
 - [ACTOR-DRAW-STOPS-LEGS-69](ACTOR-DRAW-STOPS-LEGS-69.md): While a fighter draws its weapon the whole body takes the draw pose, so its legs stand still while it runs at its enemy

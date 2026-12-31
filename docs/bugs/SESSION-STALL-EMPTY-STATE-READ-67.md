@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 December 2026, in v0.0.75-dev4 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026 09:52 UTC, in v0.0.75-dev4, a report |
-| Status reason | Came back (reopened 1 time; last between v0.0.67-dev3 and v0.0.75-dev4). |
+| Status reason | Not seen or checked since v0.0.75-dev4 (3 releases); the last look: a return, 19 December 2026. Came back 1 time; last between v0.0.67-dev3 and v0.0.75-dev4. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Reopened | &bull; 19 December 2026, 09:52 UTC, version v0.0.75-dev4 |

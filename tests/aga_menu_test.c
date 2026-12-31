@@ -47,8 +47,8 @@ extern cvar_t aw_title_box_place,aw_title_box_bottom,aw_title_box_rows,aw_title_
 static int travel_box;
 /* Controls > Combat style / Dice rolls / Blocking (aw_combat.c's saved options). */
 static float combat_miss=1,combat_dice=1,combat_block=0;   /* the shipped defaults (COMBAT-BLOCK-DEFAULT-62: automatic block) */
-/* Controls > Weapon sway (aw_fp_sway, FP-WEAPON-SWAY-61: 1 AmiWind groove, the default; 2 Morrowind stiff). */
-static float fp_sway=1;
+/* Controls > Weapon sway (aw_fp_sway, FP-WEAPON-SWAY-61: 2 Morrowind stiff, the default; 1 AmiWind groove). */
+static float fp_sway=2;
 /* Controls > Sneak key (aw_sneak_toggle, PLAYER-SNEAK-NOT-HELD-69: 1 Toggle, the default; 0 Hold). */
 static float sneak_toggle=1;
 /* Controls > Melee hits (aw_combat_melee, PLAYER-MELEE-MISSES-LOW-CREATURE-73: 0 Exact, the default; 1 Morrowind cone; 2 Larger hitboxes). */
@@ -533,8 +533,8 @@ static void check_controls(void){
  M_Keydown(K_ENTER);M_Draw();assert(combat_melee==0);
  /* Sneak key above it (PLAYER-SNEAK-NOT-HELD-69): Toggle by default; Enter and the arrows switch Toggle / Hold */
  M_Keydown(K_UPARROW);M_Keydown(K_ENTER);assert(sneak_toggle==0);M_Draw();M_Keydown(K_RIGHTARROW);assert(sneak_toggle==1);
- /* Weapon sway above it (FP-WEAPON-SWAY-61): Enter and the arrows switch AmiWind groove / Morrowind stiff */
- M_Keydown(K_UPARROW);M_Keydown(K_ENTER);assert(fp_sway==2);M_Draw();M_Keydown(K_RIGHTARROW);assert(fp_sway==1);
+ /* Weapon sway above it (FP-WEAPON-SWAY-61): Enter and the arrows switch Morrowind stiff / AmiWind groove */
+ M_Keydown(K_UPARROW);M_Keydown(K_ENTER);assert(fp_sway==1);M_Draw();M_Keydown(K_RIGHTARROW);assert(fp_sway==2);
  /* Blocking, Dice rolls, Combat style above it: Enter and the arrows switch the three options */
  M_Keydown(K_UPARROW);M_Keydown(K_ENTER);assert(combat_block==1 && combat_dice==1 && combat_miss==1);
  M_Keydown(K_RIGHTARROW);assert(combat_block==0);

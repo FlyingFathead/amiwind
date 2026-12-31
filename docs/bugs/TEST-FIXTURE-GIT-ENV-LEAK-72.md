@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (6 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | The test suite, the release listing tests, when run with GIT_DIR and GIT_WORK_TREE set in the environment |

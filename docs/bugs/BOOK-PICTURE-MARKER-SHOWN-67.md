@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 November 2026, in v0.0.67 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026 21:06 UTC, in v0.0.75-dev11, a report |
-| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev11 (3 releases); the last look: a sighting, 20 December 2026. Its last fix step: fixed in source, v0.0.76-bookpics (2605f70750), 23 December 2026. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | The book reader; the book text stage of the builder, where the book texts are prepared for the image |

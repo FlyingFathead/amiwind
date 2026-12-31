@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.75-dev13 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026, in v0.0.75-dev13, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 23 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev13 (3 releases); the last look: first noticed, 22 December 2026. Its last fix step: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 23 December 2026. |
 | Filed | By the maintainer, on 22 December 2026 at 02:04 UTC, in v0.0.75 |
 | Closed | Not closed |
 | Where | the map window, interiors |

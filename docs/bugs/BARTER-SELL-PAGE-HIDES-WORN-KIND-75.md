@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 December 2026, in v0.0.75-dev3 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026, in v0.0.75-dev3, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75 (fb2ee1ca40, merged in 3d9f073346), 21 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev3 (3 releases); the last look: first noticed, 19 December 2026. Its last fix step: shipped, v0.0.75 (fb2ee1ca40, merged in 3d9f073346), 21 December 2026. |
 | Filed | By a worker, on 19 December 2026 at 00:41 UTC, in v0.0.75-dev3 |
 | Closed | Not closed |
 | Where | the barter window's Sell page, a carried thing of which one copy is worn; reproduced by the automated run of the macro mechanics/barter/barter_window_keys (tests/macros/mechanics/barter/barter_window_keys.session, the step at line 1; page docs/MACROS.md) |
@@ -135,6 +135,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68](COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68.md): A fight between two actors comes back as a fight against the player after a load or when their area joins again
 - [COMBAT-SETUP-DICE-BLOCK-33](COMBAT-SETUP-DICE-BLOCK-33.md): The Arena setup offers no dice/style choice before a fight, and there is no block button
 - [COMBAT-SHIELD-EFFECT-NO-ARMOR-61](COMBAT-SHIELD-EFFECT-NO-ARMOR-61.md): A Shield effect on the player does not lower the damage of the blows that land on the player
+- [COMBAT-SKILL-ROW-WORDS-READ-AS-ZERO-78](COMBAT-SKILL-ROW-WORDS-READ-AS-ZERO-78.md): A fighter's skill row that holds a word is read as skills of zero
 - [COMBAT-STYLE-PRESETS-62](COMBAT-STYLE-PRESETS-62.md): Requested: combat style presets for fights, such as the dice and best-attack choices, chosen before a fight
 - [COMBAT-THINK-COST-68040-54](COMBAT-THINK-COST-68040-54.md): On the slow 68040 preset one combat decision step (think) costs 34 ms with one fighter and 44 ms with four
 - [COMBAT-WEAPON-CHOICE-SKILL-66](COMBAT-WEAPON-CHOICE-SKILL-66.md): The weapon a fighter took into a fight ignored its skills: the highest maximum damage won
@@ -482,6 +483,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72](SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72.md): With fights switched off for debugging, a creature hit by a damage spell strong enough to kill it stays standing
 - [SPELL-DOT-KILL-NOT-PLAYERS-76](SPELL-DOT-KILL-NOT-PLAYERS-76.md): An actor killed by a damage-over-time spell the player cast does not count as killed by the player
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file
+- [SPELL-RESISTED-NO-MESSAGE-78](SPELL-RESISTED-NO-MESSAGE-78.md): A spell resisted in full shows no message
 - [STEAL-WITNESS-NO-ATTACK-69](STEAL-WITNESS-NO-ATTACK-69.md): NPCs who see the player steal shout but often do not turn hostile; the reaction differs from NPC to NPC and does not follow the original crime rule
 - [STEAL-WITNESSED-NO-CRIME-60](STEAL-WITNESSED-NO-CRIME-60.md): Taking an owned item in full view of its owner or other people has no consequence
 - [STOLEN-GOODS-SOLD-BACK-TO-OWNER-75](STOLEN-GOODS-SOLD-BACK-TO-OWNER-75.md): An item stolen from a merchant can be sold back to him without consequence

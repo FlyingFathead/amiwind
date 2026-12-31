@@ -37,7 +37,7 @@
 | Severity | medium: About 3 minutes of a 16-minute image step on a few of 24 cores |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the ground check improved to 32.3 s on 18.1 threads in v0.0.78-dev5; the map scan and the serial heap checks are measured apart |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_25_v0.0.52-dev1_dev1-try2_d27706d6 |
 | From commit | source d27706d, engine d27706d, CHIM world d27706d |
@@ -93,7 +93,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05 09:25 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: the contact check of the placed people ran 70.4 s on 9.4 of the 24 cores.
 - 2026-12-05 17:18 +0200: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit bb0388e6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-25: confirmed by a build: the v0.0.76 release build, v0.0.76 (42f582c); the image stage's sections file (profile/sections/54-image.jsonl) of the build: the actor ground check ran 27.4 s at 19.59 cores (27.8 s in the second release build 5f696ee); its target measurement 22.6-22.9 s on 22 cores (62 s at 8.89 cores before the fix, 70.4 s at 9.4 when the entry was seen again); the ...
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the ground check improved to 32.3 s on 18.1 threads in v0.0.78-dev5; the map scan and the serial heap checks are measured apart
 
 <!-- END GENERATED TIMELINE -->
 

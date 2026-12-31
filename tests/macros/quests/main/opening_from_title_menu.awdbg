@@ -19,7 +19,8 @@
 # watches the intro video to its end (mechanics/menus-options/seg_title_new_game play); from the ship's first frame it
 # plays the same segments with the same character: quests/main/seg_ship_hatch Hors (the name, the hatch),
 # seg_restart_pier Nord, seg_restart_register Barbarian charioteer and seg_restart_release, to the census office's
-# door. The declared shortcuts are the opening's walks' ways (aw_view walk, dbg interact ... walk path), as in rung 0.
+# door. The declared shortcuts are the opening's walks' ways (aw_view walk, dbg goto and dbg interact ... walk path), as
+# in rung 0.
 # It keeps no save: the waypoint save seyda_released is rung 0's. Its stages are echo lines as rung 0's (tools/
 # quest_ladder.py reads rung 0's entry; this one is judged by its header's expect conditions).
 on death call quests/main/stop_on_event death

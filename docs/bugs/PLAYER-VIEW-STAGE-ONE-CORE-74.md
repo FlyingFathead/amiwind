@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 14 December 2026, in v0.0.74-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev2 (3 releases); the last look: first noticed, 14 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev2 (4 releases); the last look: first noticed, 14 December 2026. |
 | Filed | By the developer, on 14 December 2026 at 19:13 UTC, in v0.0.74-dev2 |
 | Closed | Not closed |
 | Where | the build: the player view stage (first-person parts) |

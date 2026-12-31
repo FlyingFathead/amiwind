@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.75-dev13 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026, in v0.0.75-dev13, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75-dev13. |
+| Status reason | Not seen or checked since v0.0.75-dev13 (3 releases); the last look: first noticed, 22 December 2026. |
 | Filed | By the developer, on 22 December 2026 at 00:48 UTC, in v0.0.75 |
 | Closed | Not closed |
 | Where | Akulakhan's Chamber, by the Heart of Lorkhan, local XYZ 6 602 -36, facing N 354, tilt P -28 |

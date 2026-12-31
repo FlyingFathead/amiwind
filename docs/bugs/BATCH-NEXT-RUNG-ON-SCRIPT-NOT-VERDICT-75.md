@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 21 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev2. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 21 December 2026. |
 | Filed | By the developer, on 21 December 2026 at 04:47 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | the runner that plays the main quest's steps one after another; reproduced by the automated run of the macro quests/main/from_divayth_fyr_to_yagrum_boots (tests/macros/quests/main/from_divayth_fyr_to_yagrum_boots.awdbg, the step at line 6; page docs/macros/quest-main.md#rung-25) |

@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 22:53 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (5 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.68-dev7 (be16eec5), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev4 (6 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.68-dev7 (be16eec5), 23 November 2026. |
 | Filed | By the developer, on 22 November 2026, time not recorded, in v0.0.68-dev7 |
 | Closed | Not closed |
 | Where | Seyda Neen, the pier at the prison ship's plank (the opening journey's first step) |

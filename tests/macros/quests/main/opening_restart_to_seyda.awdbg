@@ -11,7 +11,7 @@
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 58.0 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% expect: map seyda; journal A1_1_FindSpymaster = 1; item bk_a1_1_caiuspackage = 1; health > 0
 #% budget: 3000
-#% last-pass: v0.0.76 5f696ee31e0ba23f136e929e3cfcc23892337a78 2026-12-26 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee
+#% last-pass: v0.0.78-dev6 3dbf6de9249d04df01caefdfb9973bf82ce663c0 2026-12-31 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de
 #% saves: seyda_released
 #% end
 # OPENING-PLAYED-FROM-RESTART-75: rung 0 of the main quest, played from a new game's very start with the game's own
@@ -20,7 +20,7 @@
 # seg_restart_release. This run plays Hors, a Nord Barbarian under the Steed (charioteer); another character is the same
 # segments with other words (Ilvi, Dark_Elf, Battlemage, The_Lady). Wherever the run starts, dbg completegamerestart
 # ends that game first. Nothing is given, set or teleported; the declared shortcuts are the walks' ways (aw_view walk,
-# dbg interact ... walk path). A script's message box (the opening's tutorial boxes) is answered with its Ok button.
+# dbg goto and dbg interact ... walk path). A script's message box (the opening's tutorial boxes) is answered with its Ok button.
 # Stage kept: the journal and the items over a quicksave and its load outside the census office; that quicksave is
 # the waypoint save seyda_released, a start the main quest's next rung can take instead of a preset character. The
 # stages are in tools/quest_ladder.py under this entry.

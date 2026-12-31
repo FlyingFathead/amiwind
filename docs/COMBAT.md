@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
+_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -781,8 +781,8 @@ message text the image carries.
   [FIRST_PERSON_HANDS.md](FIRST_PERSON_HANDS.md)). Ranged weapons can be equipped and thrown weapons are equipped as
   their stack; since v0.0.70 the player's attack shoots the round of the ammunition slot (described further down
   and in [INVENTORY.md](INVENTORY.md#the-ammunition-slot-v0070)).
-- **Two sway styles** for the first-person weapon: the AmiWind groove (default) and a stiff style with still hands, in
-  Options, Controls, Weapon sway, or `dbg camera sway 1|2|bench` (the last one measures the cost per frame).
+- **Two sway styles** for the first-person weapon: hands that hold still (Morrowind stiff, the default since
+  v0.0.78-dev6) and hands that swing (the AmiWind groove), in Options, Controls, Weapon sway, or `dbg camera sway 1|2|bench` (the last one measures the cost per frame).
 - **God mode** (`dbg god on`) takes no damage, knockdown, fatigue loss or wear, and every cast succeeds and is free.
 - **Debug menus.** `dbg weapon` lists every weapon (536 rows) and `dbg gear` every piece of gear (739 rows); each reads
   in about 75 ms and holds about 133 KB only while open.

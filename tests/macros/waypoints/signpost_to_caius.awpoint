@@ -1,0 +1,117 @@
+AWPOINT 1
+TITLE The signpost east of Balmora to Caius Cosades' House by the south bridge
+# from: east of Balmora, by its signpost 323901: map balmora, Exterior, cell -2,-3, global -10480 -18832 611
+# to: Caius Cosades' House, its door (reference 32637): map balmora, Exterior, cell -2,-2, global -15259 -12649 565
+# drawn by: the walk planner: the street way of caius_to_arkngthand, walked inward
+# Leg 9 of the main quest's first rung (quests/main/opening_seyda_to_caius) from v0.0.78: from the signpost where leg 8
+# ends, west on the road, over the Odai on the bridge south of the town, in by the gate in the west wall, along the
+# canal, over the Hlaalu bridges into the upper town, up its stairs and the double steps to the door (the FIND line).
+# Every leg is checked on the collision of v0.0.78-dev3, one by one (tools/map_route_check.py). The same way was walked
+# outward in the game on 30 December 2026, with debug help; inward it is not walked yet. It revises
+# balmora_east_to_caius, which the same collision stops at some of its legs and whose end lies inside the door's box.
+EXTERIOR
+FOLLOWGROUND on
+-10480 -18832 611
+-11248 -18768 546
+-12272 -18800 425
+-12336 -18736 433
+-12368 -18704 439
+-12400 -18672 454
+-12432 -18640 468
+-12688 -18640 423
+-12752 -18640 407
+-13840 -19056 318
+-14128 -18992 323
+-14352 -18832 358
+-14416 -18832 375
+-14448 -19056 340
+-14896 -19504 338
+-15152 -19632 340
+-15216 -19632 339
+-15312 -19728 345
+-16432 -19728 328
+-16528 -19824 334
+-16592 -19824 322
+-17360 -19824 216
+-17424 -19824 214
+NOTE on the bridge over the Odai south of Balmora
+-18064 -19824 289
+-18320 -19856 289
+-18896 -19856 213
+-18928 -19824 211
+-19024 -19760 206
+-19088 -19760 207
+-19152 -19760 207
+-19312 -19824 212
+-19824 -19824 289
+-20080 -19856 289
+-20688 -19824 220
+-20752 -19824 224
+-20784 -19760 223
+-20944 -19664 226
+-21936 -19216 332
+-22128 -19120 358
+-22832 -18224 439
+-22864 -18192 436
+NOTE next: through the gate in Balmora's town wall
+-22736 -17904 407
+-22736 -17520 420
+-22704 -17360 436
+-22704 -17296 446
+-22288 -17168 463
+-22256 -17136 467
+-21968 -17136 482
+-21936 -17104 484
+-21840 -17008 488
+-21200 -17008 462
+-21072 -17008 459
+-20784 -17008 417
+-20720 -16944 391
+-20688 -16912 378
+-20656 -16944 375
+-20624 -16976 372
+-20528 -16976 347
+-20368 -16944 283
+-20336 -16912 269
+-20304 -16880 255
+-20304 -16752 217
+-20272 -16720 194
+-20240 -15856 160
+-20240 -15792 160
+-20304 -15024 160
+-20304 -14960 160
+-20304 -14032 155
+-20304 -14000 155
+-20272 -13904 156
+-20240 -13872 156
+-20208 -13840 157
+-20208 -13456 158
+-20048 -13072 177
+-19984 -13008 181
+NOTE next: over the Hlaalu bridges across the Odai into the upper town
+-19952 -12976 180
+-19120 -12976 275
+-18736 -12944 194
+-18576 -12912 186
+-18544 -12912 185
+-18320 -12528 183
+-18128 -12336 179
+-18096 -12304 175
+-17904 -12240 168
+-17584 -12240 167
+-17456 -12304 168
+-17296 -12304 163
+-17232 -12304 161
+-16976 -12880 168
+NOTE next: up the stairs to the upper town
+-16848 -13008 168
+-15824 -13008 419
+-15760 -13008 403
+-15344 -12944 400
+NOTE next: up the double steps to Caius Cosades' door, the route's end
+-15312 -12912 400
+-15280 -12816 406
+-15248 -12784 437
+# the end, on the double steps a step before the door, its floor read off the collision; the FIND line walks to the door
+-15248 -12720 456
+FIND door ref 32637

@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.78-dev5._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.78._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -459,7 +459,7 @@ Each kind is set where its command takes effect:
 | `dbg npclod` | - | [auto/0/1/2/3 / target <0..3/auto> / show on/off / bands <d0> <d1> <d2> / stats] NPC model levels (--npc-lod on builds): 0..3 forces a level on every NPC, auto = distance bands; target = the NPC under the crosshair; show labels level, triangles, KiB, distance; bands sets the edges live; stats (not saved) |
 | `dbg npcs` | - | [talk [ID]] the NPCs of the area with their positions; talk: open the dialogue window with the nearest NPC or talking creature that has topics (or record ID), turned to face it, as Talk (E) does |
 | `dbg overlay` | - | on/off true/false 1/0 |
-| `dbg playstate` | - | [once / on / off] the game as text each second, for play over serial: P1 place, view, window, vitals; C1 the aimed actor, the enemy, the last hit, how many fight you; E1 the nearest 4: health, distance, bearing (0 ahead, 90 right), name; - none, ? not known; ends with the link; not saved (cost when on: one aim trace, 2 to 6 lines a second) |
+| `dbg playstate` | - | [once / on / line / line 1-5 / off] the game as text, for play over serial. on, each second: P1 place, view, vitals; C1 aim, enemy, last hit; E1 the nearest 4 foes. line, now or 1-5 a second: S health, the foe's place and act, walls; BLOCKED what stops you. - none, ? not known; ends with the link; not saved (cost when on: 2 to 6 lines a second) |
 | `dbg pos` | - | - |
 | `dbg pose16` | - | [on/off, true/false or 1/0; no argument toggles] skeletal actors posed on the 16-bit grid (257 steps in each byte step: a claw or a finger keeps its width; faces: rigidhead) or on bytes (off, the default); 769 KiB of posed frames, 385 KiB when refused, bytes when both are; asked again at each map change, with a console line (not saved) |
 | `dbg probe` | - | (slow floor audit) |

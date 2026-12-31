@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.76 (dc3173656d), 25 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (6 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.76 (dc3173656d), 25 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | The aim box at the lower right of the screen, on any item in the world |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev6 (5 releases); the last look: first noticed, 7 December 2026. Its last fix step: fixed in source, v0.0.72-meshguard (5af5a0eea, tests a5f9be1af), 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (6 releases); the last look: first noticed, 7 December 2026. Its last fix step: fixed in source, v0.0.72-meshguard (5af5a0eea, tests a5f9be1af), 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 12:36 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tools/actor_verdict.py (model_ring, ring_cuts) |

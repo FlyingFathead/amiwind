@@ -1,6 +1,6 @@
 # Running AmiWind on real Amiga hardware
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.78 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -612,3 +612,7 @@ A useful report describes the machine (model, CPU and its revision, clock, FPU, 
 or card) and includes the `awbench` results and the `aw bench halloween` result file (`bench/` in the game folder).
 From the game, it helps to have where you were, the `dbg rcount`
 lines, the log files of `dbg logs live` and a screenshot. Reports go to the project's issue tracker on GitHub.
+
+From v0.0.78 the two-player duel over a null-modem serial cable and the serial link are experimental and off until
+asked for. They have been used between emulated Amigas only, so a report from a real Amiga and a real cable is wanted
+([release notes](releases/notes/RELEASE-v0.0.78.md), [the serial link](EXPERIMENTAL-SERIAL.md)).

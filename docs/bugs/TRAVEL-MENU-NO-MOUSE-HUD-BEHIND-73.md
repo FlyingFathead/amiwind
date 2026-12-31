@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev3 (4 releases); the last look: first noticed, 11 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev3 (5 releases); the last look: first noticed, 11 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 15:11 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen, the silt strider's destination list; every silt strider |

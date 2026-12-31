@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026 03:09 UTC, in v0.0.75-dev11, a report |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev11. |
+| Status reason | Not seen or checked since v0.0.75-dev11 (3 releases); the last look: a sighting, 21 December 2026. |
 | Filed | By a worker, on 11 December 2026 at 05:39 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
 | Where | the test session runner's gallery entries (the place row of each still) |

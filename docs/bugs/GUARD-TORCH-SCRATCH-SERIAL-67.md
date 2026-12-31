@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 3 December 2026 10:02 UTC, in v0.0.71, a report |
-| Status reason | Not seen or checked since v0.0.71 (6 releases); the last look: a sighting, 3 December 2026. |
+| Status reason | Not seen or checked since v0.0.71 (7 releases); the last look: a sighting, 3 December 2026. |
 | Filed | By a build check, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
 | Closed | Not closed |
 | Where | the image step, guard torch pass (six chargen boat guard models) |

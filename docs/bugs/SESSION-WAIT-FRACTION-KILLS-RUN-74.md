@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 15 December 2026, in v0.0.74-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev3 (3 releases); the last look: first noticed, 15 December 2026. Its last fix step: fixed in source, v0.0.74-dev4 (the session runner, outside the game), 15 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev3 (4 releases); the last look: first noticed, 15 December 2026. Its last fix step: fixed in source, v0.0.74-dev4 (the session runner, outside the game), 15 December 2026. |
 | Filed | By the developer, on 15 December 2026 at 03:06 UTC, in v0.0.74-dev3 |
 | Closed | Not closed |
 | Where | the emulator session runner (session scripts) |

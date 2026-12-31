@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a build, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (5 releases); the last look: a confirmation (confirmed by a build), 4 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (6 releases); the last look: a confirmation (confirmed by a build), 4 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
 | Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | the builder (tools/build.py), on a tester's machine; the CHIM world stage holds about 24 GiB in one process |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 18 December 2026 01:08 UTC, in v0.0.74, a report |
-| Status reason | Not seen or checked since v0.0.74 (3 releases); the last look: a sighting, 18 December 2026. |
+| Status reason | Not seen or checked since v0.0.74 (4 releases); the last look: a sighting, 18 December 2026. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the build's memory model for 32 MB of Fast RAM (the frame-map heap gate, the traversal check between stores and rooms, the rooms' gates); the figure for what the system and the engine take before the heap is a measurement from v0.0.50 |

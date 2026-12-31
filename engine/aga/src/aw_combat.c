@@ -2055,6 +2055,19 @@ int AW_CombatFighterEdicts(edict_t **out,int max) {
     return n;
 }
 int AW_CombatAttackType(edict_t *e) {slot_t *s=slot_of(e);return s?s->attack:-1;}
+/* The fight in one line: what E does in its fight now, in a word (aw_playstate.c dbg playstate line): "wind" is a
+ * swing whose blow has not come yet, "swing" the rest of it. NULL with no fight slot. Declared there, not in aw_combat.h
+ * (the CHIM world stage keys that header). */
+const char *AW_CombatDoing(edict_t *e);   /* its prototype here, as below */
+const char *AW_CombatDoing(edict_t *e) {
+    static const char *const word[]={"idle","wind","hurt","down","dead","flee","block","dodge","cast"};   /* S_CHASE.. */
+    slot_t *s=e?slot_of(e):NULL;
+    if(!s)return NULL;
+    if(s->f.dead)return "dead";
+    if(s->state==S_CHASE && s->f.moving)return "move";
+    if(s->state==S_SWING && s->struck)return "swing";
+    return word[s->state];
+}
 /* ACTOR-ATTACK-ONE-CLOCK-69: E's swing clock for the pick (aw_animkit.c drive shows a table-timed swing by it) and dbg
  * animkit pick; declared there, not in aw_combat.h (the CHIM world stage keys that header) */
 int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);   /* its prototype here, as above */

@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev5 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026 19:35 UTC, in v0.0.75-dev11, a report |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev11. |
+| Status reason | Not seen or checked since v0.0.75-dev11 (3 releases); the last look: a sighting, 20 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 22:23 UTC, in v0.0.73-dev5 |
 | Closed | Not closed |
 | Where | the delivery of a development snapshot, its source archive step |

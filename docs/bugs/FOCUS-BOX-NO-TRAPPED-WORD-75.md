@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 18 December 2026. |
 | Filed | By the developer, on 18 December 2026 at 18:01 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
 | Where | any trapped container or door, AmiWind focus style; seen at the stats gym's Security box and at the urn in Samarys Ancestral Tomb; reproduced by the automated run of the macro mechanics/door-traps/trap_probe_gym_box (tests/macros/mechanics/door-traps/trap_probe_gym_box.session, the step at line 1; page docs/MACROS.md) |

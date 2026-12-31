@@ -85,8 +85,19 @@ class World:
     def __init__(self, folder, ring=None):
         from walk_route import Baked, world_folder
         self.baked = Baked(world_folder(folder))
+        self.points = None                          # the same world for a ray, opened when one is asked for
         self.names, self.probes = {}, 0
         self.ring, self.centre = ring, (0.0, 0.0)   # RING: the ground loaded that far round each plan's start only
+
+    def ray(self, a, b):
+        """A point's trace from A to B (hull 0), where trace() is the standing box's"""
+        if self.points is None:
+            self.points = self.open_points()
+        return self.points.trace(a, b)
+
+    def open_points(self):
+        from walk_route import Baked
+        return Baked(self.baked.world, hull=0)
 
     def loaded(self, x, y):
         return self.ring is None or math.hypot(x - self.centre[0], y - self.centre[1]) <= self.ring
@@ -636,8 +647,11 @@ class RoomWorld(World):
         scene = self.SCENE
         if scene is None:
             from chim.placed_clip import RoomTableScene as scene
-        self.baked = scene(self.map, hull=1)
+        self.baked, self.points, self.scene_class = scene(self.map, hull=1), None, scene
         self.names, self.probes = {}, 0
+
+    def open_points(self):
+        return self.scene_class(self.map, hull=0)
 
     def floor(self, _ctx, x, y, top, bottom, z, nz, blocker):
         blocker[0] = -1

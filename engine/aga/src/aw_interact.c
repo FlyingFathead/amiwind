@@ -126,6 +126,7 @@ static const char ids_path[]="tp-ids.lut";
 #define IX_PLANS_MAX 64       /* route plans a run makes at most (one per window and map border) */
 #define IX_DETOURS_MAX 4      /* route links a run leaves out at most (DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75) */
 #define IX_BACKOUTS 3         /* back-outs out of a pocket a run takes at most (WALK-WEDGED-BALMORA-CAIUS-77) */
+#define IX_PERSON_PLANS 8     /* plans again to a person or creature that walked on (SHIP-GUARD-FOLLOW-STOPS-BELOW-78) */
 #define IX_PLAN_GAIN 256.0f   /* a window's plan again only when the last one brought it this much nearer (flat) */
 /* ROUTE-SWITCH-PRESS-77: a waypoint walk's USE waits, the player standing, until no scripted mover has moved for
  * IX_MOVERS_STILL s of the game's time (what the switch set going stands still: Ghostgate's portcullis rises for 3 s,
@@ -293,6 +294,7 @@ static struct {
      * the plan's goal of plan_route (lr_target) and the reason the route began */
     int lr_searching,lr_ahead,lr_k,lr_end,lr_level,lr_partial,lr_seg,lr_plans,lr_stalls,lr_replans,lr_fails,lr_used;
     int lr_leg_tried,lr_undo_legs,lr_undo_seams,lr_undo_used,lr_goal_set,lr_floor;
+    int person_plans;   /* plans again to a person or creature that walked on (person_moved) */
     float lr_goal[3],lr_reach,lr_best_along,lr_grid_estimate,lr_plan_goal[3];
     double lr_best_at;
     long lr_traces,lr_frames;
@@ -2047,6 +2049,30 @@ static void lr_corridor_words(const aw_lr_search_t *s,char *out,int size){
                (long)s->corridor_a[0],(long)s->corridor_a[1],(long)s->corridor_b[0],(long)s->corridor_b[1],
                s->closed[AW_LR_CORRIDOR]);
 }
+/* SHIP-GUARD-FOLLOW-STOPS-BELOW-78: a person or creature walks on while the way to where it stood is walked: where it
+ * stands now is planned to, the path grid weighed again (KEYS), once it is further than the walk's own stop from the
+ * plan's goal, its height counted; at most IX_PERSON_PLANS times a run (one that never stands still is no round without
+ * end). Up to v0.0.78-dev5 the last piece went straight to where it stood by then, and every plan after a stall still to
+ * where it had stood: on the prison ship (map prison, Interior, cell "Imperial Prison Ship") the walk came up the stairs
+ * to local 2 343 41, the guard had gone on along the upper deck, and the straight walk took the stairs down again and
+ * ended under him at local 28 111 -9; its next plans went to the stairs' top, 252 behind him. 1: planned again */
+static int person_moved(edict_t *p){
+    float at[3],d[3],off;edict_t *e;char place[256];
+    if(!ix.being || !ix.path || !ix.lr_goal_set || ix.far || ix.window || ix.person_plans>=IX_PERSON_PLANS)return 0;
+    if(!here(at) || !(e=being_now(at)))return 0;
+    VectorCopy(e->v.origin,at);at[2]+=e->v.mins[2];   /* its feet, as plan_route takes them */
+    VectorSubtract(at,ix.lr_plan_goal,d);
+    off=(float)sqrt(DotProduct(d,d));
+    if(off<=IX_TALK_STOP)return 0;
+    ix.person_plans++;
+    place_words(p,place,sizeof(place));
+    say("%s: path: %s has walked on, %ld from where the way was planned to: planned again to where it stands now (%d of at "
+        "most %d a run); at %s",verb(),ix.label,(long)off,ix.person_plans,IX_PERSON_PLANS,place);
+    AW_InteractWalkStart(&ix.walk,realtime);ix.retried=0;ix.evade_until=0;ix.avoiding=0;ix.waits=0;ix.wait_until=0;
+    ix.lr_goal_set=0;ix.lr_undo_legs=0;ix.lr_leg_tried=0;ix.lr_ahead=0;ix.lr_searching=0;ix.lr_grid_estimate=0;
+    stage(IX_KEYS);
+    return 1;
+}
 /* no way on the widest lattice and no back-out (WALK-WEDGED-BALMORA-CAIUS-77: spent, none from here, or it did not get
  * him out; ix.bo_said says which): the grid route again without that link, the grid route after all, else blocked by
  * the last plan's area and what closed its steps; ROUTE-WALK-DETOUR-LEAVES-LINE-77: a plan whose search was kept to its
@@ -2056,6 +2082,7 @@ static void lr_no_way(edict_t *p){
     const aw_lr_search_t *s=AW_PathfindLocal();char words[448],to[96],end[640],corr[400];int n,m;
     ix.bo=0;
     if(!s){lr_blocked(p,"the local route's plan was lost");return;}
+    if(ix.lr_end!=LR_END_RV && person_moved(p))return;   /* no way to where it stood: to where it stands now */
     lr_words(s,AW_LR_NONE,words,sizeof(words));
     lr_goal_name(to,sizeof(to));
     /* GOTO-VALIDATED-ROUTE-RECOVERY-77: the recovery's own way to an entry: that try did not get him on */
@@ -2106,6 +2133,34 @@ static int backout_start(edict_t *p){
     ix.backouts++;ix.bo=1;
     return 1;
 }
+/* the aim point seen by his eye (eye_of: lower while sneaking) with his box's middle at AT: no floor or wall between
+ * (never an actor) */
+static int seen_from(edict_t *p,const float *at){
+    vec3_t eye,to;trace_t t;
+    VectorCopy(at,eye);eye[2]+=p->v.view_ofs[2]-AW_MoveEyeDrop(p);VectorCopy(ix.aim,to);
+    t=SV_Move(eye,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,p);
+    VectorSubtract(to,eye,to);
+    return (1-t.fraction)*(float)sqrt(DotProduct(to,to))<=ix.half+4;   /* as line_blocker's own allowance */
+}
+/* SHIP-GUARD-FOLLOW-STOPS-BELOW-78: 1 when the found plan S to a person or creature ends where he could not see it and
+ * the grid route's own last point is better: it is seen from there, or that point is on its floor (within AW_LR_LEVEL)
+ * and S's end is not. Neither: a counter or a low beam in the last line of sight says nothing for the grid, and the
+ * checked way is weighed by its length as before. A local route ends within the walk's stop of its target on the level,
+ * its height not counted (lr_target), so under someone on the deck above it "reached" the place below him. Up to
+ * v0.0.78-dev5 that way, the shorter one, was taken instead of the grid route to his own deck: the opening's walk after
+ * the ship's guard (reference 397568, map prison, Interior, cell "Imperial Prison Ship") from the stairs at local 8 306
+ * 10, the guard on the upper deck at 9 225 43, went to the deck under him at height -9 and back and forth there until
+ * the leg's time was up. A plan whose kept points stop short of its end (past AW_LR_POINTS) is not judged */
+static int end_blind(edict_t *p,const aw_lr_search_t *s){
+    vec3_t end;const aw_pf_step_t *g;const float *at;float x,y;
+    if(!ix.being || ix.far || ix.window || ix.lr_end!=LR_END_TARGET || s->points<1)return 0;
+    at=s->route[s->points-1];x=at[0]-ix.lr_goal[0];y=at[1]-ix.lr_goal[1];
+    if(sqrt(x*x+y*y)>s->reach+s->step || seen_from(p,at))return 0;
+    if(ix.lr_undo_legs<1 || !(g=AW_PathfindStep(ix.lr_undo_legs-1)))return 0;
+    VectorCopy(g->at,end);end[2]-=p->v.mins[2];   /* a grid point is a place for his feet */
+    if(seen_from(p,end))return 1;
+    return fabs(at[2]-ix.lr_goal[2])>AW_LR_LEVEL && fabs(end[2]-ix.lr_goal[2])<=AW_LR_LEVEL;
+}
 /* a plan's end: the grid weighed, the next lattice, the route followed */
 static void lr_planned(edict_t *p,int st){
     const aw_lr_search_t *s=AW_PathfindLocal();char words[448],to[96];
@@ -2135,11 +2190,16 @@ static void lr_planned(edict_t *p,int st){
     if(ix.lr_grid_estimate>0){
         /* the grid against the checked way, both over the whole way left (aw_localroute.h AW_LocalPreferGrid).
          * GOTO-NO-DROP-TO-LOWER-FLOOR-76: a plan with drops is not weighed: the grid route ends on a floor that cannot
-         * use the target either (floor_grid keeps it when its last floor can), so only no way here takes it */
-        int grid=st==AW_LR_NONE || (!ix.lr_drop && AW_LocalPreferGrid(s->length,s->left,ix.lr_grid_estimate));
+         * use the target either (floor_grid keeps it when its last floor can), so only no way here takes it.
+         * SHIP-GUARD-FOLLOW-STOPS-BELOW-78: nor is a way whose end cannot see the person where the grid route's end is
+         * better (end_blind) */
+        int blind=st==AW_LR_FOUND && !ix.lr_drop && end_blind(p,s);
+        int grid=st==AW_LR_NONE || blind ||
+                 (!ix.lr_drop && AW_LocalPreferGrid(s->length,s->left,ix.lr_grid_estimate));
         say("%s: path: the grid route, %ld by estimate (to its first point, along it, on to the target), against %s: "
             "the %s",verb(),(long)ix.lr_grid_estimate,st==AW_LR_NONE?"no way found here off it":ix.lr_drop?
-            "the checked way down by drops (its last point's floor cannot use it either)":"the checked way",
+            "the checked way down by drops (its last point's floor cannot use it either)":blind?"the checked way, which "
+            "ends out of its sight (a floor or a wall between; the grid route's end is better)":"the checked way",
             grid?"grid route":"local route");
         if(grid){ix.lr_searching=0;grid_go(p);return;}
         /* the local route instead: the grid plan's totals taken back */
@@ -2325,6 +2385,7 @@ static void lr_end_reached(edict_t *p){
     }
     say("%s: path: local route walked toward %s; at %s",verb(),ix.label,place);
     if(ix.far || ix.window){next_plan(p);return;}
+    if(person_moved(p))return;
     lr_walk_again();stage(IX_WALK);   /* the last of it judged as the walk judges it (spot_frame, walk_frame) */
 }
 /* a stalled stretch (stall_next): that approach remembered as failed (a person's or creature's for a while), and a
@@ -2343,6 +2404,7 @@ static int local_stall(edict_t *p,const float *to,const char *what,int being){
     say("%s: no nearer for a second and a half, in the way: %s; this approach (heading %s) remembered as failed%s; a "
         "local route round it (stall %d of %d); at %s",verb(),what,heading,being>0?" for a while":"",ix.lr_stalls,
         AW_LR_REPLANS,place);
+    if(person_moved(p))return 1;
     if(ix.stage==IX_LOCAL){ix.lr_replans++;ix.lr_k=0;lr_plan(p);return 1;}
     if(ix.stage==IX_ROUTE){lr_leg(p,"a stalled stretch of the grid route");return 1;}
     lr_target(p,"a stalled walk");
@@ -3046,6 +3108,7 @@ static void next_plan(edict_t *p){
 static void last_leg(edict_t *p){
     char place[256];
     if(ix.far || ix.window){next_plan(p);return;}   /* toward another map or past the window: plan on from here */
+    if(person_moved(p))return;   /* where it stands now, never straight on from where it stood */
     place_words(p,place,sizeof(place));
     /* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: from the grid's last point to the target the line was never tested (leg 5 of
      * the first rung's walk: 912 of its 1945 units, round a rock): a local route when it is that long */

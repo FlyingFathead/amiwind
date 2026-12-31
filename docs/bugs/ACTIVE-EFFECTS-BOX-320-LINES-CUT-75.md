@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 21 December 2026, in v0.0.75-dev12 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026, in v0.0.75-dev12, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev12. |
+| Status reason | Not seen or checked since v0.0.75-dev12 (3 releases); the last look: first noticed, 21 December 2026. |
 | Filed | By a worker, on 21 December 2026 at 11:26 UTC, in v0.0.75-dev12 |
 | Closed | Not closed |
 | Where | Active Effects list (V in the Stats window): engine/aga/src/aw_fxrow.c box_add |

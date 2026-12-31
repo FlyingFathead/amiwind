@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 24 November 2026 06:35 UTC, in v0.0.68-dev12, a report |
-| Status reason | Not seen or checked since v0.0.68-dev12 (9 releases); the last look: a sighting, 24 November 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev12 (10 releases); the last look: a sighting, 24 November 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | Journal: aw_dial.c AW_DialEntrySpans, aw_worldui.c, the builder journal catalogue |

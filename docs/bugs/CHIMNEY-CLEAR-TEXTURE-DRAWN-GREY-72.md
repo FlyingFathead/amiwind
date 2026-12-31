@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 00:48 UTC, in v0.0.72-dev7, a report |
-| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: a sighting, 8 December 2026. Its last fix step: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (6 releases); the last look: a sighting, 8 December 2026. Its last fix step: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 23:00 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Caldera, the two chimney_smoke_green activators (references 248737 and 441345); the smoke table (world/smoke.aws) of the image step |

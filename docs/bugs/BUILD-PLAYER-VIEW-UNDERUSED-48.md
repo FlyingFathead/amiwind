@@ -32,7 +32,7 @@
 | Severity | critical: Regressed in v0.0.76-dev4 (was high): Regressed in v0.0.62 (was medium): two minutes of every image step; the project rule is every core busy |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): v0.0.78-dev5 reused this stage (9.5 s), which says nothing about it; its last unit is measured with every body built anew |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48-dev2 (commit not recorded) and v0.0.62 (commit not recorded)<br>Came back between v0.0.66-dev2 (dc44081) and v0.0.76-dev4 (4c818dd) |
 | Playtest version | 2026_10_22_v0.0.48-dev2_miniwind-balmora-rooms-bsp_1336ba94 |
@@ -81,7 +81,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-25 00:46 +0200: seen again in v0.0.76-dev4: Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait.
 - 2026-12-25 00:46 +0200: v0.0.76-dev4: Came back in v0.0.76-dev4 after its fix (v0.0.63, v0.0.66-dev2, closed internally) did not hold: Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other ...
 - 2026-12-25 22:11 +0200: seen again in v0.0.76: Seen again in a v0.0.76 development build that rebuilt it: the player view stage averages about 11 of 24 cores over 97 minutes; near its end the torch views wait for their body's fitting, the slowest body taking about 30 minutes.
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
+- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): v0.0.78-dev5 reused this stage (9.5 s), which says nothing about it; its last unit is measured with every body built anew
 
 <!-- END GENERATED TIMELINE -->
 

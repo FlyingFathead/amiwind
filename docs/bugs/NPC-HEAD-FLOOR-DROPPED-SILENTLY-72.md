@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026, in v0.0.72-dev9, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev9 (5 releases); the last look: first noticed, 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (6 releases); the last look: first noticed, 8 December 2026. |
 | Filed | By the developer, on 8 December 2026 at 19:20 UTC, in v0.0.72-dev10 |
 | Closed | Not closed |
 | Where | the character model bake (the head and hair split of the face budget) |

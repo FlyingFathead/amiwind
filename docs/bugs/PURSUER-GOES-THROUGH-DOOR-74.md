@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev7 (3 releases); the last look: first noticed, 16 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev7 (4 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By the developer, on 16 December 2026 at 02:59 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | Any load door used while a guard pursues the player for a crime; found by reading the engine's follower selection, not yet seen in play (no HUD picture) |

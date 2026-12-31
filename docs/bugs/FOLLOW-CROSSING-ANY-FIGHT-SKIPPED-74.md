@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev7 (3 releases); the last look: first noticed, 16 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev7 (4 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By the developer, on 16 December 2026 at 02:47 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | Any follower at a load door; checked for Huleeya after the fight in the Black Shalk Cornerclub in Vivec (map vqi005, Interior, base game), door 217865 used from local -6 -6 0 facing S 192, tilt P:0; then door 216250 (map vqi007) from local 573 974 3376 facing W 252, tilt P:0; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 38; page docs/macros/quest-main.md) |

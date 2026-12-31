@@ -652,6 +652,45 @@ int AW_LocalWalk(const aw_lr_io_t *io,const float a[3],const float dir[2],float 
     if(end)memcpy(end,at,sizeof(at));
     return AW_LR_OPEN;
 }
+/* the most a plane of normal N lifts a box of half widths WIDE over the ground under its middle */
+static float slope_lift(const float n[3],const float wide[2]){
+    return ((float)fabs(n[0])*wide[0]+(float)fabs(n[1])*wide[1])/n[2];
+}
+/* the ground followed from under the middle of a box standing at AT, its middle at Z (G the height there), to the corner a
+ * slope of normal N carries it by, a ray at every quarter of the way: 1 when it is walkable, gets to the box's feet FEET
+ * and has no jump of more than a step. A walkable slope falls by LEN / 4 x AW_LR_SLOPE_RISE at most between two rays, so
+ * a rise of a step less that is the most that hides no higher jump; a slope without a break rises by less */
+static int slope_way(void *context,aw_lr_land_t land,const float at[2],float z,float feet,float g,const float n[3],
+                     const float wide[2]){
+    float x=n[0]>0?-wide[0]:n[0]<0?wide[0]:0,y=n[1]>0?-wide[1]:n[1]<0?wide[1]:0,h,hn[3],t;
+    float fall=(float)sqrt(x*x+y*y)*AW_LR_SLOPE_RISE*.25f;int k;
+    for(k=1;k<=4;k++){
+        t=k<4?k*.25f:.99f;   /* the last one just inside the box's own corner */
+        if(land(context,at[0]+x*t,at[1]+y*t,z,g-fall-AW_LR_RISE_MARGIN,0,&h,hn)!=1 || hn[2]<AW_LR_WALKABLE_Z ||
+           h-g>AW_LR_STEP_HEIGHT-fall)return 0;
+        g=h;
+    }
+    return feet-g<=AW_LR_RISE_MARGIN;
+}
+int AW_LocalSlopeFloor(void *context,aw_lr_land_t land,const float at[2],float o,float half,const float wide[2],
+                       float *z){
+    float low=o+AW_LR_STEP_HEIGHT+AW_LR_RISE_MARGIN,top,n[3],g,gn[3],lift,more,feet;int k=0;
+    /* the box from over the most a walkable slope lifts it (its fall line along the box's diagonal), lowered under a
+     * ceiling, down to what the first starts tried */
+    top=low+(float)sqrt(wide[0]*wide[0]+wide[1]*wide[1])*AW_LR_SLOPE_RISE;
+    for(;top>low && !k;top-=AW_LR_SLOPE_LOWER)k=land(context,at[0],at[1],top,o,1,z,n);
+    if(k!=1 || n[2]<AW_LR_WALKABLE_Z)return 0;
+    /* the ground straight under its middle: within a step of the place, else the place is another floor's */
+    if(land(context,at[0],at[1],*z,o-half-AW_LR_STEP_HEIGHT,0,&g,gn)!=1 || gn[2]<AW_LR_WALKABLE_Z ||
+       g>o-half+AW_LR_STEP_HEIGHT)return 0;
+    /* and the box over that ground by no more than the slope it rests on, or the one under its middle, lifts it */
+    lift=slope_lift(n,wide);more=slope_lift(gn,wide);feet=*z-half;
+    if(feet-g>(more>lift?more:lift)+AW_LR_RISE_MARGIN)return 0;
+    /* one floor from the one to the other: a raised ramp's end under the box's corner is no part of the place's */
+    if(lift<=AW_LR_RISE_MARGIN && more<=AW_LR_RISE_MARGIN)return 1;
+    return (lift>AW_LR_RISE_MARGIN && slope_way(context,land,at,*z,feet,g,n,wide)) ||
+           (more>AW_LR_RISE_MARGIN && slope_way(context,land,at,*z,feet,g,gn,wide));
+}
 static unsigned long step_cost(const aw_lr_search_t *s,int n,int d,int m){
     float run=(d&1)?s->step*1.41421356f:s->step,dz=(float)fabs((float)(s->z[m]-s->z[n])/Z_UNIT),c,slope;
     c=run;

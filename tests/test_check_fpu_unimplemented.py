@@ -630,12 +630,17 @@ class Cpu68060Tests(unittest.TestCase):
         self.assertNotIn('cexp', names)
 
 
+def listed(*lines):
+    """check_fpu_unimplemented.decoder() with objdump's listing given: what the SDK's objdump prints for these pieces."""
+    return lambda chunks: check.read_starts(dis(*lines), chunks)
+
+
 class TextInCodeTests(unittest.TestCase):
     """Data in .text (FPU-CHECK-STRING-AS-DIV64-73): text that no code reaches is never an instruction; a trap
     that code reaches, or whose bytes are not text, still counts (the module docstring)."""
 
-    def run_check(self, disassembly, map_text, cpu='68060'):
-        return check.check(disassembly, map_text, {'allowed': []}, cpu)
+    def run_check(self, disassembly, map_text, cpu='68060', decode=None):
+        return check.check(disassembly, map_text, {'allowed': []}, cpu, decode)
 
     def test_gate_17936_strings_after_an_rts_pass(self):
         result = self.run_check(GATE_17936_DIS, GATE_17936_MAP)
@@ -659,7 +664,7 @@ class TextInCodeTests(unittest.TestCase):
         self.assertEqual(result['trap_kinds'], {'div64': 1})
 
     def test_traps_in_linked_functions_still_fail(self):
-        result = self.run_check(TRAPS_DIS, TRAPS_MAP)
+        result = self.run_check(TRAPS_DIS, TRAPS_MAP, decode=listed('       0:\tf240 0012      \tfsgt d0', '       4:\t4e75           \trts'))
         self.assertFalse(result['passed'])
         failures = {r['function']: r['instructions'] for r in result['engine_failures']}
         self.assertEqual(failures, {
@@ -671,21 +676,101 @@ class TextInCodeTests(unittest.TestCase):
             'branch_over_text': ['5c divul d5,d0,d4'],             # the branch target after the text is code
             'uses_pointer': ['8c fsgt d0'],                         # unreached (a pointer in .data), not text
             'noreturn_then_text': ['9e divul d5,d0,d4'],           # fall-through after a call: counted as code
+            'after_odd_text': ['b2 fsgt d0'],                       # its start is inside a decoded row
         })
-        self.assertEqual(result['trap_kinds'], {'div64': 3, 'fmovem-dynamic': 2, 'fpu': 1, 'fscc': 2, 'mul64': 1})
+        self.assertEqual(result['trap_kinds'], {'div64': 3, 'fmovem-dynamic': 2, 'fpu': 1, 'fscc': 3, 'mul64': 1})
         # Only the text between a function's parts and after an rts, which no code reaches, is dropped.
         self.assertEqual([(d['function'], d['site'], d['text']) for d in result['text_sites_dropped']], [
             ('branch_over_text', '54 divul d5,d0,d4', 'FAILED\\0'),
             ('text_after_rts', '72 divul d5,d0,d4', 'FAILED\\0')])
         self.assertNotIn('text_after_rts', failures)
 
-    def test_function_starts_decoded_across_are_counted(self):
-        # odd_text's "FAILED", its NUL and the pad byte: objdump decodes "0000 f240" across after_odd_text's start
-        # at 0xb2, so the fsgt there is read out of step (FPU-CHECK-MISALIGNED-DECODE-73). The row counts as
-        # reached, so nothing in it is taken for text.
-        result = self.run_check(TRAPS_DIS, TRAPS_MAP)
-        self.assertEqual(result['function_starts_decoded_across'], 1)
+    def test_a_trap_at_a_start_decoded_across_is_found(self):
+        # odd_text's "FAILED", its NUL and the pad byte: objdump decodes "0000 f240" across after_odd_text's start at 0xb2,
+        # so the fsgt there is read out of step (FPU-CHECK-MISALIGNED-DECODE-73). It is decoded again from its own bytes.
+        result = self.run_check(TRAPS_DIS, TRAPS_MAP, decode=listed('       0:\tf240 0012      \tfsgt d0', '       4:\t4e75           \trts'))
+        self.assertEqual((result['function_starts_decoded_across'], result['starts_unresolved']), (1, []))
+        self.assertEqual({r['function']: r['instructions'] for r in result['engine_failures']}['after_odd_text'], ['b2 fsgt d0'])
         self.assertNotIn('odd_text', [d['function'] for d in result['text_sites_dropped']])
+        # without an objdump to ask nothing is dropped as text, for what that start leads to is not known
+        blind = self.run_check(TRAPS_DIS, TRAPS_MAP)
+        self.assertEqual((blind['starts_unresolved'], blind['text_sites_dropped'], blind['passed']), (['b2'], [], False))
+
+    def test_a_row_decoded_across_a_start_leads_nowhere(self):
+        # "o" and its NUL before a function that begins with 487a (pea): objdump reads 6f00 487a as a branch to 0x487e,
+        # where another object keeps "FAILED" (FPU-CHECK-SPLIT-ROW-FOLLOWED-78).
+        maps = (' .text          0x00000000     0x487a a.o\n                0x00000000                first\n'
+                '                0x00000004                second\n'
+                ' .text          0x0000487a       0x10 b.o\n                0x0000487a                third\n')
+        rows = dis('    0:\t4e75           \trts', '    2:\t6f00 487a      \tblew 0x487e', '    6:\tfff8           \t.short 0xfff8',
+                   '    8:\t4e75           \trts', ' 487a:\t7001           \tmoveq #1,d0', ' 487c:\t4e75           \trts',
+                   ' 487e:\t0046 4149      \toriw #16713,d6', ' 4882:\t4c45 4400      \tdivul d5,d0,d4')
+        pea = listed('       0:\t487a fff8      \tpea %pc@(0xfffffffa)', '       4:\t4e75           \trts')
+
+        def outcome(text):
+            result = self.run_check(text, maps, decode=pea)
+            return ({r['function']: r['instructions'] for r in result['engine_failures']},
+                    [d['site'] for d in result['text_sites_dropped']], result['starts_unresolved'])
+
+        self.assertEqual(outcome(rows), ({}, ['4882 divul d5,d0,d4'], []))
+        # first runs on into that row: then it is a branch, and what it leads to is code
+        ran_on = rows.replace('    0:\t4e75           \trts', '    0:\t4e71           \tnop')
+        self.assertNotEqual(ran_on, rows)
+        self.assertEqual(outcome(ran_on), ({'third': ['4882 divul d5,d0,d4']}, [], []))
+
+    def test_what_stands_at_a_start_decoded_across_is_followed(self):
+        # The review's counterexample: second begins with a call, bsrw 0x6104, whose first word objdump took into the row
+        # before it (6f00 6100 60fe); the divide it leads to has the bytes of "LED" and a NUL.
+        maps = (' .text          0x00000000     0x610a a.o\n                0x00000000                first\n'
+                '                0x00000004                second\n')
+        rows = dis('       0:\t4e75           \trts', '       2:\t6f00 6100      \tblew 0x6104', '       6:\t60fe           \tbras 0x6',
+                   '       8:\t4e75           \trts', '       a:\t4e71           \tnop', '    6102:\t4e71           \tnop',
+                   '    6104:\t4c45 4400      \tdivul d5,d0,d4', '    6108:\t4e75           \trts')
+        call = listed('       0:\t6100 60fe      \tbsrw 0x6100', '       4:\t4e75           \trts', '       6:\t4e71           \tnop')
+        for decode, unresolved in ((call, []), (None, ['4'])):
+            result = self.run_check(rows, maps, decode=decode)
+            self.assertEqual([r['instructions'] for r in result['engine_failures']], [['6104 divul d5,d0,d4']])
+            self.assertEqual((result['text_sites_dropped'], result['starts_unresolved']), ([], unresolved))
+
+    def test_two_starts_in_one_piece_and_a_table_at_a_start(self):
+        maps = (' .text          0x00000000       0x20 a.o\n                0x00000000                first\n'
+                '                0x00000004                second\n                0x0000000a                third\n'
+                ' .text          0x00000020       0x10 b.o\n                0x00000020                fourth\n')
+        rows = dis('    0:\t4e75           \trts', '    2:\t2f3c 4e71 4e71 \tmovel #1316048497,sp@-', '    8:\t2f3c 4e71 4e75 \tmovel #1316048501,sp@-',
+                   '    e:\t4e75           \trts', '   20:\t4e75           \trts', '   22:\t4641           \tnotw d1',
+                   '   24:\t494c           \t.short 0x494c', '   26:\t4c45 4400      \tdivul d5,d0,d4')
+        both = listed('       0:\t4e71           \tnop', '       2:\t4e71           \tnop', '       4:\t2f3c 4e71 4e75 \tmovel #1316048501,sp@-',
+                      '      80:\t4e71           \tnop', '      82:\t4e75           \trts')
+        result = self.run_check(rows, maps, decode=both)
+        self.assertEqual((result['passed'], result['starts_unresolved'], [d['site'] for d in result['text_sites_dropped']]),
+                         (True, [], ['26 divul d5,d0,d4']))
+        # two starts in one row: the first one's piece reads the second too, which is not asked for again
+        near = maps.replace('0x0000000a                third', '0x00000006                third')
+        self.assertNotEqual(near, maps)
+        row = rows.replace('    8:\t2f3c 4e71 4e75 \tmovel #1316048501,sp@-', '    8:\t4e75           \trts')
+        self.assertNotEqual(row, rows)
+        one = listed('       0:\t4e71           \tnop', '       2:\t4e71           \tnop', '       4:\t4e75           \trts')
+        self.assertEqual(self.run_check(row, near, decode=one)['starts_unresolved'], [])
+        # a table jump there: its table was read as instructions, so nothing is known of its cases
+        table = listed('       0:\t4efb 0002      \tjmp %pc@(0x4,d0:w)', '      80:\t4e71           \tnop', '      82:\t4e75           \trts')
+        result = self.run_check(rows, maps, decode=table)
+        self.assertEqual((result['passed'], result['starts_unresolved'], result['text_sites_dropped']), (False, ['4'], []))
+
+    def test_the_pieces_listing_is_read_back_in_the_engines_addresses(self):
+        text = dis('', 'starts.bin:     file format binary', '', '00000000 <.data>:', '       0:\t6100 60fe      \tbsrw 0x6100',
+                   '       4:\t51c8 fffa      \tdbf d0,0x0', '       8:\t23fc 0000 0001 \tmovel #1,0x12345678', '       e:\t1234 5678 ',
+                   '      12:\t4eb9 0000 6100 \tjsr 0x6100', '      80:\t4eba 0010      \tjsr %pc@(0x92)', '      84:\t203c 0000 0001 \tmovel #1,d0')
+        chunks = [(0x1004, bytes(24)), (0x2000, bytes(8))]
+        self.assertEqual(check.read_starts(text, chunks), {
+            0x1004: [[0x1004, 4, 'bsrw', '0x7104', '6100 60fe'], [0x1008, 4, 'dbf', 'd0,0x1004', '51c8 fffa'],
+                     [0x100c, 10, 'movel', '#1,0x12345678', '23fc 0000 0001 1234 5678'],
+                     [0x1016, 6, 'jsr', '0x6100', '4eb9 0000 6100']],       # an absolute address stays
+            0x2000: [[0x2000, 4, 'jsr', '%pc@(0x2012)', '4eba 0010']]})     # the next one's bytes run past the piece
+
+    def test_an_odd_target_is_no_entry(self):
+        rows = dis('    0:\t6601           \tbnes 0x3', '    2:\t4e71           \tnop', '    4:\t4e75           \trts')
+        maps = ' .text          0x00000000       0x10 a.o\n                0x00000000                first\n'
+        self.assertEqual(self.run_check(rows, maps)['starts_unresolved'], [])
 
     def test_unreached_bytes_that_are_not_text_still_count(self):
         def failures(*lines):
@@ -727,18 +812,93 @@ class JumpTableEndTests(unittest.TestCase):
     check, never a word that cannot be a case. The code after a table is code: its words are never cases, and its
     instructions and calls count."""
 
-    def run_check(self, disassembly, map_text, cpu='68060'):
-        return check.check(disassembly, map_text, {'allowed': []}, cpu)
+    def run_check(self, disassembly, map_text, cpu='68060', decode=None):
+        return check.check(disassembly, map_text, {'allowed': []}, cpu, decode)
 
     def tables(self, disassembly, map_text):
         tables = {}
         check.analyse(disassembly, check.read_map(map_text), '68060', tables=tables)
         return tables
 
+    # The review's switches (FPU-CHECK-SPLIT-ROW-FOLLOWED-78), from their raw bytes by the SDK's objdump: three words of a
+    # table and its three cases. DIVIDE is the 64-bit divide of one case, NOP what stands there in the control.
+    DIVIDE, NOP = ('4c45', '4400'), ('4e71', '4e71')
+    PIECE = {DIVIDE: ('       0:\t4c45 4400      \tdivul d5,d0,d4',), NOP: ('       0:\t4e71           \tnop', '       2:\t4e71           \tnop')}
+
+    def outcome(self, lines, size, piece):
+        maps = ' .text          0x00000000       0x%x a.o\n                0x00000000                first\n' % size
+        result = self.run_check(dis(*lines), maps, decode=piece and listed(*piece, '       4:\t4e75           \trts'))
+        return (result['passed'], [r['instructions'] for r in result['engine_failures']], result['text_sites_dropped'],
+                result['cases_unread'], self.tables(dis(*lines), maps)[0x1c if size == 0x24 else 0x10]['cases'])
+
+    def test_a_case_in_the_line_of_the_tables_last_word_is_read(self):
+        # "0c80 0000 0002 6214 303b 0a06 4efb 0002 000a 000c 0006 4c45 4400 4e75 4e75": objdump reads the last word of the
+        # table, 0006, and the divide's first as one orib. The case at 0x16 begins inside that line.
+        for words, passed, traps in ((self.DIVIDE, False, [['16 divul d5,d0,d4']]), (self.NOP, True, [])):
+            lines = ['   0:\t0c80 0000 0002 \tcmpil #2,d0', '   6:\t6214           \tbhis 0x1c',
+                     '   8:\t303b 0a06      \tmovew %pc@(0x10,d0:l:2),d0', '   c:\t4efb 0002      \tjmp %pc@(0x10,d0:w)',
+                     '  10:\t000a           \t.short 0x000a', '  12:\t000c           \t.short 0x000c',
+                     '  14:\t0006 %s      \torib #%d,d6' % (words[0], int(words[0][2:], 16)),
+                     '  18:\t%s           \t%s' % (words[1], 'negb d0' if words[1] == '4400' else 'nop'),
+                     '  1a:\t4e75           \trts', '  1c:\t4e75           \trts']
+            self.assertEqual(self.outcome(lines, 0x1e, self.PIECE[words]), (passed, traps, [], [], [0x1a, 0x1c, 0x16]))
+            # with no objdump to ask the case is not read, and that is no pass
+            self.assertEqual(self.outcome(lines, 0x1e, None)[::3], (False, ['16']))
+
+    def test_a_case_in_the_rest_of_a_long_line_is_read(self):
+        # The table's three words end one line of objdump's, an oril, whose last word stands in the line after it ("the
+        # rest of a long instruction"): the first word of the case at 0x16.
+        for words, passed, traps in ((self.DIVIDE, False, [['16 divul d5,d0,d4']]), (self.NOP, True, [])):
+            lines = ['   0:\t0c80 0000 0002 \tcmpil #2,d0', '   6:\t62b0           \tbhis 0xffffffb8',
+                     '   8:\t303b 0a06      \tmovew %pc@(0x10,d0:l:2),d0', '   c:\t4efb 0002      \tjmp %pc@(0x10,d0:w)',
+                     '  10:\t00a8 0006 00aa \toril #393386,a0@(%d)' % int(words[0], 16), '  16:\t%s ' % words[0],
+                     '  18:\t%s           \t%s' % (words[1], 'negb d0' if words[1] == '4400' else 'nop')]
+            lines += ['  %x:\t4e75           \trts' % a for a in range(0x1a, 0xbc, 2)]
+            self.assertEqual(self.outcome(lines, 0xbc, self.PIECE[words]), (passed, traps, [], [], [0xb8, 0x16, 0xba]))
+            self.assertEqual(self.outcome(lines, 0xbc, None)[::3], (False, ['16']))
+
+    def test_a_case_before_its_table_is_walked(self):
+        # "600a 4e75 4c45 4400 4e75 4e75 0c80 0000 0002 62f6 303b 0a06 4efb 0002 ffe8 ffe6 ffee 4e75": all three cases stand
+        # before the table. The divide has the bytes of "LE" and "D" with a NUL, after an rts: text, if no case led to it.
+        for words, passed, traps in ((self.DIVIDE, False, [['4 divul d5,d0,d4']]), (self.NOP, True, [])):
+            there = ['   4:\t4c45 4400      \tdivul d5,d0,d4'] if words == self.DIVIDE else [
+                '   4:\t4e71           \tnop', '   6:\t4e71           \tnop']
+            lines = ['   0:\t600a           \tbras 0xc', '   2:\t4e75           \trts', *there, '   8:\t4e75           \trts',
+                     '   a:\t4e75           \trts', '   c:\t0c80 0000 0002 \tcmpil #2,d0', '  12:\t62f6           \tbhis 0xa',
+                     '  14:\t303b 0a06      \tmovew %pc@(0x1c,d0:l:2),d0', '  18:\t4efb 0002      \tjmp %pc@(0x1c,d0:w)',
+                     '  1c:\tffe8           \t.short 0xffe8', '  1e:\tffe6           \t.short 0xffe6',
+                     '  20:\tffee           \t.short 0xffee', '  22:\t4e75           \trts']
+            for piece in (self.PIECE[words], None):          # every case begins a line: nothing to ask for
+                self.assertEqual(self.outcome(lines, 0x24, piece), (passed, traps, [], [], [4, 2, 0xa]))
+
+    def test_what_no_case_leads_to_after_a_table_counts_and_a_case_past_the_end_fails(self):
+        # An fsgt right after the table, in the line of its last word, that no case and no path leads to: it is no text, so
+        # it counts. The third case, 0x24, is past the last row: not read, so the check fails without a trap too.
+        def lines(first, second, mnemonic, operands):
+            return ['   0:\t0c80 0000 0002 \tcmpil #2,d0', '   6:\t6218           \tbhis 0x20',
+                    '   8:\t303b 0a06      \tmovew %pc@(0x10,d0:l:2),d0', '   c:\t4efb 0002      \tjmp %pc@(0x10,d0:w)',
+                    '  10:\t0010 0012      \torib #18,a0@', '  14:\t0014 %s      \torib #%d,a4@' % (first, int(first[2:], 16)),
+                    '  18:\t%s           \t%s %s' % (second, mnemonic, operands)] + [
+                        '  %x:\t4e75           \trts' % a for a in range(0x1a, 0x24, 2)]
+        fscc = ('       0:\tf240 0012      \tfsgt d0',)
+        cases = [0x20, 0x22, 0x24]
+        self.assertEqual(self.outcome(lines('f240', '0012', '.short', '0x0012'), 0x26, fscc), (False, [['16 fsgt d0']], [], ['24'], cases))
+        self.assertEqual(self.outcome(lines('4e71', '4e71', 'nop', ''), 0x26, self.PIECE[self.NOP]), (False, [], [], ['24'], cases))
+        full = lines('4e71', '4e71', 'nop', '') + ['  24:\t4e75           \trts']
+        self.assertEqual(self.outcome(full, 0x26, self.PIECE[self.NOP]), (True, [], [], [], cases))
+
     def test_code_after_a_table_never_points_a_case_into_text(self):
         # The parent read the code after both tables as table words: "pea 0x52.w" / "pea 0x22.w" gave the false case
-        # 0x64, and the walk from there counted "LED" and its NUL as a 64-bit DIVU.L in AW_KeysResult.
-        result = self.run_check(TABLE_THEN_TEXT_DIS, TABLE_THEN_TEXT_MAP)
+        # 0x64, and the walk from there counted "LED" and its NUL as a 64-bit DIVU.L in AW_KeysResult. Each default path
+        # begins in the line of its table's last word: 0x18 and 0x48 are read again from their own first byte.
+        defaults = listed('       0:\t4878 0052      \tpea 0x52', '       4:\t588f           \taddql #4,sp',
+                          '       6:\t70ff           \tmoveq #-1,d0', '       8:\t4e75           \trts',
+                          '      80:\t4878 0022      \tpea 0x22', '      84:\t588f           \taddql #4,sp',
+                          '      86:\t70ff           \tmoveq #-1,d0', '      88:\t4e75           \trts')
+        blind = self.run_check(TABLE_THEN_TEXT_DIS, TABLE_THEN_TEXT_MAP)     # no objdump: nothing is dropped as text
+        self.assertEqual((blind['passed'], blind['starts_unresolved'], blind['text_sites_dropped']), (False, ['18', '48'], []))
+        result = self.run_check(TABLE_THEN_TEXT_DIS, TABLE_THEN_TEXT_MAP, decode=defaults)
+        self.assertEqual(result['starts_unresolved'], [])
         self.assertTrue(result['passed'], result['engine_failures'])
         self.assertEqual(result['trap_kinds'], {})
         self.assertEqual(result['text_sites_dropped'], [dict(
@@ -752,7 +912,7 @@ class JumpTableEndTests(unittest.TestCase):
         # The same text reached by code still fails (the rule is about the false case, not about the text).
         reached = TABLE_THEN_TEXT_DIS.replace('  62:\t4e75           \trts', '  62:\t4e71           \tnop')
         self.assertNotEqual(reached, TABLE_THEN_TEXT_DIS)
-        self.assertEqual([r['instructions'] for r in self.run_check(reached, TABLE_THEN_TEXT_MAP)['engine_failures']],
+        self.assertEqual([r['instructions'] for r in self.run_check(reached, TABLE_THEN_TEXT_MAP, decode=defaults)['engine_failures']],
                          [['6c divul d5,d0,d4']])
 
     def test_a_tables_cases_are_found_and_walked_and_the_code_after_it_counts(self):
@@ -821,7 +981,7 @@ class JumpTableEndTests(unittest.TestCase):
         self.assertEqual(read('0006', '0009', '000a'), (0xc, [0x10], 0xc))        # odd: no instruction starts there
         self.assertEqual(read('0006', '0002', '000a'), (0xc, [0x10], 0xc))        # 0xc: the word itself
         self.assertEqual(read('0006', '0000', '000a'), (0xc, [0x10], 0xc))        # 0xa: the table's start
-        self.assertEqual(read('0006', 'fffc', '000a'), (0x10, [0x10, 0x14], None))  # 0x6: the jmp, inside AW_T
+        self.assertEqual(read('0006', 'fffc', '000a'), (0x10, [0x10, 0x6, 0x14], None))  # 0x6: the jmp, inside AW_T: a case too
 
 
 class RepositoryTests(unittest.TestCase):

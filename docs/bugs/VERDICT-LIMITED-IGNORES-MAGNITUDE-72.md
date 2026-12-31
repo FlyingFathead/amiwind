@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 17:03 UTC, in v0.0.72-dev9, a report |
-| Status reason | Not seen or checked since v0.0.72-dev9 (5 releases); the last look: a sighting, 8 December 2026. Its last fix step: fixed in source, v0.0.72-hairfix (323b0102b, on the v0.0.72-dev9 push; not merged), 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (6 releases); the last look: a sighting, 8 December 2026. Its last fix step: fixed in source, v0.0.72-hairfix (323b0102b, on the v0.0.72-dev9 push; not merged), 8 December 2026. |
 | Filed | By a worker, on 8 December 2026 at 16:58 UTC, in v0.0.72-dev9 |
 | Closed | Not closed |
 | Where | the whole-model check of the skeletal actor bake (the label of a failure the identity calibration shares) |

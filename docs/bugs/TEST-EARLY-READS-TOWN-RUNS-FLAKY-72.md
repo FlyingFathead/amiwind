@@ -25,7 +25,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026 06:00 UTC, in v0.0.73-dev2, a report |
-| Status reason | Not seen or checked since v0.0.73-dev2 (4 releases); the last look: a sighting, 11 December 2026. Its last fix step: shipped, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev2 (5 releases); the last look: a sighting, 11 December 2026. Its last fix step: shipped, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 19:59 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tests/test_build_early_reads.py Scheduler.test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting (subtest: a town runs in this build) |

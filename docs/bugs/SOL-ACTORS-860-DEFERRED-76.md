@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 22 December 2026. Its last fix step: shipped, v0.0.76-dev2 (00d3fbb05), 23 December 2026. |
 | Filed | By a tester, on 22 December 2026 at 12:23 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the builder's Solstheim layer (the frame maps' actors) and the run-time actor table that rolls levelled creatures |

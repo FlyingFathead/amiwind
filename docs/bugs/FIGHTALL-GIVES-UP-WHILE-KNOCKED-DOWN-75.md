@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026 10:56 UTC, in v0.0.75-dev2, a report |
-| Status reason | The fix shipped in v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe), 19 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: a sighting, 18 December 2026. Its last fix step: fixed in source, v0.0.76-dev2 (9406ffaca, 528dbc872), 23 December 2026. |
 | Filed | By a worker, on 18 December 2026 at 10:51 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
 | Where | Ilunibi, Marowak's Spine (map rif29f92c26d, Interior, base game), about local -436 763 63: two sleepers (references 380360, 380361) and an ash slave (levelled point 409992) knock the player down; each time the command ends its enemy as failed after about 2 s of presses with no swing; reproduced by the automated run of the macro quests/main/from_ilunibi_mouth_to_souls_rattle (tests/macros/quests/main/from_ilunibi_mouth_to_souls_rattle.awdbg, the step at line 38; page docs/macros/quest-main.md); macro quests/main/seg_walked_door_leg (tests/macros/quests/main/seg_walked_door_leg.awdbg, the step at line 38; page docs/macros/quest-main.md) |
@@ -157,6 +157,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GOTO-TARGET-OLD-MAP-FRAME-77](GOTO-TARGET-OLD-MAP-FRAME-77.md): After a map border crossing, the route walk aims at its next point in the previous map's local coordinates, so a near point reads as thousands of units away and the walk fails
 - [GOTO-WAYPOINT-BELOW-NO-DROP-77](GOTO-WAYPOINT-BELOW-NO-DROP-77.md): The automated walk gives up above a route point that lies below a ledge or steep bank, because it takes drops only after it has stood level with the point
+- [GRID-POINT-IN-SLOPE-NOT-COUNTED-78](GRID-POINT-IN-SLOPE-NOT-COUNTED-78.md): The automated walk stops on a stair whose path point lies inside the slope
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill
@@ -226,6 +227,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - TP-PICKER-OPEN-FRAME-COST-57 (no report page): The dbg tp list box redraws the whole paused world every frame: 100 ms a frame open against 16 ms closed
 - TP-PLACES-NO-DOOR-SEA-57 (no report page): Settlement list: Fields of Kummu arrives in the water (a place without a door used its cell middle)
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
+- [WALK-FALLS-OFF-RAMP-EDGE-78](WALK-FALLS-OFF-RAMP-EDGE-78.md): The automated walk can leave the open edge of a ramp and fall
 - [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
 - [WALK-ROUTE-LONG-PLAN-NO-ANSWER-75](WALK-ROUTE-LONG-PLAN-NO-ANSWER-75.md): The offline walk planner, asked for one 47,600-unit stretch over Red Mountain from Ghostgate to Citadel Vemynal, was still searching after 22 minutes with nothing printed, and was stopped
 - [WALK-ROUTE-RAMP-END-STEP-78](WALK-ROUTE-RAMP-END-STEP-78.md): The offline walk planner goes round a bridge whose ramp ends a step above the road, although it can be walked

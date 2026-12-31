@@ -2571,13 +2571,15 @@ class RoadLevelNoticeTests(unittest.TestCase):
     held notice line (the game's "Your ... skill increased to N." and "You should rest and meditate on what you've
     learned."), which the player reads and walks on from: no box, nothing to close, no harness event, so a walked rung
     goes on through it. The runs' on levelup handler answers only the level-up box, which opens after a full rest
-    asleep, by a script's EnableLevelupMenu or by dbg levelup, and no step of a walked rung does any of these; the
+    asleep, by a script's EnableLevelupMenu or by dbg levelup, and no step of a walked rung does any of these but the
+    road to the puzzle box (RESTS below), which may rest before its fights and answers the box itself; the
     level-up itself is played after the jumps of quests/main/from_blades_apprentice_to_vivec_informants (since v0.0.75;
     up to v0.0.74 after its declared gym visits).
     These read the engine and the macros as they stand: a notice made into a box, another way to open the box, or a
     rest in a walked rung fails here."""
 
-    WALKED = ('routes/walk_seyda_to_balmora', QUEST, CHAIN, BOX, NOTES, SHARN, ERRAND, TOMB, CULT, APPRENTICE)
+    WALKED = ('routes/walk_seyda_to_balmora', QUEST, CHAIN, NOTES, SHARN, ERRAND, TOMB, CULT, APPRENTICE)
+    RESTS = (BOX, 'quests/main/from_caius_orders_to_puzzle_box')   # since v0.0.78 (quests/main/seg_rest_when_low)
 
     @staticmethod
     def src(name):
@@ -2630,6 +2632,21 @@ class RoadLevelNoticeTests(unittest.TestCase):
                     self.assertNotIn('enablelevelupmenu', t.lower())
             # the handler stays the stop: a box none of these steps opens is something to look at, never a level-up
             self.assertIn('on levelup call quests/main/stop_on_event levelup', steps, entry)
+
+    def test_a_walked_rung_that_may_rest_answers_the_box(self):
+        box = re.compile(r'^(dbg (rest|wait|levelup)|aw_rest|aw_wait|aw_levelup)\b')
+        for entry in self.RESTS:
+            steps = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
+            # the rest until healed only, each inside its look at the health (quests/main/seg_health_ask, whole), never
+            # a rest at a fixed place of the script
+            ask = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_health_ask.awdbg')]
+            k = ask.index('dbg rest healed')
+            at = [i for i, t in enumerate(steps) if box.match(t.lower())]
+            self.assertTrue(at, entry)
+            for i in at:
+                self.assertEqual(steps[i - k:i - k + len(ask)], ask, entry)
+            self.assertIn('on levelup call quests/main/seg_levelup_due', steps, entry)
+            self.assertNotIn('on levelup call quests/main/stop_on_event levelup', steps, entry)
 
 
 class GoldLedgerTests(unittest.TestCase):

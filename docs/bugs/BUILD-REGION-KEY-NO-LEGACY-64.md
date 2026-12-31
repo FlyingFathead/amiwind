@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026 17:55 UTC, in v0.0.72-dev8, a report |
-| Status reason | Not seen or checked since v0.0.72-dev8 (5 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.66 (8c6bbc2ac2), 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev8 (6 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.66 (8c6bbc2ac2), 17 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | tools/unit_store.py LEGACY_SOURCES; tools/prepare_world_flora.py; tools/prepare_world_scenery.py |

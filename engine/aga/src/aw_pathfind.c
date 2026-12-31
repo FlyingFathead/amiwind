@@ -598,6 +598,16 @@ int AW_PathfindBackoutTaken(void){
 }
 /* ---- a point's place (GOTO-POINT-COUNTED-WHILE-BLOCKED-75, aw_pathfind.h): read only, SV_Move through the local
  * route's probes, at a point's credit only ---- */
+/* aw_localroute.h aw_lr_land_t: the player's box, or a point, dropped */
+static int lr_land(void *context,float x,float y,float top,float bottom,int box,float *z,float n[3]){
+    const lr_probe_t *w=(const lr_probe_t *)context;edict_t *e=w->p;vec3_t a,b;trace_t tr;
+    a[0]=b[0]=x;a[1]=b[1]=y;a[2]=top;b[2]=bottom;
+    tr=box?SV_Move(a,e->v.mins,e->v.maxs,b,w->type,e):SV_Move(a,vec3_origin,vec3_origin,b,w->type,e);
+    if(tr.startsolid || tr.allsolid)return 0;
+    if(tr.fraction>=1)return -1;
+    *z=tr.endpos[2];VectorCopy(tr.plane.normal,n);
+    return 1;
+}
 int AW_PathfindPointSurface(edict_t *p,const float point[3],int middle,float *floor_z,int *kind){
     float half=-p->v.mins[2],o,top,bottom,z=0,nz=0,dir[2],len,walk,end[3],tol;int k,blocker,have;
     if(floor_z)*floor_z=0;
@@ -613,6 +623,11 @@ int AW_PathfindPointSurface(edict_t *p,const float point[3],int middle,float *fl
     bottom=o-AW_PF_POINT_FLOOR-(middle?half:0);
     k=lr_floor(&lr_who,point[0],point[1],top,bottom,&z,&nz,&blocker);
     if(k==AW_LR_SOLID)k=lr_floor(&lr_who,point[0],point[1],o,bottom,&z,&nz,&blocker);   /* a low ceiling over it */
+    /* GRID-POINT-IN-SLOPE-NOT-COUNTED-78: a point inside a slope (aw_localroute.h AW_LocalSlopeFloor). In the Balmora
+     * Guild of Fighters (map bmfighters, Interior) point 30 lies in the stairs at local 248 66 -62: the ground under it
+     * is 7.5 higher and the box stands there with its feet at -47. Neither start above was free, the point kept its own
+     * height, and he stood on it and was told "another floor" */
+    if(k==AW_LR_SOLID && AW_LocalSlopeFloor(&lr_who,lr_land,point,o,half,p->v.maxs,&z)){k=AW_LR_OPEN;nz=1;}
     if(k==AW_LR_UNLOADED){if(kind)*kind=k;return AW_PF_SURF_UNLOADED;}
     have=(k==AW_LR_OPEN && nz>=AW_LR_WALKABLE_Z) || k==AW_LR_WATER;   /* a floor (under the water too: a ford) */
     if(k==AW_LR_SOLID){have=1;z=o;}

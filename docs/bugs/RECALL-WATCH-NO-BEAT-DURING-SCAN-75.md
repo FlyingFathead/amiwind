@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev9 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev9. |
+| Status reason | Not seen or checked since v0.0.75-dev9 (3 releases); the last look: first noticed, 20 December 2026. |
 | Filed | By the developer, on 20 December 2026 at 13:14 UTC, in v0.0.75-dev10 |
 | Closed | Not closed |
 | Where | the developers' local search index of the project files |

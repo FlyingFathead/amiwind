@@ -18,7 +18,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 18 December 2026 01:31 UTC, in v0.0.74, a report |
-| Status reason | Not seen or checked since v0.0.74 (3 releases); the last look: a sighting, 18 December 2026. |
+| Status reason | Not seen or checked since v0.0.74 (4 releases); the last look: a sighting, 18 December 2026. |
 | Filed | By a build check, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the build container's mounted source tree, tools/docs_index.py write |

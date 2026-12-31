@@ -1,12 +1,21 @@
 # DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78: The automated fight walks in a straight line to a distant target and gives up at the first wall it cannot step round
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.78-dev3 at 2026-12-30 21:00 +0200: The automated fight, started on a ramp in Arkngthand, Hall of Centrifuge, walked straight toward two bandits on the floor below, off the edge of the ramp, and reached neither; from the ledge before the door to the Cells of Hollow Hand it did not reach a bandit standing below the ledge in five tries.
+- Reported with v0.0.78-dev6 at 2026-12-31 05:43 +0200: Seen again in Arkngthand, Hall of Centrifuge (map ri0affe0bf72, Interior): the automated fight walked straight at an enemy on the floor below and left the upper ramp at local 22 633 223, a drop of about 150 units.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 30 December 2026, in v0.0.78-dev3 |
-| Last checked | 30 December 2026 19:00 UTC, in v0.0.78-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 30 December 2026, in v0.0.78-dev3. |
+| Last checked | 31 December 2026 03:43 UTC, in v0.0.78-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 31 December 2026, in v0.0.78-dev6. |
 | Filed | By the developer, on 30 December 2026 at 18:17 UTC, in v0.0.78-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen, from the middle of the village to a mudcrab on the shore south-west of it; the command dbg npcattack |
@@ -39,13 +48,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-30 | v0.0.78-dev3 | noticed | v0.0.78-dev3 | `seyda` (exterior, the base game) | global -13310 -74931 12; local -511 -812 3; facing SW 205, tilt P:-1; cell Seyda Neen (-2, -10); Bitter Coast Region; from a session report | `mudcrab`, Mudcrab, reference 332137; position -669 -1180 20 | developer | - |
 | 2026-12-30T18:17Z | v0.0.78-dev4 | filed | - | - | - | - | the developer | - |
 | 2026-12-30 21:00 +0200 | v0.0.78-dev3 | seen again | v0.0.78-dev3 image, engine of 2897dac831 | `ri0affe0bf72` (interior, the base game) | local 53 616 235; facing NE 028, tilt P:0; cell Arkngthand, Hall of Centrifuge; from a session report | - | session | The automated fight, started on a ramp in Arkngthand, Hall of Centrifuge, walked straight toward two bandits on the floor below, off the edge of the ramp, and reached neither; from the ledge before the door to the Cells of Hollow Hand it ... |
+| 2026-12-31 05:43 +0200 | v0.0.78-dev6 | seen again | - | - | - | - | - | Seen again in Arkngthand, Hall of Centrifuge (map ri0affe0bf72, Interior): the automated fight walked straight at an enemy on the floor below and left the upper ramp at local 22 633 223, a drop of about 150 units. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-30: reported in v0.0.78-dev3
 - 2026-12-30 21:00 +0200: seen again in v0.0.78-dev3: The automated fight, started on a ramp in Arkngthand, Hall of Centrifuge, walked straight toward two bandits on the floor below, off the edge of the ramp, and reached neither; from the ledge before the door to the Cells of Hollow Hand it ...
+- 2026-12-31 05:43 +0200: seen again in v0.0.78-dev6: Seen again in Arkngthand, Hall of Centrifuge (map ri0affe0bf72, Interior): the automated fight walked straight at an enemy on the floor below and left the upper ramp at local 22 633 223, a drop of about 150 units.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -150,6 +170,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GOTO-TARGET-OLD-MAP-FRAME-77](GOTO-TARGET-OLD-MAP-FRAME-77.md): After a map border crossing, the route walk aims at its next point in the previous map's local coordinates, so a near point reads as thousands of units away and the walk fails
 - [GOTO-WAYPOINT-BELOW-NO-DROP-77](GOTO-WAYPOINT-BELOW-NO-DROP-77.md): The automated walk gives up above a route point that lies below a ledge or steep bank, because it takes drops only after it has stood level with the point
+- [GRID-POINT-IN-SLOPE-NOT-COUNTED-78](GRID-POINT-IN-SLOPE-NOT-COUNTED-78.md): The automated walk stops on a stair whose path point lies inside the slope
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill
@@ -219,6 +240,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - TP-PICKER-OPEN-FRAME-COST-57 (no report page): The dbg tp list box redraws the whole paused world every frame: 100 ms a frame open against 16 ms closed
 - TP-PLACES-NO-DOOR-SEA-57 (no report page): Settlement list: Fields of Kummu arrives in the water (a place without a door used its cell middle)
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
+- [WALK-FALLS-OFF-RAMP-EDGE-78](WALK-FALLS-OFF-RAMP-EDGE-78.md): The automated walk can leave the open edge of a ramp and fall
 - [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
 - [WALK-ROUTE-LONG-PLAN-NO-ANSWER-75](WALK-ROUTE-LONG-PLAN-NO-ANSWER-75.md): The offline walk planner, asked for one 47,600-unit stretch over Red Mountain from Ghostgate to Citadel Vemynal, was still searching after 22 minutes with nothing printed, and was stopped
 - [WALK-ROUTE-RAMP-END-STEP-78](WALK-ROUTE-RAMP-END-STEP-78.md): The offline walk planner goes round a bridge whose ramp ends a step above the road, although it can be walked

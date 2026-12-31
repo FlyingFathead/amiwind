@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 1 December 2026, in v0.0.71-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71-dev4 (6 releases); the last look: first noticed, 1 December 2026. |
+| Status reason | Not seen or checked since v0.0.71-dev4 (7 releases); the last look: first noticed, 1 December 2026. |
 | Filed | By someone not recorded, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
 | Closed | Not closed |
 | Where | the gate's public-text checks |

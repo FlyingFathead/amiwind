@@ -1,6 +1,6 @@
 # First-person geometry and sprite experiment
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -18,6 +18,7 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 - [Detailed-model depth arithmetic candidate](#detailed-model-depth-arithmetic-candidate)
 - [Investigation: first-person hands rendered as sprites](#investigation-first-person-hands-rendered-as-sprites)
 - [The equipped weapon in first person (v0.0.59)](#the-equipped-weapon-in-first-person-v0059)
+- [The held item's near cut (v0.0.78)](#the-held-items-near-cut-v0078)
 - [Weapon sway: AmiWind groove or Morrowind stiff (v0.0.61)](#weapon-sway-amiwind-groove-or-morrowind-stiff-v0061)
 - [Bows, crossbows and thrown weapons (v0.0.61)](#bows-crossbows-and-thrown-weapons-v0061)
 - [The view's own field of view, sleeves and held lights (v0.0.61-dev3)](#the-views-own-field-of-view-sleeves-and-held-lights-v0061-dev3)
@@ -384,6 +385,14 @@ arms and the weapon model are loaded only while that weapon is equipped; if a
 file is missing the bare hands stay, with one console line. The first-person
 shield block also accepts the shared item models.
 
+## The held item's near cut (v0.0.78)
+
+A model is cut where it comes nearer to the eye than five units. The hands and arms have had a nearer cut, 1.25 units,
+since v0.0.29. The weapon, shield, candle or lantern in the hand did not, so a long axe head lost the blade that leans
+towards the eye, with a straight edge well inside the picture, and more or less of it as the hands swayed or swung.
+Since v0.0.78 a held item is cut at the same 1.25 units (`r_alias.c` `R_AliasSetUpTransform`; checked by
+`tests/test_fist_near_clip_native.py`). The old baked torch arms keep the five units.
+
 ## Weapon sway: AmiWind groove or Morrowind stiff (v0.0.61)
 
 How the held hands and weapon move in first person is a saved choice, `aw_fp_sway`, in Options > Controls >
@@ -391,8 +400,11 @@ Weapon sway, on the console as `dbg camera sway 1` / `dbg camera sway 2`:
 
 | Value | Name | What it does |
 | --- | --- | --- |
-| 1 (the default) | AmiWind groove | The hands sway forward and back with the stride (Quake's view model bob) and the ready hands play their idle clip. |
-| 2 | Morrowind stiff | The hands stay still on the screen: no stride sway, the idle clip held on its first frame; only drawing, putting away and the attack move them. |
+| 1 (the default up to v0.0.78-dev5) | AmiWind groove | The hands sway forward and back with the stride (Quake's view model bob) and the ready hands play their idle clip. |
+| 2 (the default) | Morrowind stiff | The hands stay still on the screen: no stride sway, the idle clip held on its first frame; only drawing, putting away and the attack move them. |
+
+The original keeps the hands still, and since v0.0.78-dev6 so does AmiWind unless the player asks for the groove. A
+setting saved while the groove was the default is changed once; a choice made after that stays.
 
 The eye's own walking bob (`cl_bob`) is a separate setting and is not changed by either. The sway's arithmetic is
 small: one square root and seven sines a frame, and the sines come from the engine's table (`Q_SinRad`), not from

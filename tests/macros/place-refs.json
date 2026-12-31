@@ -4,7 +4,6 @@
  "game_data": {
   "Bloodmoon.esm": "bd27090d0e6ad4c1bf1abc83f1a2dac56fcc82cae7bfe8263c413fb301801357",
   "Morrowind.esm": "5c3c8c2cbd20e25901b59b3ece33d36b7ef0e3d60ad8d11828bcc61a5ead1647",
-  "Bloodmoon.esm": "bd27090d0e6ad4c1bf1abc83f1a2dac56fcc82cae7bfe8263c413fb301801357",
   "Tribunal.esm": "2ace511f23cc2a9ddd5f3aa59c7919789b9378cf4b17c8ae3375dd6b782f3f2b"
  },
  "generator": "tools/place_refs.py --data-files DIR --regions WORLD/regions.awr --write",
@@ -5274,6 +5273,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 397568,
+   "cell": "Imperial Prison Ship",
+   "position": [
+    34.3,
+    806.4,
+    134.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 405515,
    "cell": "Vivec, Palace of Vivec",
    "position": [
@@ -6241,6 +6251,18 @@
     3360.0,
     -15807.0,
     3746.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 83144,
+   "object": "Snowy Granius",
+   "master": "Morrowind.esm",
+   "cell": "0,-2",
+   "position": [
+    539.0,
+    -13474.0,
+    2499.0
    ],
    "from": "placed"
   },

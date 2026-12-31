@@ -1,5 +1,5 @@
 #% macro 1
-#% what: A waypoint file (tests/macros/waypoints/FILE.awpoint) walked from its first point to its last: a point not reached walked again from there, a fight first; never skipped or teleported
+#% what: A waypoint file (waypoints/FILE.awpoint) walked by HOW, whole or a stretch: a point not reached walked again from there, a fight first; no skip, no teleport; a walk the game refuses stops the run
 #% feature: quest-main
 #% register: none
 #% todo: DBG-READMAP-ROUTE-77, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -11,18 +11,27 @@
 #% expect: loaded
 #% budget: 3600
 #% last-pass: unrecorded
-#% args: FILE
+#% args: FILE HOW
 #% end
-# DBG-READMAP-ROUTE-77: call quests/main/seg_waypoint FILE, a route of the waypoint library (tests/macros/waypoints/
-# FILE.awpoint, the session carries it) walked by dbg goto waypoint FILE run path: every point in turn by the walk of
+# DBG-READMAP-ROUTE-77: call quests/main/seg_waypoint FILE HOW, a route of the waypoint library (tests/macros/waypoints/
+# FILE.awpoint, the session carries it) walked by dbg goto waypoint FILE HOW: every point in turn by the walk of
 # dbg goto point (the run key, the path grid where the cell has one, the engine's collision and slopes), one done line
-# at its end or at the point it did not reach. A walk that ended failed is walked again from the point it ended at
-# (resume), someone fighting the player fought first, up to 8 times; the first walk starts afresh, so no earlier walk's
-# point is taken. The file's notes are printed at their points (goto: note at point N of M) and change nothing. The
-# file is checked whole before a step is walked: a refused file walks nothing and ends failed with its line named.
-dbg goto waypoint $1 run path
+# at its end or at the point it did not reach. HOW is the walk's words, one quoted argument: "run path" for the whole
+# file, "run path to 88" for its first 88 points (no FIND: the stretch ends at that point), "run path from 89" for the
+# rest of it (since v0.0.78, so a macro can look at the player's health on the way: the road to Arkngthand). A walk that
+# ended failed is walked again from the point it ended at, to the stretch's own last point (resume: the game keeps
+# both), never from the start; someone fighting the player is fought first, up to 8 times. The first walk of a call
+# starts afresh, so no earlier walk's point is taken. The file's notes are printed at their points (goto: note at point
+# N of M) and change nothing.
+# Only a walk that began can be resumed, and its done line says so ("from 106 or resume walks on from there"). One the
+# game refuses before its first step (no game in play, the file not there or a line of it refused, "goto: done: failed:
+# refused: ...; nothing walked") keeps no point and no stretch: a resume after it would walk the whole file from its
+# first point, its USE lines too. So the words are asked for after every failed walk, the first and each resumed one,
+# and a refusal stops the run there with the game's reason in the trace (since v0.0.78).
+dbg goto waypoint $1 $2
 waitfor line "goto: done" timeout 1800
 if line "goto: done: failed"
+assert line "resume walks"
 until line "goto: done: reached" tries 8
 if hostile
 dbg fightallhostiles once
@@ -30,5 +39,8 @@ waitfor line "killed, " timeout 300
 end
 dbg goto waypoint $1 run path resume
 waitfor line "goto: done" timeout 1800
+if line "goto: done: failed"
+assert line "resume walks"
+end
 end
 end

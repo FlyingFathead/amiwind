@@ -19,7 +19,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 10 December 2026 23:57 UTC, in v0.0.73-dev2, a report |
-| Status reason | Not seen or checked since v0.0.73-dev2 (4 releases); the last look: a sighting, 10 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev2 (5 releases); the last look: a sighting, 10 December 2026. |
 | Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | tests/test_build_parallel.py test_processes_keep_order_and_limit_nested_threads |

@@ -29,6 +29,8 @@
 # stand (the line from the eye met the Dwemer bookshelf it lies on, register ARK-PUZZLE-BOX-NO-FOCUS-74, open). That
 # forced target is gone: a blocked use fails the box's stage there by name, as every other interact failure does, until
 # the engine's focus reaches the box as a player's does.
+# Three units decide it (31 December 2026): from local 849 695 the box is in view over the edge of its shelf, from 852
+# 696 it is not, and a walk nearer only hides it more. So a use that failed is made once more from a stretch back.
 echo ladder ark: leg 5 of 5, the Dwemer puzzle box in Arkngthand, Cells of Hollow Hand, reference 369136
 until line "goto: done: reached" tries 4
 if hostile
@@ -48,6 +50,12 @@ waitfor line "killed, " timeout 300
 end
 dbg interact ref 369136 walk path
 waitfor line "interact: done" timeout 300
+if line "interact: done: failed"
+dbg goto point 812 716 3688 walk path
+waitfor line "goto: done" timeout 120
+dbg interact ref 369136 walk path
+waitfor line "interact: done" timeout 300
+end
 waitfor journal A1_2_AntabolisInformant = 7 timeout 10
 waitfor item misc_dwrv_ark_cube00 = 1 timeout 10
 if hostile

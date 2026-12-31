@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe), 19 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 18 December 2026. Its last fix step: shipped, v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe), 19 December 2026. |
 | Filed | By the developer, on 18 December 2026 at 13:30 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
 | Where | the project's page checks for dialogue features and for the reproduction library, right after old fixed entries were closed |

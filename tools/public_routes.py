@@ -92,7 +92,7 @@ OWN_ROUTES = ('balmora_east_to_caius.awpoint', 'balmora_hills_to_caius.awpoint',
               'central_area_to_caius.awpoint', 'guild_to_arkngthand.awpoint', 'moonmoth_to_balmora.awpoint',
               'moonmoth_to_caius.awpoint', 'pelagiad_to_moonmoth.awpoint', 'seyda_neen_to_caius.awpoint',
               'seyda_neen_to_moonmoth.awpoint', 'seyda_neen_to_pelagiad.awpoint', 'seyda_to_pelagiad.awpoint',
-              'strider_port_to_caius.awpoint')
+              'signpost_to_caius.awpoint', 'strider_port_to_caius.awpoint')
 END_ROW = re.compile(r'^# (?P<which>from|to): (?P<name>.+) \(cell (?P<cx>-?[0-9]+),(?P<cy>-?[0-9]+), global '
                      r'(?P<x>-?[0-9]+) (?P<y>-?[0-9]+)\)$')
 # The regions whose name in the game is not their record's (the cell reference names a region by its record): the

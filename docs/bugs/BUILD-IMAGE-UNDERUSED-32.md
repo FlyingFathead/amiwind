@@ -72,7 +72,7 @@
 | Severity | high: Regressed in v0.0.62-dev1 (was medium): Several image passes run serially or leave most CPUs idle, slowing builds. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-29: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there |
+| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the image stage of v0.0.78-dev5 took 849.5 s, most of it the final step; the time spent queued is measured apart from the disk time |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.62-dev1 (commit not recorded) |
 
@@ -192,9 +192,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22 01:43 +0200: seen again in v0.0.75: Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores.
 - 2026-12-24 10:41 +0200: seen again in v0.0.76-dev3: Seen again on v0.0.76-dev3: with every world stage reused, the image step ran on about 4 of its 24 cores for several minutes while its small sub-steps ran one after another.
 - 2026-12-25 22:11 +0200: seen again in v0.0.76: Seen again in the v0.0.76 release build: the image stage averages about 6 of 24 cores over 822 s, with serial stretches in its final steps (expansion stores and effect links, the actor spec check, the CHIM world volume's readback and ...
-- 2026-12-29: deferred by the maintainer: renewed by the maintainer at the v0.0.77 release, moved to v0.0.78, among the first to be solved there
 - 2026-12-29 05:40 +0200: seen again in v0.0.77: The v0.0.77 release build's image stage again ran under half its cores with units queued (952 s, about 5 of 24 cores on average).
 - 2026-12-29 06:25 +0200: seen again in v0.0.77: Seen again in the v0.0.77 matched build without the serial link: the image stage ran on about one and a half of its cores for about five minutes before its room step.
+- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): the image stage of v0.0.78-dev5 took 849.5 s, most of it the final step; the time spent queued is measured apart from the disk time
 
 <!-- END GENERATED TIMELINE -->
 

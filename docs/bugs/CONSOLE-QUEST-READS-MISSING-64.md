@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 11 November 2026, in v0.0.64-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev4 (13 releases); the last look: first noticed, 11 November 2026. Its last fix step: shipped, v0.0.66 (8c6bbc2ac2), 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev4 (14 releases); the last look: first noticed, 11 November 2026. Its last fix step: shipped, v0.0.66 (8c6bbc2ac2), 17 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | the console command table and the dbg mwscript call list |

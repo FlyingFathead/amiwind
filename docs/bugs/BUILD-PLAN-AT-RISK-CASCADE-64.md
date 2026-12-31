@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 02:01 UTC, in v0.0.72-dev8, a report |
-| Status reason | Not seen or checked since v0.0.72-dev8 (5 releases); the last look: a sighting, 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev8 (6 releases); the last look: a sighting, 8 December 2026. |
 | Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | tools/build.py: the start-up resource plan and the reuse preflight |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev8 (3 releases); the last look: first noticed, 16 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev8 (4 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By a worker, on 16 December 2026 at 17:27 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | the macro runs of the gym tours that open the gym log (gym/tour_security and the other tours): the log is written into the play copy's saves folder and is not kept with the run; reproduced by the automated run of the macro gym/tour_security (tests/macros/gym/tour_security.awdbg, the step at line 20; page docs/MACROS.md) |

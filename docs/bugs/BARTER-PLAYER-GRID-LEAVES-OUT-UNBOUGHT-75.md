@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev9 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb), 20 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev9 (3 releases); the last look: first noticed, 20 December 2026. Its last fix step: shipped, v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb), 20 December 2026. |
 | Filed | By a worker, on 20 December 2026 at 10:27 UTC, in v0.0.75-dev9 |
 | Closed | Not closed |
 | Where | The Barter window, the player's grid, at a merchant who does not buy every kind |

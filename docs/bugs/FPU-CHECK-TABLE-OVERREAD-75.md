@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 December 2026, in v0.0.75-dev6 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026, in v0.0.75-dev6, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev6 (d02ec1eb5, build 2026_12_19_v0.0.75-dev6_full-v0.0.75-dev6_d02ec1e), 19 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev6 (3 releases); the last look: first noticed, 19 December 2026. Its last fix step: shipped, v0.0.75-dev6 (d02ec1eb5, build 2026_12_19_v0.0.75-dev6_full-v0.0.75-dev6_d02ec1e), 19 December 2026. |
 | Filed | By the developer, on 19 December 2026 at 16:58 UTC, in v0.0.75-dev5 |
 | Closed | Not closed |
 | Where | the builder's engine check for the 68060 (tools/check_fpu_unimplemented.py, --cpu 68060) |
@@ -75,6 +75,7 @@ Family: FPU and CPU behaviour (68040/68060) (`fpu-cpu`). Results must not depend
 - [EXTENTS-FPU-RULE-31](EXTENTS-FPU-RULE-31.md): Surface extents and lightmap sizes depended on the FPU's arithmetic
 - [FIGHT-ASIN-FPU-UNIMPL-75](FIGHT-ASIN-FPU-UNIMPL-75.md): The automatic fight's ally turn used the library arcsine, which reaches instructions the 68040 does not implement
 - [FPU-CHECK-MISALIGNED-DECODE-73](FPU-CHECK-MISALIGNED-DECODE-73.md): The engine build's instruction check reads the first instructions of about one function in five out of step, after text or a table stored before it, and cannot see a trapping instruction there
+- [FPU-CHECK-SPLIT-ROW-FOLLOWED-78](FPU-CHECK-SPLIT-ROW-FOLLOWED-78.md): The 68060 instruction check follows a branch that is half text and half function
 - [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have
 - [FPU-SUPPORT-MMULIB-SETPATCH-41](FPU-SUPPORT-MMULIB-SETPATCH-41.md): The MMULib 68060.library stops the boot with an alert on the AmiWind boot disk, which runs no SetPatch
 - [REPAIR-AMOUNT-EXTENDED-PRECISION-75](REPAIR-AMOUNT-EXTENDED-PRECISION-75.md): A successful repair can restore one condition point less than the original when the tool's quality times the roll falls just below a whole number

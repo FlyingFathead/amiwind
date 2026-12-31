@@ -19,7 +19,7 @@ qboolean noclip_anglehack;
 cvar_t cl_forwardspeed={"cl_forwardspeed","200",false,false,200};
 cvar_t chase_active={"chase_active","0",false,false,0};
 cvar_t scr_viewsize={"viewsize","100",false,false,100};
-extern cvar_t aw_torch_depth_bob, cl_rollangle, aw_noclipwobble;
+extern cvar_t aw_fp_sway, aw_torch_depth_bob, cl_rollangle, aw_noclipwobble;
 extern mdl_t *pmdl;
 static mdl_t synthetic_model;
 static int torch_equipped, bob_registered;
@@ -63,9 +63,22 @@ int main(void){
  vec3_t point={4.5f,2,-2},world_camera,world_angles;
  float bob;int i,j,k,y,n,legacy_visible=0,legacy_clipped=0;
  V_Init();assert(bob_registered==1);cl_rollangle.value=0;
+ assert(aw_fp_sway.archive && aw_fp_sway.value==2);
  synthetic_model.scale[0]=synthetic_model.scale[1]=synthetic_model.scale[2]=1;
  for(i=0;i<9;i++)for(j=0;j<4;j++)for(k=0;k<3;k++)for(y=0;y<3;y++){
-  setup(phases[i],speeds[j],pitches[k],yaws[y]);torch_equipped=1;
+  setup(phases[i],speeds[j],pitches[k],yaws[y]);torch_equipped=0;
+  aw_fp_sway.value=2;V_CalcRefdef();assert(aw_fp_stiff);
+  VectorCopy(cl.viewent.origin,stable_origin);
+  VectorCopy(r_refdef.vieworg,world_camera);VectorCopy(r_refdef.viewangles,world_angles);
+  aw_fp_sway.value=1;V_CalcRefdef();assert(!aw_fp_stiff);
+  AngleVectors(cl.viewangles,fwd,right,up);bob=V_CalcBob();
+  for(n=0;n<3;n++){
+   assert(fabs(cl.viewent.origin[n]-stable_origin[n]-fwd[n]*bob*.4f)<.0001f);
+   assert(fabs(r_refdef.vieworg[n]-world_camera[n])<.0001f);
+   assert(fabs(r_refdef.viewangles[n]-world_angles[n])<.0001f);
+  }
+  /* Keep the torch comparison below in the optional groove mode. */
+  torch_equipped=1;
   aw_torch_depth_bob.value=0;bob=V_CalcBob();V_CalcRefdef();
   VectorCopy(cl.viewent.origin,stable_origin);VectorCopy(cl.viewent.angles,stable_angles);
   VectorCopy(r_refdef.vieworg,world_camera);VectorCopy(r_refdef.viewangles,world_angles);

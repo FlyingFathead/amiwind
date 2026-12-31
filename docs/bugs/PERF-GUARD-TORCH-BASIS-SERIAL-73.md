@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 12 December 2026, in v0.0.73-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev6 (4 releases); the last look: first noticed, 12 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev6 (5 releases); the last look: first noticed, 12 December 2026. |
 | Filed | By the developer, on 12 December 2026 at 15:01 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the builder's performance guard, the image step's torch guards |

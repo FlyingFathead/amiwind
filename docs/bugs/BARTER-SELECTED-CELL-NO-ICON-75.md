@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 December 2026, in v0.0.75-dev9 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75 (b5969fed70, merged in 1d0802ffa8), 21 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev9 (3 releases); the last look: first noticed, 20 December 2026. Its last fix step: shipped, v0.0.75 (b5969fed70, merged in 1d0802ffa8), 21 December 2026. |
 | Filed | By the developer, on 20 December 2026 at 09:46 UTC, in v0.0.75-dev9 |
 | Closed | Not closed |
 | Where | the Barter window, every tab, both the merchant's and the player's side (Arrille's Tradehouse in Seyda Neen); reproduced by the automated run of the macro mechanics/barter/barter_window_keys (tests/macros/mechanics/barter/barter_window_keys.session, the step at line 1; page docs/MACROS.md) |

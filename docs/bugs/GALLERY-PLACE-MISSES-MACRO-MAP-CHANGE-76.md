@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.75-dev11 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75-dev11. |
+| Status reason | Not seen or checked since v0.0.75-dev11 (3 releases); the last look: first noticed, 22 December 2026. |
 | Filed | By a worker, on 22 December 2026 at 11:08 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the toolkit's gallery: the place line of a session's stills and clips; reproduced by the automated run of the macro mechanics/rest-wait/rest_wait_end_lines (tests/macros/mechanics/rest-wait/rest_wait_end_lines.awdbg, the step at line 31; page docs/MACROS.md) |

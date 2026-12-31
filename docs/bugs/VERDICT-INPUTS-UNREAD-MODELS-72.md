@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: first noticed, 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (6 releases); the last look: first noticed, 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 14:09 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | the actor geometry verdict's input reading (tools/actor_verdict.py: creature_inputs, resident_inputs, the targeted run) |

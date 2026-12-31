@@ -18,7 +18,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026 07:17 UTC, in v0.0.74-dev7, a report |
-| Status reason | Not seen or checked since v0.0.74-dev7 (3 releases); the last look: a sighting, 16 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev7 (4 releases); the last look: a sighting, 16 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the development snapshot delivery chain, before the source hand-over |

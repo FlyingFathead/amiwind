@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
+_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1475,7 +1475,12 @@ player faced (a person's or creature's for 8 seconds, the map's while the scene 
 step in that heading again, while the same place from another side stays open; then the way is planned again
 from where he stands, 8 times at most. A grid route is weighed against the local route over the whole way left:
 the grid's length with the ways to its first point and from its last one, against the length the local route
-checked and its estimate of the rest; never against the straight line. The local route plans on the player's own
+checked and its estimate of the rest; never against the straight line. A local route to a person or creature that
+ends where a floor or a wall hides it gives way to the grid route when that one ends better: in its sight, or on its
+floor when the local route does not (since v0.0.78). A person or creature that walks on while the
+way to it is walked is planned to again where it stands now, once it is more than the walk's stop (48) from where
+the way was planned to, its height counted, 8 times a run at most (since v0.0.78; the line says `has walked on`):
+the last piece and a plan after a stall no longer go to where it stood before. The local route plans on the player's own
 floor and ends on the level within the walk's stop of a person, a creature or a target without a measured box, and
 within the use reach less its margin of a measured object's box (since v0.0.76: at the height of the box's point
 nearest the eye, never nearer than the walk's stop; a stall's way round keeps the stop); from there the walk goes

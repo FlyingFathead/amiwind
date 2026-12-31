@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 27 December 2026, in v0.0.77-dev4 |
 | Last checked | 27 December 2026 14:29 UTC, in v0.0.77-dev4, a report |
-| Status reason | Came back (reopened 2 times; last between v0.0.77-dev4 and v0.0.77-dev4). |
+| Status reason | The fix shipped in v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de), 31 December 2026; not confirmed in play yet. Came back 2 times; last between v0.0.77-dev4 and v0.0.77-dev4. |
 | Filed | By the developer, on 25 December 2026 at 21:58 UTC, in v0.0.76 |
 | Closed | Not closed |
 | Reopened | &bull; 26 December 2026, 17:37 UTC, version v0.0.77-dev2<br>&bull; 27 December 2026, 14:29 UTC, version v0.0.77-dev4 |
@@ -42,6 +42,13 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.78-dev6 (3dbf6de9) | 2026-12-31 | gate 18577 | The last part of the automated walk into Balmora follows a route checked against the collision of the town. Fix commit 2ee0d6c756. |
+| shipped | the v0.0.78-dev6 snapshot build | v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de) | 2026-12-31 06:17 +0200 | the delivered build's commit 3dbf6de92 holds the fix commit 3dbf6de9 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -74,6 +81,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-27 16:29 +0200: seen again in v0.0.77-dev4: Seen again on v0.0.77-dev4 on the Pi: a scripted walk leaving Caius Cosades house for the road out of Balmora took the slope below the house and stuck between rocks; the stuck test could not move the player (24 hops, no distance).
 - 2026-12-27 16:29 +0200: v0.0.77-dev4: Came back in v0.0.77-dev4 after its fix (v0.0.77-dev3, v0.0.77-dev4, closed internally) did not hold: Seen again on v0.0.77-dev4 on the Pi: a scripted walk leaving Caius Cosades house for the road out of Balmora took the slope below the ...
 - 2026-12-27T14:29Z: came back in v0.0.77-dev4 (closed internally in v0.0.77-dev4 before): Seen again on v0.0.77-dev4 on the Pi: a scripted walk leaving Caius Cosades house for the road out of Balmora took the slope below the house and stuck between rocks; the stuck test could not move the player (24 hops, no distance).
+- 2026-12-31: fixed in source: a gated commit, v0.0.78-dev6 (3dbf6de9); gate 18577: The last part of the automated walk into Balmora follows a route checked against the collision of the town.
+- 2026-12-31 06:17 +0200: shipped: the v0.0.78-dev6 snapshot build, v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de); the delivered build's commit 3dbf6de92 holds the fix commit 3dbf6de9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -178,6 +187,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68](COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68.md): A fight between two actors comes back as a fight against the player after a load or when their area joins again
 - [COMBAT-SETUP-DICE-BLOCK-33](COMBAT-SETUP-DICE-BLOCK-33.md): The Arena setup offers no dice/style choice before a fight, and there is no block button
 - [COMBAT-SHIELD-EFFECT-NO-ARMOR-61](COMBAT-SHIELD-EFFECT-NO-ARMOR-61.md): A Shield effect on the player does not lower the damage of the blows that land on the player
+- [COMBAT-SKILL-ROW-WORDS-READ-AS-ZERO-78](COMBAT-SKILL-ROW-WORDS-READ-AS-ZERO-78.md): A fighter's skill row that holds a word is read as skills of zero
 - [COMBAT-STYLE-PRESETS-62](COMBAT-STYLE-PRESETS-62.md): Requested: combat style presets for fights, such as the dice and best-attack choices, chosen before a fight
 - [COMBAT-THINK-COST-68040-54](COMBAT-THINK-COST-68040-54.md): On the slow 68040 preset one combat decision step (think) costs 34 ms with one fighter and 44 ms with four
 - [COMBAT-WEAPON-CHOICE-SKILL-66](COMBAT-WEAPON-CHOICE-SKILL-66.md): The weapon a fighter took into a fight ignored its skills: the highest maximum damage won
@@ -525,6 +535,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72](SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72.md): With fights switched off for debugging, a creature hit by a damage spell strong enough to kill it stays standing
 - [SPELL-DOT-KILL-NOT-PLAYERS-76](SPELL-DOT-KILL-NOT-PLAYERS-76.md): An actor killed by a damage-over-time spell the player cast does not count as killed by the player
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file
+- [SPELL-RESISTED-NO-MESSAGE-78](SPELL-RESISTED-NO-MESSAGE-78.md): A spell resisted in full shows no message
 - [STEAL-WITNESS-NO-ATTACK-69](STEAL-WITNESS-NO-ATTACK-69.md): NPCs who see the player steal shout but often do not turn hostile; the reaction differs from NPC to NPC and does not follow the original crime rule
 - [STEAL-WITNESSED-NO-CRIME-60](STEAL-WITNESSED-NO-CRIME-60.md): Taking an owned item in full view of its owner or other people has no consequence
 - [STOLEN-GOODS-SOLD-BACK-TO-OWNER-75](STOLEN-GOODS-SOLD-BACK-TO-OWNER-75.md): An item stolen from a merchant can be sold back to him without consequence

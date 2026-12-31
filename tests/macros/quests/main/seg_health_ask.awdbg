@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The player's health compared with its maximum by the rest window, once: a rest until healed where it offers one, its own words when nothing is left to heal, or its refusal and a line for the operator
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 700
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.78): one look at the player's health before a danger he knows of, for a
+# caller that decides by it. A script's own condition reads the health he has now and compares it with a number only,
+# never with his maximum, and the maximum is no fixed number: it differs from character to character and grows with the
+# levels. The rest window compares the two itself: with health and magicka full it offers no Until Healed, and dbg rest
+# healed says so ("nothing to heal: health and magicka are full", no hours passed). That line, printed at the moment it
+# is asked, is the only one a caller takes as healed:
+#   call quests/main/seg_health_ask
+#   if line "nothing to heal: health and magicka are full"
+#   (the door, the crank, the way on)
+#   end
+# Anything else is not healed yet, and the caller asks again: a rest that ran (it healed him, or it was cut short), the
+# level-up box it opened (its choices may raise the maximum: the wait of two seconds at the head of the next ask lets
+# the run's on levelup line answer it), a fight before it (whoever fights the player is fought first).
+# A rest the window refuses (an enemy near, a town, the water) cannot be compared here: its reason is printed, then the
+# line for the operator, who compares the health with its maximum himself, and ten seconds pass, in which an enemy near
+# may come and be fought or go. Nothing is drunk here: a potion is kept for the fight, where dbg autoheal drinks it.
+sleep 2
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest healed
+waitfor line "dbg rest: " timeout 300
+if line "dbg rest: REFUSED"
+echo OPERATOR health not verified here no rest is offered compare health with its maximum before going on
+sleep 10
+end

@@ -7,7 +7,7 @@ its calls expanded with their words as the executor expands them), each printed 
 completed step, with the lines the game prints while it runs (dbg completegamerestart, the intro's speech lines, dbg
 charactermenu, dbg interact, dbg reader, dbg autodialogue and the Event lines of dbg events) in the forms of the
 engine's sources (aw_loadfail.c, aw_intro.c, aw_charmenu_rules.c, aw_interact.c, aw_reader.c, aw_autodial_rules.c,
-aw_events.c). The run as Hors (Nord, Barbarian, the Steed) passes, and so does the same run with another character's
+aw_events.c). The ship's guard, who leads the player up the hold's stairs, is a model of his own (Guard). The run as Hors (Nord, Barbarian, the Steed) passes, and so does the same run with another character's
 words; a character window that fails, a missing greeting and a run that stops at the ship fail at the stage named.
 The kept stage's quick save and load are the console wrappers (mechanics/saves/console_quicksave, console_quickload;
 DBG-SAVE-LOAD-CONSOLE-75): their if and else run as the executor runs them (aw_exec.c), the dbg forms on an image
@@ -34,6 +34,7 @@ MACROS = ROOT / 'tests' / 'macros'
 SEGMENTS = ('quests/main/seg_restart_ship', 'quests/main/seg_restart_pier', 'quests/main/seg_restart_register',
             'quests/main/seg_restart_release')
 HORS = ('Hors', 'Nord', 'Barbarian', 'charioteer')
+UNTIL = re.compile(r'^until line "([^"]*)" tries (\d+)$')
 
 
 def body(name):
@@ -196,49 +197,135 @@ def game(text, fail=None, silent=(), old=False):
     return [x for x in out if not any(x.startswith(s) for s in silent)]
 
 
-def make_log(steps, fail=None, silent=(), stop=None, old=False):
+class Guard:
+    """The ship's second guard, who leads the player up the hold's stairs (Morrowind.esm, CharGenWalkNPC;
+    engine/aga/src/aw_intro.c): STATE 50 while he leads, waiting where the player is more than 96 from him, 57 on his
+    last steps, 60 at the top (185 174 170 in the original's units), where he says chargenwalk2 once the player is within
+    50 of him, the height counted, and stands at 70 from then on. A walk to him brings him on, LEADS of them to the top,
+    and ends at talking distance; the walk behind him as the crow flies ends below him. SPEAKS: False for a guard who
+    never says the line."""
+    TOP = (185 / 4, 174 / 4, 170 / 4)
+    TALK = 60                       # where a walk to a person ends, from him
+    UNDER = (29, 72, -9)            # where the straight walk behind him left the player on 30 December 2026
+    LINE = 'Intro speech: chargenwalk2 (3983 ms)'
+
+    def __init__(self, leads=5, speaks=True):
+        self.state, self.leads, self.speaks = 50, leads, speaks
+
+    def heard(self, at):
+        """The line, when the player stands AT (local) near enough to the guard at the top."""
+        far = at if isinstance(at, (int, float)) else sum((p - q) ** 2 for p, q in zip(at, self.TOP)) ** .5
+        if self.state != 60 or not self.speaks or far > 50:
+            return []
+        self.state = 70
+        return [self.LINE]
+
+    def follow(self):
+        self.leads -= 1
+        if self.state < 60:
+            self.state = 60 if self.leads <= 0 else 57 if self.leads == 1 else 50
+
+    def lines(self, text):
+        """What the game prints for TEXT, a step that has to do with him; None for any other."""
+        if text == 'aw_intro_status':
+            return ['Intro active 1 / Jiub 50 / guard %d / prompt 0 / unlocked 1 / failed 0' % self.state]
+        if text == 'aw_view walk role 2':
+            self.state = 60
+            return ['Walk to: following role 2.'] + self.heard(self.UNDER)
+        m = re.match(r'dbg goto (ref 397568|point (\S+) (\S+) (\S+)) walk path$', text)
+        if not m:
+            return None
+        if m.group(2) is None:
+            self.follow()
+            out, what = self.heard(self.TALK), 'chargen boat guard 2 (reference 397568)'
+        else:
+            out, what = self.heard(tuple(float(x) for x in m.groups()[1:])), 'point %s %s %s' % m.groups()[1:]
+        return out + ['goto: done: reached: %s; at map prison, Interior, cell "Imperial Prison Ship", local 47 52 43, '
+                      'facing S 170; waypoint-assisted; route grid, 4 of 4 points walked, 0 seams, 0 side steps, 0 times '
+                      'round' % what]
+
+
+def make_log(steps, fail=None, silent=(), stop=None, old=False, guard=None):
     """The console log of a run of the entry with STEPS: every step completed in order, unless a window step FAILs
     (its waitfor then times out and the run ends failed) or STOP (a step's text) is where the run is cut off. An if
     (the save wrappers' 'if line') runs as aw_exec.c runs it: its detail "true, then" or "false, else" from the step
-    before's lines, the else step "the then part ran: to its end" after a then part, the branch not taken skipped.
-    OLD: an image without the console saves."""
+    before's lines, the else step "the then part ran: to its end" after a then part, the branch not taken skipped. An
+    until loop on a line runs its steps again until the end sees it, its tries at most, then the run ends failed there;
+    one on a map is true after its first try. GUARD: the ship's second guard (Guard). OLD: an image without the console
+    saves."""
+    guard = guard or Guard()
     lines = ['dbgscript %s started: %d steps from awdbg/%s.awdbg' % (ENTRY, len(steps), ENTRY)]
-    # branch: None outside an if; 'then' (its then part runs), 'to-else' (the then part skipped up to the else), 'else'
-    # (the else part runs), 'skip' (the then part ran: the else part skipped up to the end)
-    prev, branch = [], None
-    for k, text in enumerate(steps, 1):
-        detail = ''
+    n = len(steps)
+    # blocks: ['if', part] with part 'then' (its then part runs), 'to-else' (the then part skipped up to the else),
+    # 'else' (the else part runs), 'skip' (the then part ran: the else part skipped up to the end) or 'dead' (an if in a
+    # skipped part); ['until', its step, the line or None, its tries, this try]
+    prev, blocks, i = [], [], 0
+
+    def step(state, text, detail='', secs='0.2'):
+        tried = next((b[4] for b in reversed(blocks) if b[0] == 'until'), 1)
+        most = next((b[3] for b in reversed(blocks) if b[0] == 'until'), 1)
+        lines.append('batch r0 step %d/%d %s in %s s: %s%s%s' % (
+            i + 1, n, state, secs, 'try %d/%d: ' % (tried, most) if tried > 1 else '', text,
+            ' (%s)' % detail if detail else ''))
+
+    while i < n:
+        text = steps[i]
+        skipped = any(b[0] == 'if' and b[1] not in ('then', 'else') for b in blocks)
         if text.startswith('if line '):
-            ok = any(shlex.split(text[len('if line '):])[0] in x for x in prev)
-            branch, detail = ('then', 'true, then') if ok else ('to-else', 'false, else')
-            out = []
-        elif text == 'else' and branch is not None:
-            if branch == 'then':
-                detail, branch = 'the then part ran: to its end', 'skip'
+            if skipped:
+                blocks.append(['if', 'dead'])
+                step('skipped', text, secs='0.0')
             else:
-                lines.append('batch r0 step %d/%d skipped in 0.0 s: else' % (k, len(steps)))
-                branch = 'else'
+                ok = any(shlex.split(text[len('if line '):])[0] in x for x in prev)
+                step('completed', text, 'true, then' if ok else 'false, else')
+                blocks.append(['if', 'then' if ok else 'to-else'])
+        elif text == 'else' and blocks and blocks[-1][0] == 'if':
+            if blocks[-1][1] == 'then':
+                step('completed', text, 'the then part ran: to its end')
+                blocks[-1][1] = 'skip'
+            else:
+                step('skipped', text, secs='0.0')
+                blocks[-1][1] = 'else' if blocks[-1][1] == 'to-else' else 'dead'
+        elif text == 'end' and blocks and blocks[-1][0] == 'if':
+            step('skipped' if blocks[-1][1] == 'dead' else 'completed', text)
+            blocks.pop()
+        elif skipped:
+            step('skipped', text, secs='0.0')
+        elif text.startswith('until '):
+            m = UNTIL.match(text)
+            step('completed', text, 'up to %s tries' % text.split()[-1])
+            blocks.append(['until', i, m.group(1) if m else None, int(text.split()[-1]), 1])
+        elif text == 'end' and blocks:
+            _, start, line, most, tried = blocks[-1]
+            if line is None or any(line in x for x in prev):
+                step('completed', text, 'true after %d of %d tries: map prison' % (tried, most))
+                blocks.pop()
+            elif tried >= most:
+                step('failed', text, '%s: not true after %d tries: map prison' % (steps[start], most))
+                lines.append('dbgscript %s done: failed at step %d of %d' % (ENTRY, i + 1, n))
+                return lines
+            else:
+                step('completed', text, 'false after try %d of %d, again: map prison' % (tried, most))
+                blocks[-1][4] += 1
+                prev, i = [], start + 1
                 continue
-            out = []
-        elif text == 'end' and branch is not None:
-            branch, out = None, []
-        elif branch in ('to-else', 'skip'):
-            lines.append('batch r0 step %d/%d skipped in 0.0 s: %s' % (k, len(steps), text))
-            continue
         else:
-            out = game(text, fail, silent, old)
-        lines += out
-        prev = out
-        failed = fail and text.startswith('waitfor line "charactermenu: %s' % fail[0])
-        state = 'timed-out' if failed else 'completed'
-        lines.append('batch r0 step %d/%d %s in 0.2 s: %s%s' % (k, len(steps), state, text,
-                                                               ' (%s)' % detail if detail else ''))
-        if failed:
-            lines.append('dbgscript %s done: failed at step %d of %d' % (ENTRY, k, len(steps)))
-            return lines
+            mine = guard.lines(text)
+            unheard = text.startswith('waitfor line "Intro speech: chargenwalk2"') and guard.state != 70
+            out = [] if unheard else (mine or []) + ([] if mine and text != 'aw_intro_status' else
+                                                     game(text, fail, silent, old))
+            lines += out
+            if out or not text.startswith(('waitfor ', 'assert ')):   # one of these true at once cuts no look-back
+                prev = out
+            failed = unheard or (fail and text.startswith('waitfor line "charactermenu: %s' % fail[0]))
+            step('timed-out' if failed else 'completed', text)
+            if failed:
+                lines.append('dbgscript %s done: failed at step %d of %d' % (ENTRY, i + 1, n))
+                return lines
         if stop and text == stop:
             return lines
-    lines.append('dbgscript %s done: completed %d steps in 900 s' % (ENTRY, len(steps)))
+        i += 1
+    lines.append('dbgscript %s done: completed %d steps in 900 s' % (ENTRY, n))
     return lines
 
 
@@ -263,10 +350,11 @@ class RestartRungZero(unittest.TestCase):
                                  ['mechanics/saves/console_quicksave'], ['mechanics/saves/console_quickload'],
                                  ['mechanics/saves/equiv_final', 'released']])   # the point: one echo line each
         self.assertEqual(run_steps(*HORS), expand(ENTRY))
-        # nothing given, set or teleported: no preset character, no console map change, no teleport of the goto
+        # nothing given, set or teleported: no preset character, no console map change, no teleport of the goto (its
+        # walks only)
         for s in expand(ENTRY):
-            self.assertNotRegex(s, r'^(?:dbg aw |aw_debug_|map |coc |dbg tp |dbg goto |.*->)', s)
-            if s.startswith('dbg interact '):
+            self.assertNotRegex(s, r'^(?:dbg aw |aw_debug_|map |coc |dbg tp |.*->)', s)
+            if s.startswith(('dbg interact ', 'dbg goto ')):
                 self.assertTrue(s.endswith(' walk path'), s)
 
     def test_hors_passes_with_every_stage(self):
@@ -340,6 +428,53 @@ class RestartRungZero(unittest.TestCase):
         self.assertEqual(v.result(), 'FAIL')
         self.assertIn('did not end', v.fail[2])
 
+    def ran(self, lines, *starts):
+        """The steps of LINES that ran and begin with one of STARTS, in order, without their details."""
+        found = (re.match(r'batch r0 step \d+/\d+ completed in \S+ s: (?:try \d+/\d+: )?(.*?)(?: \(.*\))?$', x)
+                 for x in lines)
+        return [m.group(1) for m in found if m and m.group(1).startswith(starts)]
+
+    def test_the_ship_guard_is_followed_up_the_stairs_until_his_second_line(self):
+        person, spot = 'dbg goto ref 397568 walk path', 'dbg goto point 47 52 43 walk path'
+        lines = make_log(run_steps(*HORS), guard=Guard(leads=5))
+        self.assertEqual(self.verdict(lines).result(), 'PASS')
+        # to the guard while he leads, to the spot beside his last place only once he stands there; then the hatch
+        self.assertEqual(self.ran(lines, 'dbg goto ', 'dbg interact chargen_shipdoor'),
+                         [person] * 5 + [spot, 'dbg interact chargen_shipdoor walk path'])
+        self.assertFalse(self.ran(lines, 'aw_view walk role'))
+        # his line comes while that walk is waited for, before its done line, and the loop ends in the same try: by his
+        # state, read after the walk, never by a line that an inner step's wait may already have passed
+        said, use = lines.index(Guard.LINE), next(i for i, x in enumerate(lines) if x.startswith('interact: '))
+        ends = [x for x in lines[said:use] if re.search(r': (?:try \d+/\d+: )?end \((?:true|false)', x)]
+        self.assertEqual(len(ends), 1, ends)
+        self.assertIn('end (true after 6 of 90 tries', ends[0])
+        # the spot hears him from the upper deck; below him, where the straight walk ended, nobody does
+        far = [sum((p - q) ** 2 for p, q in zip(at, Guard.TOP)) ** .5 for at in ((47, 52, 43), Guard.UNDER)]
+        self.assertLess(far[0], 10)
+        self.assertGreater(far[1], 50)
+        # a guard slower on his way is followed as long
+        self.assertEqual(self.verdict(make_log(run_steps(*HORS), guard=Guard(leads=60))).result(), 'PASS')
+
+    def test_a_guard_who_never_says_his_line_stops_the_run_on_the_ship(self):
+        lines = make_log(run_steps(*HORS), guard=Guard(speaks=False))
+        v = self.verdict(lines)
+        self.assertEqual(v.result(), 'FAIL')
+        self.assertIn('hatch', v.result_line())
+        self.assertIn('until line "/ guard 70 /" tries 90: not true after 90 tries', v.result_line())
+        self.assertFalse(self.ran(lines, 'dbg interact chargen_shipdoor'))
+
+    def test_the_straight_walk_behind_the_guard_never_hears_him(self):
+        # the form up to v0.0.77, as it stopped on 30 December 2026: the model stops it at the same step
+        steps = run_steps(*HORS)
+        a = steps.index('until line "/ guard 70 /" tries 90')
+        z = steps.index('until map seyda tries 3')
+        old = steps[:a] + ['aw_view walk role 2', 'waitfor line "Intro speech: chargenwalk2" timeout 180',
+                           'aw_view walk off'] + steps[z:]
+        lines = make_log(old)
+        self.assertIn('timed-out', lines[-2])
+        self.assertIn('waitfor line "Intro speech: chargenwalk2" timeout 180', lines[-2])
+        self.assertEqual(self.verdict(lines).result(), 'FAIL')
+
     def test_the_duties_rungs_are_the_talks(self):
         v = self.verdict(make_log(run_steps(*HORS)))
         duties = [(r, ok) for s, r, ok, d in v.report if s == 'duties']
@@ -357,7 +492,6 @@ PAPERS_WALK = 5.0
 PAPERS_MISSING = ('interact: done: failed: missing reference: chargen statssheet is taken or disabled now; at map census, '
                   'Interior, cell "Seyda Neen, Census and Excise Office", local 31 -23 64, facing E 099; '
                   'waypoint-assisted; route none')
-UNTIL = re.compile(r'^until line "([^"]*)" tries (\d+)$')
 LINE_WAIT = re.compile(r'^waitfor line "([^"]*)" timeout (\d+)$')
 
 

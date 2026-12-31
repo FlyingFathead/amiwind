@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 12 December 2026, in v0.0.73-dev6 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026 17:23 UTC, in v0.0.75-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev6. |
+| Status reason | Not seen or checked since v0.0.75-dev6 (3 releases); the last look: a sighting, 19 December 2026. Its last fix step: shipped, v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de), 31 December 2026. |
 | Filed | By a worker, on 12 December 2026 at 21:17 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the engine build's 68040 and 68060 instruction check (tools/check_fpu_unimplemented.py) |
@@ -31,6 +31,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.78-dev6 (3dbf6de9) | 2026-12-31 | gate 18577 | A function start that the listing runs across is read from its own bytes, and every case of a jump table is read. Fix commit a04e4d243f and 530d683152. |
+| shipped | the v0.0.78-dev6 snapshot build | v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de) | 2026-12-31 06:17 +0200 | the delivered build's commit 3dbf6de92 holds the fix commit 3dbf6de9 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -43,6 +50,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-12-12: reported in v0.0.73-dev6
 - 2026-12-19 19:23 +0200: seen again in v0.0.75-dev6: The v0.0.75-dev6 68060 engine shows the same out of step reading right after a switch table inside a function: the two rows after one table decode as movep, which the check never counts.
+- 2026-12-31: fixed in source: a gated commit, v0.0.78-dev6 (3dbf6de9); gate 18577: A function start that the listing runs across is read from its own bytes, and every case of a jump table is read.
+- 2026-12-31 06:17 +0200: shipped: the v0.0.78-dev6 snapshot build, v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de); the delivered build's commit 3dbf6de92 holds the fix commit 3dbf6de9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -73,6 +82,7 @@ Family: FPU and CPU behaviour (68040/68060) (`fpu-cpu`). Results must not depend
 - [ENGINE-GAMMA-POW-35](ENGINE-GAMMA-POW-35.md): The gamma table called the C library pow, which executes FPU instructions a 68040 does not implement
 - [EXTENTS-FPU-RULE-31](EXTENTS-FPU-RULE-31.md): Surface extents and lightmap sizes depended on the FPU's arithmetic
 - [FIGHT-ASIN-FPU-UNIMPL-75](FIGHT-ASIN-FPU-UNIMPL-75.md): The automatic fight's ally turn used the library arcsine, which reaches instructions the 68040 does not implement
+- [FPU-CHECK-SPLIT-ROW-FOLLOWED-78](FPU-CHECK-SPLIT-ROW-FOLLOWED-78.md): The 68060 instruction check follows a branch that is half text and half function
 - [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have
 - [FPU-CHECK-TABLE-OVERREAD-75](FPU-CHECK-TABLE-OVERREAD-75.md): The 68060 instruction check reads code after a switch's jump table as table entries and then counts text elsewhere as an instruction the 68060 lacks
 - [FPU-SUPPORT-MMULIB-SETPATCH-41](FPU-SUPPORT-MMULIB-SETPATCH-41.md): The MMULib 68060.library stops the boot with an alert on the AmiWind boot disk, which runs no SetPatch

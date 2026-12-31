@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
+_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.78: Vivec Arena Is Open, 31 December 2026](#v0078-vivec-arena-is-open-31-december-2026)
+- [v0.0.78-dev6: sixth snapshot of v0.0.78, 31 December 2026](#v0078-dev6-sixth-snapshot-of-v0078-31-december-2026)
 - [v0.0.78-dev5: fifth snapshot of v0.0.78, 30 December 2026](#v0078-dev5-fifth-snapshot-of-v0078-30-december-2026)
 - [v0.0.78-dev4: fourth snapshot of v0.0.78, 30 December 2026](#v0078-dev4-fourth-snapshot-of-v0078-30-december-2026)
 - [v0.0.78-dev3: third snapshot of v0.0.78, 30 December 2026](#v0078-dev3-third-snapshot-of-v0078-30-december-2026)
@@ -310,6 +312,58 @@ _Last updated with AmiWind v0.0.78-dev5 (30 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.78: Vivec Arena Is Open, 31 December 2026
+
+Release ([its notes](releases/notes/RELEASE-v0.0.78.md)), made from the sixth snapshot. Emulator presets:
+`AmiWind-v0.0.78-FS-UAE.fs-uae` and `AmiWind-v0.0.78-WinUAE.uae`, both with 32 MB of Fast RAM, which the game needs. The
+changes since v0.0.77 are in the six entries below, each with its snapshot's notes:
+[dev1](releases/notes/RELEASE-v0.0.78-dev1.md), [dev2](releases/notes/RELEASE-v0.0.78-dev2.md),
+[dev3](releases/notes/RELEASE-v0.0.78-dev3.md), [dev4](releases/notes/RELEASE-v0.0.78-dev4.md),
+[dev5](releases/notes/RELEASE-v0.0.78-dev5.md) and [dev6](releases/notes/RELEASE-v0.0.78-dev6.md); in short, by area:
+
+- **The Vivec Arena duel (experimental, off by default):** a two-player duel over a null-modem serial cable (`aw_pit host`,
+  `aw_pit join`), now fought to its end between two games and seen and heard on both screens, with taunts on T, windows
+  that pause nothing, and the journal, map, Wait, Rest and saving refused. Used between emulated Amigas, not yet on a real
+  Amiga or over a real cable. The duel over TCP/IP is not offered as working.
+- **Arena practice fights:** a weapon loadout is really held and leaves the character's own gear alone; the wait between
+  taunts is a setting.
+- **First person:** a weapon, shield or light in the hand keeps the part nearest to the eye (the longest weapons still
+  reach past the top of the picture); the hands hold still by default, and the swaying style stays in the options.
+- **The game:** inventory sort buttons and marked stolen items; Always use best attack off by default; a drop says what was
+  dropped and plays no use sound; Exit game last in the title menu; a body searched while its actor is dead; journal topic
+  pages that list earlier entries' topics; a custom class name in the stats window; fighters that stay on far bridges.
+- **Networking:** TCP/IP starts only on request, a failed start or lookup no longer ends the game, and quitting closes every
+  connection.
+- **The serial link and the Toolkit (experimental, off by default):** script staging and read-back, a local two-way
+  terminal, `aw_serial_poll`, playing over the link (`dbg sendkeycombo`, `dbg sendmouse`, `dbg playstate`,
+  `dbg playstate line`), a burst of output that no longer ends the session, a Serial tab in the Toolkit, and the Pi boot
+  image's serial port on the Pi itself or a USB adapter.
+- **The automated playthrough:** walks that follow people and count points on stairs, door arrival, two new routes; one
+  character went without help from a new game to the Dwemer puzzle box in Arkngthand in one sitting. The main quest has
+  never been played from start to end in one go.
+- **The builder and the debug tools:** the working version record, the game map made again only when its inputs change, the
+  68060 engine check reading every jump table case, and `dbg inventory wear` leaving no second copy behind.
+- **Known:** the changes not listed as seen in the release notes are not yet seen in play; the creature and character models
+  ship as an exception to the model shape check; the disk image is about 3.9 GB, and a smaller installation is planned for
+  v0.0.79.
+
+## v0.0.78-dev6: sixth snapshot of v0.0.78, 31 December 2026
+
+The sixth development snapshot of v0.0.78 ([release notes](releases/notes/RELEASE-v0.0.78-dev6.md)). Emulator presets:
+`AmiWind-v0.0.78-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.78-dev6-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+- **First person:** a weapon in the hand no longer loses the part nearest to the eye, as a long axe head lost a blade; and
+  the hands hold still by default, with the swaying style kept in the options (a saved setting changes once: pick
+  AmiWind groove again to keep it).
+- **The automated playthrough:** a walk to a person follows that person when they walk on, goes round to the deck or
+  floor they stand on, and counts a path point that lies inside a staircase's slope. With that it plays the prison ship,
+  Seyda Neen and the road to Caius Cosades, and his first errand to the Dwemer puzzle box in Arkngthand.
+- **The serial console (experimental, off by default):** `dbg playstate line` prints a fight as one line, up to five
+  times a second, for a player that is a program: health, the opponent, what it is doing, whether a blow would land now
+  and the walls around. A move that goes nowhere answers with a line of its own that says what is in the way.
+- **Debug:** a refused `dbg inventory wear` leaves no second copy of the worn item behind.
+- **The engine's check for the 68060:** instructions that a 68060 has to emulate are found in every case of a jump table.
 
 ## v0.0.78-dev5: fifth snapshot of v0.0.78, 30 December 2026
 

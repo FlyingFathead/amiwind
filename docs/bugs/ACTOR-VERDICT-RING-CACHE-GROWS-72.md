@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev6 (5 releases); the last look: first noticed, 7 December 2026. Its last fix step: fixed in source, v0.0.72-dev7 (319ef7ea, after v0.0.72-dev6), 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (6 releases); the last look: first noticed, 7 December 2026. Its last fix step: fixed in source, v0.0.72-dev7 (319ef7ea, after v0.0.72-dev6), 7 December 2026. |
 | Filed | By the developer, on 7 December 2026 at 02:48 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | the builder: the actor verdict (tools/actor_verdict.py), used by the reduction ladders and the steering of a bake |

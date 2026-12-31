@@ -171,6 +171,7 @@ src/aw_mwhost.c player_store health 3 | the player: his entity's health from his
 src/aw_npc_parts.c body_assemble slotdead 1 | the body's drawn pose: a fight's body lies in its death frame, which the slot holds
 src/aw_npc_parts.c np_frame slotdead 1 | the body's drawn pose: a fight's body lies in its death frame, which the slot holds
 src/aw_opening.c AW_OpeningTick health 2 | the player
+src/aw_playstate.c line health 1 | the player (dbg playstate line, me=; the opponent's is its sheet)
 src/aw_playstate.c sample health 1 | the player (dbg playstate, line P1; the aimed actor's is his sheet or record)
 src/aw_quickchar.c finish health 1 | the player
 src/aw_quickchar.c race_command health 1 | the player

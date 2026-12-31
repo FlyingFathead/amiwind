@@ -23,9 +23,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 1 December 2026, in v0.0.71-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026 18:49 UTC, in v0.0.75-dev13, a report |
-| Status reason | The fix shipped in v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 22 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev13 (3 releases); the last look: a sighting, 21 December 2026. Its last fix step: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 22 December 2026. |
 | Filed | By a build check, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
 | Closed | Not closed |
 | Where | Ulummusa, the player dead after a fight with the mine's people |

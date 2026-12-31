@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026, in v0.0.72-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev4 (5 releases); the last look: first noticed, 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev4 (6 releases); the last look: first noticed, 5 December 2026. |
 | Filed | By the developer, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
 | Closed | Not closed |
 | Where | tools/actor_methods.py (a run outside the build) |

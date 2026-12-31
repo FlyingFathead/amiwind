@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 13 December 2026, in v0.0.73-dev9, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev9 (4 releases); the last look: first noticed, 13 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev9 (5 releases); the last look: first noticed, 13 December 2026. |
 | Filed | By the developer, on 13 December 2026 at 11:13 UTC, in v0.0.73-dev9 |
 | Closed | Not closed |
 | Where | the console, the paged debug command list (dbg help) |

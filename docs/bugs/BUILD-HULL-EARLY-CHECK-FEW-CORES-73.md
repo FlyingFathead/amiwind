@@ -15,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev5 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026 23:09 UTC, in v0.0.75, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
+| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: a sighting, 21 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 19:10 UTC, in v0.0.73-dev5 |
 | Closed | Not closed |
 | Where | the builder's early checks of stored stage outputs (the actor outer-hull check), in a build check and in a build |

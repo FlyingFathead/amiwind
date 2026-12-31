@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 4 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71 (6 releases); the last look: a confirmation (confirmed in play), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.71 (7 releases); the last look: a confirmation (confirmed in play), 4 December 2026. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | skill progress, rest, the level-up box, the derived stats and every check that reads them |

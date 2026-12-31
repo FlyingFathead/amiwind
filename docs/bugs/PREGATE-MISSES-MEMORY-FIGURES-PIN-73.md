@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 14 December 2026 13:03 UTC, in v0.0.74-dev1, a report |
-| Status reason | Not seen or checked since v0.0.74-dev1 (3 releases); the last look: a sighting, 14 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev1 (4 releases); the last look: a sighting, 14 December 2026. |
 | Filed | By a build check, on 9 December 2026 at 10:58 UTC, in v0.0.72 |
 | Closed | Not closed |
 | Where | the pre-gate check and the build memory figures test |

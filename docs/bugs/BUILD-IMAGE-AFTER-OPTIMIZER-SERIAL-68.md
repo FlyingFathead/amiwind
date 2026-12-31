@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 16:06 UTC, in v0.0.72-dev9, a report |
-| Status reason | Not seen or checked since v0.0.72-dev9 (5 releases); the last look: a sighting, 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (6 releases); the last look: a sighting, 8 December 2026. |
 | Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev4 |
 | Closed | Not closed |
 | Where | the builder's image step, after the optimizer check |

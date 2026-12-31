@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026 16:14 UTC, in v0.0.72-dev7, a report |
-| Status reason | Not seen or checked since v0.0.72-dev7 (5 releases); the last look: a sighting, 6 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (6 releases); the last look: a sighting, 6 December 2026. |
 | Filed | By someone not recorded, on 25 November 2026, time not recorded, in v0.0.69-dev4 |
 | Closed | Not closed |
 | Where | the internal tracker tooling (the fix command and the item closer) |

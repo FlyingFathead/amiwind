@@ -16,9 +16,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 25 October 2026, in v0.0.51 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026 15:54 UTC, in v0.0.75-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev5. |
+| Status reason | Not seen or checked since v0.0.75-dev5 (3 releases); the last look: a sighting, 19 December 2026. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | the release guard's release check container: git clone through a bind mount |

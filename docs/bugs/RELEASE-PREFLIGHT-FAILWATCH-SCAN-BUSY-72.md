@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 9 December 2026, in v0.0.72, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72 (5 releases); the last look: first noticed, 9 December 2026. |
+| Status reason | Not seen or checked since v0.0.72 (6 releases); the last look: first noticed, 9 December 2026. |
 | Filed | By the developer, on 9 December 2026 at 00:59 UTC, in v0.0.72 |
 | Closed | Not closed |
 | Where | the release pre-check, its quiet-machine check |

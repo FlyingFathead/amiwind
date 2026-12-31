@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 December 2026, in v0.0.75-dev4 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 19 December 2026, in v0.0.75-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev4. |
+| Status reason | Not seen or checked since v0.0.75-dev4 (3 releases); the last look: first noticed, 19 December 2026. |
 | Filed | By the developer, on 19 December 2026 at 07:58 UTC, in v0.0.75-dev4 |
 | Closed | Not closed |
 | Where | HUD, the focus box at the bottom right under the view, outdoors in Seyda Neen at Arrille's Tradehouse back door with a lockpick readied; reproduced by the automated run of the macro routes/journey_lockpick_doors (tests/macros/routes/journey_lockpick_doors.session, the step at line 1; page docs/MACROS.md) |

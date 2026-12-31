@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 December 2026, in v0.0.75-dev2 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 18 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
+| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 18 December 2026. |
 | Filed | By a worker, on 18 December 2026 at 10:40 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
 | Where | Vivec, Black Shalk Cornerclub (map vqi005, Interior, base game), about local 127 -66 0: the player, Huleeya and three thugs fighting for ten minutes; most slow frames open the same model files again and read nothing from them; cause not known; reproduced by the automated run of the macro mechanics/tooling/fightall_ally_in_line (tests/macros/mechanics/tooling/fightall_ally_in_line.awdbg, the step at line 60; page docs/MACROS.md) |

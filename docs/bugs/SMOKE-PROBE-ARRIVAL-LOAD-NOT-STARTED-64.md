@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026 00:33 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (5 releases); the last look: a sighting, 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev4 (6 releases); the last look: a sighting, 5 December 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | tools/engine_smoke.py, the session probe |

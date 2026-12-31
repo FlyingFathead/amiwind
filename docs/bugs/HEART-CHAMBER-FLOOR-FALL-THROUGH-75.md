@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 21 December 2026, in v0.0.75-dev13 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026 01:31 UTC, in v0.0.75-dev13, a report |
-| Status reason | The fix shipped in v0.0.75 (d4aa564f3, build 2026_12_22_v0.0.75_full-v0.0.75-release_d4aa564), 22 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75-dev13 (3 releases); the last look: a sighting, 22 December 2026. Its last fix step: shipped, v0.0.75 (d4aa564f3, build 2026_12_22_v0.0.75_full-v0.0.75-release_d4aa564), 22 December 2026. |
 | Filed | By the maintainer, on 21 December 2026 at 20:48 UTC, in v0.0.75-dev14 |
 | Closed | Not closed |
 | Where | Akulakhan's Chamber, at the rope bridge's end beside the Heart of Lorkhan, with Dagoth Ur (dagoth_ur_2) in view |
@@ -66,6 +66,15 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22 07:01 +0200: shipped: the v0.0.75 release build, v0.0.75 (d4aa564f3, build 2026_12_22_v0.0.75_full-v0.0.75-release_d4aa564); the delivered build's commit d4aa564f3 holds the fix commit 6ab3a59c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -130,6 +139,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STAIRS-SEYDA-WAREHOUSE-32](STAIRS-SEYDA-WAREHOUSE-32.md): A spiral stair in the Seyda Neen warehouse tower is blocked
 - [STAIRS-VIVEC-ROOMS-JOINT-36](STAIRS-VIVEC-ROOMS-JOINT-36.md): Six flight steps in three Vivec rooms are blocked where one stair piece meets the next
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
+- [STEP-RISER-34-TO-35-NOT-CLIMBED-78](STEP-RISER-34-TO-35-NOT-CLIMBED-78.md): A step between 34 and 35 units high is not climbed from a standstill
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
 - [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach

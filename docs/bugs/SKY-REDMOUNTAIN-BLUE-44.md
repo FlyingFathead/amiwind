@@ -15,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 October 2026, in v0.0.44-dev1 |
+| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 22 December 2026 18:41 UTC, in v0.0.75, a report |
-| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: a sighting, 22 December 2026. Its last fix step: shipped, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026. |
 | Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.45 |
 | Closed | Not closed |
 | Where | Red Mountain region inside the Ghostfence, cell 2,5 (global 20605 47338 4890, game time 15:47) |

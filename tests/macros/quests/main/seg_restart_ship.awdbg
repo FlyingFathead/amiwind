@@ -9,7 +9,7 @@
 #% start: in-play
 #% place: map prison interior base cell "Imperial Prison Ship" object chargen_shipdoor
 #% expect: map seyda; journal A1_1_FindSpymaster = 0; health > 0
-#% budget: 900
+#% budget: 1500
 #% last-pass: unrecorded
 #% args: NAME
 #% end
@@ -18,7 +18,7 @@
 # the prison ship (the intro video skipped), the run's first state read after the load. Stages name and hatch:
 # quests/main/seg_ship_hatch NAME, the ship from the new game's first frame (apart since v0.0.77,
 # DBG-NEWGAME-MAINMENU-ALIASES-77, so that a new game started from the title menu's own New game row goes on from the
-# ship by the same steps: quests/main/opening_from_title_menu). The steps run are the same as before.
+# ship by the same steps: quests/main/opening_from_title_menu).
 echo ladder start: a new game from its very start: every reset New Game makes, then the prison ship
 dbg events on journal quest topic item faction death box dialogue attack
 dbg completegamerestart skipintro

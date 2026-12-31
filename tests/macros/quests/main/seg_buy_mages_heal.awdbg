@@ -23,7 +23,8 @@
 # 87 + 200 = 287 gold, less about 58 to 62 for the axe, 38 to 41 for this potion and 141 to 149 for the silver war
 # axe (estimates from the records by engine/aga/src/aw_dial.c AW_DialTradePrice at dispositions 30 to 45, not read
 # off a page), leaves 35 to 50, a margin a player keeps before a purchase he cannot redo; a second potion would
-# leave as little as -6. Selling loot first would raise it, but dbg barter has no sell word (status, buy, close). The fight drinks any Restore Health
+# leave as little as -6, and by the gold ledger (tests/quest_ladder_data.py) the purse would be 18 short at rung 12's
+# ride back to Caius. Selling loot first would raise it, but dbg barter has no sell word (status, buy, close). The fight drinks any Restore Health
 # potion carried (engine/aga/src/aw_fight.c: picked by the Restore Health effect); what rung 2 does not drink, rung 7
 # carries into the tomb. The walk to her is on the guild's path grid; dbg barter buy chooses the Barter row and the
 # ware's row with the window's own keys and the page's trade takes the gold (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye
