@@ -1,6 +1,6 @@
 # Disk space: Amiga limits and what CHIM saves
 
-_Last updated with AmiWind v0.0.48-dev2 (22 October 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -105,8 +105,14 @@ Seyda Neen gains more because the legacy maps stored each of its faces about
   drive images; the exact sizes are in each build's receipt). That is why the
   partition rules above mattered: the more partitions the hybrid needs, the
   sooner one starts past 2 GiB.
-- The target is the **whole island on CHIM on one hard file**. The budget
-  below says whether that is realistic.
+- The target was the **whole island on CHIM on one hard file**. The budget
+  below, made in October 2026, asked whether that is realistic.
+- **Reached with v0.0.79-dev1 (measured):** the whole game, Tribunal and
+  Bloodmoon included, is on **one partition of 1841 MiB** with 100 MiB free for
+  saves, a hard file of 1.93 GB. The CHIM world, the rooms and the expansions'
+  stores, the models, the sounds and the area table lie packed on the disk
+  ([the form](WORLD_FORMAT.md#packed-files-on-the-disk)); v0.0.78 needed two
+  partitions and 3.86 GB for the same content.
 
 ## 5. Whole-island estimate for the world data
 

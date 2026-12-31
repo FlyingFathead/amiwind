@@ -212,7 +212,7 @@ def parser():
     add_disk_layout_options(p)
     import npc_lod
     npc_lod.add_options(p)
-    add_builder_options(p)
+    add_builder_options(p, shipped=True)
     add_heap_options(p)
     # Engine profile (docs/ENGINE_PROFILES.md): c (default) or upstream; EXPERIMENTAL overrides.
     import engine_profile
@@ -1939,6 +1939,21 @@ def commands(args, tools, run):
         if isinstance(record, dict) and isinstance(record.get('stages'), list) and 'image' in record['stages'] \
                 and 'player-view' not in record['stages']:
             record['stages'].insert(record['stages'].index('image'), 'player-view')
+    # Resolve the shipped format only after exclusions and MiniWind have chosen the actual image.
+    # An exterior-only town can have no interior or layer store. No CHIM image means no new flags.
+    if image and '--chim-world' in image:
+        from chim.filepack import image_steps
+        stores = '--chim-interiors' in image or '--chim-layer-world' in image
+        single = getattr(args, 'chim_single_volume', False) and disk['mode'] == 'compact'
+        if single:
+            # an older config with a smaller reserve is refused here, not after hours of stages in the image step
+            from chim.single_volume import require_saves
+            require_saves(disk)
+        steps = image_steps(steps, getattr(args, 'chim_file_blocks', None) or None,
+                            (getattr(args, 'chim_store_blocks', None) or None) if stores else None, single,
+                            getattr(args, 'model_blocks', None) or None,
+                            getattr(args, 'sound_blocks', None) or None,
+                            getattr(args, 'area_blocks', None) or None)
     # the plan is written to build-state.json when the first stage starts: every argument a string, checked here in
     # the plan's first second, for the build and for --check alike (BUILD-NPCLOD-PATH-ARG-34)
     from build_parallel import require_plan_arguments
@@ -4410,6 +4425,8 @@ def _main(argv=None):
         if run.exists() and any(p.name != 'status' for p in run.iterdir()):
             raise ValueError(f"Build already exists: {run}; choose a new --name")
         steps = dry_run_commands(args, run) if args.dry_run else commands(args, tools, run)
+        if '--chim-single-volume' in dict(steps).get('image', ()):
+            print("Disk layout: one FFS partition with at least 100 MiB free for saves", flush=True)
         if exterior_checklist is not None:
             import exterior_plan
             steps = exterior_plan.bind_steps(steps, run / 'exterior-checklist.json')

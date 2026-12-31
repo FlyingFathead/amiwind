@@ -1,6 +1,6 @@
 # CHIM engine: shared models, chunk placements and the ring loader
 
-_Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -286,11 +286,19 @@ requirement](../WORLD_STREAMER.md#memory-placement-requirement)):
   bytes, the largest section slice). Images up to this size are read whole;
   larger ones are streamed through it. CHIM never uses `Hunk_TempAlloc`, so
   loading does not move or evict Quake's cache (actors, sounds).
+- **Packed files.** A file that is shorter on the disk than in the index is read through its packed blocks
+  (`aw_blockfile.c`, [the form](WORLD_FORMAT.md#packed-files-on-the-disk)). A block that is wanted whole is unpacked
+  straight to where it goes. Of a block that is wanted in part the unpacked bytes are kept: the last four of all open
+  files. The decoder (`aw_zstd.c`), a block on its way and the four kept ones take one piece of 107 KiB of Fast RAM, taken when
+  the first packed file opens; a file's rows take 10 bytes per block while it is open. The `chim` report has a line of
+  counts once a packed file has been read; it also says how many of the unpacked bytes were asked for. Packed models (`model.c`, `model_alias_stream.inc`), sounds (`COM_LoadFile`)
+  and records of the area table (`aw_inventory.c`) go through the same reader, one at a time; their rows lie in that
+  same piece, so they take no memory of their own.
 - **Pack opens.** A file of the index's file table of `chim_open_examine_kib`
   or more (default 1024 KiB) takes its length from the file system when it
   opens (its header block), checked against the size the index records; the
-  open measures the length by a seek to the file's end only when the two
-  disagree. On the Fast File System that seek walks the file's whole list of
+  open measures the length by a seek to the file's end only when the file
+  system gives a longer one, or none (a shorter one is a packed file's). On the Fast File System that seek walks the file's whole list of
   extension blocks, one per 36 KiB: about 1,850 block reads for a 66 MB pack,
   on every open. `-1` keeps the seek on every open, `0` asks the file system
   for every file of the table.

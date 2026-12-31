@@ -21,6 +21,7 @@
 #include "aw_rcount.h"
 #include "chim_local.h"
 #include "chim_handles.h"
+#include "aw_blockfile.h"
 #include "aw_town.h"
 #include "aw_mappath.h"
 #include "aw_spike.h"
@@ -257,6 +258,31 @@ const char *Chim_Store (void)
 	return store_name;
 }
 
+/* STORAGE-AUDIT-SINGLE-PARTITION-77: the packed form of the open file in each slot (aw_blockfile.h). A file of the
+ * index's file table that is not of the index's length on the disk is a packed one, or the open fails; whatever reads
+ * it goes through Chim_PackReadRaw or StreamRead below and sees its true bytes. */
+static aw_blockfile_t	open_blocks[CHIM_HANDLES_MAX];
+
+static aw_blockfile_t *Packed (const chim_pack_t *pack)
+{
+	int i;
+	for (i=0 ; i<CHIM_HANDLES_MAX ; i++)
+		if (pack == &open_files[i])
+			return open_blocks[i].table ? &open_blocks[i] : NULL;
+	return NULL;
+}
+
+/* model.c: BYTES of the streamed model's file at AT (counted from the handle's own start). -1: not a packed file */
+extern int (*aw_brush_stream_read)(FILE *file, long at, void *out, long bytes);
+static int StreamRead (FILE *file, long at, void *out, long bytes)
+{
+	int i;
+	for (i=0 ; i<CHIM_HANDLES_MAX ; i++)
+		if (open_files[i].file == file && open_blocks[i].table)
+			return AW_BlockfileRead (&open_blocks[i], at - open_files[i].base, out, bytes);
+	return -1;
+}
+
 int Chim_PackOpen (chim_pack_t *pack, const char *relative)
 {
 	FILE *f = NULL;
@@ -283,6 +309,9 @@ int Chim_PackOpen (chim_pack_t *pack, const char *relative)
 
 void Chim_PackClose (chim_pack_t *pack)
 {
+	aw_blockfile_t *blocks = Packed (pack);
+	if (blocks)
+		AW_BlockfileClose (blocks);
 	if (pack->file)
 		fclose (pack->file);
 	pack->file = NULL;
@@ -298,8 +327,19 @@ int Chim_PackReadRaw (chim_pack_t *pack, long offset, void *out, long bytes)
 {
 	char *at = (char *)out;
 	long take, limit;
+	aw_blockfile_t *blocks;
 	if (!pack->file || offset < 0 || bytes < 0 || offset > pack->bytes || bytes > pack->bytes - offset)
 		return 0;
+	if ((blocks = Packed (pack)) != NULL)
+	{
+		if (AW_BlockfileRead (blocks, offset, out, bytes))
+			return 1;
+		/* a failed load is tried again (chim_chunks.c): said at the 1st, 2nd, 4th, 8th ... failure of the session */
+		if (!(aw_blockfile_count.failed & (aw_blockfile_count.failed-1)))
+			Con_Printf ("CHIM: %s: %ld bytes at %ld cannot be unpacked: %s (%lu so far)\n", pack->path, bytes, offset,
+				AW_BlockfileWhy (), aw_blockfile_count.failed);
+		return 0;
+	}
 	if (fseek (pack->file, pack->base + offset, SEEK_SET))
 		return 0;
 	while (bytes > 0)
@@ -357,8 +397,16 @@ static chim_pack_t *OpenSlot (int slot, int row)
 		return NULL;
 	if ((unsigned long)open_files[slot].bytes != chim_world.file[row].bytes)
 	{
-		Chim_PackClose (&open_files[slot]);
-		return NULL;
+		/* shorter than the index says: packed, or damaged */
+		if (open_files[slot].bytes > expect || !AW_BlockfileOpen (&open_blocks[slot], open_files[slot].file,
+			open_files[slot].base, open_files[slot].bytes, expect, row))
+		{
+			Con_Printf ("CHIM: %s is %ld bytes, not %ld, and no packed file: %s\n", open_files[slot].path,
+				open_files[slot].bytes, expect, open_files[slot].bytes > expect ? "longer" : AW_BlockfileWhy ());
+			Chim_PackClose (&open_files[slot]);
+			return NULL;
+		}
+		open_files[slot].bytes = expect;
 	}
 	chim_world.opens++;
 	open_files[slot].row = row;
@@ -425,7 +473,7 @@ chim_pack_t *Chim_File (int row)
 chim_pack_t *Chim_FileAt (int row, long offset)
 {
 	int i, best = -1, count = 0, slot;
-	long at, walk, best_walk = 0, best_gap = 0, gap;
+	long at, to, walk, best_walk = 0, best_gap = 0, gap;
 	unsigned long before, after;
 	chim_pack_t *pack;
 	if (open_limit <= CHIM_OPEN_FILES || row < 0 || row >= chim_world.files || offset < 0)
@@ -440,8 +488,10 @@ chim_pack_t *Chim_FileAt (int row, long offset)
 		count++;
 		if (open_rows[i] != row || open_files[i].pins || (at = ftell (open_files[i].file) - open_files[i].base) < 0)
 			continue;
-		walk = offset / CHIM_FFS_SPAN - at / CHIM_FFS_SPAN;
-		gap = offset >= at ? offset - at : at - offset;
+		/* on the disk: a packed file's place is its block's */
+		to = open_blocks[i].table ? AW_BlockfileWhere (&open_blocks[i], offset) : offset;
+		walk = to / CHIM_FFS_SPAN - at / CHIM_FFS_SPAN;
+		gap = to >= at ? to - at : at - to;
 		if (walk >= 0 && (best < 0 || walk < best_walk || (walk == best_walk && gap < best_gap)))
 		{
 			best = i;
@@ -2096,6 +2146,10 @@ static void Status (void)
 	Con_Printf ("loads: %lu models (%lu streamed), %lu textures, %lu chunks, %lu failed; %lu KiB in %lu reads, %lu opens\n",
 		chim_world.model_loads, chim_world.streamed_models, chim_world.texture_loads, chim_world.chunk_loads,
 		chim_world.failed_loads, chim_world.bytes_read/1024, chim_world.reads, chim_world.opens);
+	if (aw_blockfile_count.disk || aw_blockfile_count.failed)
+		Con_Printf ("packed files: %lu blocks unpacked, %lu as they are, %lu reads from kept blocks, %lu failed; %lu KiB of the disk made %lu KiB, %lu KiB asked for\n",
+			aw_blockfile_count.unpacked, aw_blockfile_count.plain, aw_blockfile_count.kept, aw_blockfile_count.failed,
+			aw_blockfile_count.disk/1024, aw_blockfile_count.made/1024, aw_blockfile_count.asked/1024);
 	Con_Printf ("zone: %lu allocations, %lu evictions, %lu failures; prefetch held for room %lu times\n",
 		s.allocations, s.evictions, s.failures, ChimChunks_PrefetchHeld ());
 	ChimPrefetch_Report ();
@@ -2538,6 +2592,7 @@ void Chim_Init (void)
 	cache_bank = -1;	/* CacheBank sets it again (the zone is reset below) */
 	memory_state = "not measured";
 	aw_chim_memory = Memory;		/* every start says its memory line, CHIM world or not */
+	aw_brush_stream_read = StreamRead;
 	ChimFar_Init ();
 	Cmd_AddCommand ("chim", Status);
 	Cmd_AddCommand ("chim_tp", Teleport);

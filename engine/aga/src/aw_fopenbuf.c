@@ -6,3 +6,7 @@
  * pieces, an animation table's (aw_skel_load.c, FAST-RAM-FALLS-ON-REPEATED-VISITS-75). Its own file so that common.c,
  * aw_inventory.c and aw_skel_load.c each link without the others (the native tests). */
 int com_fopen_buffer;
+/* STORAGE-AUDIT-SINGLE-PARTITION-77: how a file, or a record of one, that is packed as a whole is read (aw_blockfile.h). Set at
+ * the start (host.c), before the first of them. Here for the same reason: common.c and aw_inventory.c read through it */
+#include "aw_blockfile.h"
+const aw_modelpack_t *aw_packed_whole;

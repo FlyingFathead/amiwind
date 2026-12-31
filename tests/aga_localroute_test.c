@@ -229,7 +229,8 @@ static int plan(const float start[3],const float goal[3],int level,float reach,i
     /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: within the plan's own limit (the lattice's: aw_localroute.h THE BUDGET), its
      * frames counted as the engine's line counts them */
     assert(s.limit==AW_LocalPlanTraces(size,step));
-    assert(s.traces<=s.limit-1+AW_LR_STEP_PROBES);
+    assert(s.traces-s.ck_traces<=s.limit-1+AW_LR_STEP_PROBES);   /* LEDGES: the route's own look has its own limit */
+    assert(s.ck_traces<=AW_LR_LEDGE_TRACES-1+AW_LR_LEDGE_PROBES);
     assert(s.frames==calls);
     assert(!s.spent || s.traces>=s.limit);
     plan_ms=(double)(clock()-t0)*1000.0/CLOCKS_PER_SEC;
@@ -1407,6 +1408,146 @@ static void wet_midpoint(void){
     }
     plan_io=&io;swim_on=0;world_clear();
 }
+/* WALK-FALLS-OFF-RAMP-EDGE-78 (aw_localroute.h LEDGES), the ground given where the box's middle stands. BEND: a floor
+ * round an inner corner at 0 0 (x under 0, or y under 0), along its inside a strip LW_STRIP wide too steep to stand on
+ * (upright 0.67), past that nothing (BANK 1: a floor 30 down there instead). NARROW: a way 8 wide along y 0, steep on both
+ * sides, and one place on it, x 43 to 47, too steep: no other way; 2: open flat floor behind it, at x under 0 */
+static struct {int narrow,bank;} lw;
+#define LW_STRIP 8.0f
+static int lw_floor(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker){
+    float h=0,up=1,d;
+    (void)context;*blocker=-1;
+    if(lw.narrow==2 && x<0)d=0;   /* the open floor */
+    else if(lw.narrow){
+        d=(float)fabs(y)-4.1f;
+        if(d>LW_STRIP)return AW_LR_DROP;
+        if(d>0){h=-d;up=.67f;}
+        else if(x>43 && x<47){h=-1;up=.67f;}
+    }else{
+        d=x<y?x:y;
+        if(d>LW_STRIP){if(!lw.bank)return AW_LR_DROP;h=-30;}
+        else if(d>0){h=-d*1.1f;up=.67f;}
+    }
+    if(h<bottom)return AW_LR_DROP;
+    if(h>top)return AW_LR_SOLID;
+    *z=h;*nz=up;
+    return AW_LR_OPEN;
+}
+static int lw_sweep(void *context,const float a[3],const float b[3],int *blocker){
+    (void)context;(void)a;(void)b;(void)blocker;return 1;
+}
+static const aw_lr_io_t lw_io={NULL,lw_floor,lw_sweep,NULL};
+/* the places of the route that are a ledge, looked at every half unit */
+static int ledges_on(const float (*r)[3],int n){
+    int k,i,bad=0;float z;
+    for(k=0;k+1<n;k++)for(i=0;i<=200;i++){
+        float f=(float)i/200;
+        if(AW_LocalLedge(&lw_io,r[k][0]+(r[k+1][0]-r[k][0])*f,r[k][1]+(r[k+1][1]-r[k][1])*f,0,&z,NULL))bad++;
+    }
+    return bad;
+}
+/* the route walked as aw_interact.c walks it, SPEED a frame, straight at the steering point: how far over the strip (or
+ * past it) he came, 0 never; BEND 0: the bends cut as up to v0.0.78. *FRAMES to its end (-1: never) */
+static float ledges_from(const float from[3],const float (*r)[3],int n,float speed,int bend,int *frames_out){
+    float at[3],to[3],along,off,l,d,bad=0;int seg=0,k;
+    memcpy(at,from,sizeof(at));
+    for(k=0;k<2000;k++){
+        if(AW_LocalFollow(r,n,at,&seg,AW_LR_LOOK,AW_LR_END_NEAR,to,&along,&off)==AW_LR_FOLLOW_END){*frames_out=k;return bad;}
+        if(bend)AW_LocalBend(&lw_io,r,n,seg,at,to,NULL);
+        l=(float)sqrt((to[0]-at[0])*(to[0]-at[0])+(to[1]-at[1])*(to[1]-at[1]));
+        if(l<0.01f)break;
+        at[0]+=(to[0]-at[0])/l*speed;at[1]+=(to[1]-at[1])/l*speed;
+        d=at[0]<at[1]?at[0]:at[1];
+        if(d>bad)bad=d;
+    }
+    *frames_out=-1;
+    return bad;
+}
+static float ledges_walked(const float (*r)[3],int n,float speed,int bend,int *frames_out){
+    return ledges_from(r[0],r,n,speed,bend,frames_out);
+}
+static void ledges(void){
+    static const float straight[2][3]={{-40,-6,0},{60,-6,0}};static const float beside[3]={-4,16,0};
+    static const float strip[3][3]={{-9,60,0},{-1,-1,0},{60,-9,0}};   /* a bend right at the corner */
+    float a[3]={0,0,0},g[3]={0,0,0},z,d,cut=0,kept=0;int i,j,k,st,most=0,plans=0,frames,probes=0;long traces=0;
+    plan_io=&lw_io;memset(&lw,0,sizeof(lw));
+    assert(AW_LocalLedge(&lw_io,-5,50,0,&z,&traces)==0 && z==0 && traces==1);        /* the floor: one probe */
+    assert(AW_LocalLedge(&lw_io,4,50,0,&z,NULL)==1);                                  /* the strip: he slides off */
+    assert(AW_LocalFloor(&lw_io,-5,50,0,&z)==0 && z==0 && AW_LocalFloor(&lw_io,4,50,0,&z)==1);   /* the fight's reading */
+    assert(!AW_LocalOneWay(0,-8,0) && AW_LocalOneWay(0,-9,0));                        /* a step down, and more than one */
+    assert(!AW_LocalOneWay(0,-14,6) && AW_LocalOneWay(0,-15,6) && !AW_LocalOneWay(0,30,2));   /* over a run; up */
+    assert(AW_LocalLedge(&lw_io,30,50,0,&z,NULL)==1);                                 /* nothing under him */
+    assert(AW_LocalLedge(&lw_io,4,50,-10,&z,NULL)==0);   /* under it, the strip a slope up: it lets him no farther */
+    lw.bank=1;
+    assert(AW_LocalLedge(&lw_io,4,50,0,&z,NULL)==0);                                  /* a bank down to a floor */
+    lw.bank=0;
+    /* every offset of the lattice from the corner: no route over a ledge, whatever the lattice's points miss */
+    for(i=0;i<8;i++)for(j=0;j<8;j++){
+        a[0]=-20-(float)i;a[1]=90+(float)j;g[0]=90;g[1]=-20;
+        st=plan(a,g,1,8,AW_LR_SIZE0,NULL,0);
+        assert(st==AW_LR_FOUND && s.ledge_kept==0);
+        if(ledges_on((const float (*)[3])s.route,s.points)){said("a ledge on its route",st);assert(0);}
+        /* walked at 2, 3 and 4 units a frame: the route may run along the strip's very edge, so the bend's least cut
+         * (AW_LR_BEND_LOOK) may touch it, by less than a unit; with the bends cut as before, twice that */
+        for(k=2;k<5;k++){
+            d=ledges_walked((const float (*)[3])s.route,s.points,(float)k,1,&frames);assert(frames>0);
+            if(d>kept)kept=d;
+            d=ledges_walked((const float (*)[3])s.route,s.points,(float)k,0,&frames);assert(frames>0);
+            if(d>cut)cut=d;
+        }
+        if(s.again)plans++;
+        if(s.again>most)most=s.again;
+        if((int)s.ck_traces>probes)probes=(int)s.ck_traces;
+    }
+    said("round a corner over nothing",st);
+    printf("aga_localroute_test: %-34s %.2f over the strip at most, %.2f with the bends cut as before\n","ledges walked",
+           kept,cut);
+    assert(kept<1.0f && cut>1.5f);
+    printf("aga_localroute_test: %-34s 64 offsets: %d searched again (at most %d times), at most %d probes for the route\n",
+           "ledges",plans,most,probes);
+    /* a bend at the corner itself, no plan's: cut well over the strip as before, close round it now */
+    for(k=2;k<5;k++){
+        d=ledges_walked(strip,3,(float)k,0,&frames);assert(frames>0);
+        kept=ledges_walked(strip,3,(float)k,1,&frames);assert(frames>0);
+        printf("aga_localroute_test: %-34s %.2f over the strip, %.2f with the bend cut as before\n","a bend at its corner",kept,d);
+        assert(d>1.5f && kept<1.0f);
+    }
+    /* back to a straight route from 22 beside it (a fight took him there), the corner between: straight at the steering point
+     * he goes over the strip; the way back looked at, he comes to the line first */
+    for(k=2;k<5;k++){
+        d=ledges_from(beside,straight,2,(float)k,0,&frames);assert(frames>0);
+        kept=ledges_from(beside,straight,2,(float)k,1,&frames);assert(frames>0);
+        printf("aga_localroute_test: %-34s %.2f over the strip, %.2f straight at the steering point as before\n",
+               "back to the route",kept,d);
+        assert(d>1.5f && kept<1.0f);
+    }
+    /* on the line of a straight stretch nothing is probed */
+    traces=0;a[0]=0;a[1]=-6-AW_LR_BEND_OFF+.1f;g[0]=12;g[1]=-6;
+    assert(!AW_LocalBend(&lw_io,straight,2,0,a,g,&traces) && traces==0 && g[0]==12);
+    /* a bank down to a floor: no ledge, nothing searched again */
+    lw.bank=1;a[0]=-23;a[1]=93;
+    st=plan(a,g,1,8,AW_LR_SIZE0,NULL,0);said("round a bank",st);
+    assert(st==AW_LR_FOUND && s.again==0 && s.ledge_kept==0);
+    /* the only way over one: the walk is not refused for it, the route is the one there was */
+    memset(&lw,0,sizeof(lw));lw.narrow=1;a[0]=0;a[1]=0;g[0]=100;g[1]=0;
+    st=plan(a,g,1,8,AW_LR_SIZE0,NULL,0);said("the only way over a ledge",st);
+    assert(st==AW_LR_FOUND && s.again>0 && s.ledge_kept>0 && s.route[s.points-1][0]>=92);
+    /* the same with an open floor behind him: the search made again goes all over it and spends the plan's probes before it
+     * has any way. The route there was is kept, without a probe more, and it is a whole one: its probes were not spent */
+    lw.narrow=2;
+    st=plan(a,g,1,8,AW_LR_SIZE0,NULL,0);said("the only way, an open floor behind",st);
+    assert(st==AW_LR_FOUND && s.replay && !s.spent && s.ledge_kept>0 && s.route[s.points-1][0]>=92);
+    assert(s.traces-s.ck_traces>=s.limit);                                            /* it was spent on the way */
+    {   /* that last search takes no probe of its own: with no step judged before it there is no way */
+        void *block=malloc(AW_LocalSearchBytes(AW_LR_SIZE0));
+        assert(block);
+        AW_LocalSearchBegin(&s,block,AW_LR_SIZE0,AW_LR_STEP,a,g,1,8,&lw_io,NULL,0);
+        s.replay=1;
+        assert(AW_LocalSearchRun(&s,AW_LR_FRAME_TRACES)==AW_LR_NONE && !s.traces && !s.stood);
+        free(block);
+    }
+    memset(&lw,0,sizeof(lw));plan_io=&io;
+}
 int main(void){
     setvbuf(stdout,NULL,_IONBF,0);   /* every line out before a failed check stops it */
     printf("aga_localroute_test: lattice %d/%d/%d points a side, %.0f/%.0f/%.0f apart, %lu/%lu/%lu bytes here (a long "
@@ -1439,6 +1580,7 @@ int main(void){
     checked_end();
     stop_evidence();
     follow();
+    ledges();
     side_walk();
     pocket();
     seyda_rock();

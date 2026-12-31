@@ -170,6 +170,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DBG-HELP-PAGER-TITLE-SPLIT-67](DBG-HELP-PAGER-TITLE-SPLIT-67.md): The debug command list can end a page on a group's title, its separator line opening the next page
 - [DBG-MWSCRIPT-SILENT-56](DBG-MWSCRIPT-SILENT-56.md): dbg mwscript on prints nothing: the switch gives no answer, so it looks as if it did nothing
 - [DBG-TP-TYPED-PLACE-NOT-FOUND-67](DBG-TP-TYPED-PLACE-NOT-FOUND-67.md): dbg tp ghostgate says the place is not found and sends the player to Balmora; the list box reaches Ghostgate but also prints not found
+- [DEATH-BOX-SAVE-MAP-ID-79](DEATH-BOX-SAVE-MAP-ID-79.md): The load question after a death shows an internal map ID instead of the save's title
 - [DIALOGUE-ACCENTS-DROPPED-CONSOLE-FONT-73](DIALOGUE-ACCENTS-DROPPED-CONSOLE-FONT-73.md): The dialogue window draws its answers in the console font, which shows an accented letter as its plain letter: the word protégé in a Bloodmoon answer reads protege
 - [DIALOGUE-ARROWS-MOVE-POINTER-60](DIALOGUE-ARROWS-MOVE-POINTER-60.md): In the dialogue window the Up and Down keys move the mouse pointer instead of the topic selection
 - [DIALOGUE-BACKDROP-HUD-60](DIALOGUE-BACKDROP-HUD-60.md): The status bars stay visible behind the dialogue screen

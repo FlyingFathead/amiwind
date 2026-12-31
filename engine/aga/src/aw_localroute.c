@@ -16,6 +16,8 @@
 #define F_SLIDE 32            /* slid on, not stood on: a floor too steep to stand on, reached down a slide (aw_localroute.h
                                * SLIDES; a plan with drops only) */
 #define F_SWIM 64             /* swum, not stood on: the box's middle in water (aw_localroute.h SWIMS; a plan that swims) */
+#define F_STEEP 128           /* a floor too steep to stand on found there, not above the point it was looked for from
+                               * (aw_localroute.h LEDGES) */
 #define Z_UNIT 8.0f           /* the heights are kept in 1/8 units from the start's */
 
 static const char *const kind_names[AW_LR_KINDS]={"open","solid","steep","drop","rise","water","not loaded",
@@ -344,6 +346,39 @@ static int lip_free(const aw_lr_io_t *io,const float p[3],const float q[3],int f
     kind=lip_free(io,p,m,force,kept&1,steep,wet,probes,traces,blocker);
     return kind!=AW_LR_OPEN?kind:lip_free(io,m,q,force,kept&2,steep,wet,probes,traces,blocker);
 }
+/* WALK-FALLS-OFF-RAMP-EDGE-78 (aw_localroute.h LEDGES). The box dropped from a step over FROM, lower under a low ceiling
+ * (as floor_at), down to AW_LR_LEDGE_DROP under it */
+static int ledge_at(const aw_lr_io_t *io,float x,float y,float from,float *z,long *traces,int *floor){
+    static const float round[8][2]={{1,0},{-1,0},{0,1},{0,-1},{.7071f,.7071f},{-.7071f,.7071f},{.7071f,-.7071f},
+                                    {-.7071f,-.7071f}};
+    const float over[3]={AW_LR_STEP_HEIGHT,AW_LR_STEP_HEIGHT*.5f,AW_LR_LIFT};
+    float h=from,nz=1,h2,nz2,top=from;int kind=AW_LR_SOLID,k,blocker=-1;
+    *z=from;*floor=0;
+    for(k=0;k<3 && kind==AW_LR_SOLID;k++){
+        top=from+over[k];
+        if(traces)(*traces)++;
+        kind=io->floor(io->context,x,y,top,from-AW_LR_LEDGE_DROP,&h,&nz,&blocker);
+    }
+    if(kind==AW_LR_DROP)return 1;
+    if(kind!=AW_LR_OPEN)return 0;
+    *z=h;*floor=1;
+    if(nz>=AW_LR_WALKABLE_Z || h>from+1.0f)return 0;   /* stood on; or a slope up from him: it lets him no farther */
+    for(k=0;k<8;k++){
+        if(traces)(*traces)++;
+        if(io->floor(io->context,x+round[k][0]*AW_LR_LEDGE_SIDE,y+round[k][1]*AW_LR_LEDGE_SIDE,top,h-AW_LR_LEDGE_DROP,
+                     &h2,&nz2,&blocker)==AW_LR_DROP)return 1;
+    }
+    return 0;
+}
+int AW_LocalLedge(const aw_lr_io_t *io,float x,float y,float from,float *z,long *traces){
+    int floor;
+    return ledge_at(io,x,y,from,z,traces,&floor);
+}
+int AW_LocalFloor(const aw_lr_io_t *io,float x,float y,float from,float *z){
+    int floor,ledge=ledge_at(io,x,y,from,z,NULL,&floor);
+    return ledge?1:floor?0:-1;
+}
+int AW_LocalOneWay(float from,float to,float run){return from-to>AW_LR_STEP_HEIGHT+run*AW_LR_SLOPE_RISE;}
 /* LOCALROUTE-SLOPE-THEN-LIP-76 (aw_localroute.h rule 1): floor_at's box at BX BY started in a solid from every height
  * within LIMIT over A: dropped once more from the step height higher (a walkable slope and a step up one after the
  * other); the floor found is judged by rule 4 alone (down, floor_at's first probe looks the step height deeper).
@@ -492,6 +527,7 @@ static int judge(aw_lr_search_t *s,int n,int d){
         if(!(s->open[n]>>d&1))s->near=1;
         return s->open[n]>>d&1;
     }
+    if(s->replay)return 0;   /* LEDGES: the steps judged alone: no probe, nothing closed */
     if((d&1) && !(has_step(s,n,(d+7)&7) && has_step(s,n,(d+1)&7))){close_step(s,n,d,m,AW_LR_CORNER,-1,0);return 0;}
     point_of(s,n,a);point_of(s,m,b);
     if(AW_LocalFailHit(s->fails,a,b,s->now)){close_step(s,n,d,m,AW_LR_FAILED,-1,0);return 0;}
@@ -514,6 +550,7 @@ static int judge(aw_lr_search_t *s,int n,int d){
         kind=floor_at(s->io,b[0],b[1],a,limit,s->drop_most>0?0.f:AW_LR_STEP_HEIGHT,&top,&z,&nz,&blocker,&s->traces);
         if(kind==AW_LR_OPEN && nz<AW_LR_WALKABLE_Z){
             kind=AW_LR_STEEP;
+            if(z<=a[2]+1.0f && !(s->flags[m]&F_STEEP)){s->flags[m]|=F_STEEP;s->steeps++;}   /* LEDGES */
             /* GOTO-WAYPOINT-BELOW-NO-DROP-77 (SLIDES): in a plan with drops a floor too steep to stand on is slid on (B
              * slid on, judged below), never a point stood on before */
             if(s->drop_most>0 && !((s->flags[m]&F_STOOD) && !(s->flags[m]&F_SLIDE))){kind=AW_LR_OPEN;steep=1;}
@@ -760,6 +797,46 @@ static int line_ok(const aw_lr_search_t *s,int a,int b){
     }
     return 1;
 }
+/* LEDGES: a lattice point at or beside the place X Y was found too steep; *N the point nearest it */
+static int steep_near(const aw_lr_search_t *s,float x,float y,int *n){
+    int i=(int)((x-s->ox)/s->step+.5f),j=(int)((y-s->oy)/s->step+.5f),k,m;
+    i=i<0?0:i>=s->size?s->size-1:i;j=j<0?0:j>=s->size?s->size-1:j;
+    *n=j*s->size+i;
+    if(s->flags[*n]&F_STEEP)return 1;
+    for(k=0;k<8;k++)if((m=neighbour(s,*n,k))>=0 && (s->flags[m]&F_STEEP))return 1;
+    return 0;
+}
+/* LEDGES: the line from point A to point B, from the sample CK_N on: 1 a ledge on it, 0 none (or the plan's probes for
+ * them used), -1 the frame's probes used (LIMIT): on from there in the next. Its two ends were stood on. Samples -2 to
+ * 0: the bend at A, from the route's stretch before it, cut from AW_LR_BEND_CUT before it to as far after it */
+static int line_ledge(aw_lr_search_t *s,int a,int b,long limit){
+    float p[3],q[3],z,x,y,t,in,on;int samples,n,off;long before;
+    if((s->flags[a]|s->flags[b])&(F_SWIM|F_SLIDE))return 0;
+    point_of(s,a,p);point_of(s,b,q);
+    samples=(int)((float)sqrt(flat2(p,q))/AW_LR_LEDGE_RUN+.5f);
+    for(;s->ck_n<=0 || s->ck_n<samples;s->ck_n++){
+        if(s->ck_n<=0){
+            const float *b4=s->points>1?s->route[s->points-2]:p;
+            in=(float)sqrt(flat2(b4,p));on=(float)sqrt(flat2(p,q));
+            if(in<1 || on<1)continue;
+            t=(float)(s->ck_n+3)*.25f;   /* along the cut */
+            in=(1-t)*(in<AW_LR_BEND_CUT?1:AW_LR_BEND_CUT/in);on=t*(on<AW_LR_BEND_CUT?1:AW_LR_BEND_CUT/on);
+            x=p[0]+(b4[0]-p[0])*in+(q[0]-p[0])*on;y=p[1]+(b4[1]-p[1])*in+(q[1]-p[1])*on;
+        }else{t=(float)s->ck_n/(float)samples;x=p[0]+(q[0]-p[0])*t;y=p[1]+(q[1]-p[1])*t;}
+        if(!steep_near(s,x,y,&n)){s->ck_follow=0;continue;}
+        if(s->ck_traces>=AW_LR_LEDGE_TRACES)return 0;
+        if(s->traces>=limit)return -1;
+        /* the floor followed from sample to sample; its first height the nearest point's, else the line's own */
+        if(!s->ck_follow)s->ck_z=(s->flags[n]&(F_STOOD|F_SWIM|F_SLIDE))==F_STOOD?s->z0+(float)s->z[n]/Z_UNIT:
+                                 s->ck_n<=0?p[2]:p[2]+(q[2]-p[2])*t;
+        before=s->traces;
+        off=AW_LocalLedge(s->io,x,y,s->ck_z,&z,&s->traces);
+        s->ck_traces+=s->traces-before;
+        if(off)return 1;
+        s->ck_z=z;s->ck_follow=s->ck_n>0;
+    }
+    return 0;
+}
 static void make_route(aw_lr_search_t *s,int end){
     /* the points from the start to END (the queue's array holds them, end first: the search is over) */
     int count=0,n=end,i,k,top=-1,land=-1;unsigned short *chain=s->heap;float p[3],q[3];
@@ -787,24 +864,73 @@ static void make_route(aw_lr_search_t *s,int end){
     for(i=1;i<count;i++){point_of(s,chain[i-1],p);point_of(s,chain[i],q);s->length+=(float)sqrt(flat2(p,q));}
     s->points=0;
     point_of(s,chain[0],s->route[s->points++]);
-    for(i=0;i<count-1;){
-        k=i+1;
-        if(i==top)k=land;   /* the drop's top, then its landing */
-        else while(k+1<count && (top<0 || i>top || k+1<=top) && line_ok(s,chain[i],chain[k+1]))k++;
-        if(s->points>=AW_LR_POINTS){s->state=AW_LR_PARTIAL;break;}   /* the next plan from the last one kept */
+    s->ck_on=1;s->ck_count=count;s->ck_top=top;s->ck_land=land;s->ck_i=s->ck_k=0;
+}
+/* its stretches (straightened), each looked at for a ledge (aw_localroute.h LEDGES) with the frame's probes up to LIMIT:
+ * 1 the route is done, 0 on in the next frame, -1 a step over a ledge closed: the way is searched again */
+static int route_on(aw_lr_search_t *s,long limit){
+    int count=s->ck_count,top=s->ck_top,land=s->ck_land,i=s->ck_i,k,off,end;unsigned short *chain=s->heap;float p[3];
+    end=chain[count-1];
+    while(i<count-1){
+        if(!s->ck_k){
+            k=i+1;
+            if(i==top)k=land;   /* the drop's top, then its landing */
+            else while(k+1<count && (top<0 || i>top || k+1<=top) && line_ok(s,chain[i],chain[k+1]))k++;
+            s->ck_k=k;s->ck_n=-2;s->ck_follow=0;
+        }
+        k=s->ck_k;
+        if(s->points>=AW_LR_POINTS){s->ck_state=AW_LR_PARTIAL;break;}   /* the next plan from the last one kept */
+        off=!s->steeps || i==top?0:line_ledge(s,chain[i],chain[k],limit);
+        if(off<0){s->ck_i=i;return 0;}
+        if(off && k>i+1){s->ck_k=i+(k-i)/2;s->ck_n=-2;s->ck_follow=0;continue;}   /* half as far: a straight line too */
+        if(off && !drop_of(s,chain[i],s->from[chain[k]],chain[k])){
+            if(s->again<AW_LR_LEDGE_PLANS && s->traces-s->ck_traces<s->limit){
+                s->ledge_at[s->ledges]=chain[i];s->ledge_way[s->ledges++]=s->from[chain[k]];
+                close_step(s,chain[i],s->from[chain[k]],chain[k],AW_LR_STEEP,-1,1);
+                return -1;
+            }
+            s->ledge_kept++;
+        }
         point_of(s,chain[k],s->route[s->points++]);
-        i=k;
+        i=k;s->ck_k=0;
     }
     for(k=0;k+1<s->points;k++)   /* the drop's top in the route kept (a route cut at AW_LR_POINTS may not hold it) */
         if(flat2(s->route[k],s->drop_from)<0.01f && flat2(s->route[k+1],s->drop_to)<0.01f &&
            fabs(s->route[k][2]-s->drop_from[2])<0.01f && fabs(s->route[k+1][2]-s->drop_to[2])<0.01f){s->drop_at=k;break;}
     point_of(s,end,p);
     s->left=goal_flat(s,end)+AW_LR_FAIL_COST*(float)AW_LocalFailsOnLine(s->fails,p,s->goal,s->now);
+    s->ck_on=0;s->state=s->ck_state;
+    return 1;
 }
+/* LEDGES: the search from its start again over the steps judged so far */
+static void search_again(aw_lr_search_t *s){
+    int n,c=s->size/2;
+    for(n=0;n<s->cells;n++)s->flags[n]&=(unsigned char)~(F_CLOSED|F_QUEUED);
+    memset(s->from,NO_STEP,(unsigned long)s->cells);
+    s->heap_n=0;s->current=-1;s->end=-1;s->best=-1;s->closest=-1;s->spent=0;s->points=0;s->length=0;s->ck_on=0;
+    s->wall_kind=AW_LR_OPEN;s->again++;
+    queue(s,c*s->size+c);
+}
+/* the search ended: its route (its stretches looked at from here on: route_on), else none. LEDGES: a search made again
+ * that ends worse than the first did (the plan's probes are spent by then as a rule): the steps closed for a ledge opened
+ * again, and once more over the steps judged so far alone (REPLAY), none closed and none probed. Its SPENT is 0, as the
+ * first one's was: a search that spent the plan's probes closes no step for a ledge (route_on) */
 static void finish(aw_lr_search_t *s){
+    int end=s->end>=0?s->end:s->best,k,state,m;
     /* the region of a goal outside the lattice is part of the way: its next plan from there */
-    if(s->end>=0){s->state=s->goal_inside || landed(s,s->end)?AW_LR_FOUND:AW_LR_PARTIAL;make_route(s,s->end);return;}
-    if(s->best>=0){s->state=AW_LR_PARTIAL;make_route(s,s->best);return;}
+    state=s->end>=0 && (s->goal_inside || landed(s,s->end))?AW_LR_FOUND:end>=0?AW_LR_PARTIAL:AW_LR_NONE;
+    if(!s->again)s->first_state=state;
+    else if(state>s->first_state && s->ledges){   /* FOUND, PARTIAL, NONE in that order */
+        for(k=0;k<s->ledges;k++){
+            m=neighbour(s,s->ledge_at[k],s->ledge_way[k]);
+            s->open[s->ledge_at[k]]|=(unsigned char)(1u<<s->ledge_way[k]);
+            if(m>=0)s->open[m]|=(unsigned char)(1u<<((s->ledge_way[k]+4)&7));
+        }
+        s->ledges=0;s->again=AW_LR_LEDGE_PLANS;s->replay=1;
+        search_again(s);
+        return;
+    }
+    if(end>=0){s->ck_state=state;make_route(s,end);return;}
     s->state=AW_LR_NONE;s->points=0;s->length=0;s->left=s->start_left;
 }
 /* a point popped: the best partial end so far, at least AW_LR_GAIN nearer: its route's cost plus its estimate left
@@ -829,18 +955,25 @@ static void popped(aw_lr_search_t *s,int n){
     s->wall_kind=AW_LR_OPEN;   /* ROUTE-WALK-DETOUR-LEAVES-LINE-77: its wall from here on (close_step) */
 }
 int AW_LocalSearchRun(aw_lr_search_t *s,int budget){
-    long limit=s->traces+budget;
+    long limit=s->traces+budget;int points=0;
     if(s->state!=AW_LR_RUNNING)return s->state;
     s->frames++;
-    while(s->traces<limit){
+    while(s->traces<limit || (s->ck_on && !s->steeps)){   /* nothing too steep met: its route takes no probe */
         int k,m;
-        /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: the plan's limit reached before its search ended: spent */
-        if(s->traces>=s->limit){s->spent=1;finish(s);return s->state;}
+        if(s->ck_on){   /* LEDGES: the route found, looked at */
+            k=route_on(s,limit);
+            if(k>=0)return s->state;
+            search_again(s);
+        }
+        /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: the plan's limit reached before its search ended: spent (the route's own
+         * probes for ledges not counted) */
+        if(!s->replay && s->traces-s->ck_traces>=s->limit){s->spent=1;finish(s);if(s->state!=AW_LR_RUNNING)return s->state;continue;}
         if(s->current<0){
-            if(!s->heap_n){finish(s);return s->state;}
+            if(!s->heap_n){finish(s);if(s->state!=AW_LR_RUNNING)return s->state;continue;}
+            if(s->again && points++>=AW_LR_AGAIN_POINTS)return s->state;   /* few of them probe: a frame's share */
             s->current=unqueue(s);s->flags[s->current]|=F_CLOSED;s->dir=0;s->near=0;s->expanded++;
             popped(s,s->current);
-            if(in_region(s,s->current)){s->end=s->current;finish(s);return s->state;}
+            if(in_region(s,s->current)){s->end=s->current;finish(s);continue;}   /* never NONE: its route next */
             consider(s,s->current);
         }
         if(s->dir<8){judge(s,s->current,order[s->dir]);s->dir++;continue;}
@@ -866,10 +999,24 @@ static float off_line2(const float a[3],const float b[3],const float at[3]){
     px=a[0]+dx*t-at[0];py=a[1]+dy*t-at[1];
     return px*px+py*py;
 }
+/* the point LOOK on along the route from the place T (0 to 1) of its stretch K, at most its end */
+static void look_on(const float (*route)[3],int points,int k,float t,float look,float to[3]){
+    const float *a=route[k],*b=route[k+1];
+    float sx=a[0]+(b[0]-a[0])*t,sy=a[1]+(b[1]-a[1])*t,sz=a[2]+(b[2]-a[2])*t;
+    for(;;){
+        const float *e=route[k+1];float ex=e[0]-sx,ey=e[1]-sy,el=(float)sqrt(ex*ex+ey*ey);
+        if(el>=look || k+1>=points-1){
+            float f=el>0?(el<look?1:look/el):1;
+            to[0]=sx+ex*f;to[1]=sy+ey*f;to[2]=sz+(e[2]-sz)*f;
+            return;
+        }
+        look-=el;sx=e[0];sy=e[1];sz=e[2];k++;
+    }
+}
 /* CHECKED: a walked route's end (AW_LocalFollow), else a drop's top (AW_LocalFollowDrop); aw_localroute.h */
 static int follow_line(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,
                        float to[3],float *along,float *off,int checked){
-    float done=0,len,t,dx,dy,px,py,rest;int k,end;
+    float done=0,len,t,dx,dy,px,py;int k,end;
     if(points<2){if(points==1){to[0]=route[0][0];to[1]=route[0][1];to[2]=route[0][2];}*along=0;*off=0;
                  return AW_LR_FOLLOW_END;}
     if(*seg<0)*seg=0;
@@ -903,20 +1050,7 @@ static int follow_line(const float (*route)[3],int points,const float at[3],int 
             to[0]=route[points-1][0];to[1]=route[points-1][1];to[2]=route[points-1][2];
             return AW_LR_FOLLOW_END;
         }
-        /* the steering point LOOK on from the nearest point of the line */
-        rest=look;k=*seg;
-        {
-            float sx=px,sy=py,sz=a[2]+(b[2]-a[2])*tc;
-            for(;;){
-                const float *e=route[k+1];float ex=e[0]-sx,ey=e[1]-sy,el=(float)sqrt(ex*ex+ey*ey);
-                if(el>=rest || k+1>=points-1){
-                    float f=el>0?(el<rest?1:rest/el):1;
-                    to[0]=sx+ex*f;to[1]=sy+ey*f;to[2]=sz+(e[2]-sz)*f;
-                    break;
-                }
-                rest-=el;sx=e[0];sy=e[1];sz=e[2];k++;
-            }
-        }
+        look_on(route,points,*seg,tc,look,to);   /* the steering point LOOK on from the nearest point of the line */
     }
     return AW_LR_FOLLOW_GOING;
 }
@@ -927,6 +1061,30 @@ int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg
 int AW_LocalFollowDrop(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
                        float *along,float *off){
     return follow_line(route,points,at,seg,look,reach,to,along,off,0);
+}
+
+/* WALK-FALLS-OFF-RAMP-EDGE-78 (aw_localroute.h LEDGES, the walk) */
+int AW_LocalBend(const aw_lr_io_t *io,const float (*route)[3],int points,int seg,const float at[3],float to[3],
+                 long *traces){
+    float x,y,len,z,look,t,sx,sy,line[2];int k,n,i,near=0;
+    if(seg<0 || seg>points-2)return 0;
+    for(k=seg;k<=seg+1;k++)   /* a bend (never one of the route's two ends) he is near, that the way to TO leaves */
+        if(k>0 && k<points-1 && flat2(at,route[k])<=AW_LR_LOOK*AW_LR_LOOK && off_line2(at,to,route[k])>.25f)near=1;
+    sx=route[seg+1][0]-route[seg][0];sy=route[seg+1][1]-route[seg][1];len=sx*sx+sy*sy;
+    t=len>0?((at[0]-route[seg][0])*sx+(at[1]-route[seg][1])*sy)/len:0;
+    t=t<0?0:t>1?1:t;
+    line[0]=route[seg][0]+sx*t;line[1]=route[seg][1]+sy*t;
+    if(!near && flat2(at,line)<=AW_LR_BEND_OFF*AW_LR_BEND_OFF)return 0;   /* on the line, no bend: looked at by the plan */
+    for(look=AW_LR_LOOK;;look*=.5f){
+        if(look<AW_LR_LOOK){
+            if(look<AW_LR_BEND_LOOK)return 1;   /* the least look: close along the route itself */
+            look_on(route,points,seg,t,look,to);
+        }
+        x=to[0]-at[0];y=to[1]-at[1];z=at[2];
+        n=(int)((float)sqrt(x*x+y*y)/AW_LR_LEDGE_RUN+.99f);
+        for(i=1;i<=n && !AW_LocalLedge(io,at[0]+x*(float)i/(float)n,at[1]+y*(float)i/(float)n,z,&z,traces);i++);
+        if(i>n)return look<AW_LR_LOOK;   /* clear */
+    }
 }
 
 /* ---- his trail and the back-out (aw_localroute.h THE BACK-OUT; WALK-WEDGED-BALMORA-CAIUS-77) ---- */

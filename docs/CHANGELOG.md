@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.79-dev1: first snapshot of v0.0.79, 31 December 2026](#v0079-dev1-first-snapshot-of-v0079-31-december-2026)
 - [v0.0.78: Vivec Arena Is Open, 31 December 2026](#v0078-vivec-arena-is-open-31-december-2026)
 - [v0.0.78-dev6: sixth snapshot of v0.0.78, 31 December 2026](#v0078-dev6-sixth-snapshot-of-v0078-31-december-2026)
 - [v0.0.78-dev5: fifth snapshot of v0.0.78, 30 December 2026](#v0078-dev5-fifth-snapshot-of-v0078-30-december-2026)
@@ -312,6 +313,19 @@ _Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.79-dev1: first snapshot of v0.0.79, 31 December 2026
+
+The first development snapshot of v0.0.79 ([release notes](releases/notes/RELEASE-v0.0.79-dev1.md)). Emulator presets:
+`AmiWind-v0.0.79-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+- **The game's size:** the whole game, both expansions included, on one partition of 1841 MiB with 100 MiB free for saves; the
+  disk image is 1.93 GB instead of 3.86 GB. The world, the rooms, the models, the sounds and the area table are packed on the
+  disk in blocks of 16 KiB and unpacked as they are read, to exactly the bytes they were made from. It takes about 107 KiB
+  of Fast RAM.
+- **The automated playthrough and the debug tools:** a walk to a point plans round an open edge and no longer falls off a
+  ramp, and an automated fighter keeps off a ledge between it and its foe.
+- **Known:** the time a load takes on a real Amiga or a slow emulated processor is not measured yet.
 
 ## v0.0.78: Vivec Arena Is Open, 31 December 2026
 

@@ -21,6 +21,7 @@ int __wrap_COM_FOpenFile(char *path,FILE **out){
 }
 void CDAudio_Update(void){}
 void S_ExtraUpdate(void){}
+void Con_Printf(char *f,...){}
 int main(void){
     aw_inventory_item_t out,prior;unsigned char pristine[512];int i;
     memset(row,0,sizeof(row));strcpy((char *)row,"fixture_sword");strcpy((char *)row+64,"Fixture sword");

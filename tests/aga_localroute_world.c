@@ -5,6 +5,7 @@
  * traces them) through two callbacks. One plan runs to its end with the engine's budget a frame, its frames counted.
  * GOTO-NO-DROP-TO-LOWER-FLOOR-76: lrw_drops sets the drops of the plans after it (aw_localroute.h DROPS, as
  * aw_pathfind.c AW_PathfindLocalDrops does), lrw_drop reads the last plan's drop and its counts. */
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include "aw_localroute.h"
@@ -62,3 +63,27 @@ const char *lrw_kind(int k){return AW_LocalKindName(k);}
  * engine plans on after lattice K's plan with no way (aw_interact.c lr_planned: AW_LocalNextLattice, -1 none) */
 long lrw_last(int *spent,int *edge,int *goal_inside){*spent=s.spent;*edge=s.edge;*goal_inside=s.goal_inside;return s.limit;}
 int lrw_next(int k){return AW_LocalNextLattice(k,&s);}
+/* WALK-FALLS-OFF-RAMP-EDGE-78 (aw_localroute.h LEDGES): a place judged; the last plan's steps closed for a ledge, kept over
+ * one, and the probes its route was looked at with; a route walked a frame's SPEED at a time straight at the steering
+ * point (BEND 0: its bends cut as up to v0.0.78), his places into AT (MOST x 3): how many, -1 when it never ended */
+int lrw_ledge(float x,float y,float from,float *z){return AW_LocalLedge(&io,x,y,from,z,NULL);}
+int lrw_floor(float x,float y,float from,float *z){return AW_LocalFloor(&io,x,y,from,z);}
+int lrw_one_way(float from,float to,float run){return AW_LocalOneWay(from,to,run);}
+void lrw_ledges(int *again,int *kept,long *traces){*again=s.again;*kept=s.ledge_kept;*traces=s.ck_traces;}
+int lrw_walked(const float *route,int points,float speed,int bend,float *places,int most){
+    const float (*r)[3]=(const float (*)[3])route;
+    float at[3],to[3],along,off,x,y,l,z;int seg=0,n;
+    memcpy(at,r[0],sizeof(at));
+    for(n=0;n<most;n++){
+        if(AW_LocalFollow(r,points,at,&seg,AW_LR_LOOK,AW_LR_END_NEAR,to,&along,&off)==AW_LR_FOLLOW_END)return n;
+        if(bend)AW_LocalBend(&io,r,points,seg,at,to,NULL);
+        x=to[0]-at[0];y=to[1]-at[1];l=x*x+y*y;
+        if(l<0.0001f)return -1;
+        l=speed/(float)sqrt(l);
+        at[0]+=x*l;at[1]+=y*l;
+        AW_LocalLedge(&io,at[0],at[1],at[2],&z,NULL);   /* the floor under him, when there is one */
+        at[2]=z;
+        memcpy(places+n*3,at,sizeof(at));
+    }
+    return -1;
+}

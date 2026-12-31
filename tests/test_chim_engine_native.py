@@ -44,21 +44,38 @@ def run_limit(environ=None):
     return RUN_LIMIT_FLOOR * max(1.0, factor)
 
 
-def compile_and_run(test, fixture, sources, arguments_sets=((),), extra=(), cwd=None):
-    sources = [Path(p) for p in sources]
-    if any(p.name in MAP_PATH_USERS for p in sources) and not any(p.name == 'aw_mappath.c' for p in sources):
-        sources.append(SRC / 'aw_mappath.c')
-    with tempfile.TemporaryDirectory(prefix='amiwind-chim-') as tmp:
-        tmp = Path(tmp)
+_programs = {}          # what was compiled -> the program; for the life of this process
+_programs_folder = []   # its folder, made with the first program and removed when the process ends
+
+
+def compiled(test, fixture, sources, extra):
+    """The compiled check. Built once per process: nearly every case runs the same program on other data, and compiling
+    it with the sanitizers takes far longer than the run."""
+    files = [ROOT / 'tests' / fixture, *sources]
+    key = (COMPILER, tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files), tuple(map(str, extra)))
+    if key not in _programs:
+        if not _programs_folder:
+            _programs_folder.append(tempfile.TemporaryDirectory(prefix='amiwind-chim-'))
+        tmp = Path(tempfile.mkdtemp(dir=_programs_folder[0].name))
         from project_version import generate_native
         generate_native(ROOT / 'VERSION', tmp)
         exe = tmp / 'check'
         cmd = [COMPILER, '-std=gnu89', '-O1', '-g', *WARN, '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
                '-include', str(ROOT / 'tests/aga_test_files.h'), '-I' + str(tmp), '-I' + str(SRC),
-               str(ROOT / 'tests' / fixture), *map(str, sources), *extra, '-lm', '-o', str(exe)]
+               *map(str, files), *extra, '-lm', '-o', str(exe)]
         result = subprocess.run(cmd, capture_output=True, text=True)
         test.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        _programs[key] = exe
+    return _programs[key]
+
+
+def compile_and_run(test, fixture, sources, arguments_sets=((),), extra=(), cwd=None):
+    sources = [Path(p) for p in sources]
+    if any(p.name in MAP_PATH_USERS for p in sources) and not any(p.name == 'aw_mappath.c' for p in sources):
+        sources.append(SRC / 'aw_mappath.c')
+    exe = compiled(test, fixture, sources, extra)
+    with tempfile.TemporaryDirectory(prefix='amiwind-chim-') as tmp:
         outputs = []
         for argv in arguments_sets:
             result = subprocess.run([str(exe), *map(str, argv)], cwd=cwd or tmp, capture_output=True, text=True,
@@ -518,7 +535,8 @@ class ChimWorldTests(unittest.TestCase):
                                           'chim_prefetch.c', 'chim_placed_clip.c', 'chim_terc.c', 'chim_thgt.c',
                                           'chim_room.c')] + \
         [SRC / n for n in ('aw_fastrelease.c', 'aw_scenery.c', 'world.c', 'r_efrag.c', 'mathlib.c', 'aw_format.c', 'aw_harvest.c',
-                           'aw_harvest_runtime.c', 'aw_harvest_proxy.c', 'aw_state.c')]
+                           'aw_harvest_runtime.c', 'aw_harvest_proxy.c', 'aw_state.c', 'aw_blockfile.c', 'aw_zstd.c')]
+    PACKED = 0      # the block length the world's files are packed with (PackedChimWorldTests); 0: as they are
 
     def run_world(self, modes, with_data=True, env=None, big=False, seam=False, first=0, story=(), rows=False,
                   far=False, extra=(), refs=False, region=None, placed=False, reach=False, terc=False, room=False,
@@ -548,6 +566,9 @@ class ChimWorldTests(unittest.TestCase):
                                      ([1007, 1008] if stream else []))
                 if rows:
                     self.assertTrue(list(Path(tmp).glob('chim/frames/*/*/r*/s*.ccs')))
+            if self.PACKED and (Path(tmp) / 'chim/world.cwi').is_file():
+                from blockfile_fixture import pack_world
+                self.assertGreater(pack_world(tmp, self.PACKED)[0], 0)
             old = dict(os.environ)
             os.environ.update(env or {})
             try:
@@ -940,7 +961,8 @@ class ChimWorldTests(unittest.TestCase):
         common = (SRC / 'common.c').read_text(encoding='latin-1')
         amiga = common[common.index('if (file && !com_cachedir[0])'):]
         amiga = amiga[:amiga.index('return com_filesize;')]
-        self.assertLess(amiga.index('Sys_FileSize (netpath) == com_fopen_expect'),
+        self.assertIn('if (com_filesize > com_fopen_expect || com_filesize == 0)', amiga)
+        self.assertLess(amiga.index('com_filesize = (int)Sys_FileSize (netpath);'),
                         amiga.index('com_filesize = filelength (*file);'))
         files = (SRC / 'sys_file_amiga.c').read_text(encoding='latin-1')
         size = files[files.index('long Sys_FileSize (char *path)'):]
@@ -1123,6 +1145,23 @@ class ChimWorldTests(unittest.TestCase):
         crossings = int(line.split(' crossings')[0].split(', ')[-1])
         self.assertIn(' %d recentres' % crossings, line)
         print(line)
+
+
+def zstandard():
+    from blockfile_fixture import ZSTD
+    return ZSTD
+
+
+@unittest.skipUnless(zstandard(), 'no Zstandard library here')
+class PackedChimWorldTests(ChimWorldTests):
+    """STORAGE-AUDIT-SINGLE-PARTITION-77: every case above with the files of the world's file table packed in blocks
+    (aw_blockfile.h, through chim_world.c's opens and reads and model.c's streamed models): the same world."""
+    PACKED = 16384
+
+    def test_damaged_model_and_texture_data_leave_the_map_running(self):
+        # bytes are changed in the packed file itself: the bytes of a model inside a block are not to be reached
+        out = self.run_world(['badpacked'])[0]
+        self.assertIn('badpacked ok', out)
 
 
 if __name__ == '__main__':

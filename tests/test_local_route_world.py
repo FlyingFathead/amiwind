@@ -30,7 +30,8 @@ and placements (traced as the engine traces a room placement: tools/chim/placed_
 (as up to v0.0.76-dev2: it ends above the door), with drops (down to the door's floor, then on to the door from where he
 lands) and with a fall shorter than every way down (refused by name). CentrifugeRamp (ROOM-SCENE-TRACES-HULL-NOT-TABLE-76),
 skipped the same way: on the tilted ramp of Arkngthand, Hall of Centrifuge, the probes' floor is where the engine's own
-table trace (chim_placed_clip.c, compiled from the tree) stands the box."""
+table trace (chim_placed_clip.c, compiled from the tree) stands the box. CentrifugeLedge (WALK-FALLS-OFF-RAMP-EDGE-78),
+skipped the same way: the plan down that ramp round the corner of a strip too steep to stand on, over nothing."""
 import ctypes
 import math
 import os
@@ -869,6 +870,144 @@ class CentrifugeRamp(unittest.TestCase):
         if os.environ.get('AW_LOCALROUTE_WORLD_REPORT'):
             with open(os.environ['AW_LOCALROUTE_WORLD_REPORT'], 'a', encoding='utf-8') as f:
                 f.write(report + '\n')
+
+
+# WALK-FALLS-OFF-RAMP-EDGE-78: the ramp's lower turn (local map units): the walk's points before and after it
+LEDGE_FROM, LEDGE_TO = (-249.0, 660.0, 385.0), (-105.0, 556.0, 272.0)
+OLD_ROUTE = ((-249.0, 660.0, 385.0), (-225.125, 635.875, 357.125), (-209.125, 515.875, 330.4775),
+             (-121.125, 539.875, 284.5))           # v0.0.78's plan there, on which three walks of four fell
+
+
+@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_ROOM'), 'AW_LOCALROUTE_ROOM names no build (its room map)')
+class PocketDrop(unittest.TestCase):
+    """The pocket beside the Hall of Centrifuge's ramp (local 32 692 178), on the room's own placements: no lattice leads out of
+    it on foot and none meets its edge; with drops a plan steps off its side, under the 100 units a fall begins to hurt from,
+    and ends at the point -19 616 55 below. On the way into it, west from the ramp at 55 695, the floor falls by more than
+    he can climb back (AW_LocalOneWay). AW_LOCALROUTE_ROOM as for HallOfFyrDrop."""
+
+    def test_out_of_the_pocket(self):
+        out = []
+        with tempfile.TemporaryDirectory() as tmp:
+            world = RoomWorld(os.environ['AW_LOCALROUTE_ROOM'], tmp, CENTRIFUGE)
+            lib = build(tmp)
+            pl = Planner(lib, world, out)
+            pl.fmt = local
+            start, goal = (32.0, 692.0, world.stand(32.0, 692.0, 178.0)), (-19.0, 616.0, 55.0)
+            lib.lrw_drops(0, 0, 0, 0)
+            for k in (0, 2):
+                st, *_ = pl.plan(start, goal, k, 12.0, 'on foot')
+                spent, edge, inside = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+                lib.lrw_last(ctypes.byref(spent), ctypes.byref(edge), ctypes.byref(inside))
+                self.assertEqual((st, spent.value, edge.value), (3, 0, 0), '\n'.join(out))
+            lib.lrw_drops(140.0, 512.0, goal[2] - 8.5, goal[2] + 8.5)
+            st, pts, *_ = pl.plan(start, goal, 0, 12.0, 'with drops')
+            lib.lrw_drops(0, 0, 0, 0)
+            self.assertEqual(st, 1, '\n'.join(out))
+            self.assertGreaterEqual(pl.last_drop[0], 0, '\n'.join(out))
+            self.assertLess(pl.last_drop[1][2] - pl.last_drop[2][2], 100, '\n'.join(out))
+            self.assertLess(flat(pts[-1], goal), 13, '\n'.join(out))
+            falls, was, z = [], 207.5, ctypes.c_float()
+            for i in range(1, 12):
+                x, y = 55 - 2.0 * i, 695 - 0.3 * i
+                self.assertEqual(lib.lrw_floor(ctypes.c_float(x), ctypes.c_float(y), ctypes.c_float(207.5),
+                                               ctypes.byref(z)), 0, (x, y))
+                if lib.lrw_one_way(ctypes.c_float(was), z, ctypes.c_float(2.0)):
+                    falls.append((round(x), round(was - z.value)))
+                was = z.value
+            self.assertEqual(len(falls), 1, falls)
+            self.assertTrue(43 <= falls[0][0] <= 48 and falls[0][1] > 12, falls)
+
+
+@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_ROOM'), 'AW_LOCALROUTE_ROOM names no build (its room map)')
+class CentrifugeLedge(unittest.TestCase):
+    """The plan down the Hall of Centrifuge's ramp round its lower turn, on the room's own placements: v0.0.78's route
+    lies over a ledge (a strip too steep to stand on, nothing past it) and its walk's cut lies over it too; the plan made
+    now has no place on it that is one, and its bends walked at 2 to 4 units a frame come at most a quarter of a unit
+    over the strip's edge. AW_LOCALROUTE_ROOM as for HallOfFyrDrop."""
+
+    def ledges(self, lib, places):
+        """The places of PLACES (x, y, the floor's height before it) that are a ledge, the floor followed"""
+        bad, z, at = [], ctypes.c_float(), places[0][2]
+        for x, y, near in places:
+            if abs(at - near) > 24:
+                at = near
+            if lib.lrw_ledge(ctypes.c_float(x), ctypes.c_float(y), ctypes.c_float(at), ctypes.byref(z)):
+                bad.append((x, y, at))
+            else:
+                at = z.value
+        return bad
+
+    def past_the_edge(self, lib, places):
+        """Those of PLACES' ledges with no place that is none within a quarter of a unit"""
+        z, r = ctypes.c_float(), 0.25
+        return [p for p in self.ledges(lib, places)
+                if all(lib.lrw_ledge(ctypes.c_float(p[0] + dx), ctypes.c_float(p[1] + dy), ctypes.c_float(p[2]),
+                                     ctypes.byref(z)) for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)))]
+
+    def along(self, route, apart=1.0):
+        out = []
+        for a, b in zip(route, route[1:]):
+            n = max(1, int(flat(a, b) / apart))
+            out += [tuple(a[k] + (b[k] - a[k]) * i / n for k in range(3)) for i in range(n)]
+        return out
+
+    def walked(self, lib, route, speed, bend):
+        flatr = (ctypes.c_float * (len(route) * 3))(*[v for p in route for v in p])
+        places = (ctypes.c_float * (1000 * 3))()
+        n = lib.lrw_walked(flatr, len(route), ctypes.c_float(speed), bend, places, 1000)
+        self.assertGreater(n, 0)
+        return [tuple(places[i * 3:i * 3 + 3]) for i in range(n)]
+
+    def test_the_turn_at_the_foot_of_the_ramp(self):
+        out = []
+        with tempfile.TemporaryDirectory() as tmp:
+            world = RoomWorld(os.environ['AW_LOCALROUTE_ROOM'], tmp, CENTRIFUGE)
+            lib = build(tmp)
+            pl = Planner(lib, world, out)
+            pl.fmt = local
+            old = self.ledges(lib, self.along(OLD_ROUTE))
+            old_cut = self.past_the_edge(lib, self.walked(lib, OLD_ROUTE, 3, 0))
+            out.append("v0.0.78's route: %d places over a ledge along it, %d walked at 3 a frame: %s" % (
+                len(old), len(old_cut), [local(p)[6:] for p in old[:3]]))
+            self.assertTrue(old_cut, '\n'.join(out))
+            start = (LEDGE_FROM[0], LEDGE_FROM[1], world.stand(*LEDGE_FROM))
+            goal = (LEDGE_TO[0], LEDGE_TO[1], world.stand(*LEDGE_TO))
+            again, kept, traces = ctypes.c_int(), ctypes.c_int(), ctypes.c_long()
+            for dx in (0.0, 2.5, 5.0):               # where he starts moves the whole lattice
+                for dy in (0.0, 3.5):
+                    at = (start[0] + dx, start[1] - dy, world.stand(start[0] + dx, start[1] - dy, start[2] + 4))
+                    st, pts, *_ = pl.plan(at, goal, 0, 8.0, 'round the turn')
+                    lib.lrw_ledges(ctypes.byref(again), ctypes.byref(kept), ctypes.byref(traces))
+                    out.append('  its route: %s; %d steps closed, %d kept over a ledge, %d probes' % (
+                        ' > '.join(local(p)[6:] for p in pts), again.value, kept.value, traces.value))
+                    self.assertEqual((st, kept.value), (1, 0), '\n'.join(out))
+                    self.assertEqual(self.ledges(lib, self.along(pts)), [], '\n'.join(out))
+                    for speed in (2, 3, 4):
+                        places = self.walked(lib, pts, speed, 1)
+                        past = self.past_the_edge(lib, places)
+                        out.append('  walked at %d a frame: %d places, %d over a ledge, %d of them more than a quarter '
+                                   'of a unit' % (speed, len(places), len(self.ledges(lib, places)), len(past)))
+                        self.assertEqual(past, [], '\n'.join(out))
+        report = '\n'.join(out)
+        print(report)
+        if os.environ.get('AW_LOCALROUTE_WORLD_REPORT'):
+            with open(os.environ['AW_LOCALROUTE_WORLD_REPORT'], 'a', encoding='utf-8') as f:
+                f.write(report + '\n')
+
+
+class PastTheEdge(unittest.TestCase):
+    """CentrifugeLedge.past_the_edge asks round the very place, never a rounded one"""
+
+    class Edge:
+        @staticmethod
+        def lrw_ledge(x, y, at, z):
+            z._obj.value = at.value
+            return int(y.value > 517.97)
+
+    def test_a_quarter_of_a_unit(self):
+        c = CentrifugeLedge('test_the_turn_at_the_foot_of_the_ramp')
+        for y, past in ((517.9, 0), (518.20, 0), (518.24, 1), (518.40, 1)):
+            self.assertEqual(len(c.past_the_edge(self.Edge, [(-209.66, y, 332.4)])), past, y)
 
 
 if __name__ == '__main__':

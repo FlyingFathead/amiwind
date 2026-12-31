@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1373,6 +1373,23 @@ carried, Block is held. After every third swing the player steps back out of rea
 not close in sidesteps, left and right in turn; after 10 seconds without getting nearer the target counts as not
 reached. A fleeing target is followed for up to 15 seconds without getting nearer. A readied bow or thrown weapon ends
 the run (the controller plays melee only).
+
+**Ledges.** The fight's walk never leaves the floor it stands on (since v0.0.79). Before a step toward the target, back
+or aside is held, the floor that way is looked at, from the next step to the distance the player still needs to stop: a
+place with no floor within 64 map units under it, or one too steep to stand on with no floor beside it, is a ledge, and
+the step is not taken. Nor is a step down that he could not climb back up (more than a step and the steepest slope he can
+stand on), unless the foe is down there, at most 64 below him. A foe on a floor below is waited for at the edge; when it comes no nearer for 3 seconds it counts
+as not reached, and the walk (`dbg goto`), which knows the way down, goes on. While the edge holds him he stands: the
+step aside of a stuck player is not taken, since it would only lead him along the edge and down its steep side. A slope
+down to a floor, a step and a stair are walked as before. Up to v0.0.78 the fight went straight at the foe: in
+Arkngthand's Hall of Centrifuge it stepped off the landing about 180 map units down, which cost more health than the
+blows. A fighter the walk could not reach and no longer fights back is not taken up again by the walk's next fight on
+the same walk. The line:
+
+```
+dbg fightallhostiles: no floor within 64 under the next step (L ahead): not stepped off toward NAME; at PLACE
+dbg fightallhostiles: a floor N down he could not climb back from under the next step (L ahead): not stepped off toward NAME; at PLACE
+```
 
 **The body's search.** npcattack after its kill and npcloot search a lying body as the player does. The view is turned
 and tilted onto the middle of the box the use key meets the body in (its drawn frame, lowered to its lying height), the

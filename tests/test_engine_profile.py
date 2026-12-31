@@ -248,12 +248,18 @@ def make_commands(*variables):
 
 @unittest.skipUnless(shutil.which('make'), 'GNU make not installed')
 class MakefileTests(unittest.TestCase):
+    # -O2's floating-point optimiser broke angles and mouse input: these two hold whole numbers only (the packed files' reader)
+    AT_O2 = ['aw_blockfile.c', 'aw_zstd.c']
+
+    def at_o2(self, commands):
+        return sorted(Path(line.split()[-1]).name for line in commands if ' -O2 ' in line)
+
     def test_c_profile_commands_are_the_plain_build(self):
         # The make command of a c build gets no variables; spelling them out changes no command.
         self.assertEqual(make_commands(), make_commands('ENGINE_ASM=', 'ENGINE_OPT=o1'))
         plain = '\n'.join(make_commands())
         self.assertNotIn('vasmm68k_mot -Fhunk', plain)
-        self.assertNotIn('-O2', plain)
+        self.assertEqual(self.at_o2(make_commands()), self.AT_O2)
         self.assertNotIn('AW_ASM_', plain)
 
     def test_upstream_profile_commands(self):
@@ -262,7 +268,7 @@ class MakefileTests(unittest.TestCase):
         def compile_of(name):
             return next(line for line in commands if line.endswith('src/' + name))
         self.assertIn(' -O1 ', compile_of('d_scan.c'))
-        self.assertFalse([line for line in commands if ' -O2 ' in line])
+        self.assertEqual(self.at_o2(commands), self.AT_O2)
         self.assertIn(' -O0 ', compile_of('d_sprite.c'))
         self.assertIn('-DAW_ASM_TURB=1', compile_of('d_scan.c'))
         self.assertIn('-DAW_ASM_C2P=1', compile_of('aw_c2p.c'))

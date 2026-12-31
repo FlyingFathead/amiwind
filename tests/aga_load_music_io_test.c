@@ -11,13 +11,14 @@ extern cvar_t _snd_mixahead;
 client_static_t cls;client_state_t cl;
 static double now;
 static int slow,rate,late,max_read,asset_calls,music_calls;
-static FILE *asset;
+static FILE *asset;static ino_t asset_file;     /* ./asset.bin: COM_LoadFile opens it itself */
+static int of_asset(FILE *f){struct stat s;return !fstat(fileno(f),&s) && s.st_ino==asset_file;}
 static byte data[512*1024+1];
 static short pcm[32768];
 void AW_TestLoadPath(void);
 size_t __real_fread(void *,size_t,size_t,FILE *);
 size_t __wrap_fread(void *p,size_t size,size_t n,FILE *f){
- if(slow){now+=(double)(size*n)/rate;if(f==asset){asset_calls++;if(n>max_read)max_read=n;}else music_calls++;}
+ if(slow){now+=(double)(size*n)/rate;if(of_asset(f)){asset_calls++;if(n>max_read)max_read=n;}else music_calls++;}
  return __real_fread(p,size,n,f);
 }
 double Sys_FloatTime(void){return now;}
@@ -41,9 +42,9 @@ int Cmd_Argc(void){return 0;}char *Cmd_Argv(int i){return "";}
 void Sys_Error(char *fmt,...){fprintf(stderr,"%s\n",fmt);abort();}
 void Sys_Printf(char *fmt,...){}
 int Sys_FileTime(char *path){assert(!strcmp(path,"./asset.bin"));return 1;}
-int Sys_FileOpenRead(char *path,int *handle){assert(!strcmp(path,"./asset.bin"));rewind(asset);*handle=17;return sizeof(data)-1;}
+int Sys_FileOpenRead(char *path,int *handle){assert(!strcmp(path,"./asset.bin"));*handle=17;return sizeof(data)-1;}
 void Sys_FileClose(int h){assert(h==17);}
-int Sys_FileRead(int h,void *p,int n){assert(h==17);return __wrap_fread(p,1,n,asset);}
+int Sys_FileRead(int h,void *p,int n){assert(0);return 0;}      /* COM_LoadFile reads through the one it opened */
 void Sys_FileSeek(int h,int n){assert(0);}
 int Sys_FileOpenWrite(char *path){assert(0);return -1;}
 int Sys_FileWrite(int h,void *p,int n){assert(0);return 0;}
@@ -55,12 +56,12 @@ void *Cache_Alloc(cache_user_t *c,int n,char *name){assert(0);return NULL;}
 void Draw_BeginDisc(void){}
 void Draw_EndDisc(void){}
 static void input(void){
- FILE *f;int i;byte block[16384];
+ FILE *f;int i;byte block[16384];struct stat s;
  byte h[16]={'M','W','A','1',43,7,32,0,0,32,0,0,0,0,1,0};
  assert(!mkdir("music",0700));f=fopen("music/playlist.txt","w");assert(f);fputs("1 0\n1 0\n",f);fclose(f);
  f=fopen("music/track00.mws","wb");assert(f);assert(fwrite(h,1,16,f)==16);
  memset(block,3,sizeof(block));for(i=0;i<256;i++)assert(fwrite(block,1,sizeof(block),f)==sizeof(block));fclose(f);
- asset=tmpfile();assert(asset);memset(data,17,sizeof(data));assert(fwrite(data,1,sizeof(data)-1,asset)==sizeof(data)-1);rewind(asset);memset(data,0,sizeof(data));
+ asset=fopen("asset.bin","wb+");assert(asset);assert(!fstat(fileno(asset),&s));asset_file=s.st_ino;memset(data,17,sizeof(data));assert(fwrite(data,1,sizeof(data)-1,asset)==sizeof(data)-1);assert(!fflush(asset));rewind(asset);memset(data,0,sizeof(data));
 }
 int main(int argc,char **argv){
  dma_t dma;int i,ordinary,expected;

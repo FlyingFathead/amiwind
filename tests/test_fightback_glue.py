@@ -60,7 +60,8 @@ SRC = ENGINE / 'src'
 COMPILER = os.environ.get('CC') or shutil.which('cc') or shutil.which('gcc')
 NM = shutil.which('nm')
 # the real code linked: the glue and the rules it decides by
-SOURCES = ('aw_fight.c', 'aw_fight_rules.c', 'aw_listbox_rules.c', 'aw_interact_rules.c', 'mathlib.c', 'aw_format.c')
+SOURCES = ('aw_fight.c', 'aw_fight_rules.c', 'aw_listbox_rules.c', 'aw_interact_rules.c', 'aw_localroute.c', 'mathlib.c',
+           'aw_format.c')
 # round 3: the walk itself too (dbg goto, dbg interact, dbg lane)
 WALK_SOURCES = SOURCES + ('aw_interact.c',)
 FLAGS = ['-std=gnu89', '-O1', '-g', '-w', '-fno-common', '-include', str(ROOT / 'tests/aga_test_files.h')]

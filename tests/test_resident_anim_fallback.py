@@ -174,9 +174,9 @@ class BakeRaises(unittest.TestCase):
         self.assertEqual(alias_stream_heap.STREAM_LIMIT, npc_anim.ACTOR_BYTE_BUDGET)
         inc = (ROOT / 'engine/aga/src/model_alias_stream.inc').read_text(encoding='utf-8')
         self.assertNotIn('AW_ALIAS_STAGING_LIMIT', inc)
-        # the file size, the decoded size, and the decoded size again with a skeletal block (docs/MODULAR_NPCS.md
-        # method C: the AWSB block after the rest frame counts in the same limit)
-        self.assertEqual(inc.count('AW_ALIAS_STREAM_LIMIT'), 3)
+        # the file size, a packed file's true size, the decoded size, and the decoded size again with a skeletal block
+        # (docs/MODULAR_NPCS.md method C: the AWSB block after the rest frame counts in the same limit)
+        self.assertEqual(inc.count('AW_ALIAS_STREAM_LIMIT'), 4)
 
     def test_vertex_budget_at_the_last_rung_is_not_a_fallback(self):
         def bake(*a, budget, **k):

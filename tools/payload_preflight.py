@@ -393,7 +393,7 @@ def layer_store_additions(values):
 
 
 def check_disk_layout(boot, removed, music_files, chim_world, layout=None, media=None, media_catalogue=False,
-                      actor_library=None, room_batches=None, chim_interiors=None, layer_worlds=None):
+                      actor_library=None, room_batches=None, chim_interiors=None, layer_worlds=None, layout_workers=1):
     """The planned partitions and drives through the disk-layout gate, before anything is written. LAYOUT: the
     disk layout settings (tools/layout_plan.resolve); the compact layout (default) is planned by
     tools/layout_plan.py and returned as layout_plan (the image step follows it), counting the media the image
@@ -417,11 +417,13 @@ def check_disk_layout(boot, removed, music_files, chim_world, layout=None, media
     # The actor library's models are copied into id1 by the image step after this plan (actor_library.install, at
     # the actor table): count them at their own size, over any staged file of the same name they replace
     # (IMAGE-LAYOUT-PLAN-ACTOR-LIBRARY-48: 148.8 MB left out of a MiniWind plan, +145 MB at the layout check).
-    files.update(actor_library_additions(actor_library))
+    actor_files = actor_library_additions(actor_library)
+    files.update(actor_files)
     # The room batches (copied in by the image step after its first preflight) and the CHIM rooms install (the
     # interior store id1/chimi/ and each held room's .bsp made its .chim, after finalize's preflight): counted
     # (IMAGE-BOOT-PAYLOAD-OVER-2GIB-48: 1.66 GB of batch room residents and the 321 MB store were not in the plan).
-    files.update(room_batch_additions(room_batches))
+    room_files = room_batch_additions(room_batches)
+    files.update(room_files)
     added_rooms, dropped_rooms = interior_additions(chim_interiors, files, boot, room_batches)
     for rel in dropped_rooms:
         files.pop(rel, None)
@@ -448,6 +450,39 @@ def check_disk_layout(boot, removed, music_files, chim_world, layout=None, media
                                         sum(size for rel, size in layer_files.items()
                                             if layout_plan.movable_unit(rel) not in layout_plan.STORE_UNITS)),
               flush=True)
+    # The sizing queue holds models and optional sound/area inputs. The fifth field selects the encoder.
+    models = {}
+    if any(layout.get(k) for k in ('model_step', 'sound_step', 'area_step')):
+        from chim import assetpack, modelpack
+        # Room batches install during staging. Actor library copies last in
+        # finalize_image. The early boot tree may contain neither set of files.
+        # areas.awa can first appear later. Remeasure at final placement.
+        for name in files:
+            if modelpack.is_model(name):
+                kind = 'model'
+            elif assetpack.is_sound(name):
+                kind = 'sound'
+            elif assetpack.is_area(name):
+                kind = 'area'
+            else:
+                continue
+            step = layout.get(kind + '_step')
+            if not step:
+                continue
+            if name in actor_files:
+                root, size = Path(actor_library), actor_files[name]
+            elif name in room_files:
+                root, size = Path(room_batches), room_files[name]
+            else:
+                root, size = Path(boot), files[name]
+            path = root / name
+            if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+                raise ValueError('missing or linked ' + kind + ': ' + name)
+            files[name] = size
+            models[name] = (path, size, None, step, kind)
+    if models and not layout.get('single_volume'):
+        from chim.single_volume import measure_models
+        measure_models(files, models, layout_workers)
     worlds, frame_maps = [], []
     directory = id1/'world/regions.awr'
     if directory.exists():
@@ -483,7 +518,8 @@ def check_disk_layout(boot, removed, music_files, chim_world, layout=None, media
             paths += [m for name, m in sorted(planned.items()) if name not in written
                       and 'maps/' + m.name not in removed]
         if layout['mode'] == 'compact':
-            return compact_disk_layout(boot, files, paths, chim_world, layout, media, media_catalogue)
+            return compact_disk_layout(boot, files, paths, chim_world, layout, media, media_catalogue,
+                                       chim_interiors, layer_worlds, layout_workers, models)
         # the boot payload: every staged file but the world maps on disk (a planned map is not in FILES yet)
         terrain = sum(map_bytes(p) for p in paths if not isinstance(p, PlannedMap))
         kept, batches = partition_batches(paths, sum(files.values()) - terrain)
@@ -498,7 +534,8 @@ def check_disk_layout(boot, removed, music_files, chim_world, layout=None, media
                     files.pop(path.relative_to(boot).as_posix(), None)
         frame_maps = [m for m in kept + [m for batch in batches for m in batch] if isinstance(m, PlannedMap)]
     elif layout['mode'] == 'compact':
-        return compact_disk_layout(boot, files, [], chim_world, layout, media, media_catalogue)
+        return compact_disk_layout(boot, files, [], chim_world, layout, media, media_catalogue,
+                                   chim_interiors, layer_worlds, layout_workers, models)
     if chim_world and (Path(chim_world)/'chim').is_dir():
         base = Path(chim_world)/'chim'
         chim = planned_partition('DW%d' % len(worlds), [dict(path=p.relative_to(base).as_posix(), bytes=p.stat().st_size)
@@ -521,7 +558,8 @@ def check_disk_layout(boot, removed, music_files, chim_world, layout=None, media
                       for d in plans])
 
 
-def compact_disk_layout(boot, files, paths, chim_world, layout, media=None, media_catalogue=False):
+def compact_disk_layout(boot, files, paths, chim_world, layout, media=None, media_catalogue=False,
+                        chim_interiors=None, layer_worlds=None, layout_workers=1, models=None):
     """The compact layout plan (tools/layout_plan.py) of the payload: FILES {boot-relative path: bytes} with the
     world maps PATHS (files on disk or PlannedMap) among them or planned; the media the image step adds later
     counted. The plan passes the minimal-partitions check and the drive gate (plan_drives); returned with the
@@ -530,8 +568,25 @@ def compact_disk_layout(boot, files, paths, chim_world, layout, media=None, medi
     from world_volumes import PlannedMap, map_bytes, partition_starts, plan_drives, RDB_BYTES
     files = dict(files)
     if media:
-        for rel, size in media_additions(media, files, media_catalogue).items():
+        additions = media_additions(media, files, media_catalogue)
+        for rel, size in additions.items():
             files.setdefault(rel, size)
+        if layout.get('sound_step'):
+            # stage_catalogue installs these after both layout preflights.
+            # Already staged paths were measured above. Never count them twice.
+            from chim import assetpack, single_volume
+            root = Path(media).resolve()
+            sounds = {}
+            for rel, size in additions.items():
+                if assetpack.is_sound(rel):
+                    path = root / rel
+                    if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root):
+                        raise ValueError('missing or linked catalogue sound: ' + rel)
+                    sounds[rel] = (path, size, None, layout['sound_step'], 'sound')
+            if layout.get('single_volume'):
+                models = {**(models or {}), **sounds}
+            else:
+                single_volume.measure_models(files, sounds, layout_workers)
     maps = []
     for p in paths:
         rel = 'id1/maps/' + p.name
@@ -539,11 +594,23 @@ def compact_disk_layout(boot, files, paths, chim_world, layout, media=None, medi
         maps.append((rel, map_bytes(p)))
     base = Path(chim_world)/'chim' if chim_world else None
     chim = layout_plan.walk(base) if base is not None and base.is_dir() else None
-    plan = layout_plan.plan_compact(files, maps, chim, layout['headroom_mib'], layout['boot_headroom_mib'])
+    if layout.get('single_volume'):
+        from chim import single_volume
+        sizes = dict(chim or ())
+        single_volume.measure_stores(files, boot, chim_interiors, layer_worlds, layout['store_step'],
+                                     base=base, base_step=layout['base_step'], world=sizes, maps=maps,
+                                     reserve_mib=layout['boot_headroom_mib'], workers=layout_workers, models=models)
+        plan = single_volume.plan(files, maps, sizes.items(), layout)
+    else:
+        plan = layout_plan.plan_compact(files, maps, chim, layout['headroom_mib'], layout['boot_headroom_mib'])
     layout_plan.require_minimal(plan)
     rows = plan['partitions']
     drives = plan_drives(dict(partition='DH0', volume='AMIWIND', bytes=rows[0]['bytes'], files=[]),
                          [dict(partition=r['partition'], volume=r['volume'], bytes=r['bytes'], files=[]) for r in rows[1:]])
+    if layout.get('single_volume'):
+        if len(drives) != 1 or drives[0]['ide_bytes'] != plan['ide_bytes']:
+            raise ValueError('DH0 preflight size disagrees with padded drive')
+        drives = [dict(drives[0], bytes=plan['ide_bytes'])]
     plan['drives'] = [dict(file=d['file'], bytes=d['bytes'], partitions=[m['partition'] for m in d['members']])
                       for d in drives]
     planned = [m for m in paths if isinstance(m, PlannedMap)]
@@ -708,8 +775,12 @@ def run(out, *, chim_world=None, music=None, jobs=1, harvest=None, data_files=No
             return len(music_result['files']) - 1
         checks.append(('music', music_check))
     def disk_layout():
+        # Both SFB1 layout paths leave the concurrent checks their slots.
+        extra = {}
+        if layout and any(layout.get(k) for k in ('single_volume', 'model_step', 'sound_step', 'area_step')):
+            extra['layout_workers'] = max(1, int(jobs or 1) - (len(checks) if beside else 0))
         return check_disk_layout(boot, removed, music_result.get('files', []), chim_world, layout, media,
-                                 media_catalogue, actor_library, room_batches, chim_interiors, layer_worlds)
+                                 media_catalogue, actor_library, room_batches, chim_interiors, layer_worlds, **extra)
     layout_future = None
     with ThreadPoolExecutor(max_workers=max(1, min(int(jobs or 1), len(checks) + beside))) as pool:
         futures = [(name, pool.submit(fn)) for name, fn in checks]

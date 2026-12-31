@@ -1859,7 +1859,7 @@ def legacy_maps_summary(id1, removed_legacy):
 from chim.sidecars import chim_far_sidecar, chim_cut_sidecar  # noqa: E402 (BUILD-AGA-AT-TEXT-LIMIT-60: moved there)
 
 
-def add_chim_volume(chim_world, id1, out, index, xdftool, mib=None, frames=None, packed=None):
+def add_chim_volume(chim_world, id1, out, index, xdftool, mib=None, frames=None, packed=None, disk_root=None):
     """The CHIM world as world volume AW_WORLD<index> (partition DW<index>, files under id1/chim/),
     written in pack order, read back and gated (tools/chim/disk.py); world/volumes.awv then counts it.
     frames: chim_frame_maps' result when the image wrote the frame maps earlier (pure CHIM); else
@@ -1867,34 +1867,39 @@ def add_chim_volume(chim_world, id1, out, index, xdftool, mib=None, frames=None,
     already (world_volumes.write_layout, which also wrote world/volumes.awv): only the record is made.
     Returns (the volume entry for the hardfile, the build.json record)."""
     from chim.disk import IMAGE_BASE, pack_partition
-    from map_files import frame_ext
     chim_world = Path(chim_world)
     if frames is None:
         frames = chim_frame_maps(chim_world, id1)
-    receipt_path, validate_path = chim_world/'chim-receipt.json', chim_world/'chim-validate.json'
-    stats_path = chim_world/'chim-stats.json'
-    receipt, areas, frame_maps = frames['receipt'], frames['areas'], frames['frame_maps']
     if not 0 <= index < 8:
         raise ValueError('World payload exceeds the eight-volume runtime limit')
     volume = 'AW_WORLD%d' % index
     if packed is None:
-        packed = pack_partition(chim_world/'chim', out/('world%d-partition.hdf' % index), volume, mib, xdftool,
+        packed = pack_partition(disk_root or chim_world/'chim', out/('world%d-partition.hdf' % index), volume, mib, xdftool,
                                 IMAGE_BASE)
         from world_volumes import write_volumes_file
         write_volumes_file(id1, index+1)
-    for path in (receipt_path, validate_path, stats_path):
-        shutil.copyfile(path, out/path.name)
     entry = dict(file=packed['file'], volume=volume, partition='DW%d' % index, bytes=packed['bytes'],
                  sha256=packed['sha256'], files=packed['files'], readback=packed['readback'])
+    return entry, chim_disk_record(chim_world, out, frames, packed, volume, entry['partition'])
+
+
+def chim_disk_record(chim_world, out, frames, packed, volume, partition):
+    from chim.disk import IMAGE_BASE
+    from map_files import frame_ext
+    receipt_path, validate_path = chim_world/'chim-receipt.json', chim_world/'chim-validate.json'
+    stats_path = chim_world/'chim-stats.json'
+    receipt, areas, frame_maps = frames['receipt'], frames['areas'], frames['frame_maps']
+    for path in (receipt_path, validate_path, stats_path):
+        shutil.copyfile(path, out/path.name)
     record = {'status': 'packed', 'builder': receipt['builder'], 'chim_version': receipt.get('chim_version'),
               'world_format': receipt.get('world_format'), 'areas': areas,
-              'volume': volume, 'partition': entry['partition'], 'path': IMAGE_BASE,
+              'volume': volume, 'partition': partition, 'path': IMAGE_BASE,
               'files': len(packed['files']), 'payload_bytes': sum(f['bytes'] for f in packed['files']),
               'partition_mib': packed['mib'], 'layout_gate': packed['layout'],
               'receipt_sha256': digest(receipt_path), 'validate_sha256': digest(validate_path),
               'stats_sha256': digest(stats_path), 'frame_maps': frame_maps,
               'frame_map_extension': frame_ext(), 'region_frame_cache': frames.get('region_cache')}
-    return entry, record
+    return record
 
 
 def miniwind_options(args):
@@ -3481,9 +3486,17 @@ def disk_layout_settings(args):
     """The disk layout settings of the image (tools/layout_plan.py): --disk-layout, --partition-headroom-mib and
     --boot-partition-headroom-mib over the build config over config/build-defaults.json."""
     import layout_plan
-    return layout_plan.resolve(getattr(args, 'disk_layout', None), getattr(args, 'partition_headroom_mib', None),
-                               getattr(args, 'boot_partition_headroom_mib', None),
-                               getattr(args, 'build_config', None))
+    result = layout_plan.resolve(getattr(args, 'disk_layout', None), getattr(args, 'partition_headroom_mib', None),
+                                 getattr(args, 'boot_partition_headroom_mib', None),
+                                 getattr(args, 'build_config', None))
+    for kind in ('model', 'sound', 'area'):
+        step = getattr(args, kind + '_blocks', None)
+        if step is not None:
+            result[kind + '_step'] = step
+    if getattr(args, 'chim_single_volume', False):
+        from chim.single_volume import settings
+        return settings(args, result)
+    return result
 
 
 def legacy_layout_findings(receipts, settings):
@@ -3501,7 +3514,8 @@ def legacy_layout_findings(receipts, settings):
     return found
 
 
-def compact_layout(args, boot, out, part, omitted_maps, chim_frames, settings, jobs, drive_name, shrink=None):
+def compact_layout(args, boot, out, part, omitted_maps, chim_frames, settings, jobs, drive_name, shrink=None,
+                   disk_root=None, boot_world_files=None):
     """The compact disk layout (tools/layout_plan.py): plan the staged payload, require that it follows the plan the
     payload preflight wrote (OUT/layout-plan.json: same partitions and maps, every payload within its headroom),
     gate the planned drives, then write every partition at once (world_volumes.write_layout). Returns (world
@@ -3515,12 +3529,20 @@ def compact_layout(args, boot, out, part, omitted_maps, chim_frames, settings, j
     map_set = set(maps)
     boot_rows = {p.relative_to(boot).as_posix(): p.stat().st_size for p in boot.rglob('*')
                  if p.is_file() and p not in map_set}
-    chim_root = Path(args.chim_world)/'chim' if getattr(args, 'chim_world', None) else None
+    chim_root = disk_root or (Path(args.chim_world)/'chim' if getattr(args, 'chim_world', None) else None)
     planned_path = out/'layout-plan.json'
     planned = json.loads(planned_path.read_text(encoding='utf-8')) if planned_path.is_file() else None
     map_rows = [(p.relative_to(boot).as_posix(), p.stat().st_size) for p in maps]
     chim_rows = layout_plan.walk(chim_root) if chim_root else None
-    if planned is not None:
+    single = settings.get('single_volume')
+    if single:
+        from chim import single_volume
+        if boot_world_files is None or chim_frames is None:
+            raise ValueError('DH0 requires CHIM frame metadata and a readback manifest')
+        chim_rows = list(chim_rows or ())
+        plan = single_volume.plan(boot_rows, map_rows, chim_rows, settings, planned, shrink)
+        source = planned_path.name if planned is not None else 'image step'
+    elif planned is not None:
         # the boot units the preflight's plan moved to world volumes go where it put them (follow); a payload that
         # changed after the plan, also one DH0 can no longer hold with only the planned units moved, is planned ONCE,
         # fresh, from the staging folder as it is now (no follow), so the layout is minimal for what is actually
@@ -3560,6 +3582,8 @@ def compact_layout(args, boot, out, part, omitted_maps, chim_frames, settings, j
     dh0_files += [dict(path=p.relative_to(boot).as_posix(), bytes=p.stat().st_size) for p in placed['DH0']]
     if plan['world_volumes']:
         dh0_files.append(dict(path=layout_plan.VOLUMES_FILE, bytes=layout_plan.VOLUMES_BYTES))
+    if single:
+        dh0_files.extend(dict(path='id1/chim/' + k, bytes=v) for k, v in chim_rows)
     worlds_planned = []
     for row in plan['partitions'][1:]:
         files = [dict(path='id1/maps/'+p.name, bytes=p.stat().st_size) for p in placed[row['partition']]]
@@ -3569,9 +3593,17 @@ def compact_layout(args, boot, out, part, omitted_maps, chim_frames, settings, j
         worlds_planned.append(dict(partition=row['partition'], volume=row['volume'], bytes=row['bytes'], files=files))
     drive_plans = plan_drives(dict(partition='DH0', volume='AMIWIND', bytes=rows['DH0']['bytes'], files=dh0_files),
                               worlds_planned, name=drive_name)
+    if single and (len(drive_plans) != 1 or drive_plans[0]['ide_bytes'] != plan['ide_bytes']):
+        raise ValueError('DH0 drive plan differs from final sizing')
     root_check, worlds, timings = write_layout(plan, boot, out, args.xdftool, part, chim_root, omitted_maps, jobs,
                                                log=lambda line: print(line, flush=True))
     chim_world = {'status': 'not_requested'}
+    if single:
+        files, gate = single_volume.read_world(part, chim_root, jobs)
+        boot_world_files.extend(files)
+        packed = dict(files=files, layout=gate, mib=rows['DH0']['mib'])
+        chim_world = chim_disk_record(Path(args.chim_world), out, chim_frames, packed, 'AMIWIND', 'DH0')
+        chim_world['frame_maps_on_volume'] = len(rows['DH0']['maps'])
     for index, row in enumerate(plan['partitions'][1:]):
         if row['role'] == 'chim':
             entry, chim_world = add_chim_volume(args.chim_world, id1, out, index, args.xdftool, frames=chim_frames,
@@ -4309,67 +4341,100 @@ def finalize_image(args):
     tag = miniwind_hdf_tag(args) + (HDF_TAG if excluded else '')
     part=out/'partition.hdf';hdf=out/f'AmiWind-v{VERSION}{tag}{suffix}.hdf'
     drive_name=lambda index:hdf.name if index==0 else f'AmiWind-v{VERSION}{tag}{suffix}-world-{index:02d}.hdf'
+    from chim.filepack import image_store
+    if getattr(args, 'chim_file_blocks', None) and not getattr(args, 'chim_world', None):
+        raise ValueError('--chim-file-blocks requires --chim-world')
     layout_settings=disk_layout_settings(args)
+    boot_world_files = []
     layout_record={'mode':layout_settings['mode'],'headroom_mib':layout_settings['headroom_mib'],
                    'boot_headroom_mib':layout_settings['boot_headroom_mib']}
     from world_volumes import assemble_drives, plan_drives
     from build_parallel import hash_files
-    if layout_settings['mode']=='legacy':
-        # LEGACY layout (--disk-layout legacy): the open-world maps balanced against the boot payload into their own
-        # volumes, the CHIM world one more volume, every partition payload + 20 % + 16 MiB in 128 MiB steps.
-        print('Disk layout: LEGACY (--disk-layout legacy): partitions sized payload + 20 % + 16 MiB in 128 MiB '
-              'steps, open-world maps on volumes of their own',flush=True)
-        from world_volumes import pack as pack_world_volumes
-        world_images=pack_world_volumes(boot/'id1',out,VERSION,args.xdftool,args.rdbtool,jobs=jobs,
-                                       omitted=omitted_maps)
-        chim_world={'status':'not_requested'}
+    from chim.filepack import image_stores
+    from chim import assetpack, modelpack
+    with (image_stores(args, boot, out, jobs) as store_report,
+          modelpack.image_models(args, boot, out, jobs) as model_report,
+          assetpack.image_sounds(args, boot, out, jobs) as sound_report,
+          assetpack.image_areas(args, boot, out, jobs) as area_report):
+        if layout_settings['mode']=='legacy':
+            # LEGACY layout (--disk-layout legacy): the open-world maps balanced against the boot payload into their own
+            # volumes, the CHIM world one more volume, every partition payload + 20 % + 16 MiB in 128 MiB steps.
+            print('Disk layout: LEGACY (--disk-layout legacy): partitions sized payload + 20 % + 16 MiB in 128 MiB '
+                  'steps, open-world maps on volumes of their own',flush=True)
+            from world_volumes import pack as pack_world_volumes
+            world_images=pack_world_volumes(boot/'id1',out,VERSION,args.xdftool,args.rdbtool,jobs=jobs,
+                                           omitted=omitted_maps)
+            chim_world={'status':'not_requested'}
+            if getattr(args,'chim_world',None):
+                with image_store(args, out, jobs) as disk_root:
+                    volume,chim_world=add_chim_volume(args.chim_world,boot/'id1',out,len(world_images),args.xdftool,
+                                                      frames=chim_frames, disk_root=disk_root)
+                world_images.append(volume)
+            check_payload_names(boot)
+            from world_volumes import partition_mib as planned_mib, planned_partition, write_boot_partition
+            payload_bytes=sum(p.stat().st_size for p in boot.rglob('*') if p.is_file())
+            partition_mib=planned_mib(payload_bytes)
+            boot_paths=[p for p in sorted(boot.rglob('*')) if p.is_file()]
+            # The disk-layout gate on the PLAN, before the boot partition or any drive is written: every
+            # partition starts below 2 GiB and is below 2 GiB, files well under 2 GiB, drives below 4 GiB
+            # (BUILD-WORLD-PARTITION-MOUNT-33). hardfile_groups groups the partitions into drives.
+            drive_plans=plan_drives(planned_partition('DH0',[dict(path=p.relative_to(boot).as_posix(),bytes=p.stat().st_size)
+                                                             for p in boot_paths],'AMIWIND'),world_images,name=drive_name)
+            root_check=write_boot_partition(args.xdftool,part,boot,partition_mib)
+            images=None
+        else:
+            # COMPACT layout (default; tools/layout_plan.py, BUILD-PARTITION-GROWTH-UNGATED-36): the plan the payload
+            # preflight made, checked against the staged payload, then every partition written at the same time.
+            with image_store(args, out, jobs) as disk_root:
+                world_images,chim_world,drive_plans,root_check,boot_paths,layout_record=compact_layout(
+                    args,boot,out,part,omitted_maps,chim_frames,layout_settings,jobs,drive_name,
+                    shrink={'DH0':payload_sharing['bytes_removed']}, disk_root=disk_root,
+                    boot_world_files=boot_world_files)
+            images={volume['partition']:volume for volume in world_images}
         if getattr(args,'chim_world',None):
-            volume,chim_world=add_chim_volume(args.chim_world,boot/'id1',out,len(world_images),args.xdftool,
-                                              frames=chim_frames)
-            world_images.append(volume)
-        check_payload_names(boot)
-        from world_volumes import partition_mib as planned_mib, planned_partition, write_boot_partition
-        payload_bytes=sum(p.stat().st_size for p in boot.rglob('*') if p.is_file())
-        partition_mib=planned_mib(payload_bytes)
-        boot_paths=[p for p in sorted(boot.rglob('*')) if p.is_file()]
-        # The disk-layout gate on the PLAN, before the boot partition or any drive is written: every
-        # partition starts below 2 GiB and is below 2 GiB, files well under 2 GiB, drives below 4 GiB
-        # (BUILD-WORLD-PARTITION-MOUNT-33). hardfile_groups groups the partitions into drives.
-        drive_plans=plan_drives(planned_partition('DH0',[dict(path=p.relative_to(boot).as_posix(),bytes=p.stat().st_size)
-                                                         for p in boot_paths],'AMIWIND'),world_images,name=drive_name)
-        root_check=write_boot_partition(args.xdftool,part,boot,partition_mib)
-        images=None
-    else:
-        # COMPACT layout (default; tools/layout_plan.py, BUILD-PARTITION-GROWTH-UNGATED-36): the plan the payload
-        # preflight made, checked against the staged payload, then every partition written at the same time.
-        world_images,chim_world,drive_plans,root_check,boot_paths,layout_record=compact_layout(
-            args,boot,out,part,omitted_maps,chim_frames,layout_settings,jobs,drive_name,
-            shrink={'DH0':payload_sharing['bytes_removed']})
-        images={volume['partition']:volume for volume in world_images}
-    if getattr(args,'chim_world',None):
-        chim_world['removed_legacy']=removed_legacy
-        chim_world['legacy_check']=legacy_check
-        chim_world['not_on_chim']=not_on_chim
-    boot_files=[dict(path=p.relative_to(boot).as_posix(),bytes=p.stat().st_size,sha256=value)
-                for p,value in zip(boot_paths,hash_files(boot_paths,jobs))]
-    # Every planned drive written (rdbtool), read back and gated again as written: require_mountable and
-    # require_disk_layout(drive.name, drive.stat().st_size, checked, partitions); the measured layout goes
-    # into build.json.
-    layout,drive_receipts,disk_layout=assemble_drives(args.rdbtool,drive_plans,out,part,boot_files,jobs=jobs,run=run,
-                                                      images=images)
-    # buffers and lookup_blocks: each partition's buffers and its name lookups in header blocks (BUILD-HDF-BUFFERS-32,
-    # IMAGE-LOADS-SLOWER-66; world_volumes.assemble_drives)
-    layout_record['partitions']=[dict(partition=r['partition'],volume=r.get('volume'),bytes=r['bytes'],
-                                      payload_bytes=r['payload_bytes'],free_bytes=r['free_bytes'],
-                                      free_share=round(r['free_bytes']/r['bytes'],4),files=r['files'],
-                                      buffers=r.get('buffers'),lookup_blocks=r.get('lookup_blocks'))
-                                 for r in layout]
-    import layout_plan
-    if layout_settings['mode']=='compact':
-        # The headroom gate as written: every partition keeps its headroom free and none is mostly empty.
-        layout_record['headroom_gate']=layout_plan.require_headroom(layout,layout_record['plan'])
-    else:
-        layout_record['legacy_findings']=legacy_layout_findings(layout,layout_settings)
+            if getattr(args, 'chim_file_blocks', None):
+                chim_world['file_blocks'] = dict(step=args.chim_file_blocks, receipt='chim-file-blocks.json',
+                                                 sha256=digest(out/'chim-file-blocks.json'))
+            chim_world['removed_legacy']=removed_legacy
+            chim_world['legacy_check']=legacy_check
+            chim_world['not_on_chim']=not_on_chim
+        boot_files=[dict(path=p.relative_to(boot).as_posix(),bytes=p.stat().st_size,sha256=value)
+                    for p,value in zip(boot_paths,hash_files(boot_paths,jobs))]
+        boot_files.extend(boot_world_files)
+        # Every planned drive written (rdbtool), read back and gated again as written: require_mountable and
+        # require_disk_layout(drive.name, drive.stat().st_size, checked, partitions); the measured layout goes
+        # into build.json.
+        layout,drive_receipts,disk_layout=assemble_drives(args.rdbtool,drive_plans,out,part,boot_files,jobs=jobs,run=run,
+                                                          images=images)
+        # buffers and lookup_blocks: each partition's buffers and its name lookups in header blocks (BUILD-HDF-BUFFERS-32,
+        # IMAGE-LOADS-SLOWER-66; world_volumes.assemble_drives)
+        layout_record['partitions']=[dict(partition=r['partition'],volume=r.get('volume'),bytes=r['bytes'],
+                                          payload_bytes=r['payload_bytes'],free_bytes=r['free_bytes'],
+                                          free_share=round(r['free_bytes']/r['bytes'],4),files=r['files'],
+                                          buffers=r.get('buffers'),lookup_blocks=r.get('lookup_blocks'))
+                                     for r in layout]
+        import layout_plan
+        if layout_settings['mode']=='compact':
+            # The headroom gate as written: every partition keeps its headroom free and none is mostly empty.
+            layout_record['headroom_gate']=layout_plan.require_headroom(layout,layout_record['plan'])
+        else:
+            layout_record['legacy_findings']=legacy_layout_findings(layout,layout_settings)
+        if layout_settings.get('single_volume'):
+            from chim.single_volume import check_readback
+            layout_record['single_volume'] = check_readback(layout, drive_receipts, layout_record['plan'])
+        if store_report is not None:
+            layout_record['store_blocks'] = store_report
+        for kind, report, select in (('model', model_report, modelpack.is_model),
+                                     ('sound', sound_report, assetpack.is_sound),
+                                     ('area', area_report, assetpack.is_area)):
+            if report is not None:
+                modelpack.check_rows(report, boot_files, world_images, select, kind)
+                layout_record[kind + '_blocks'] = {k: v for k, v in report.items() if k != 'files'}
+        if any((store_report, model_report, sound_report, area_report, layout_settings.get('single_volume'))):
+            # After the mirrors close, image/boot is logical again. Retain the
+            # folder totals of the files actually verified by assemble_drives.
+            from size_ledger import physical_boot_groups
+            layout_record['boot_groups'] = physical_boot_groups(boot_files, layout)
     for volume in world_images:(out/volume['file']).unlink()
     part.unlink()
     verify_heap_loader_source_receipt(engine_record)
@@ -4588,6 +4653,8 @@ def main():
                         'their cells at its authored spot, grounded as the towns\' residents '
                         '(tools/chim/region_actors.py, CHIM-EXTERIOR-ACTORS-MISSING-46; needs --actor-library); off '
                         '(the default): no actor rows')
+    from chim.filepack import add_option
+    add_option(i)
     i.add_argument('--chim-world',type=Path,help='CHIM world (tools/chim_build.py output: chim/, chim-receipt.json, '
                    'chim-validate.json, chim-stats.json), added as one more world volume; tools/build.py --builder chim')
     i.add_argument('--chim-lighting-type',default=None,help='With --chim-world: the CHIM lighting type (tools/chim/light_types.py); it selects the night lamp table classes (none: empty, lamps: the warm lamp classes, hybrid: every class that adds light); default: the legacy lamp table')

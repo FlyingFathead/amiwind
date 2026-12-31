@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1593,6 +1593,23 @@ goto: path: stepped off the ledge D from the drop's top on the level, H over its
 goto: path: landed D below where he stepped off (N of the original's), E from the landing planned on the level and F above it, health H1 to H2; drop 1 of at most 4 a run; at PLACE; planned on from here
 goto: done: failed: blocked: no way to ...; refused: the way down by a drop of D (N of the original's), the shallowest found: its landing would cost C of his H health, and a fall of M at most leaves him 1
 ```
+
+Ledges beside the way (since v0.0.79). The steps of a plan are judged at the lattice's points, 8 or 16 units apart, so a
+narrow strip between two good points was not seen. In Arkngthand's Hall of Centrifuge such a strip, 8 units wide and too
+steep to stand on, runs along the ramp's edge with nothing under its far side: the route's turn crossed its corner and
+the player slid off and fell. A plan's route is now looked at every 2 units, its turns with a margin, wherever a point
+beside it was found too steep, for a ledge: a place with no floor within 64 units under it, or one too steep to stand on
+with no floor beside it. A step over one is closed and the way searched again, at most 12 times a plan; when that leaves
+no way, or a shorter one, the plan is the one there was, so a walk is never refused for a ledge. While he walks, a turn
+that would be cut over a ledge is taken closer to the route instead; so is the way back to the route after a fight that
+led him off it. A point (`dbg goto point`) on the floor under a landing is not walked to over the landing's edge: a
+local plan that ends on another floor than the point loses to the grid route that ends on the point's own (planned again
+from where he stands when none was waiting, at most twice a run), and a ledge on the straight last stretch to a point
+ends that stretch, and the way is planned again with the point's height counted. A walk to a point below that finds itself
+in a place with no way out on foot (every lattice searched to its end, none met its edge, and no way back along the
+player's own trail) takes the way down by drops, within the fall he survives: a fight in that hall had taken him off the
+ramp's side into such a pocket. Drops, slides and swims, taken on
+purpose, are left as they are, and where nothing beside the way is too steep nothing is looked at.
 
 Swims and the leg's corridor, for waypoint walks on the ground (since v0.0.77; [Waypoint paths](WAYPOINT_PATHS.md#following-the-ground)).
 To a waypoint on the water, or while the player is in the water, the local route swims: a step whose floor probe

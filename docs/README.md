@@ -1,6 +1,6 @@
 # AmiWind documentation
 
-_Generated from `docs/README.topics.json` with AmiWind v0.0.78._
+_Generated from `docs/README.topics.json` with AmiWind v0.0.79-dev1._
 
 Every document of the project, by topic, with the version and date of its last update. A document marked "needs a refresh" predates the current state of its subject and is due for a review; its facts may be out of date. Release notes and whitespace baselines are listed in [releases](releases/README.md); one-off records and replaced documents in [history](history/README.md).
 
@@ -38,7 +38,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [BUILD_DEPENDENCIES.md](BUILD_DEPENDENCIES.md) | Dependency checks and reference versions | v0.0.76-dev1 (22 December 2026) |
 | [BUILD_MANIFEST.md](BUILD_MANIFEST.md) | World map manifest (design) | v0.0.54 (27 October 2026) |
 | [EXPANSION_TABLES.md](EXPANSION_TABLES.md) | The expansions in every table | v0.0.68-dev5 (21 November 2026) |
-| [BUILD_OUTPUT.md](BUILD_OUTPUT.md) | Build completion output | v0.0.76-dev1 (22 December 2026) |
+| [BUILD_OUTPUT.md](BUILD_OUTPUT.md) | Build completion output | v0.0.79-dev1 (31 December 2026) |
 | [BUILD_PROFILE.md](BUILD_PROFILE.md) | Build profile and stage reuse | v0.0.77-dev2 (26 December 2026) |
 | [BUILD_RECIPES.md](BUILD_RECIPES.md) | Build recipes | v0.0.36 (11 October 2026), needs a refresh |
 | [BUILD_STATUS.md](BUILD_STATUS.md) | Build status folder: a file interface for stall alerts | v0.0.67-dev1 (17 November 2026) |
@@ -53,16 +53,16 @@ Every document of the project, by topic, with the version and date of its last u
 | [LINUX_BUILD.md](LINUX_BUILD.md) | Build AmiWind on Linux | v0.0.77-dev6 (28 December 2026) |
 | [WINDOWS_BUILD.md](WINDOWS_BUILD.md) | Windows build entry points and WSL notes | v0.0.76-dev1 (22 December 2026) |
 | [WINDOWS_BUILD_ROADMAP.md](WINDOWS_BUILD_ROADMAP.md) | Windows build roadmap | v0.0.66-dev12 (16 November 2026), needs a refresh |
-| [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) | FS-UAE development access | v0.0.78-dev6 (31 December 2026), needs a refresh |
+| [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) | FS-UAE development access | v0.0.79-dev1 (31 December 2026), needs a refresh |
 | [FS-UAE-LAUNCHER.md](FS-UAE-LAUNCHER.md) | Portable FS-UAE launcher | v0.0.77 (29 December 2026) |
 | [FS-UAE-PLAYTESTING.md](FS-UAE-PLAYTESTING.md) | AmiWind playtesting with FS-UAE | v0.0.66-dev11 (16 November 2026) |
 | [FLOPPY_EXCHANGE.md](FLOPPY_EXCHANGE.md) | Scripts and logs on a floppy image | v0.0.77-dev6 (28 December 2026) |
 | [CENSUS_TRAY_SMOKE.md](CENSUS_TRAY_SMOKE.md) | Census Office silver plate: a game-script smoke test | v0.0.66-dev5 (15 November 2026) |
 | [WINUAE.md](WINUAE.md) | WinUAE setup | v0.0.77-dev5 (28 December 2026) |
 | [IMAGE_RECOVERY.md](IMAGE_RECOVERY.md) | Recover an rc3 image-stage failure | v0.0.48-rc1 (23 October 2026) |
-| [IMAGE_SIZE.md](IMAGE_SIZE.md) | Disk image size: what is in the game image, and where it is going | v0.0.45 (19 October 2026) |
+| [IMAGE_SIZE.md](IMAGE_SIZE.md) | Disk image size: what is in the game image, and where it is going | v0.0.79-dev1 (31 December 2026) |
 | [FILESYSTEM_REVALIDATION.md](FILESYSTEM_REVALIDATION.md) | Legacy filesystem revalidation fault | v0.0.42-dev1 (17 October 2026) |
-| [STORAGE.md](STORAGE.md) | Storage profiles and disk-backed preprocessing | v0.0.66-dev12 (16 November 2026) |
+| [STORAGE.md](STORAGE.md) | Storage profiles and disk-backed preprocessing | v0.0.79-dev1 (31 December 2026) |
 | [THIRD_PARTY_COMPILERS.md](THIRD_PARTY_COMPILERS.md) | Third-party compilers and bundled QCC proposal | v0.0.25-rc6 (1 October 2026), needs a refresh |
 | [FPU_SUPPORT_LIBRARY.md](FPU_SUPPORT_LIBRARY.md) | FPU support library (optional, your own copy) | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [PAYLOAD_SHARING.md](PAYLOAD_SHARING.md) | Storing repeated payload content once | v0.0.63-dev2 (9 November 2026) |
@@ -89,7 +89,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [MACROS.md](MACROS.md) | The macro library | generated (v0.0.78) |
 | [WAYPOINT_PATHS.md](WAYPOINT_PATHS.md) | Waypoint paths | v0.0.78-dev6 (31 December 2026) |
 | [ROUTE_RECOVERY.md](ROUTE_RECOVERY.md) | Route recovery | v0.0.77-dev2 (26 December 2026) |
-| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.78) |
+| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.79-dev1) |
 | [CONSOLE_COMMANDS_MORROWIND.md](CONSOLE_COMMANDS_MORROWIND.md) | The original game's console commands in AmiWind | v0.0.76-dev3 (23 December 2026) |
 | [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.77-dev3 (27 December 2026) |
 | [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.73-dev7 (13 December 2026) |
@@ -137,9 +137,9 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.78 (14 December 2026) |
+| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.79-dev1 (14 December 2026) |
 | [game-features.json](game-features.json) | game-features.json | data file |
-| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.78 (31 December 2026) |
+| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.79-dev1 (31 December 2026) |
 | [WORLD_MECHANISMS.md](WORLD_MECHANISMS.md) | World mechanisms | v0.0.64-dev1 (10 November 2026) |
 | [OPENING_SEQUENCE.md](OPENING_SEQUENCE.md) | The opening, step by step | v0.0.72-dev2 (4 December 2026) |
 | [mwscript-features.json](mwscript-features.json) | mwscript-features.json | data file |
@@ -151,7 +151,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [WORLD_SURVEY.md](WORLD_SURVEY.md) | Vvardenfell terrain and cell-density survey | v0.0.66-dev2 (13 November 2026), needs a refresh |
 | [EXPANSIONS.md](EXPANSIONS.md) | The expansions: Tribunal and Bloodmoon | v0.0.76-dev2 (23 December 2026) |
 | [MOURNHOLD_NOTES.md](MOURNHOLD_NOTES.md) | Mournhold: observations on how Tribunal's city works | v0.0.76-dev1 (22 December 2026) |
-| [WORLD_TERRAIN.md](WORLD_TERRAIN.md) | Playable Vvardenfell terrain | v0.0.42-dev1 (17 October 2026), needs a refresh |
+| [WORLD_TERRAIN.md](WORLD_TERRAIN.md) | Playable Vvardenfell terrain | v0.0.79-dev1 (31 December 2026), needs a refresh |
 | [WORLD_MAP_AND_JOURNAL.md](WORLD_MAP_AND_JOURNAL.md) | World map and progression journal | v0.0.76 (22 December 2026), needs a refresh |
 | [WORLD_TREE_SPRITES.md](WORLD_TREE_SPRITES.md) | World tree sprites and the Balmora comparison zone | v0.0.72-dev5 (5 December 2026), needs a refresh |
 | [BOUNDED_WORLD_CANDIDATES.md](BOUNDED_WORLD_CANDIDATES.md) | Bounded world candidates | v0.0.76-dev1 (22 December 2026), needs a refresh |
@@ -208,7 +208,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [PLAYER_BODY.md](PLAYER_BODY.md) | The player's body: parts per race and sex, first and third person | v0.0.72-dev1 (3 December 2026) |
 | [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.76 (22 December 2026) |
 | [MOVEMENT_SPEED_STUDY.md](MOVEMENT_SPEED_STUDY.md) | Movement speed study | v0.0.68 (24 November 2026) |
-| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.78-dev6 (31 December 2026) |
+| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.79-dev1 (31 December 2026) |
 | [MECHANICS_PARITY.md](MECHANICS_PARITY.md) | Mechanics parity: every actor by its own stats | v0.0.76-dev4 (24 December 2026) |
 | [RESTING.md](RESTING.md) | Resting and waiting | v0.0.77-dev4 (27 December 2026) |
 | [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.77-dev1 (26 December 2026) |
@@ -238,7 +238,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [VOICED_DIALOGUE.md](VOICED_DIALOGUE.md) | Voiced dialogue: event lookup and runtime plan | v0.0.66-dev12 (16 November 2026) |
 | [DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) | Dialogue, character confirmation and waiting — v0.0.23-dev4 | v0.0.76 (24 December 2026), needs a refresh |
 | [DIALOGUE_DESIGN.md](DIALOGUE_DESIGN.md) | Dialogue: design (topics, conditions, choices, disposition, journal) | v0.0.75-dev3 (18 December 2026) |
-| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.78 (24 December 2026) |
+| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.79-dev1 (24 December 2026) |
 | [dialogue-features.json](dialogue-features.json) | dialogue-features.json | data file |
 | [dialogue-choices.json](dialogue-choices.json) | dialogue-choices.json | data file |
 | [VOICE_FEATURES.md](VOICE_FEATURES.md) | Voices and sounds | v0.0.67-dev2 (19 November 2026) |
@@ -299,14 +299,14 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.78) |
+| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.79-dev1) |
 
 ## Releases
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.78-dev6 (31 December 2026) |
-| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.78 (31 December 2026) |
+| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.79-dev1 (31 December 2026) |
+| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.79-dev1 (31 December 2026) |
 | [complete-game.json](complete-game.json) | complete-game.json | data file |
 | [complete-game.schema.json](complete-game.schema.json) | complete-game.schema.json | data file |
 | [feature-moves.json](feature-moves.json) | feature-moves.json | data file |

@@ -21,6 +21,7 @@ extern int AW_SceneryCount(void);
 #include "aw_security.h"
 #include "aw_textdef.h"     /* AW_TextUsePrompt: the prompts name the bound use key (PROMPT-KEYS-BOUND-75) */
 #include "aw_tryalloc.h"
+#include "aw_blockfile.h"   /* aw_packed_whole: the packed records of areas.awa */
 #include "aw_actorstate.h"
 #include "aw_move.h"
 #include "aw_fastrelease.h"
@@ -2767,6 +2768,25 @@ static int area_read(unsigned long key,area_t *a){
     }
     return 0;
 }
+/* the BYTES of a record at the file's place into memory of its own; *BYTES the true ones of a packed record (one whole packed
+ * file, aw_blockfile.h: "SFB1" where a plain record says "AWB1"), NULL when they do not read */
+static byte *area_blob(unsigned long *bytes){
+    byte head[4],*blob;long at=ftell(area_file),whole=0;int good;
+    if(at<0 || fread(head,1,4,area_file)!=4)return NULL;
+    if(aw_packed_whole && AW_MODELPACK_IS(head)){
+        whole=aw_packed_whole->open(area_file,at,(long)*bytes);
+        if(!whole){Con_Printf("Area tables: a packed record does not read: %s\n",aw_packed_whole->why());return NULL;}
+        *bytes=(unsigned long)whole;
+    }
+    /* no room: the cached tables of areas left go first (AW_AreaCacheTrim), then once more */
+    if(!(blob=(byte *)AW_TryMalloc((int)*bytes)) &&
+       (AW_AreaCacheTrim((long)*bytes)<=0 || !(blob=(byte *)AW_TryMalloc((int)*bytes)))){if(whole)aw_packed_whole->close();return NULL;}
+    if(whole){good=aw_packed_whole->read(0,blob,whole);aw_packed_whole->close();}
+    else{memcpy(blob,head,4);good=fread(blob+4,1,*bytes-4,area_file)==*bytes-4;}
+    if(good)return blob;
+    if(whole)Con_Printf("Area tables: a packed record does not read: %s\n",aw_packed_whole->why());
+    free(blob);return NULL;
+}
 /* area N of the index read */
 static int area_read_at(unsigned long n,area_t *a){
     unsigned long key,offset,bytes;const byte *b;long need;
@@ -2774,10 +2794,7 @@ static int area_read_at(unsigned long n,area_t *a){
     if(n>=area_keys)return 0;
     b=area_index+n*12;key=focus_u32(b);offset=focus_u32(b+4);bytes=focus_u32(b+8);
     if(!bytes || bytes<AREA_HEAD || offset+bytes>(unsigned long)area_length || bytes>4*1024*1024)return 0;
-    /* no room: the cached tables of areas left go first (AW_AreaCacheTrim), then once more */
-    if(!(a->blob=(byte *)AW_TryMalloc((int)bytes)) &&
-       (AW_AreaCacheTrim((long)bytes)<=0 || !(a->blob=(byte *)AW_TryMalloc((int)bytes))))return 0;
-    if(fseek(area_file,area_base+(long)offset,SEEK_SET) || fread(a->blob,1,bytes,area_file)!=bytes ||
+    if(fseek(area_file,area_base+(long)offset,SEEK_SET) || !(a->blob=area_blob(&bytes)) || bytes<AREA_HEAD ||
        memcmp(a->blob,"AWB1",4)){area_free(a);return 0;}
     b=a->blob;a->key=key;a->bytes=(long)bytes;
     a->rows=b[4]|(b[5]<<8);a->owners=b[6]|(b[7]<<8);a->owned=b[8]|(b[9]<<8);a->conts=b[10]|(b[11]<<8);

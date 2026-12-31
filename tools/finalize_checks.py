@@ -95,6 +95,16 @@ CHECKS = {
                                     'it names; the ramp entries against the image\'s own palette, the frame maps\' '
                                     'marks and the rooms\' rows need the palette, maps and tables this image has just '
                                     'written'},
+    # one partition for the whole game (tools/chim/single_volume.py, STORAGE-AUDIT-SINGLE-PARTITION-77)
+    'check_readback': {'early': None,
+                       'why': 'needs the drive this image has just written and read back; what the plan knows is '
+                              'refused sooner: too small a room for saves before the first stage (require_saves), a '
+                              'disk over its size limit in the image step\'s payload preflight, before any drive is '
+                              'written'},
+    # the size ledger's groups from the file list the drive was read back with (tools/size_ledger.py)
+    'physical_boot_groups': {'early': None,
+                             'why': 'adds up the files of the boot partition this image has just written, packed ones '
+                                    'at their packed size, and refuses a sum that differs from its receipt'},
 }
 
 WORK = frozenset('''
@@ -116,7 +126,7 @@ WORK = frozenset('''
     disk_layout_settings pack_world_volumes add_chim_volume planned_mib plan_drives planned_partition
     write_boot_partition compact_layout hash_files assemble_drives combat_summary miniwind_start digest
     stage_excluded_content miniwind_receipt write_configs print_outputs write_world_coverage
-    palette_sets_text
+    palette_sets_text image_store image_stores
 '''.split())
 
 CHECK_WORDS = ('require_', 'check_', 'verify_', 'validate_', 'audit_')

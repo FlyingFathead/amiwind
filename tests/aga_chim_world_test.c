@@ -40,6 +40,7 @@
 #include "chim/chim_handles.h"
 #include "aw_horizon.h"
 #include "aw_water.h"
+#include "aw_blockfile.h"
 
 qboolean aw_loading_music=false;
 static short same_short(short v){return v;}
@@ -206,7 +207,8 @@ size_t __wrap_fread(void *p,size_t size,size_t n,FILE *f){
 static long opens;
 /* The Amiga's COM_FindFileIn (common.c, ROOM-FIRST-LOAD-SLOW-67): an open whose caller expects a size
  * (com_fopen_expect, chim_world.c Chim_File) asks the file system for the length (here stat; Lock and Examine read
- * the file's header block on the Amiga) and seeks to the end only when the two disagree; every other open measures
+ * the file's header block on the Amiga) and seeks to the end only when that is more (less: a packed file,
+ * aw_blockfile.h, checked by its rows); every other open measures
  * the length by a seek to the end. Weak, so the check also links an engine from before it: every open then seeks. */
 extern long com_fopen_expect __attribute__((weak));
 static long length_asks;
@@ -216,7 +218,7 @@ int COM_FOpenFile(char *name,FILE **file){
     opens++;
     if(&com_fopen_expect && com_fopen_expect>=0){
         length_asks++;
-        if(!stat(name,&st) && (long)st.st_size==com_fopen_expect)return (int)st.st_size;
+        if(!stat(name,&st) && st.st_size>0 && (long)st.st_size<=com_fopen_expect)return (int)st.st_size;
     }
     fseek(*file,0,SEEK_END);size=ftell(*file);fseek(*file,0,SEEK_SET);return (int)size;
 }
@@ -1989,7 +1991,7 @@ static void roomhandles_load(const char *what,float handles){
     assert(fsc.table_now<=CHIM_OPEN_FILES && handles_extra()==0);
 }
 static void roomhandles(void){
-    long opens[2],most[2],back[2],walked[2],seeks[2];int k;
+    long opens[2],most[2],back[2],walked[2],seeks[2];int k,packed;
     if(getenv("FFS_EXT"))ffs_ext=atol(getenv("FFS_EXT"));
     assert(ffs_ext==CHIM_FFS_SPAN);
     for(k=0;k<2;k++){
@@ -2000,11 +2002,12 @@ static void roomhandles(void){
         end_map();
     }
     /* one handle to a file: the one pack's handle went back for the second model and for the stream's lumps */
-    assert(most[0]==1 && back[0]>=2);
+    packed=aw_blockfile_count.made>0;       /* a packed file's kept blocks take some of the jumps without the disk */
+    assert(most[0]==1 && back[0]>=(packed?1:2));
     /* more handles: one more opened, the jumps back gone but the stream's header read again (AW_BrushStreamBegin), and
      * fewer blocks walked; the load reads the same */
     assert(most[1]>CHIM_OPEN_FILES && opens[1]>opens[0]);
-    assert(back[1]<back[0] && walked[1]<walked[0] && seeks[1]<=seeks[0]);
+    assert(back[1]<back[0] && walked[1]<walked[0]+packed && seeks[1]<=seeks[0]);
     /* the largest free Fast RAM block under CHIM_HANDLE_FLOOR (512 KiB): no extra handle, the room loads as before */
     chim_fast_avail=fake_avail;fake_machine(32,0,0);fake_region[0]=256*1024;
     roomhandles_load("256 KiB largest block",12);
@@ -2023,7 +2026,8 @@ static void roomhandles(void){
     printf("roomhandles failed load: %ld opens of the file table, %ld open at most, %ld open after it, %d past"
            " CHIM_OPEN_FILES%c",fsc.table_opens,fsc.table_most,fsc.table_now,handles_extra(),10);
     assert(!ChimRoom_Active() && strstr(host_error_text,"its room record or models cannot be loaded"));
-    assert(fsc.table_most>CHIM_OPEN_FILES && strstr(console,"more pack handles opened"));
+    /* the bytes written above lie elsewhere in a packed file: it is refused before a stream starts */
+    assert(packed || (fsc.table_most>CHIM_OPEN_FILES && strstr(console,"more pack handles opened")));
     assert(fsc.table_now<=CHIM_OPEN_FILES && handles_extra()==0);
     end_map();
     printf("roomhandles ok%c",10);
@@ -3143,6 +3147,49 @@ static void baddata(void){
     printf("baddata ok%c",10);
 }
 
+/* STORAGE-AUDIT-SINGLE-PARTITION-77: one bit changed in the first block of every packed sector file: failed loads that
+ * wait, never the end of the map (a frame file that does not read refuses its map with a message, packed or not); mended, the next map is whole again */
+static int spoil(const char *path){
+    byte head[16],one;long total,step,at;FILE *f;
+    f=fopen(path,"r+b");assert(f && fread(head,1,16,f)==16);
+    if(memcmp(head,"SFB1",4) || !strstr(path,".ccs")){fclose(f);return 0;}
+    total=(long)head[4]<<24|(long)head[5]<<16|head[6]<<8|head[7];step=(long)head[10]<<8;
+    at=16+12*(1+(total-1)/step)+9;
+    assert(!fseek(f,at,SEEK_SET) && fread(&one,1,1,f)==1);one^=16;
+    assert(!fseek(f,at,SEEK_SET) && fwrite(&one,1,1,f)==1);fclose(f);return 1;
+}
+static void badpacked(void){
+    static char paths[512][256];int t,said=0,whole,row,files,spoiled=0;char *at;unsigned long failed;
+    reset_engine();Chim_Init();
+    begin_map(frame_map);assert(Chim_Active());
+    for(t=0;t<150;t++)frame_at(64,64,40);
+    whole=active_count();assert(whole>0 && !aw_blockfile_count.failed && aw_blockfile_count.unpacked>0);
+    files=chim_world.files;assert(files>0 && files<=512);       /* the names now: the table goes with the map */
+    for(row=0;row<files;row++)snprintf(paths[row],sizeof paths[row],"chim/%s",Chim_FilePath(row));
+    end_map();
+    for(row=0;row<files;row++)spoiled+=spoil(paths[row]);
+    assert(spoiled>0);
+    reset_engine();Chim_Init();
+    console_used=0;console[0]=0;console_capture=1;
+    begin_map(frame_map);
+    for(t=0;t<300;t++)frame_at(t<150?64:-300,t<150?64:-300,40);
+    console_capture=0;
+    for(at=console;(at=strstr(at,"cannot be unpacked"))!=NULL;at++)said++;
+    failed=aw_blockfile_count.failed;
+    printf("badpacked: %d of %d files damaged, %d lines, %lu failed reads, %d of %d chunks%c",spoiled,files,said,failed,
+        active_count(),whole,10);
+    /* each of the chunks near asks again every 25 ticks, as with any failed load: a few reads a frame, and few lines */
+    assert(said>0 && said<=14 && failed>0 && failed<=4*300);
+    end_map();
+    for(row=0;row<files;row++)spoil(paths[row]);
+    reset_engine();Chim_Init();
+    begin_map(frame_map);assert(Chim_Active());
+    for(t=0;t<150;t++)frame_at(64,64,40);
+    assert(active_count()==whole && aw_blockfile_count.failed==failed);
+    end_map();
+    printf("badpacked ok%c",10);
+}
+
 /* CHIM-EFRAG-UNCAPPED-35 */
 static void efragcap(void){
     int t,full,linked,efrags,one,most,waiting,k;unsigned long capped,novis;chim_place_t *near;
@@ -3304,6 +3351,7 @@ int main(int argc,char **argv){
     else if(!strcmp(argv[1],"far"))far();
     else if(!strcmp(argv[1],"pin"))pin();
     else if(!strcmp(argv[1],"baddata"))baddata();
+    else if(!strcmp(argv[1],"badpacked"))badpacked();
     else if(!strcmp(argv[1],"efragcap"))efragcap();
     else if(!strcmp(argv[1],"farfail"))farfail();
     else if(!strcmp(argv[1],"flight"))flight();

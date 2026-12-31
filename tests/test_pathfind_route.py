@@ -634,9 +634,16 @@ class CostsNothingWhileOff(unittest.TestCase):
                 continue
             # AW_PathfindBlockerName is the walk's words for an entity number (it reads the edicts, plans and holds
             # nothing); the body search of aw_fight.c names what blocks it with those words (since v0.0.76)
-            if re.search(r'\bAW_(Pathfind|Route)[A-Za-z]*\(', re.sub(r'\bAW_PathfindBlockerName\(', '', text)):
+            # AW_PathfindLedge looks at one place with the plans' own probe (it plans and holds nothing); the fight asks
+            # it before it holds a step (DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78, since v0.0.79)
+            if re.search(r'\bAW_(Pathfind|Route)[A-Za-z]*\(', re.sub(r'\bAW_Pathfind(BlockerName|Ledge)\(', '', text)):
                 callers[path.name] = 1
         self.assertEqual(sorted(callers), ['aw_interact.c'])
+        floor = function(uncommented(code('aw_pathfind.c')),
+                         'int AW_PathfindLedge(edict_t *p,float x,float y,float *z){')
+        for word in ('static', 'lr_who', 'lr->', 'Hunk_', 'Z_Malloc'):
+            self.assertNotIn(word, floor, word)
+        self.assertNotRegex(floor, r'\blr_io\b')   # a table of its own, never the running plan's
         namer = function(uncommented(code('aw_pathfind.c')), 'void AW_PathfindBlockerName(int blocker,char *out,int size){')
         for word in ('static', 'AW_LocalWalk', 'lr_io', 'Hunk_', 'Z_Malloc'):
             self.assertNotIn(word, namer, word)

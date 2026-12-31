@@ -7,15 +7,21 @@
  * blocks as aw_cache_evictions, and keeps counting across a map load (AW_HeapAuditBegin), where aw_cache_evictions
  * starts again. */
 #include <assert.h>
+#include <limits.h>
+#include <setjmp.h>
 #include "../engine/aga/src/zone.c"
 /* Diagnostic logs (aw_log.c); without a bound switch they are written live. */
 #include "../engine/aga/src/aw_log.c"
+#include "aw_blockfile.h"
 extern unsigned long aw_alias_reads;
 model_t *Mod_LoadModel(model_t *mod,qboolean crash);
 static union {long double align;byte bytes[2*1024*1024];} arena;
-static byte raw[200000];
+static byte raw[800*1024];
 static int raw_bytes,opens;
 int r_pixbytes=1;
+static int fail_malloc;
+void *__real_malloc(size_t n);
+void *__wrap_malloc(size_t n){return fail_malloc?NULL:__real_malloc(n);}
 unsigned short d_8to16table[256];
 qboolean aw_loading_music;   /* the stream loader's reader asks it (snd_mix.c's) */
 int com_filesize;
@@ -33,25 +39,59 @@ void COM_FileBase(char *in,char *out){(void)in;strcpy(out,"synthetic");}
 void Draw_BeginDisc(void){}
 void Draw_EndDisc(void){}
 void R_InitSky(texture_t *mt){(void)mt;}
-/* the whole-file loader's fallback read: the synthetic files are only behind COM_FOpenFile */
-byte *COM_LoadStackFile(char *path,void *buffer,int bufsize){(void)path;(void)buffer;(void)bufsize;return NULL;}
+/* the whole-file loader's fallback read: the synthetic files are only behind COM_FOpenFile, unless WHOLE is set. It ends the
+ * program on a bad block or without memory, so a model known for a packed one must never come here (FORBID_WHOLE) */
+static int whole,forbid_whole,refuse_open;
+/* the opens of one load, and the one of them that is refused, or whose file ends inside the header (0: none) */
+static int opened,refuse_nth,short_nth;
+byte *COM_LoadStackFile(char *path,void *buffer,int bufsize){
+    assert(!forbid_whole);(void)path;(void)buffer;(void)bufsize;com_filesize=raw_bytes;return whole?raw:NULL;
+}
+static long unable(FILE *f,long base,long stored){(void)f;(void)base;(void)stored;return 0;}
+static const aw_modelpack_t no_unpacker={unable};
+/* an unpacker whose every read can be made to fail: PLAIN's bytes behind the header, the READS_LEFT-th read refused */
+static byte plain[sizeof raw];static int plain_bytes,reads_left,unpacking,model_files;
+static cache_user_t *watched;static int failed_before,failed_after;
+static long give_open(FILE *f,long base,long stored){(void)f;(void)base;(void)stored;assert(!unpacking);unpacking=1;return plain_bytes-AW_MODELPACK_HEAD;}
+static int give_read(long at,void *out,long bytes){
+    assert(unpacking && at>=0 && bytes>0 && at+bytes<=plain_bytes-AW_MODELPACK_HEAD);
+    if(--reads_left<=0){if(watched && watched->data)failed_after++;else failed_before++;return 0;}
+    memcpy(out,plain+AW_MODELPACK_HEAD+at,(size_t)bytes);return 1;
+}
+static void give_close(void){assert(unpacking);unpacking=0;}
+static const char *give_why(void){return "a test";}
+static const aw_modelpack_t giving={give_open,give_read,give_close,give_why};
+int __real_fclose(FILE *f);
+static FILE *last_file;
+int __wrap_fclose(FILE *f){if(f==last_file){last_file=NULL;model_files--;}return __real_fclose(f);}
 void Sys_Error(char *fmt,...){va_list a;va_start(a,fmt);vfprintf(stderr,fmt,a);va_end(a);fputc('\n',stderr);abort();}
-void Host_Error(char *fmt,...){va_list a;va_start(a,fmt);vfprintf(stderr,fmt,a);va_end(a);fputc('\n',stderr);abort();}
+static jmp_buf session;static int expect_end;
+void Host_Error(char *fmt,...){
+    va_list a;
+    if(expect_end)longjmp(session,1);
+    va_start(a,fmt);vfprintf(stderr,fmt,a);va_end(a);fputc('\n',stderr);abort();
+}
 /* every model file: the synthetic model in a temporary file */
 int COM_FOpenFile(char *name,FILE **file){
-    (void)name;opens++;*file=tmpfile();
+    (void)name;opens++;*file=NULL;if(++opened==refuse_nth || refuse_open)return -1;
+    *file=tmpfile();
     if(!*file)return -1;
+    assert(!last_file);last_file=*file;model_files++;      /* one model file at a time, and each is closed */
+    if(opened==short_nth){assert(fwrite(raw,1,40,*file)==40);rewind(*file);return raw_bytes;}
     assert(fwrite(raw,1,(size_t)raw_bytes,*file)==(size_t)raw_bytes);rewind(*file);
     return raw_bytes;
 }
-/* A single-skin, single-frame-type model: 900 vertices, 300 triangles, 8 frames, a 256 x 256 skin (about 110 KB). */
-static void make_alias(void){
+/* A single-skin, single-frame-type model: 900 vertices, 300 triangles, 8 frames, a 256 x 256 skin (about 110 KB).
+ * GROUPED: the skin in a group of one, a kind the stream leaves to the whole-file loader. */
+static void make_alias(int grouped){
     mdl_t *m=(mdl_t *)raw;byte *p;int i,j;dtriangle_t *tri;daliasframe_t *f;
     memset(raw,0,sizeof raw);m->ident=IDPOLYHEADER;m->version=ALIAS_VERSION;
     m->numskins=1;m->skinwidth=256;m->skinheight=256;
     m->numverts=900;m->numtris=300;m->numframes=8;m->size=1;
     for(i=0;i<3;i++){m->scale[i]=.25;m->scale_origin[i]=-2;}
-    p=raw+sizeof(*m);((daliasskintype_t *)p)->type=ALIAS_SKIN_SINGLE;p+=sizeof(daliasskintype_t);
+    p=raw+sizeof(*m);((daliasskintype_t *)p)->type=grouped?ALIAS_SKIN_GROUP:ALIAS_SKIN_SINGLE;p+=sizeof(daliasskintype_t);
+    if(grouped){((daliasskingroup_t *)p)->numskins=1;p+=sizeof(daliasskingroup_t);
+        ((daliasskininterval_t *)p)->interval=.2f;p+=sizeof(daliasskininterval_t);}
     for(i=0;i<256*256;i++)p[i]=(byte)i;
     p+=256*256;
     p+=900*sizeof(stvert_t);tri=(dtriangle_t *)p;
@@ -81,9 +121,74 @@ static model_t *load(int i,const char *name,int stream){
     r_pixbytes=stream?1:2;m=Mod_LoadModel(&models[i],false);r_pixbytes=1;
     return m;
 }
+/* A packed model that cannot be had, asked for in both ways, each with ARM reads left: an optional load gives none, a required one
+ * ends the session, and neither ends the program (Sys_Error aborts here) nor reads the packed file as it lies; nothing of it
+ * stays open, held or in the cache. */
+static int arm=INT_MAX;
+static void not_had(int stream){
+    static int at;at=stream;reads_left=arm;opened=0;
+    assert(!load(2,"progs/packed.mdl",at) && !models[2].cache.data && models[2].needload==NL_NEEDS_LOADED && !model_files && !unpacking);
+    assert(arm==INT_MAX || reads_left<=0);
+    expect_end=1;r_pixbytes=at?1:2;reads_left=arm;opened=0;
+    if(!setjmp(session)){Mod_LoadModel(&models[2],true);assert(0 && "the session goes on");}
+    r_pixbytes=1;expect_end=0;assert(!models[2].cache.data && models[2].needload==NL_NEEDS_LOADED && !model_files && !unpacking);
+    assert(arm==INT_MAX || reads_left<=0);
+}
+static void had(int stream){
+    static unsigned long before;before=aw_alias_reads;reads_left=INT_MAX;opened=0;
+    assert(load(2,"progs/packed.mdl",stream)==&models[2] && models[2].type==mod_alias && models[2].cache.data);
+    assert(aw_alias_reads==before+1 && !model_files && !unpacking);
+}
+extern cvar_t aw_alias_single_pass;
+/* RAW as a packed model: one the stream decodes, or one it leaves to the whole-file loader (DEFERRED, a grouped skin) */
+static void packed_models(int deferred){
+    static const int cuts[]={88,89,111,112,113,513*1024,sizeof raw};
+    static int i,k,n,pass,stream,reads,looks;static float single;
+    single=aw_alias_single_pass.value;
+    memcpy(plain,raw,sizeof plain);plain_bytes=raw_bytes;
+    memcpy(raw+AW_MODELPACK_HEAD,"SFB1",4);forbid_whole=1;
+    /* no unpacker, and one that cannot open it (no memory for it, damaged): a whole file, one cut anywhere behind the mark, and
+     * one longer than the loaders take */
+    for(i=0;i<2;i++)for(k=-1;k<(int)(sizeof(cuts)/sizeof(cuts[0]));k++){
+        aw_modelpack=i?&no_unpacker:NULL;raw_bytes=k<0?plain_bytes:cuts[k];
+        not_had(0);not_had(1);
+    }
+    raw_bytes=plain_bytes;
+    /* the loaders' own looks at it fail, so nothing knew it for a packed one, and the last read works: still no model */
+    aw_modelpack=&giving;forbid_whole=0;whole=refuse_open=1;not_had(0);not_had(1);whole=refuse_open=0;forbid_whole=1;
+    /* opened, then refused at each of its reads in turn, before the cache block is taken and after; the good load that follows
+     * reads the model whole */
+    watched=&models[2].cache;
+    for(pass=0;pass<2;pass++)for(stream=0;stream<2;stream++){
+        aw_alias_single_pass.value=pass;failed_before=failed_after=0;
+        had(stream);reads=INT_MAX-reads_left;assert(reads>0);
+        for(n=1;n<=reads;n++){
+            Cache_Free(&models[2].cache);arm=n;not_had(stream);arm=INT_MAX;had(stream);
+        }
+        assert(failed_before+failed_after==2*reads && !failed_after==(!stream || deferred));
+        if(!stream || deferred){                    /* the whole-file way needs memory for the file */
+            Cache_Free(&models[2].cache);fail_malloc=1;not_had(stream);fail_malloc=0;had(stream);
+        }
+        /* one of the load's looks at the file refused: the next loader has it. The last one of a model the stream has seen for
+         * a packed one and left to the whole-file loader, refused or ending inside the header: not had, and not read as it lies */
+        if(stream){
+            Cache_Free(&models[2].cache);had(stream);looks=opened;assert(looks>1);
+            for(n=1;n<=looks;n++){
+                Cache_Free(&models[2].cache);refuse_nth=n;
+                if(deferred && n==looks)not_had(stream);else had(stream);
+                assert(opened>=n);refuse_nth=0;
+            }
+            if(deferred){had(stream);Cache_Free(&models[2].cache);short_nth=looks;not_had(stream);short_nth=0;had(stream);}
+        }
+        printf("%s skin, %s, pass %d: %d reads, refused in turn: %d before the cache block, %d after\n",deferred?"grouped":"single",
+               stream?"stream":"whole file",pass,reads,failed_before,failed_after);
+        Cache_Free(&models[2].cache);
+    }
+    aw_modelpack=NULL;forbid_whole=0;watched=NULL;aw_alias_single_pass.value=single;memcpy(raw,plain,sizeof raw);
+}
 int main(void){
-    unsigned long reads,evicted,evictions;int i,resident,before;char name[MAX_QPATH];
-    reset();make_alias();memset(models,0,sizeof models);
+    unsigned long reads,evicted,evictions;static int i,resident,before;char name[MAX_QPATH];
+    reset();make_alias(0);memset(models,0,sizeof models);
     /* both loaders: one read each, whatever their passes over the file (the stream checks it, then decodes it) */
     reads=aw_alias_reads;
     assert(load(0,"progs/file.mdl",0)==&models[0] && models[0].type==mod_alias && models[0].cache.data);
@@ -95,6 +200,9 @@ int main(void){
     before=raw_bytes;raw_bytes=16;
     assert(!load(2,"progs/short.mdl",1) && !models[2].cache.data && aw_alias_reads==reads+2);
     raw_bytes=before;
+    /* a packed model that cannot be unpacked (aw_blockfile.h; no memory for it, or damaged) is no model: said, never the end
+     * of the program; without a reader for packed models (aw_modelpack NULL) the same */
+    assert(aw_alias_reads==reads+2);packed_models(0);make_alias(1);packed_models(1);make_alias(0);reads=aw_alias_reads-2;
     /* a model still in the cache is not read again: the count moves only with a read */
     assert(Mod_LoadModel(&models[0],false)==&models[0] && Mod_LoadModel(&models[1],false)==&models[1]);
     assert(aw_alias_reads==reads+2);

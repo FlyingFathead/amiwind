@@ -64,6 +64,7 @@
 #include "aw_routenet.h"     /* the validated stretches, a stalled walk's recovery (GOTO-VALIDATED-ROUTE-RECOVERY-77) */
 #include "aw_tryalloc.h"     /* ... its one block, an allocation that can say no */
 #include "aw_menudelay.h"    /* the step executor's clocks held during a fight back's hold (PLAYTHROUGH-HEALTH-CHECK-REST-77) */
+int AW_FightEdgeAhead(edict_t *p,float x,float y,float most);   /* aw_fight.h: a ledge that way (WALK-FALLS-OFF-RAMP-EDGE-78) */
 
 int AW_SceneStarting(void);                                   /* aw_scene.c */
 /* GOTO-VALIDATED-ROUTE-RECOVERY-77: the fight that holds the recovery (aw_combat.c; aw_combat.h is keyed by the CHIM
@@ -293,7 +294,9 @@ static struct {
      * last progress, re-plans, failed approaches and probes of the run; the leg whose way was planned (its number + 1);
      * the plan's goal of plan_route (lr_target) and the reason the route began */
     int lr_searching,lr_ahead,lr_k,lr_end,lr_level,lr_partial,lr_seg,lr_plans,lr_stalls,lr_replans,lr_fails,lr_used;
-    int lr_leg_tried,lr_undo_legs,lr_undo_seams,lr_undo_used,lr_goal_set,lr_floor;
+    int lr_leg_tried,lr_undo_legs,lr_undo_seams,lr_undo_used;
+    /* ... and the grid routes planned again for a point on another floor (grid_again), one of them under way */
+    short lr_goal_set,lr_floor,lr_regrids;signed char lr_regrid,lr_open;
     int person_plans;   /* plans again to a person or creature that walked on (person_moved) */
     float lr_goal[3],lr_reach,lr_best_along,lr_grid_estimate,lr_plan_goal[3];
     double lr_best_at;
@@ -1857,7 +1860,7 @@ static void lr_shape(edict_t *p,const float *goal,int end){
 static void lr_start(edict_t *p,const float *goal,int level,float reach,int end,const char *why){
     /* the stalls are counted per goal: planned again to the same one, its count goes on (no round without end) */
     if(!ix.lr_used || ix.lr_end!=end || fabs(goal[0]-ix.lr_goal[0])+fabs(goal[1]-ix.lr_goal[1])>1)ix.lr_stalls=0;
-    VectorCopy(goal,ix.lr_goal);ix.lr_level=level;ix.lr_reach=reach;ix.lr_end=end;ix.lr_k=0;
+    VectorCopy(goal,ix.lr_goal);ix.lr_level=level;ix.lr_reach=reach;ix.lr_end=end;ix.lr_k=ix.lr_open=0;
     Q_snprintf(ix.lr_why,sizeof(ix.lr_why),"%s",why);
     /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: its plans' drops (lr_target), none to a grid point; a fall no landing survives:
      * every drop probed and refused, so the plan's end names the shallowest */
@@ -1941,6 +1944,16 @@ static float drop_cost(edict_t *p,float height){
     AW_MovePlayerInputs(&in);
     return drop_loss(&in,height/AW_MOVE_UNIT_SCALE);
 }
+/* WALK-FALLS-OFF-RAMP-EDGE-78: how near a route point or a goto point (on the level) a plan to it ends: the point's own
+ * reach, the frame counted at most IX_PLAN_FRAME. The reach a point is judged with grows with the frame (a step past it in
+ * one frame), and a plan begun in a slow frame took it for its goal: in Arkngthand's Hall of Centrifuge (map ri0affe0bf72,
+ * Interior) a plan to the point -19 616 55 begun in a frame of 95 ms ended 31 from it on the landing 190 over it, where one
+ * begun in a fast frame (12) found the ramp down to it; the walk then dropped, for 18 of his 55 health */
+#define IX_PLAN_FRAME .02f
+static float plan_reach(edict_t *p){
+    float dt=(float)host_frametime;
+    return AW_RoutePointReach(p->v.maxs[0],walk_speed(),dt<IX_PLAN_FRAME?dt:IX_PLAN_FRAME);
+}
 /* INTERACT-WAISTWORKS-DOOR-NO-WAY-76: how near on the level the local route to the run's target ends. A measured
  * object's box (its goal: a load door's use box's middle, plan_route, else its point nearest the eye): within the use
  * reach less its margin at the height of that point over the eye (aw_interact.h AW_InteractLocalReach, at least the
@@ -1948,12 +1961,12 @@ static float drop_cost(edict_t *p,float height){
  * stage's (a good place, or stalled within the reach with a clear line, or its focus). A walk within that reach of
  * GOAL already (stalled there: local_stall from the WALK stage) keeps the walk's stop: a way round what is in its
  * line (AW_InteractLocalEnd; the WALK stage alone says nothing: a walk begun near its target plans its first route
- * in it). A person or creature, an unmeasured target: the walk's stop; a point: a route point's reach; toward
+ * in it). A person or creature, an unmeasured target: the walk's stop; a point: a route point's reach (plan_reach); toward
  * another map or past a window: twice the least reach. Up to this fix (since 548ca76b9) a measured box's was the stop too: the Lower Waistworks door's use box lies
  * 34.8 behind where its doorway stops the player's box, and no lattice had a place within 32 of it */
 static float lr_target_reach(edict_t *p,const float *goal){
     float eye[3];
-    if(ix.spot)return AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
+    if(ix.spot)return plan_reach(p);
     if(ix.far || ix.window)return AW_PF_REACH_MIN*2;
     if(ix.being || !ix.measured)return stop_distance();
     eye_of(p,eye);
@@ -1979,7 +1992,7 @@ static void lr_leg(edict_t *p,const char *why){
     if(!s)return;
     VectorCopy(s->at,goal);goal[2]-=p->v.mins[2];
     ix.lr_leg_tried=ix.leg+1;
-    lr_start(p,goal,0,AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime),LR_END_LEG,why);
+    lr_start(p,goal,0,plan_reach(p),LR_END_LEG,why);
 }
 /* the grid route taken (plan_route made it): its first point walked to by a local route when it lies that far off */
 static void grid_go(edict_t *p){
@@ -2002,6 +2015,7 @@ static int grid_back(edict_t *p){
     return 1;
 }
 static void lr_planned(edict_t *p,int st);
+static void plan_route(edict_t *p);
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: a plan with drops that found none it survives: the shallowest refused and what its
  * landing would cost ("" none refused) */
 static const char *drop_refused(edict_t *p,const aw_lr_search_t *s){
@@ -2073,6 +2087,27 @@ static int person_moved(edict_t *p){
     stage(IX_KEYS);
     return 1;
 }
+/* WALK-FALLS-OFF-RAMP-EDGE-78: a lattice with no way that says nothing of a pocket: a way led off it (its edge met), its probes
+ * were spent, or ground in it was not loaded. Kept for the whole plan (ix.lr_open): the next, wider lattice's points stand
+ * twice as far apart, so its own clean end does not make good what a finer one left */
+static int lattice_open(const aw_lr_search_t *s){
+    return s->edge || s->spent || s->closed[AW_LR_UNLOADED]>0;
+}
+/* WALK-FALLS-OFF-RAMP-EDGE-78: enclosed (every lattice from the first to S, the widest, searched to its end and none met its
+ * edge: lattice_open; the grid route has no way out of there on foot either) with the point more than a step below him: the
+ * way down by drops, as the player would step down, once a run. In Arkngthand's Hall of Centrifuge (map ri0affe0bf72,
+ * Interior) a fight took him off the ramp's side into a pocket at local 32 692 178, the point -19 616 55 below: every plan
+ * "no way", the walk blocked, where one step off its side, 93 down and no harm, leads on to the point */
+static int pocket_down(edict_t *p,const aw_lr_search_t *s){
+    if(!ix.spot || ix.ground || ix.far || ix.window || ix.lr_floor || ix.lr_end==LR_END_RV || ix.lr_open ||
+       lattice_open(s) || !(ix.aim[2]<p->v.origin[2]-AW_LR_STEP_HEIGHT))return 0;
+    ix.lr_floor=1;
+    ix.lr_grid_estimate=0;ix.lr_undo_legs=0;ix.legs=0;ix.leg=0;ix.route=IX_RK_STRAIGHT;
+    VectorCopy(ix.aim,ix.lr_plan_goal);ix.lr_goal_set=1;
+    lr_walk_again();
+    lr_target(p,"no way out on foot from here, the point below: with drops");
+    return 1;
+}
 /* no way on the widest lattice and no back-out (WALK-WEDGED-BALMORA-CAIUS-77: spent, none from here, or it did not get
  * him out; ix.bo_said says which): the grid route again without that link, the grid route after all, else blocked by
  * the last plan's area and what closed its steps; ROUTE-WALK-DETOUR-LEAVES-LINE-77: a plan whose search was kept to its
@@ -2083,6 +2118,7 @@ static void lr_no_way(edict_t *p){
     ix.bo=0;
     if(!s){lr_blocked(p,"the local route's plan was lost");return;}
     if(ix.lr_end!=LR_END_RV && person_moved(p))return;   /* no way to where it stood: to where it stands now */
+    if(pocket_down(p,s))return;
     lr_words(s,AW_LR_NONE,words,sizeof(words));
     lr_goal_name(to,sizeof(to));
     /* GOTO-VALIDATED-ROUTE-RECOVERY-77: the recovery's own way to an entry: that try did not get him on */
@@ -2161,6 +2197,33 @@ static int end_blind(edict_t *p,const aw_lr_search_t *s){
     if(seen_from(p,end))return 1;
     return fabs(at[2]-ix.lr_goal[2])>AW_LR_LEVEL && fabs(end[2]-ix.lr_goal[2])<=AW_LR_LEVEL;
 }
+/* WALK-FALLS-OFF-RAMP-EDGE-78: 1 when the found plan S to a point (dbg goto point) ends on another floor over or under it and
+ * the grid route's own last point is on its floor. A plan to a point ends within the point's reach on the level, its height
+ * not counted at first (lr_target: a point typed a little off the ground is still reached), so from a landing over the point
+ * its few units always won over the way down, and the walk's straight last stretch stepped off the landing: Arkngthand, Hall
+ * of Centrifuge (map ri0affe0bf72, Interior), from local 28 599 245 to the point -19 616 55: a plan of 19 units against a grid
+ * route of 629 down the ramp, then a fall of 190 */
+static int ends_elsewhere(const aw_lr_search_t *s){
+    const float *at;float x,y,flat;
+    if(!ix.spot || ix.ground || ix.far || ix.window || ix.lr_end!=LR_END_TARGET || s->points<1)return 0;
+    at=s->route[s->points-1];x=at[0]-ix.lr_goal[0];y=at[1]-ix.lr_goal[1];flat=(float)sqrt(x*x+y*y);
+    return flat<=s->reach+s->step && !AW_LocalLevelOk(at[2]-ix.lr_goal[2],flat);
+}
+static int end_off_floor(edict_t *p,const aw_lr_search_t *s){
+    const aw_pf_step_t *g;
+    if(!ends_elsewhere(s))return 0;
+    if(ix.lr_undo_legs<1 || !(g=AW_PathfindStep(ix.lr_undo_legs-1)))return 0;
+    return fabs(g->at[2]-p->v.mins[2]-ix.lr_goal[2])<=AW_LR_LEVEL;   /* a grid point is a place for his feet */
+}
+/* the same with no grid route waiting to be weighed: far from the point a plan that goes part of the way is taken instead
+ * of the grid route, and a later one from nearer then ended on the landing with nothing to lose to (the same hall, from local
+ * -105 555 271: 162 units to its edge, then the drop, 18 of his 55 health). 1: the grid route is to be planned again from
+ * here and that way weighed against it; at most IX_REGRIDS a run, only where the run had one, never past a map border */
+#define IX_REGRIDS 2
+static int grid_again(const aw_lr_search_t *s,int st){
+    return st==AW_LR_FOUND && !ix.lr_drop && !(ix.lr_grid_estimate>0) && ix.lr_undo_legs>0 && !ix.crossings &&
+           ix.lr_regrids<IX_REGRIDS && ends_elsewhere(s);
+}
 /* a plan's end: the grid weighed, the next lattice, the route followed */
 static void lr_planned(edict_t *p,int st){
     const aw_lr_search_t *s=AW_PathfindLocal();char words[448],to[96];
@@ -2187,19 +2250,29 @@ static void lr_planned(edict_t *p,int st){
             s->edge?"reached":"not reached",(long)s->closest_at[0],(long)s->closest_at[1],(long)s->closest_at[2],
             s->closest_flat,s->start_left,s->reach,steps);
     }
+    if(grid_again(s,st)){
+        say("%s: path: that way ends on another floor than the point, %ld %s it: the grid route planned again from here",
+            verb(),(long)(fabs(s->route[s->points-1][2]-ix.lr_goal[2])+.5f),
+            s->route[s->points-1][2]>ix.lr_goal[2]?"over":"under");
+        ix.lr_regrids++;ix.lr_searching=0;
+        ix.lr_regrid=1;plan_route(p);ix.lr_regrid=0;
+        return;
+    }
     if(ix.lr_grid_estimate>0){
         /* the grid against the checked way, both over the whole way left (aw_localroute.h AW_LocalPreferGrid).
          * GOTO-NO-DROP-TO-LOWER-FLOOR-76: a plan with drops is not weighed: the grid route ends on a floor that cannot
          * use the target either (floor_grid keeps it when its last floor can), so only no way here takes it.
          * SHIP-GUARD-FOLLOW-STOPS-BELOW-78: nor is a way whose end cannot see the person where the grid route's end is
-         * better (end_blind) */
+         * better (end_blind). WALK-FALLS-OFF-RAMP-EDGE-78: nor one to a point that ends on another floor (end_off_floor) */
         int blind=st==AW_LR_FOUND && !ix.lr_drop && end_blind(p,s);
-        int grid=st==AW_LR_NONE || blind ||
+        int off_floor=st==AW_LR_FOUND && !ix.lr_drop && end_off_floor(p,s);
+        int grid=st==AW_LR_NONE || blind || off_floor ||
                  (!ix.lr_drop && AW_LocalPreferGrid(s->length,s->left,ix.lr_grid_estimate));
         say("%s: path: the grid route, %ld by estimate (to its first point, along it, on to the target), against %s: "
             "the %s",verb(),(long)ix.lr_grid_estimate,st==AW_LR_NONE?"no way found here off it":ix.lr_drop?
             "the checked way down by drops (its last point's floor cannot use it either)":blind?"the checked way, which "
-            "ends out of its sight (a floor or a wall between; the grid route's end is better)":"the checked way",
+            "ends out of its sight (a floor or a wall between; the grid route's end is better)":off_floor?"the checked way, "
+            "which ends on another floor than the point (the grid route's end is on its floor)":"the checked way",
             grid?"grid route":"local route");
         if(grid){ix.lr_searching=0;grid_go(p);return;}
         /* the local route instead: the grid plan's totals taken back */
@@ -2207,6 +2280,7 @@ static void lr_planned(edict_t *p,int st){
         ix.all_seams-=ix.lr_undo_seams;ix.legs=0;
     }
     if(st==AW_LR_NONE){
+        if(lattice_open(s))ix.lr_open=1;   /* pocket_down */
         /* the next lattice, wider (GOTO-LOCAL-SEARCH-PROBE-CAP-77: AW_LocalNextLattice, never one that repeats this
          * plan point for point) */
         int next=AW_LocalNextLattice(ix.lr_k,s);
@@ -2347,6 +2421,7 @@ static void backout_frame(edict_t *p,usercmd_t *cmd){
         backout_failed(p,b,why);
         return;
     }
+    AW_PathfindBend(p,b->route,b->points,ix.bo_seg,to);   /* WALK-FALLS-OFF-RAMP-EDGE-78 */
     face_way(p,to);
     cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;
 }
@@ -2543,6 +2618,7 @@ static void local_frame(edict_t *p,usercmd_t *cmd){
         lr_end_reached(p);
         return;
     }
+    AW_PathfindBend(p,r,n,ix.lr_seg,to);   /* WALK-FALLS-OFF-RAMP-EDGE-78: a bend not cut over a ledge */
     /* part of the way: the next plan from its end, searched while this one is walked (not past a drop: planned again
      * from where he lands) */
     if(ix.lr_partial && !ix.lr_ahead && !ix.wait_until && !ix.evade_until && ix.lr_drop_route<0 &&
@@ -2864,6 +2940,7 @@ static void rv_frame(edict_t *p,usercmd_t *cmd){
                       &off);
     if(st!=AW_LR_FOLLOW_END && lr_passed(p,end,rv->seg==rv->n-2))st=AW_LR_FOLLOW_END;
     if(st==AW_LR_FOLLOW_END){rv_rejoin(p);return;}
+    AW_PathfindBend(p,(const float (*)[3])rv->w.u.follow,rv->n,rv->seg,to);   /* WALK-FALLS-OFF-RAMP-EDGE-78 */
     if(off>AW_LR_OFF_TRACK){
         Q_snprintf(how,sizeof(how),"%ld off it",(long)off);
         rv_retry(p,"off the stretch's line",how);
@@ -3010,6 +3087,10 @@ static void plan_route(edict_t *p){
         say("%s: path: no route in %s toward it (%s); a local route toward it (straight toward it where the ground "
             "ahead is not loaded)",verb(),sv.name,ix.route_why);
         lr_target(p,"no path grid route toward it");
+        return;
+    }
+    if(kind==AW_PF_ROUTE_NONE && ix.lr_regrid){   /* grid_again: none from here: the local route goes on */
+        lr_target(p,"no path grid route from here");
         return;
     }
     if(kind==AW_PF_ROUTE_NONE){
@@ -3917,7 +3998,7 @@ static void front_frame(edict_t *p,usercmd_t *cmd){
  * the road itself bends south round them: a macro walks it by its points */
 static void spot_frame(edict_t *p,usercmd_t *cmd){
     float distance=flat_to(p,ix.aim),reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
-    float dz,level[3];int verdict,floor_off,credit,diag,landing;const char *what;char place[256],how[256];
+    float dz,level[3];int verdict,floor_off,credit,diag,landing,ledge;const char *what;char place[256],how[256];
     aw_pf_credit_t c;
     if(waiting(p,ix.aim,cmd))return;
     if(going_round(p,ix.aim,cmd))return;
@@ -3953,15 +4034,30 @@ static void spot_frame(edict_t *p,usercmd_t *cmd){
      * path walks on to it and, stalled there, stops by name: never "reached" */
     dz=ix.aim[2]-p->v.origin[2];
     floor_off=!ix.ground && (diag==AW_PF_CREDIT_FLOOR || (diag==AW_PF_CREDIT_SURFACE && c.surface==AW_PF_SURF_OTHER));
-    if(floor_off && ix.path){
-        if(ix.lr_stalls<AW_LR_REPLANS){ix.lr_stalls++;ix.lr_floor=1;lr_target(p,"its point is on another floor");return;}
+    /* WALK-FALLS-OFF-RAMP-EDGE-78: the straight last stretch was planned by nobody: a ledge on it (aw_localroute.h LEDGES,
+     * within the distance he needs to stop) ends it as another floor does: the way planned with the point's height counted,
+     * its drops chosen and said, never stepped off unseen */
+    ledge=ix.path && !ix.ground && !landing && verdict==AW_IX_GOING && distance>1 &&
+          AW_FightEdgeAhead(p,(ix.aim[0]-p->v.origin[0])/distance,(ix.aim[1]-p->v.origin[1])/distance,distance);
+    if((floor_off || ledge) && ix.path){
+        if(ix.lr_stalls<AW_LR_REPLANS){
+            ix.lr_stalls++;ix.lr_floor=1;
+            lr_target(p,floor_off?"its point is on another floor":"a ledge on the straight way to its point");
+            return;
+        }
         stop_run_key();
         /* MSQ-ASSISTED-LANE-75: the assisted lane's teleport to the point's own numbers (to_teleport) */
         if(falls_back()){
             say("%s: teleport-assisted from here",verb());
-            Q_snprintf(ix.route_why,sizeof(ix.route_why),"the point is %ld %s him on another floor after %d local "
-                       "routes",(long)fabs(dz),dz>0?"above":"below",ix.lr_stalls);
+            Q_snprintf(ix.route_why,sizeof(ix.route_why),"the point is %ld %s him%s after %d local "
+                       "routes",(long)fabs(dz),dz>0?"above":"below",floor_off?" on another floor":", a ledge on the straight "
+                       "way to it,",ix.lr_stalls);
             to_teleport();return;
+        }
+        if(!floor_off){
+            fail("not reached","%ld from it on the level, %ld %s it: a ledge on the straight way to it",(long)distance,
+                 (long)fabs(dz),dz>0?"below":"above");
+            return;
         }
         fail("not reached","%ld from it on the level but %ld %s it: another floor",(long)distance,
              (long)fabs(dz),dz>0?"below":"above");
@@ -5535,6 +5631,7 @@ static int fb_sets_out(const char *way){
 /* aw_interact.h: the hold for dbg stucktest's watch, and when dbg autorest may ask its rest during a walk */
 int AW_InteractFightBack(void){return aw_interact_frame && ix.stage!=IX_OFF && fb.state!=FB_OFF;}
 int AW_InteractRestMay(void){return !aw_interact_frame || ix.stage==IX_OFF || fb.state==FB_REST;}
+int AW_InteractFightKeeps(unsigned long reference){return AW_InteractFightBack() && fb_kept(reference);}
 /* DBG-TP-DOOR-REACH-MISMATCH-74: the player down (player_down) while the run walks, faces or goes round: the stage holds,
  * nothing judged and no aim point tried from the eye near the floor, until he is up (IX_DOWN_WAIT at most); then the
  * stage judges afresh: the walk's and the strafe's stall timers, the face's aim points from the first. 1 while it holds. */

@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.78 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -66,7 +66,9 @@ snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWi
 
 ## Current development version
 
-The v0.0.78 development line ends with the release above; the next version, v0.0.79, has no snapshot yet.
+**v0.0.79-dev1**, the first snapshot of v0.0.79 (31 December 2026): [its notes](docs/releases/notes/RELEASE-v0.0.79-dev1.md).
+Its emulator presets are `AmiWind-v0.0.79-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev1-WinUAE.uae`, both with 32 MB of
+Fast RAM.
 
 **What v0.0.79 is for.** v0.0.79, "Slim Fit", is about the game's size: a smaller installation, with the whole game, both
 expansions and its saves on one 2 GB partition, by packing the converted files and storing a model once that is stored
@@ -74,7 +76,9 @@ again today for every tilt it stands at. The rest of the open work is in [the ro
 comparison with the original's, the character and creature models repaired so that they keep the original's shape, and
 the main quest played to its end by the automated playthrough.
 
-**New in v0.0.79 so far**: nothing yet.
+**New in v0.0.79 so far**: the whole game fits on one partition of 1841 MiB, with 100 MiB free for saves: its files are packed
+on the disk and unpacked as they are read, to exactly the bytes they were made from. The disk image is 1.93 GB instead of
+3.86 GB. The automated walk and fight keep off ledges. How long a load takes on a real Amiga is not measured yet.
 
 **Seen working in play**, by the automated playthrough, which uses the player's own keys and windows and a character
 set up by its script:
@@ -180,7 +184,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The newest version is v0.0.78**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.79**, in development as the snapshot v0.0.79-dev1; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind

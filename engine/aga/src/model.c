@@ -28,6 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "r_local.h"
 #include "aw_skel.h"
 #include "aw_tryalloc.h"
+#include "aw_blockfile.h"
 #include "aw_surfext.h"
 #include <limits.h>
 #include <stddef.h>
@@ -319,8 +320,20 @@ byte *AW_SharedShapeExpand(byte *stored,int *bytes) {
  * made again when the cache let it go. */
 void *(*aw_alias_compose)(const char *name,int *bytes);
 static int AW_AliasComposed(const char *name){return !strncmp(name,"*body/",6);}
+/* STORAGE-AUDIT-SINGLE-PARTITION-77: how a packed model is read (aw_blockfile.h); set with the world's reader */
+const aw_modelpack_t *aw_modelpack;
+/* what AW_AliasFile found NAME to be: 0 no packed model, 1 a packed one, 2 a packed one whose own bytes it had. When it gives
+ * NULL for a packed one there is no other way to it (Mod_ReadModel) */
+static int aw_alias_file_packed;
+/* This load's stream has seen the packed mark (model_alias_stream.inc). It stays set when the stream leaves the model to
+ * AW_AliasFile, whose own look at the file may fail. */
+static int aw_alias_stream_packed;
+static const char *AW_AliasPackedWhy(void) {
+    return aw_alias_file_packed>1?"has a shared skin or shape that cannot be read":"cannot be unpacked";
+}
 static void *AW_AliasFile(char *name) {
-    FILE *f=NULL;byte *data;int size;
+    FILE *f=NULL;byte *data,head[AW_MODELPACK_HEAD+4];int size,have=0,packed=0,good;
+    aw_alias_file_packed=0;
     if(AW_AliasComposed(name)){
         aw_alias_file_bytes=0;data=aw_alias_compose?(byte *)aw_alias_compose(name,&size):NULL;
         if(data)aw_alias_file_bytes=size;
@@ -328,10 +341,28 @@ static void *AW_AliasFile(char *name) {
     }
     if(strlen(name)<4 || strcmp(name+strlen(name)-4,".mdl"))return NULL;
     aw_alias_file_bytes=0;size=COM_FOpenFile(name,&f);if(!f)return NULL;
-    if(size<84 || size>512*1024){fclose(f);return NULL;}
-    data=AW_TryMalloc(size);if(!data){fclose(f);return NULL;}
+    if(size<84){fclose(f);return NULL;}
+    if(size>=(int)sizeof(head)){                     /* a packed one is seen without an unpacker too, and is no model then */
+        long base=ftell(f),rest;
+        if(base<0 || AW_LoadRead(head,sizeof(head),f)!=sizeof(head)){fclose(f);return NULL;}
+        have=(int)sizeof(head);
+        if(!memcmp(head,"IDPO",4) && AW_MODELPACK_IS(head+AW_MODELPACK_HEAD)){
+            aw_alias_file_packed=1;
+            rest=aw_modelpack?aw_modelpack->open(f,base+AW_MODELPACK_HEAD,size-AW_MODELPACK_HEAD):0;
+            if(!rest || rest>512*1024-AW_MODELPACK_HEAD){if(rest)aw_modelpack->close();fclose(f);return NULL;}
+            packed=1;have=AW_MODELPACK_HEAD;size=AW_MODELPACK_HEAD+(int)rest;
+        }
+    }
+    if(size>512*1024){fclose(f);return NULL;}
+    data=AW_TryMalloc(size);if(!data){if(packed)aw_modelpack->close();fclose(f);return NULL;}
     Draw_BeginDisc();
-    if(AW_LoadRead(data,size,f)!=(size_t)size || memcmp(data,"IDPO",4)){free(data);data=NULL;}
+    memcpy(data,head,(size_t)have);
+    if(packed){
+        good=aw_modelpack->read(0,data+have,size-have);aw_load_disk_bytes+=size-have;aw_load_disk_calls++;aw_modelpack->close();
+        if(good)aw_alias_file_packed=2;
+    }
+    else good=AW_LoadRead(data+have,(size_t)(size-have),f)==(size_t)(size-have);
+    if(!good || memcmp(data,"IDPO",4)){free(data);data=NULL;}
     fclose(f);
     if(data && AW_SharedShapeAt(data,size)>=0)data=AW_SharedShapeExpand(data,&size);
     if(data && AW_SharedSkinPixels(data,size)>=0)data=AW_SharedSkinExpand(data,&size);
@@ -345,6 +376,7 @@ void *AW_AliasFileImage(const char *name,int *bytes){
     if(!name || strlen(name)>=sizeof(path) || AW_AliasComposed(name))return NULL;
     strcpy(path,name);
     data=AW_AliasFile(path);
+    if(!data && aw_alias_file_packed)Con_Printf("Model %s %s\n",name,AW_AliasPackedWhy());
     if(data && bytes)*bytes=aw_alias_file_bytes;
     return data;
 }
@@ -658,6 +690,9 @@ Loads a model into the cache
  * resident; this bounds temporary loading memory, not world-cell residency. */
 static FILE *aw_bsp_file;
 static long aw_bsp_bytes, aw_bsp_base;
+/* STORAGE-AUDIT-SINGLE-PARTITION-77: a streamed CHIM model's file may be packed (chim_world.c StreamRead): BYTES of its true
+ * bytes at AT. 1 done, 0 failed, -1: no packed file, read it as it is. NULL where no CHIM code runs (host tests). */
+int (*aw_brush_stream_read)(FILE *file,long at,void *out,long bytes);
 static int aw_bsp_peak, aw_bsp_reads, aw_bsp_slice_peak;
 /* File position relative to aw_bsp_base after the last read, or -1. */
 static long aw_bsp_position;
@@ -734,7 +769,7 @@ static model_t *Mod_ReadModel (model_t *mod, qboolean crash)
     unsigned *buf;
     byte	stackbuf[1024];		// avoid dirtying the cache heap
     void *alias_file;
-    int alias_bytes;
+    int alias_bytes, streamed;
 
     if (mod->type == mod_alias)
     {
@@ -763,8 +798,20 @@ static model_t *Mod_ReadModel (model_t *mod, qboolean crash)
 #if AW_STREAM_SPRITES
     if(Mod_TryStreamSprite(mod))return mod;
 #endif
-    if(Mod_TryStreamAlias(mod))return mod;
-    alias_file=AW_AliasFile(mod->name);
+    aw_alias_stream_packed=0;
+    streamed=Mod_TryStreamAlias(mod);
+    if(streamed>0)return mod;
+    alias_file=NULL;aw_alias_file_packed=0;
+    if(!streamed)alias_file=AW_AliasFile(mod->name);
+    if(!alias_file && (aw_alias_stream_packed || aw_alias_file_packed)){
+        /* Packed, as either loader has seen, and its bytes cannot be had: the session ends or the model is left out, never the
+         * program. Nor is the file read as it lies: COM_LoadFile ends the program on a block that cannot be read, and without
+         * memory for the file. */
+        mod->needload=NL_NEEDS_LOADED;
+        if(crash)Host_Error("Model %s %s",mod->name,AW_AliasPackedWhy());
+        Con_Printf("Model %s %s\n",mod->name,AW_AliasPackedWhy());
+        return NULL;
+    }
     buf=alias_file?alias_file:(unsigned *)COM_LoadStackFile (mod->name, stackbuf, sizeof(stackbuf));
     if (!buf)
     {
@@ -793,6 +840,12 @@ static model_t *Mod_ReadModel (model_t *mod, qboolean crash)
     switch (LittleLong(*(unsigned *)buf))
     {
     case IDPOLYHEADER:
+        if(alias_bytes>=AW_MODELPACK_HEAD+4 && AW_MODELPACK_IS((byte *)buf+AW_MODELPACK_HEAD)){
+            /* Packed, and seen as that only now: neither loader's own look at the file had its header. */
+            mod->needload=NL_NEEDS_LOADED;if(alias_file)free(alias_file);
+            if(crash)Host_Error("Model %s cannot be unpacked",mod->name);
+            return NULL;
+        }
         if(AW_SharedSkinPixels((byte *)buf,alias_bytes)>=0){
             /* Only AW_AliasFile rebuilds a shared-skin model; reaching here its skin file was missing. */
             mod->needload=NL_NEEDS_LOADED;if(alias_file)free(alias_file);
@@ -1021,6 +1074,11 @@ static void AW_LumpBytes(lump_t *l,int offset,void *out,int bytes)
         if(copied>(size_t)bytes)Sys_Error("Invalid BSP prefetch length");
         if(copied==(size_t)bytes)return;
         position+=copied;
+    }
+    if(aw_brush_stream_read){
+        int done=aw_brush_stream_read(aw_bsp_file,aw_bsp_base+position,(byte *)out+copied,bytes-(int)copied);
+        if(!done)Sys_Error("Packed BSP section cannot be read");
+        if(done>0){aw_load_disk_bytes+=bytes-(int)copied;aw_load_disk_calls++;return;}
     }
     if(position!=aw_bsp_position && fseek(aw_bsp_file,aw_bsp_base+position,SEEK_SET)){
         aw_bsp_position=-1;Sys_Error("Short BSP section");
@@ -2476,10 +2534,14 @@ int AW_BrushImage (model_t *mod, byte *image, long bytes, aw_brush_arena_t *aren
 int AW_BrushStreamBegin (aw_brush_stream_t *s, model_t *mod, FILE *file, long base, long bytes, aw_brush_arena_t *arena)
 {
     byte raw[sizeof(dheader_t)];
+    int packed;
 
     memset (s, 0, sizeof(*s));
-    if (!file || !arena || base < 0 || bytes < (long)sizeof(raw) || fseek (file, base, SEEK_SET) ||
-        fread (raw, 1, sizeof(raw), file) != sizeof(raw) || !AW_BrushHeader (&s->header, raw, bytes))
+    if (!file || !arena || base < 0 || bytes < (long)sizeof(raw))
+        return 0;
+    packed = aw_brush_stream_read ? aw_brush_stream_read (file, base, raw, (long)sizeof(raw)) : -1;
+    if (!packed || (packed < 0 && (fseek (file, base, SEEK_SET) || fread (raw, 1, sizeof(raw), file) != sizeof(raw))) ||
+        !AW_BrushHeader (&s->header, raw, bytes))
         return 0;
     s->mod = mod; s->file = file; s->base = base; s->bytes = bytes; s->arena = arena;
     mod->type = mod_brush;

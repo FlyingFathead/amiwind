@@ -30,6 +30,8 @@
 #include "r_local.h"
 #include "chim_local.h"
 #include "aw_mappath.h"
+#define AW_MODELPACK_LENGTH_USED
+#include "aw_blockfile.h"
 
 int Mod_LoadSpriteInto (model_t *mod, void *(*alloc)(void *context, int size), void *context);
 
@@ -515,7 +517,11 @@ static int FileBytes (chim_smodel_t *sm)
 		return sm->bytes;
 	n = COM_FOpenFile (sm->name, &f);
 	if (f)
+	{
+		if (!sm->sprite)
+			n = AW_ModelpackLength (f, n);	/* a packed model takes its true bytes */
 		fclose (f);
+	}
 	sm->bytes = f && n > 0 ? n : 0;
 	return sm->bytes;
 }

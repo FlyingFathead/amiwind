@@ -301,7 +301,7 @@ int AW_FightSwingMove(int swings,signed char *forward,signed char *side){
 static const char *const phase_words[AW_FIGHT_PHASES]={"readying the weapon","turning to it","approaching",
     "sidestepping","stepping back","blocking","striking","swinging","letting go of the button",
     "aiming (the crosshair is not on it)","walking round it (something is in the line)",
-    "knocked down (waiting to get up)"};
+    "knocked down (waiting to get up)","waiting at the edge (no floor that way)"};
 const char *AW_FightPhaseWord(int phase){return phase>=0 && phase<AW_FIGHT_PHASES?phase_words[phase]:"unknown";}
 /* the walk round the target for a clear line: the line's way, which the walk turns back (AW_FightArcStep,
  * FIGHTALL-ALLY-IN-LINE-STALL-74) */
@@ -364,6 +364,37 @@ void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     }
     AW_FightSwingMove(v->swings,&m->forward,&m->side);
     m->attack=1;m->phase=AW_FIGHT_PHASE_STRIKE;
+}
+/* DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78 (aw_fight.h) */
+float AW_FightEdgeLook(float speed,float dt){
+    float look;
+    if(speed<0)speed=0;
+    if(!(dt>0))dt=0;
+    look=4+2*speed*dt+speed*speed/(2*AW_FIGHT_EDGE_SLOW);
+    return look<AW_FIGHT_EDGE_NEAR?AW_FIGHT_EDGE_NEAR:look>AW_FIGHT_EDGE_FAR?AW_FIGHT_EDGE_FAR:look;
+}
+float AW_FightEdgePlace(float look,float step,int k,int n){
+    if(step<1)step=1;
+    if(!k)return step<look/(float)n?step:0;
+    return look*(float)k/(float)n;
+}
+int AW_FightKeepOff(aw_fight_move_t *m,aw_fight_edge_t edge,void *context){
+    int f=m->forward,s=m->side;
+    if(!f && !s)return 0;
+    /* stuck and stepping aside with the edge right before him: the edge holds him, nothing in his way, and the step aside only
+     * walks him along it, onto whatever slope it has there: he waits */
+    if(f && s && m->phase==AW_FIGHT_PHASE_UNSTICK && edge(context,f,0)){
+        m->forward=m->side=0;m->phase=AW_FIGHT_PHASE_EDGE;
+        return AW_FIGHT_KEPT_FORWARD|AW_FIGHT_KEPT_SIDE;
+    }
+    if(!edge(context,f,s))return 0;
+    if(f && s){
+        if(!edge(context,f,0)){m->side=0;return AW_FIGHT_KEPT_SIDE;}
+        if(!edge(context,0,s)){m->forward=0;return AW_FIGHT_KEPT_FORWARD;}
+    }
+    m->forward=m->side=0;
+    if(m->phase==AW_FIGHT_PHASE_APPROACH || m->phase==AW_FIGHT_PHASE_UNSTICK)m->phase=AW_FIGHT_PHASE_EDGE;
+    return (f?AW_FIGHT_KEPT_FORWARD:0)|(s?AW_FIGHT_KEPT_SIDE:0);
 }
 /* FIGHTALL-ALLY-IN-LINE-STALL-74 (aw_fight.h aw_fight_line_t); FIGHTALL-ALLY-IN-LINE-STALL-74: the stretches add up until the
  * target is hurt. Before, a clear read and the target stepping past the reach each set the whole line back to nothing. */

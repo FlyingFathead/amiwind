@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "aw_spike.h"
+#include "aw_blockfile.h"
 
 #define NUM_SAFE_ARGVS  7
 
@@ -1723,11 +1724,16 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 					setvbuf (*file, NULL, _IOFBF, com_fopen_buffer > 0 ? com_fopen_buffer : 16384);
 				/* ROOM-FIRST-LOAD-SLOW-67: a caller that knows the size it expects (a large CHIM pack: its index
 				 * row, chim_world.c Chim_File) gets the length from the file system (the file's header block);
-				 * the seek to the end, which walks the file's whole extension chain on FFS, only when the two
-				 * disagree or the file system does not say */
+				 * the seek to the end, which walks the file's whole extension chain on FFS, only when the file
+				 * system says more than that or does not say. Less is a packed file's (aw_blockfile.h), which the
+				 * caller checks against its own rows */
 				com_filesize = -1;
-				if (com_fopen_expect >= 0 && Sys_FileSize (netpath) == com_fopen_expect)
-					com_filesize = (int)com_fopen_expect;
+				if (com_fopen_expect >= 0)
+				{
+					com_filesize = (int)Sys_FileSize (netpath);
+					if (com_filesize > com_fopen_expect || com_filesize == 0)
+						com_filesize = -1;
+				}
 				if (com_filesize < 0)
 					com_filesize = filelength (*file);
 				return com_filesize;
@@ -1847,20 +1853,48 @@ Allways appends a 0 byte.
 cache_user_t *loadcache;
 byte    *loadbuf;
 int             loadsize;
+/* A file kept packed as a whole (aw_packed_whole, aw_blockfile.h; the sounds) comes out as its true bytes. The file is opened once and read unbuffered, straight to its place: the handle it was read through before cost a test
+ * open, the open and a KiB a disk call, in folders of thousands of files */
 byte *COM_LoadFile (char *path, int usehunk)
 {
-	int             h;
-	int             done,take,limit;
-	byte    *buf;
+	FILE            *f;
+	int             done,take,limit,packed;
+	byte    *buf,head[4]={0,0,0,0};
 	char    base[COM_FILEBASE_SIZE];
 	int             len;
 
 	buf = NULL;     // quiet compiler warning
 
 // look for it in the filesystem or pack files
-	len = COM_OpenFile (path, &h);
-	if (h == -1)
+	com_fopen_buffer = -1;
+	len = COM_FOpenFile (path, &f);
+	com_fopen_buffer = 0;
+	if (!f)
 		return NULL;
+	if (len < 0)
+	{	/* open, but its length cannot be told (sys_file_amiga.c filelength) */
+		fclose (f);
+		return NULL;
+	}
+	done = packed = 0;
+	if (aw_packed_whole && len > (int)sizeof(head))
+	{
+		long at = ftell (f), whole;
+		if (at < 0 || fread (head, 1, sizeof(head), f) != sizeof(head))
+			Sys_Error ("COM_LoadFile: short read for %s", path);
+		done = sizeof(head);
+		if (AW_MODELPACK_IS(head))
+		{
+			whole = aw_packed_whole->open (f, at, len);
+			if (!whole)
+			{
+				Con_Printf ("%s cannot be unpacked: %s\n", path, aw_packed_whole->why ());
+				fclose (f);
+				return NULL;
+			}
+			packed = 1; done = 0; len = (int)whole;
+		}
+	}
 
 // extract the filename base name for hunk tag
 	COM_FileBase (path, base);
@@ -1889,17 +1923,30 @@ byte *COM_LoadFile (char *path, int usehunk)
 	((byte *)buf)[len] = 0;
 
 	Draw_BeginDisc ();
-	for(done=0;done<len;done+=take) {
+	if (packed)
+	{
+		if (!aw_packed_whole->read (0, buf, len))
+			Sys_Error ("COM_LoadFile: %s cannot be unpacked: %s", path, aw_packed_whole->why ());
+		aw_packed_whole->close ();
+		done = len;
+	}
+	else
+		memcpy (buf, head, done);
+	for(;done<len;done+=take) {
 		if(aw_load_audio_tick)aw_load_audio_tick();
 		/* Match the loading music refill so slow asset reads cannot consume
 		 * most of the queued DMA time before the next service opportunity. */
 		limit=aw_loading_music?4096:16384;
 		take=len-done;if(take>limit)take=limit;
-		if(Sys_FileRead(h,buf+done,take)!=take)
+		if((int)fread(buf+done,1,take,f)!=take)
 			Sys_Error("COM_LoadFile: short read for %s",path);
+#ifdef AMIGA
+		AW_SpikeFileRead(take);
+#endif
 	}
 	if(aw_load_audio_tick)aw_load_audio_tick();
-	COM_CloseFile (h);
+	fclose (f);
+	com_filesize = len;	/* the true length, a packed file's too */
 	Draw_EndDisc ();
 
 	return buf;

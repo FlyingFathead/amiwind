@@ -468,6 +468,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-ITEM-SCRIPT-LOCALS-66](SAVE-ITEM-SCRIPT-LOCALS-66.md): The script values of items were not saved, and a worn item lost them at every map change
 - [SAVE-LAVA-DEATH-LOOP-38](SAVE-LAVA-DEATH-LOOP-38.md): Lava fall can leave an autosave that reloads into repeated death
 - [SAVE-LOAD-ACTOR-ROWS-GROW-75](SAVE-LOAD-ACTOR-ROWS-GROW-75.md): After loading a save, the actor change table holds more rows than the save did (97 saved, 114 after the load in Seyda Neen)
+- [SAVE-LOAD-TURNS-VIEW-ONE-STEP-79](SAVE-LOAD-TURNS-VIEW-ONE-STEP-79.md): Loading a save turns the view by up to 2.4 degrees
 - [SAVE-LOCALS-BOUND-UNDER-GAME-66](SAVE-LOCALS-BOUND-UNDER-GAME-66.md): The saved script locals are bounded at 8,192 values while the base game alone declares 7,388
 - [SAVE-MADE-RECORDS-64-CAP-66](SAVE-MADE-RECORDS-64-CAP-66.md): Made spells, enchanted items, potions and filled soul gems are capped at 64 each in the saved game
 - [SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76](SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76.md): A save made with another build loses every actor's record and dead count at the load
@@ -486,6 +487,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61](SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61.md): A looping script sound keeps playing after a script disables its object
 - [SCRIPTED-EVENT-FALLING-MAGE-61](SCRIPTED-EVENT-FALLING-MAGE-61.md): The falling mage north of Seyda Neen does not fall: he is in the world from the start and his scripted fall does not run
 - [SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62](SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62.md): The falling mage near Seyda Neen plays out past the default draw distance: on his platform and for most of his fall he is too far up to be drawn from anywhere the player can stand when his event starts
+- [SCRIPTED-PLACED-BODY-NOT-SEARCHED-79](SCRIPTED-PLACED-BODY-NOT-SEARCHED-79.md): A scripted body placed dead in the world does not open when searched
 - [SELLUS-GRAVIUS-GREETING-ONLY-64](SELLUS-GRAVIUS-GREETING-ONLY-64.md): Using Sellus Gravius gives only his greeting line instead of his dialogue
 - [SERVER-FRAME-ARRIVAL-33](SERVER-FRAME-ARRIVAL-33.md): The server frame costs about 226 ms per frame at the Balmora arrival camera on a slow 68040
 - [SERVICE-REFUSAL-UNCLOTHED-60](SERVICE-REFUSAL-UNCLOTHED-60.md): Arrille refuses to barter at disposition 80 (player without clothes)

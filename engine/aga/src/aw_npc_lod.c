@@ -40,6 +40,7 @@
 #include "aw_npc_lod.h"
 #include "aw_rcount.h"
 #include "aw_tryalloc.h"
+#include "aw_blockfile.h"
 
 /* zone.c (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75; declared here, not in zone.h: a header a world stage keys) */
 void *Cache_Resident(cache_user_t *c);
@@ -331,7 +332,7 @@ static int admit(lod_row_t *row, int k)
 {
     int ok, size, need, reserve;
     FILE *f = NULL;
-    byte header[84];
+    byte header[84], next[8];
     char path[AW_NPC_LOD_PATH];
     model_t *m;
     if (realtime < row->retry[k])
@@ -352,8 +353,11 @@ static int admit(lod_row_t *row, int k)
         n_invalid++;
         return 0;
     }
-    ok = size == row->bytes[k] && fread(header, 1, sizeof header, f) == sizeof header &&
-         !memcmp(header, "IDPO", 4) && le32(header + 4) == 6 &&
+    ok = fread(header, 1, sizeof header, f) == sizeof header;
+    /* a packed model (aw_blockfile.h): the table and the memory below count its true bytes */
+    if (ok && size < row->bytes[k] && fread(next, 1, sizeof next, f) == sizeof next && AW_MODELPACK_IS(next))
+        size = (int)AW_MODELPACK_BYTES(next);
+    ok = ok && size == row->bytes[k] && !memcmp(header, "IDPO", 4) && le32(header + 4) == 6 &&
          (int)le32(header + 68) == row->far->numframes;
     /* Over 2,000 vertices (an original-head near model) loads through model-budgets.txt
      * like every extended model (Mod_LoadModel, AW_AliasExceptionAllows). */

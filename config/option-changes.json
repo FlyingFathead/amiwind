@@ -1464,36 +1464,63 @@
       "change": "meaning",
       "source": "tools/build_aga.py RETIRED_EXPERIMENTS (SERIAL-LINK-IN-DEFAULT-BUILD-77)",
       "note": "serialdebug no longer changes the engine: the serial debug link is compiled in by default (--serial-link in); kept so older commands still run, and refused with --serial-link out"
+    },
+    {
+      "version": "0.0.79-dev1",
+      "option": "chim_file_blocks",
+      "flag": "--chim-file-blocks",
+      "change": "added",
+      "to": 16384,
+      "source": "tools/build.py, tools/chim/filepack.py (STORAGE-AUDIT-SINGLE-PARTITION-77)",
+      "note": "0 = the CHIM world's frame and sector files lie on the disk as they are; 16384 = in packed blocks of that many true bytes (docs/chim/WORLD_FORMAT.md)"
+    },
+    {
+      "version": "0.0.79-dev1",
+      "option": "chim_store_blocks",
+      "flag": "--chim-store-blocks",
+      "change": "added",
+      "to": 16384,
+      "source": "tools/build.py, tools/chim/filepack.py (STORAGE-AUDIT-SINGLE-PARTITION-77)",
+      "note": "0 = as they are; 16384 = the interiors, Mournhold, Solstheim and the sea in packed blocks"
+    },
+    {
+      "version": "0.0.79-dev1",
+      "option": "model_blocks",
+      "flag": "--model-blocks",
+      "change": "added",
+      "to": 16384,
+      "source": "tools/build.py, tools/chim/modelpack.py (STORAGE-AUDIT-SINGLE-PARTITION-77)",
+      "note": "0 = as they are; 16384 = the models (.mdl) in packed blocks behind their own header"
+    },
+    {
+      "version": "0.0.79-dev1",
+      "option": "sound_blocks",
+      "flag": "--sound-blocks",
+      "change": "added",
+      "to": 16384,
+      "source": "tools/build.py, tools/chim/assetpack.py (STORAGE-AUDIT-SINGLE-PARTITION-77)",
+      "note": "0 = as they are; 16384 = the sounds (sound/**/*.wav) in packed blocks"
+    },
+    {
+      "version": "0.0.79-dev1",
+      "option": "area_blocks",
+      "flag": "--area-blocks",
+      "change": "added",
+      "to": 16384,
+      "source": "tools/build.py, tools/chim/assetpack.py (STORAGE-AUDIT-SINGLE-PARTITION-77)",
+      "note": "0 = as they are; 16384 = the records of the area table (areas.awa) in packed blocks"
+    },
+    {
+      "version": "0.0.79-dev1",
+      "option": "chim_single_volume",
+      "flag": "--chim-single-volume",
+      "change": "added",
+      "to": true,
+      "source": "tools/build.py, tools/chim/single_volume.py (STORAGE-AUDIT-SINGLE-PARTITION-77)",
+      "note": "false = the CHIM world has a partition of its own; true = everything on one partition of at most 2 GB with 100 MiB for saves, refused when it does not fit"
     }
   ],
   "current": {
-    "build_defaults": {
-      "bitmap_paper_ink": "filled",
-      "boot_partition_headroom_mib": null,
-      "builder": "chim",
-      "chim_areas": [
-        "balmora",
-        "seyda",
-        "vivec_city"
-      ],
-      "chim_lighting_type": "hybrid",
-      "chim_stream_statics": true,
-      "chim_texture_effects": [],
-      "disk_layout": "compact",
-      "disk_margin_percent": 30,
-      "follow_original_stair_rules": true,
-      "lava": "quake",
-      "min_free_gib": 35,
-      "model_hull": "auto",
-      "npc_face_lod": "all",
-      "npc_head_detail": "auto",
-      "npc_head_reducer": "locked",
-      "npc_lod": "off",
-      "npc_lod_disk_mib": 96,
-      "npc_lod_levels": 3,
-      "partition_headroom_mib": 100,
-      "world_map": "v2"
-    },
     "options": {
       "accept_entity_loss": null,
       "accept_known_stair_findings": [],
@@ -1509,6 +1536,7 @@
       "amiga_libs": null,
       "amiga_libs_policy": "warn",
       "anim_kit": "on",
+      "area_blocks": 16384,
       "bitmap_paper_ink": null,
       "blas_shape_census": null,
       "boot_partition_headroom_mib": null,
@@ -1523,6 +1551,7 @@
       "chim_draw_distance": null,
       "chim_draw_tiles": null,
       "chim_fence_twosided_faces": null,
+      "chim_file_blocks": 16384,
       "chim_fire_light": "on",
       "chim_frame_ext": "chim",
       "chim_hollow_bevels": null,
@@ -1540,9 +1569,11 @@
       "chim_region_rows": null,
       "chim_regions": [],
       "chim_regions_status": null,
+      "chim_single_volume": true,
       "chim_sol_test": null,
       "chim_sol_test_look_only": false,
       "chim_sol_tree_copies": null,
+      "chim_store_blocks": 16384,
       "chim_stream_statics": true,
       "chim_terrain_hull": "compiled",
       "chim_terrain_pack": "generate",
@@ -1596,6 +1627,7 @@
       "miniwind_map_inspection": false,
       "miniwind_scope": null,
       "miniwind_town": null,
+      "model_blocks": 16384,
       "model_hull": null,
       "night_lamp_lightmaps": "off",
       "no_cell_progress": false,
@@ -1659,6 +1691,7 @@
       "skin_tiles": "off",
       "skip_census": null,
       "skip_dressing": false,
+      "sound_blocks": 16384,
       "stage": "aga",
       "stair_collision_method": null,
       "stair_walk": "auto",
@@ -1679,6 +1712,33 @@
       "workbench_icon": null,
       "world_bounds": null,
       "world_map": null
+    },
+    "build_defaults": {
+      "bitmap_paper_ink": "filled",
+      "builder": "chim",
+      "chim_areas": [
+        "balmora",
+        "seyda",
+        "vivec_city"
+      ],
+      "chim_texture_effects": [],
+      "chim_lighting_type": "hybrid",
+      "follow_original_stair_rules": true,
+      "chim_stream_statics": true,
+      "model_hull": "auto",
+      "lava": "quake",
+      "world_map": "v2",
+      "npc_lod": "off",
+      "npc_lod_levels": 3,
+      "npc_face_lod": "all",
+      "npc_lod_disk_mib": 96,
+      "npc_head_detail": "auto",
+      "npc_head_reducer": "locked",
+      "disk_layout": "compact",
+      "partition_headroom_mib": 100,
+      "boot_partition_headroom_mib": null,
+      "min_free_gib": 35,
+      "disk_margin_percent": 30
     }
   }
 }

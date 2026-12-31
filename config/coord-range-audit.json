@@ -3,6 +3,12 @@
  "about": "Every 4000 / 4096 / 4095 in the engine and the builder's frame checks, classified against the coordinate range (CHIM-FRAME-COORD-RANGE-33, engine/aga/src/aw_coord.h): bound = follows the coordinate bound (AW_COORD_BOUND; tools/coord_range.py in the builder: wide by default since v0.0.36, narrow with --coord-range narrow); kept = about positions or distances but deliberately unchanged (why in note); unrelated = not a position. tests/test_coord_range_audit.py fails on any new occurrence that is not listed.",
  "entries": [
   {
+   "file": "engine/aga/src/aw_blockfile.c",
+   "contains": "most=aw_loading_music?4096:65536;",
+   "class": "unrelated",
+   "note": "the slice of a packed file read from the disk between two services of the loading music, bytes, not a position (STORAGE-AUDIT-SINGLE-PARTITION-77)"
+  },
+  {
    "file": "engine/aga/src/aw_pit_serial.c",
    "contains": "rx->io_RBufLen = 4096;",
    "class": "unrelated",
@@ -97,6 +103,12 @@
    "contains": "#define PALSET_FOG 4096",
    "class": "unrelated",
    "note": "the bytes of a palette set's fog table (16 x 256, PALETTE-PER-AREA-72), a file and buffer size, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_zstd.c",
+   "contains": "4096,8192,16384,32768,65536};",
+   "class": "unrelated",
+   "note": "the Zstandard format's own table of match length bases, not a position (STORAGE-AUDIT-SINGLE-PARTITION-77)"
   },
   {
    "file": "engine/aga/src/sv_main.c",

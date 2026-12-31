@@ -89,9 +89,13 @@ import struct
 # model.c includes aw_surfext.h; no edge, surface or edge-cache allocation changes, so the packed-edge allocation is
 # unchanged. Before: brush_edge_digest b86d25b6...; the whole-file pin read ce7143b3..., while the line's model.c
 # hashed d0b621e3... Whole-file hash of the same model.c below.
-MODEL_C_WHOLE_SHA256='936706ebb5bde5fabb1a28a001ce96be6dcd97b19ac3dc98457f22a8bb9521a5'
+# Re-pinned 2026-12-31 for STORAGE-AUDIT-SINGLE-PARTITION-77 (model.c, v0.0.79): AW_LumpBytes and AW_BrushStreamBegin
+# take a packed file's true bytes through aw_brush_stream_read when it is set, before their own seek and read. Checked
+# item by item against the base (brush_edge_items): the same 29 allocation calls, no edge, surface or edge-cache line,
+# table or size changes, so the packed-edge allocation is unchanged. Before: brush_edge_digest da54b0fe...
+MODEL_C_WHOLE_SHA256='ea4aab42f3086311b07b65e12690c43f9291c81da4a251ce73d6ee3f449bf38f'
 SOURCE_HASHES={
-    'model.c':'da54b0fef4215b8ff96124c25300520c47bd0fcb168a728b278b036508f5d2a4',   # brush_edge_digest
+    'model.c':'75622a72eaa447818888d3663b7a1612f217866aaffbf1d679e39abac383c43e',   # brush_edge_digest
     'model.h':'34d8a139baba066b2d775a591b35fc4cd1e8a7326d34ca7759d036a1654244f8',
     'r_draw.c':'44d2522072ba7b3b5ea31ec5f1c327b4066247cbb307a61bc534272f4dae6045',
     'asm_draw.h':'15dafafe33898852972379fc48524346c287a342ba95f17c01becdc75926eba1',

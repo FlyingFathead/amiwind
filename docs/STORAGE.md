@@ -1,6 +1,6 @@
 # Storage profiles and disk-backed preprocessing
 
-_Last updated with AmiWind v0.0.66-dev12 (16 November 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -55,6 +55,13 @@ send either blindly. The emulator's ability to hold a huge host file does not
 by itself make that file accessible through every Amiga-side driver.
 
 ## Current AGA image layout
+
+Since v0.0.79 the full game is one HDF with one partition, `DH0` (volume `AMIWIND`), of 1841 MiB with 100 MiB free for saves:
+most files lie packed on it ([image size](IMAGE_SIZE.md#v0079-one-partition)). The builder refuses the image when the disk
+would be larger than 1,999,872,000 bytes; its option for two partitions is in [build output](BUILD_OUTPUT.md). Until v0.0.78
+the CHIM world had a partition of its own.
+
+The paragraphs below are the history of the layouts before it.
 
 Stable v0.0.27 private assembly uses two simultaneously mounted HDFs. The verified
 build receipt supplies the complete drive list to both FS-UAE and WinUAE

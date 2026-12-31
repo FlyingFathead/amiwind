@@ -1,13 +1,35 @@
 # Disk image size: what is in the game image, and where it is going
 
-_Last updated with AmiWind v0.0.45 (19 October 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 This page explains the size of the AmiWind disk images, file group by file group, and how the CHIM engine
 brings the whole game down to a single partition.
 
-Figures are measured from the v0.0.34 release build (its image read back file by file, 2026-10-10).
+## v0.0.79: one partition
 
-## v0.0.34 today
+The goal at the end of this page is reached: since v0.0.79-dev1 the whole game, both expansions included, is on one
+partition. Measured on that version's trial disk (31 December 2026), against the same files unpacked:
+
+| What is packed | Files | Unpacked | On the disk |
+|---|---|---|---|
+| CHIM world (frames and sectors) | 49,750 | 1,320 MB | 621 MB |
+| Models | 7,856 | 849 MB | 285 MB |
+| Rooms of Vvardenfell | 1,387 | 516 MB | 242 MB |
+| Sounds and voices | 7,445 | 204 MB | 112 MB |
+| Solstheim | 3,979 | 190 MB | 88 MB |
+| Area table | 1 | 77 MB | 22 MB |
+| Mournhold | 287 | 20 MB | 9 MB |
+| The shared sea | 11,441 | 13 MB | 4 MB |
+| Together | 82,146 | 3,189 MB | 1,383 MB |
+
+With everything that stays as it is (music, videos, engine, tables, maps) the partition is 1841 MiB, 100 MiB of it free for
+saves, and the disk image 1.93 GB; v0.0.78 has two partitions and 3.86 GB. The bytes are the same after unpacking
+([how a file is packed](chim/WORLD_FORMAT.md#packed-files-on-the-disk)).
+
+The rest of this page is the history of that goal, measured from the v0.0.34 release build (its image read back file by
+file, 2026-10-10).
+
+## v0.0.34, October 2026
 
 The game ships as two hard-disk images:
 
@@ -48,8 +70,7 @@ in about ten region maps (measured: 9.8 copies per object). The 2,532 region map
 
 ## Roadmap horizon: one partition with CHIM
 
-This is a goal on the roadmap horizon, not a feature of this release: the image stays as it is above until the whole
-island runs on CHIM.
+Written in October 2026, before the whole island ran on CHIM; reached with v0.0.79 (above).
 
 The CHIM engine ("Chunks and Heaps In Memory") stores every mesh, texture and piece of terrain once and places it by
 reference, cell by cell, and streams it as you move. There is no overlap and no copy per region.

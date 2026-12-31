@@ -45,6 +45,8 @@
 #include "aw_were_view.h"  /* the werewolf's first-person view (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
 #include "aw_icons.h"      /* which picture the HUD's hand-to-hand box showed in the form (dbg werewolf) */
 #include "aw_look.h"       /* the player's look range, the third-person camera's (PLAYER-LOOK-RANGE-ORIGINAL-76) */
+#define AW_MODELPACK_LENGTH_USED
+#include "aw_blockfile.h"
 
 extern cvar_t chase_active;
 /* The hooks (defined beside their callers, NULL in fixtures without this file). */
@@ -1235,6 +1237,7 @@ int AW_ViewInventoryLive(void){return aw_inventory_preview_live.value!=0;}
 static int inventory_need(const char *path){
     FILE *f=NULL;int size=COM_FOpenFile((char *)path,&f);
     if(!f)return -1;
+    size=AW_ModelpackLength(f,size);
     fclose(f);
     if(aw_inventory_preview_reserve.value>0)return (int)(aw_inventory_preview_reserve.value*1024*1024);
     return 3*size+256*1024;

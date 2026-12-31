@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.78 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents

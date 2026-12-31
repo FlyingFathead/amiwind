@@ -102,6 +102,30 @@
  * AW_LR_OBJECT_END more: the way keeps to the land and goes round the objects in it (as the road there does round that
  * rock), and an object is still crossed where there is no land (a dock, a bridge, a roof the goal is on).
  *
+ * LEDGES (WALK-FALLS-OFF-RAMP-EDGE-78). A step is judged at its two ends, and a straight stretch crosses steps between
+ * points up to half a step off them, so a place between them that holds no one was not seen: in Arkngthand's Hall of
+ * Centrifuge (map ri0affe0bf72, Interior, local -208 522 332) the ramp has a strip 8 units wide along its edge, too
+ * steep to stand on, with nothing under its far side; the route's stretch ran over the strip's corner between two good
+ * points, the walk cut the bend behind it over the strip, slid, and fell 270 units. A LEDGE (AW_LocalLedge) is a place
+ * with no floor within AW_LR_LEDGE_DROP, or one too steep to stand on, not above the walker, with no floor within that
+ * under one of the eight places AW_LR_LEDGE_SIDE round it: he slides down it and off. A steep floor with floor all
+ * round it (a bank, a rock's side) is none.
+ *   The route: before a plan's route is handed back, each stretch is looked at every AW_LR_LEDGE_RUN, and the bend it
+ * leaves along a cut of AW_LR_BEND_CUT (wider than the walk's least, below), where a lattice point beside the place was
+ * found too steep (F_STEEP; elsewhere nothing is probed). A stretch over a ledge is taken shorter;
+ * a single step over one is closed and the way searched again, the steps judged before kept (no probe twice), at most
+ * AW_LR_LEDGE_PLANS times and AW_LR_LEDGE_TRACES probes a plan (over the plan's own limit; an unlooked-at rest is as
+ * the steps found it). Where closing them leaves no way, or only part of one that went all the way, or the plan's probes
+ * are spent before it has found one, they are opened again and the route is one there was (LEDGE_KEPT counts such
+ * steps): a walk is never refused for a ledge. That last search (REPLAY) takes no probe: it goes over the steps judged so
+ * far alone, the first search's all among them, so it ends at least as well as that one did. Drop steps, slides and swum
+ * steps are taken on purpose and are not looked at.
+ *   The walk: within AW_LR_LOOK of a bend the steering point lies past it and the walk cuts the corner; the cut is
+ * looked at the same way each frame (AW_LocalBend; nothing on a straight), and over a ledge the steering point is taken
+ * half as far on, and half again, down to AW_LR_BEND_LOOK: close along the route round the bend, never back to it.
+ * More than AW_LR_BEND_OFF beside the line (a fight that held the walk took him there) the way back to it is looked at so
+ * too: nobody planned it.
+ *
  * DROPS (GOTO-NO-DROP-TO-LOWER-FLOOR-76), only in a plan that asks for them (AW_LocalSearchDrops; every other plan is
  * as above): for a target that no place on the player's floor can use, on a floor below. A step whose floor probe
  * finds no floor (a drop) is probed once more from the same top, down by LOOK: a walkable floor there no deeper than
@@ -241,6 +265,18 @@
 #define AW_LR_REPLANS 8            /* plans again after a stall on a local route, for one goal */
 #define AW_LR_OFF_TRACK 24.0f      /* off the route's line this far (level): plan again from where he stands */
 #define AW_LR_LOOK 12.0f           /* the route followed toward a point this far on along it (at least) */
+#define AW_LR_LEDGE_DROP 64.0f     /* LEDGES: no floor within this under a place is none (256 original units) */
+#define AW_LR_LEDGE_SIDE 16.0f     /* ... looked for this far round a floor too steep to stand on */
+#define AW_LR_LEDGE_RUN 2.0f       /* ... and along a stretch or a bend's cut this far apart */
+#define AW_LR_LEDGE_PROBES 11      /* the most probes one place takes: 3 starts under a low ceiling, 8 round it */
+#define AW_LR_LEDGE_PLANS 12       /* the most steps one plan closes for a ledge, the way searched again after each */
+#define AW_LR_LEDGE_TRACES 256     /* the most probes a plan's route is looked at with (16 frames) */
+#define AW_LR_AGAIN_POINTS 32      /* the most points a search made again expands in a frame (few of them probe) */
+#define AW_LR_BEND_LOOK 3.0f       /* the least the steering point lies on at such a bend (a frame's walk at a run) */
+#define AW_LR_BEND_OFF 2.0f        /* ... or on the way back to the route from farther beside it than this */
+#define AW_LR_BEND_CUT 10.0f       /* a plan looks at each bend cut from this far before it to this far after it (the
+                                    * hall's turn from 64 starts, walked at 2 to 4 a frame: at 10 at most a quarter of a
+                                    * unit over the strip's edge; at 8 one route of 64 over it, at 6 two) */
 #define AW_LR_OBJECT_COST 2.0f     /* a step onto an object's top (not the land) costs this many times its run more */
 #define AW_LR_OBJECT_END 128.0f    /* a partial plan's end on an object's top counts this much more: the next plan
                                     * starts on the land, not on a rock's top with no way down toward the goal */
@@ -357,6 +393,17 @@ typedef struct {
     float corridor_a[2],corridor_b[2],corridor_half;
     int wall_kind,wall_blocker;
     float wall_from[3],wall_to[3],wall_toward;
+    /* LEDGES (above): STEEPS the points found too steep; the route being looked at (CK_ON, its state when it is done
+     * CK_STATE, its chain's length, its drop's two places in it, the stretch from CK_I to CK_K, the sample CK_N on it,
+     * the floor's height followed CK_Z when CK_FOLLOW); its probes; the steps closed (point and heading), the searches
+     * made again, the first search's end (AW_LR_RUNNING: none yet), the last search over the steps judged alone
+     * (REPLAY), the steps over a ledge kept for want of another way */
+    long steeps,ck_traces;
+    int ck_on,ck_state,ck_count,ck_top,ck_land,ck_i,ck_k,ck_n,ck_follow;
+    float ck_z;
+    unsigned short ledge_at[AW_LR_LEDGE_PLANS];
+    unsigned char ledge_way[AW_LR_LEDGE_PLANS];
+    int ledges,again,first_state,replay,ledge_kept;
 } aw_lr_search_t;
 
 /* bytes of the block for SIZE points a side */
@@ -397,6 +444,20 @@ int AW_LocalNextLattice(int k,const aw_lr_search_t *s);
  * point BX BY: AW_LR_OPEN with B where the box stands there, else what closed it (*BLOCKER as the probes say); the
  * probes traced added to *TRACES (may be NULL) */
 int AW_LocalStep(const aw_lr_io_t *io,const float a[3],float bx,float by,float b[3],int *blocker,long *traces);
+/* LEDGES above: the place X Y is one for a walker whose box's middle is at height FROM there: 1, else 0 with *Z the
+ * height he stands at there (FROM where no floor was met: a solid, water, nothing loaded). Its probes added to *TRACES
+ * (may be NULL), at most AW_LR_LEDGE_PROBES */
+int AW_LocalLedge(const aw_lr_io_t *io,float x,float y,float from,float *z,long *traces);
+/* the same place for a walk nothing planned (the fight's): 1 a ledge, 0 a floor, its height in *Z, -1 no floor to judge there
+ * (a wall, water, ground not loaded). AW_LocalOneWay: 1 when the floor falls from FROM to TO over RUN by more than a step and
+ * the steepest slope he can stand on: he comes down there and not back up */
+int AW_LocalFloor(const aw_lr_io_t *io,float x,float y,float from,float *z);
+int AW_LocalOneWay(float from,float to,float run);
+/* LEDGES above, the walk: AT the player's place on stretch SEG of ROUTE, TO the steering point AW_LocalFollow gave: when
+ * the way there cuts a bend, or comes back to the route from beside it, over a ledge, TO is a nearer point of the route:
+ * 1; else 0, TO as it was */
+int AW_LocalBend(const aw_lr_io_t *io,const float (*route)[3],int points,int seg,const float at[3],float to[3],
+                 long *traces);
 /* the box walked from A along DIR (a level unit vector) for DISTANCE, in steps of about STEP, each judged so (the
  * ground followed: up a walkable slope, down one, a step up): AW_LR_OPEN when all of it is, else what closed the first
  * step refused; END (may be NULL) where the box stood last. aw_pathfind.c AW_PathfindSideOpen's side check */

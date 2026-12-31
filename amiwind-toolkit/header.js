@@ -8,7 +8,7 @@
 // At the right of the logo row the header shows what runs now and puts a dot on the pages that have something active (now(),
 // below; the main page calls it for its own buttons).
 (function (root) {
-  const VERSION_TEXT = 'Last updated with AmiWind v0.0.78';     // set by hand when the Toolkit is next updated, as in index.html
+  const VERSION_TEXT = 'Last updated with AmiWind v0.0.79';     // set by hand when the Toolkit is next updated, as in index.html
   const LOGO = '../resources/media/AmiWind_logo_name_only.png';
   const NOTE = 'Everything here runs in your browser. Views of the world are made from your own Morrowind files and build output ' +
     'on your machine; nothing is uploaded.';

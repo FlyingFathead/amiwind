@@ -155,6 +155,27 @@ def comparable_key(content):
                        'excluded': sorted(content.get('excluded') or [])}, sort_keys=True)
 
 
+def check_boot_groups(groups, receipt):
+    if not isinstance(groups, dict) or set(groups) != set(GROUPS):
+        raise ValueError('DH0: missing or unknown physical size groups')
+    for key, field in (('bytes', 'payload_bytes'), ('files', 'files')):
+        values = [g.get(key) if isinstance(g, dict) else None for g in groups.values()]
+        if any(type(n) is not int or n < 0 for n in values) or sum(values) != receipt.get(field):
+            raise ValueError('DH0: physical group %s disagree with readback' % key)
+
+
+def physical_boot_groups(files, receipts):
+    """Use the actual file list passed to combined drive verification, including any packed CHIM files."""
+    boot = [r for r in receipts if r['partition'] == 'DH0']
+    if len(boot) != 1 or boot[0].get('readback') != 'passed':
+        raise ValueError('DH0: expected one verified boot partition')
+    groups = empty_groups()
+    for item in files:
+        add(groups, item['path'], item['bytes'])
+    check_boot_groups(groups, boot[0])
+    return groups
+
+
 def collect(run):
     """The ledger of a finished run (no comparison, no guard). Raises ValueError without an image receipt."""
     run = Path(run)
@@ -169,12 +190,24 @@ def collect(run):
         for row in json.loads(world_path.read_text(encoding='utf-8')).get('partitions') or []:
             world_lists[row.get('partition')] = row.get('files') or []
     chim_partition = (record.get('chim_world') or {}).get('partition')
+    placement = record.get('disk_layout_plan') or {}
+    # The base world can share DH0 with the whole game, and image/boot
+    # contains restored logical stores even when they moved to a DW volume.
+    physical = (chim_partition == 'DH0' or 'single_volume' in placement or 'store_blocks' in placement
+                or 'model_blocks' in placement or 'sound_blocks' in placement or 'area_blocks' in placement)
     groups = empty_groups()
     partitions, checks = [], []
     for row in record.get('partitions') or []:
         name, expected = row.get('partition'), int(row.get('payload_bytes') or 0)
         before = sum(group['bytes'] for group in groups.values())
-        if name in world_lists and name == chim_partition:
+        if name == 'DH0' and physical:
+            source = 'DH0 readback groups'
+            measured = placement.get('boot_groups')
+            check_boot_groups(measured, row)
+            for group in GROUPS:
+                for key in ('bytes', 'files'):
+                    groups[group][key] += measured[group][key]
+        elif name in world_lists and name == chim_partition:
             # compact layout (tools/layout_plan.py): the CHIM volume also holds the open-world frame maps
             source = 'chim volume (id1/chim) + world-partitions.json maps'
             listed = 0

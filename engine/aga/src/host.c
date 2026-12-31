@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // host.c -- coordinates spawning and killing of local servers
 
 #include "quakedef.h"
+#include "aw_blockfile.h"
 #include "amiwind_version.h"
 #include "aw_hand_models.h"
 #include "aw_harvest_runtime.h"
@@ -1024,6 +1025,7 @@ void Host_Init (quakeparms_t *parms)
     Chase_Init ();
     Host_InitVCR (parms);
     COM_Init (parms->basedir);
+    aw_modelpack = aw_packed_whole = &aw_modelpack_files;	/* aw_blockfile.h: before the first sound or model is read */
     Host_InitLocal ();
     W_LoadWadFile ("gfx.wad");
     Key_Init ();

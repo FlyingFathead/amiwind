@@ -1,12 +1,21 @@
 # WALK-FALLS-OFF-RAMP-EDGE-78: The automated walk can leave the open edge of a ramp and fall
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.78-dev6 at 2026-12-31 06:35 +0200: Seen again on v0.0.78-dev6 in a run from a new game to the Dwemer puzzle box: in Arkngthand, Hall of Centrifuge (map ri0affe0bf72, interior), on the way down the upper ramp to local -19 616 55, the automated walk stepped off the edge at local -197 526 319 (facing E 103, level view) and landed at local -150 536 48, with 17 of 55 health left. It healed and went on.
+- Reported with v0.0.78-dev6 at 2026-12-31 08:37 +0200: Seen again on the v0.0.78-dev6 image, four walks of four to local -19 616 55: at the turn of the upper ramp, local -205 520 330, the player slid off its open edge, about 260 map units down, and had 17 of 55 health left. The way turned across a narrow strip beside the ramp that is too steep to stand on.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 31 December 2026, in v0.0.78-dev5 |
-| Last checked | 31 December 2026 04:35 UTC, in v0.0.78-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 31 December 2026, in v0.0.78-dev6. |
+| Last checked | 31 December 2026 06:37 UTC, in v0.0.78-dev6, a report |
+| Status reason | The fix shipped in v0.0.79-dev1 (e0a672bc9, build 2026_12_31_v0.0.79-dev1_full-v0.0.79-dev1_e0a672b), 31 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 31 December 2026 at 03:42 UTC, in v0.0.78-dev6 |
 | Closed | Not closed |
 | Where | Arkngthand, Hall of Centrifuge (map ri0affe0bf72, Interior), the ramp of the upper gallery at local -212 542 335; reproduced by the automated run of the macro quests/main/seg_ark_hall (tests/macros/quests/main/seg_ark_hall.awdbg, the step at line 45; page docs/macros/quest-main.md) |
@@ -31,6 +40,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.79-dev1 (d25fa44d, after v0.0.78) | 2026-12-31 | gate 18580 | The automated walk no longer cuts a corner or steps back over a ledge: it looks at the ground beside its next steps, plans round the edge and keeps the old way when none is found in time. |
+| shipped | the v0.0.79-dev1 snapshot build | v0.0.79-dev1 (e0a672bc9, build 2026_12_31_v0.0.79-dev1_full-v0.0.79-dev1_e0a672b) | 2026-12-31 21:26 +0200 | the delivered build's commit e0a672bc9 holds the fix commit d25fa44d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -38,13 +54,26 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-31 | v0.0.78-dev5 | noticed | v0.0.78-dev5 | `ri0affe0bf72` (interior, the base game) | local -212 542 335; facing S 173, tilt P:0; cell Arkngthand, Hall of Centrifuge; from a session report | - | test | - |
 | 2026-12-31T03:42Z | v0.0.78-dev6 | filed | - | - | - | - | the developer | - |
 | 2026-12-31 06:35 +0200 | v0.0.78-dev6 | seen again | - | - | - | - | - | Seen again on v0.0.78-dev6 in a run from a new game to the Dwemer puzzle box: in Arkngthand, Hall of Centrifuge (map ri0affe0bf72, interior), on the way down the upper ramp to local -19 616 55, the automated walk stepped off the edge at ... |
+| 2026-12-31 08:37 +0200 | v0.0.78-dev6 | seen again | - | `ri0affe0bf72` (interior, the base game) | local -205 520 330; facing E 090, tilt P:0; cell Arkngthand, Hall of Centrifuge; from a session report | - | session | Seen again on the v0.0.78-dev6 image, four walks of four to local -19 616 55: at the turn of the upper ramp, local -205 520 330, the player slid off its open edge, about 260 map units down, and had 17 of 55 health left. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-31: reported in v0.0.78-dev5
+- 2026-12-31: fixed in source: a gated commit, v0.0.79-dev1 (d25fa44d, after v0.0.78); gate 18580: The automated walk no longer cuts a corner or steps back over a ledge: it looks at the ground beside its next steps, plans round the edge and keeps the old way when none is found in time.
 - 2026-12-31 06:35 +0200: seen again in v0.0.78-dev6: Seen again on v0.0.78-dev6 in a run from a new game to the Dwemer puzzle box: in Arkngthand, Hall of Centrifuge (map ri0affe0bf72, interior), on the way down the upper ramp to local -19 616 55, the automated walk stepped off the edge at ...
+- 2026-12-31 08:37 +0200: seen again in v0.0.78-dev6: Seen again on the v0.0.78-dev6 image, four walks of four to local -19 616 55: at the turn of the upper ramp, local -205 520 330, the player slid off its open edge, about 260 map units down, and had 17 of 55 health left.
+- 2026-12-31 21:26 +0200: shipped: the v0.0.79-dev1 snapshot build, v0.0.79-dev1 (e0a672bc9, build 2026_12_31_v0.0.79-dev1_full-v0.0.79-dev1_e0a672b); the delivered build's commit e0a672bc9 holds the fix commit d25fa44d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -131,6 +160,8 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - DEV2-REGION-LOAD-CRASH-57 (no report page): v0.0.57-dev1 dev2 image crashes with NUM_FOR_EDICT: bad pointer when a teleport loads another region (dev1 did not)
 - [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
+- [FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79](FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79.md): The automated fight waits behind its shield although the block is automatic
+- [FIGHT-WALKS-AT-ARCHER-79](FIGHT-WALKS-AT-ARCHER-79.md): The automated fight walks at an archer and is shot before it comes within reach
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
 - [FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74](FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74.md): The automatic fight command never swings while a dead body lies in its crosshair in front of its target
 - [FIGHTALL-GIVES-UP-WHILE-KNOCKED-DOWN-75](FIGHTALL-GIVES-UP-WHILE-KNOCKED-DOWN-75.md): The automatic fight command gives up an enemy whenever the player is knocked down
@@ -146,6 +177,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75](GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75.md): The automated flight to the Ministry of Truth's top entrance finds no open route from the Temple canton after the Levitation potion is drunk
 - [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GOTO-LOCAL-SEARCH-PROBE-CAP-77](GOTO-LOCAL-SEARCH-PROBE-CAP-77.md): The automated walk stops as blocked when its local search runs out of probes, even next to the target point
+- [GOTO-PARTIAL-WAY-BEATS-GRID-79](GOTO-PARTIAL-WAY-BEATS-GRID-79.md): The automated walk leaves a complete path grid route for a partly searched way and ends in Balmora's canal
 - [GOTO-POINT-COUNTED-WHILE-BLOCKED-75](GOTO-POINT-COUNTED-WHILE-BLOCKED-75.md): The automated walk can count a route point as reached after a one-second stall within its reach, even when the player is blocked below it in the water
 - [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GOTO-TARGET-OLD-MAP-FRAME-77](GOTO-TARGET-OLD-MAP-FRAME-77.md): After a map border crossing, the route walk aims at its next point in the previous map's local coordinates, so a near point reads as thousands of units away and the walk fails
@@ -180,6 +212,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [MACRO-LIBRARY-REFUSES-MOUSE-RECORDING-78](MACRO-LIBRARY-REFUSES-MOUSE-RECORDING-78.md): The macro library refuses a recorded macro that holds a mouse move: its check and its import report the recording's frames as damaged
 - [MACRO-PLACE-EXTERIOR-LOCAL-Z-75](MACRO-PLACE-EXTERIOR-LOCAL-Z-75.md): Some outdoor place rows of the test macros give a wrong town-map position, its height left at the world value
 - [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
+- [MACRO-ROAD-POINTS-STEEP-GROUND-79](MACRO-ROAD-POINTS-STEEP-GROUND-79.md): Automated quest walks aim at road points on slopes too steep to stand on
 - [MAP-SERVED-ROCKS-AS-FLORA-77](MAP-SERVED-ROCKS-AS-FLORA-77.md): The Toolkit's Map drew rocks and other objects as plants in its flora layer, on Red Mountain among others
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
@@ -209,6 +242,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [SERIAL-CONSOLE-ROUNDTRIP-SLOW-78](SERIAL-CONSOLE-ROUNDTRIP-SLOW-78.md): The local serial terminal takes about 0.6 s from a typed command to its output, because the game side handles one serial step per frame
 - [SESSION-FAST-MB-NOT-POWER-OF-TWO-74](SESSION-FAST-MB-NOT-POWER-OF-TWO-74.md): A session with 48 MB of Fast RAM cannot boot
 - [SESSION-PLAYER-ATTACK-CONSOLE-71](SESSION-PLAYER-ATTACK-CONSOLE-71.md): A scripted test session cannot make the player attack: the attack command typed into the console starts no swing
+- [SESSION-SCRIPT-STALE-RESULT-79](SESSION-SCRIPT-STALE-RESULT-79.md): A test session credits a script's second run with the first run's result
 - [SHIP-GUARD-FOLLOW-STOPS-BELOW-78](SHIP-GUARD-FOLLOW-STOPS-BELOW-78.md): The scripted walk through the opening can stop below the ship's stairs while the guard waits at the top
 - [SMITE-ARMED-AFTER-LOAD-77](SMITE-ARMED-AFTER-LOAD-77.md): Loading a save while the debug kill aid is switched on could let a clean save gain aided kills without the debug-use mark
 - [SWEEP-GNISIS-LOAD-STALL-57](SWEEP-GNISIS-LOAD-STALL-57.md): Settlement sweep: the teleport to Gnisis shows no game-clock progress for 20 s (hang or a load over 20 s)

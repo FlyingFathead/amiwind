@@ -1,6 +1,6 @@
 # CHIM world format
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -10,6 +10,7 @@ _Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 - [Principles](#principles)
 - [Quake mechanisms reused](#quake-mechanisms-reused)
 - [Disk layout](#disk-layout)
+- [Packed files on the disk](#packed-files-on-the-disk)
 - [Byte order and alignment](#byte-order-and-alignment)
 - [Common header (32 bytes, every file)](#common-header-32-bytes-every-file)
 - [Index (`world.cwi`)](#index-worldcwi)
@@ -175,9 +176,14 @@ Classic FFS rules, hard requirements checked by the validator:
   `chim/` in the same order, after every other file, so each file occupies
   one contiguous run of blocks.
 
-On the image (`tools/build.py --builder chim`), the world is a world volume
+On the image (`tools/build.py --builder chim`), the world lies under
+`id1/chim/`. Since v0.0.79 that is on the game's one partition, `DH0`, after
+the boot files and in pack order (`--chim-single-volume`, the default;
+`tools/chim/single_volume.py` plans it, writes it and reads every file back).
+
+With `--no-chim-single-volume`, as until v0.0.78, the world is a world volume
 of its own: the image step (`tools/build_aga.py image --chim-world`) writes it
-onto its own partition under `id1/chim/`, and `world/volumes.awv` counts it.
+onto its own partition, and `world/volumes.awv` counts it.
 With the compact layout (the default, `tools/layout_plan.py`) it is `DW0`
 (volume `AW_WORLD0`) and also holds the open-world frame maps (`id1/maps/`,
 written after the world, so the world stays in pack order); with
@@ -200,6 +206,73 @@ builder, CHIM and format versions. Balmora (8 October 2026): 66 files, the
 largest 1.4 MB, the longest name 9 characters, at most 65 entries in one
 directory (a frame folder: frame file and 64 sector files, 7 under the
 limit), every sector file one run of blocks.
+
+## Packed files on the disk
+
+Since v0.0.79 the builder writes the frame and sector files of the CHIM world to the disk in packed blocks
+(`--chim-file-blocks 16384`, the default; 0 writes them plain). Only the files on the disk change: `world.cwi` keeps every file's true length,
+offsets and checksums, so all other parts of this page describe the unpacked bytes. A file stays as it is unless
+packing saves at least one disk block of 512 bytes.
+
+The engine takes a file as packed when it is shorter than its length in the index. Its own first 16 bytes must then
+agree:
+
+| Bytes | Field |
+| --- | --- |
+| 0 to 3 | `SFB1` |
+| 4 to 7 | the true length of the file, equal to its row in the index |
+| 8 to 11 | the true length of a block: 16384 (the last block may be shorter) |
+| 12 to 15 | the CRC-32 of all block rows |
+
+One row of 12 bytes per block follows: the block's place after the rows, its form and the CRC-32 of its true bytes. All
+numbers are big-endian. The blocks lie one behind the other in the same order and end the file. A packed block is one
+Zstandard frame (RFC 8878) with its true size in the header, no dictionary and no checksum of its own.
+
+The form:
+
+| Bits | Meaning |
+| --- | --- |
+| 0 to 15 | the block's length on the disk |
+| 16 to 23 | the record length of the block's filter, 2 to 64, or 0 for no filter |
+| 24 | the filter takes differences |
+| 25 to 30 | 0 |
+| 31 | the block is kept as it is, without a filter |
+
+A filter puts bytes that are alike next to each other before a block is packed. The world's files are mostly tables of
+records, so the block is written as records of that many bytes, column by column: every record's first byte, then every
+record's second byte, and so on. With differences, each byte from the second record on is first lessened by the same byte
+of the record before it (modulo 256). What is left behind the last whole record follows unchanged. The builder tries
+each block without a filter, with records of 4 and of 16 bytes, and with records of 24 and of 40 bytes and
+differences, and keeps the shortest. The engine undoes the filter after unpacking, and the checksum is that of the true
+bytes.
+
+Nothing of a block is handed on before its checksum is right. A file with damaged rows does not open, and a damaged
+block is a failed load that waits and is tried again, as any other. `tools/chim/filepack.py` writes and checks the form
+and leaves a receipt with every file's length and SHA-256 before and after (`chim-file-blocks.json`).
+
+More builder options belong to it, all on by default as well:
+
+- `--chim-store-blocks 16384` packs the stores on the boot volume in the same form: the interiors
+  (`chimi`), Mournhold (`chimmh`), Solstheim (`chimsol`) and the shared sea (`chimsea`). Its receipt is
+  `chim-store-blocks.json`.
+- `--model-blocks 16384` packs the models (`.mdl`). The first 84 bytes, the model's own header, stay as they
+  are; behind them stands the form above, holding all the other bytes. A plain model has its skin's type at that place, so
+  the engine tells the two apart by `SFB1`, and a reader of the header alone needs no change. Its receipt is
+  `model-blocks.json`.
+- `--sound-blocks 16384` packs the sounds (`sound/**/*.wav`), each file as a whole: it begins with `SFB1`
+  where a plain one has `RIFF`.
+- `--area-blocks 16384` packs the records of the area table (`areas.awa`). Its index, its two directories and
+  their heads stay as they are; the index holds a packed record's place and its length on the disk, and the record begins
+  with `SFB1` where a plain one has `AWB1`.
+
+  A model is packed only up to 524,288 bytes, its header included: the longest one the engine can also load whole. A sound
+  and an area record are packed up to 786,432 true bytes. Longer ones stay as they are.
+
+  A packed model whose bytes cannot be had (a damaged or cut file, or no memory to unpack it) is left out of the scene,
+  or ends the session with its name when the game cannot go on without it. It never ends the program.
+- `--chim-single-volume` puts the whole game on one partition, DH0. The build refuses the image when the disk would be
+  larger than 1,999,872,000 bytes or when less than 100 MiB would be left for saves. The full game fits only with all
+  of the options above.
 
 ## Byte order and alignment
 

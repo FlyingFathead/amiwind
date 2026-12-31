@@ -75,7 +75,8 @@ int AW_FightHealDue(float health,float maximum,int percent,int restore_running,i
 
 /* The controller's view of one frame and its answer. Distances in map units; angles in degrees. */
 typedef struct {
-    float gap,reach;                /* the flat distance between the two bodies' sides; the player's weapon reach */
+    float gap,reach;                /* the flat distance between the two bodies' sides, or how far its head is under
+                                       the player's feet when that is more (not in reach there); the weapon's reach */
     float yaw_error,pitch_error;    /* what the view still has to turn to face the target's middle */
     int hands;                      /* aw_hand_state: 0 down, 1 drawing, 2 ready, 3 swinging, 4 lowering */
     int hands_up;                   /* aw_hand_goal: the weapon stance is wanted (1) or the hands go down (0) */
@@ -100,7 +101,7 @@ typedef struct {
 } aw_fight_view_t;
 enum {AW_FIGHT_PHASE_READY,AW_FIGHT_PHASE_TURN,AW_FIGHT_PHASE_APPROACH,AW_FIGHT_PHASE_UNSTICK,AW_FIGHT_PHASE_BACK,
       AW_FIGHT_PHASE_BLOCK,AW_FIGHT_PHASE_STRIKE,AW_FIGHT_PHASE_SWING,AW_FIGHT_PHASE_WAIT,AW_FIGHT_PHASE_AIM,
-      AW_FIGHT_PHASE_ROUND,AW_FIGHT_PHASE_DOWN,AW_FIGHT_PHASES};
+      AW_FIGHT_PHASE_ROUND,AW_FIGHT_PHASE_DOWN,AW_FIGHT_PHASE_EDGE,AW_FIGHT_PHASES};
 typedef struct {
     signed char forward,side;       /* -1, 0, 1: +back / +forward, +moveleft / +moveright */
     unsigned char attack,block,ready,phase;   /* the attack and Block buttons held; READY: press Hands (impulse 202) */
@@ -118,6 +119,43 @@ typedef struct {
 #define AW_FIGHT_ROUND_FAR .7f
 void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m);
 const char *AW_FightPhaseWord(int phase);
+/* DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78: the fight's walk never leaves the floor it stands on. It goes straight at
+ * the target, and on the v0.0.78-dev5 and v0.0.78-dev6 images (Arkngthand, Hall of Centrifuge, map ri0affe0bf72,
+ * foes on the floor under the landing) it stepped off the landing in the three fights of three that began on it,
+ * about 180 map units down, which cost more of the player's 55 health than the foes' blows. Before a step is held,
+ * the floor that way is looked at by the walks' own rule of a ledge (aw_localroute.h LEDGES, aw_pathfind.h
+ * AW_PathfindLedge), from the next step to the distance the player still needs to stop, AW_LR_LEDGE_RUN apart,
+ * AW_FIGHT_EDGE_PLACES places at most and the next step's own (one probe each on a floor he can stand on; a strip 3
+ * wide right before him lay between the two places looked at first). EDGE(CONTEXT, FORWARD, SIDE): 1 when a ledge is there (no floor
+ * within 64 under him, or one too steep to stand on with none beside it); a wall, a step up, a slope he can stand
+ * on or that ends on a floor, water and ground not loaded are none. Both presses over an edge: the walk forward
+ * alone, else the step aside alone, else neither; a step aside because he is stuck (AW_FIGHT_PHASE_UNSTICK) with the
+ * edge right before him: neither (it walked him along the edge and down the steep side of the same hall's ramp, local
+ * 33 645 217 and 55 690 210: once off it, once into a pocket with no way out). A floor he comes down to and not back up
+ * from (aw_localroute.h AW_LocalOneWay) is an edge too, unless the target's feet are below his by more than a step and at
+ * most AW_LR_LEDGE_DROP (it is down there): straight at a foe 130 below, the fight walked down the same ramp's side into that
+ * pocket, 16 down at once at local 46 693, and the walk then found no way. Returns the presses taken away (0:
+ * none); a walk toward the target with neither left is AW_FIGHT_PHASE_EDGE: it waits there for the target to come,
+ * AW_FIGHT_EDGE_WAIT seconds without it coming nearer, then "not reached", and a dbg goto walk, which knows the way
+ * down, goes on. The button, the block and the hands stay as decided. Not asked in the air, in water or in flight. */
+#define AW_FIGHT_EDGE_NEAR 10.0f   /* the least and the most looked ahead */
+#define AW_FIGHT_EDGE_FAR 48.0f
+#define AW_FIGHT_EDGE_SLOW 400.0f   /* map units/s each second: sv_stopspeed 100 x sv_friction 4 (sv_user.c SV_UserFriction) */
+#define AW_FIGHT_EDGE_WAIT 3.0f
+#define AW_FIGHT_EDGE_PLACES 8
+enum {AW_FIGHT_KEPT_FORWARD=1,AW_FIGHT_KEPT_SIDE=2};
+typedef int (*aw_fight_edge_t)(void *context,int forward,int side);
+int AW_FightKeepOff(aw_fight_move_t *m,aw_fight_edge_t edge,void *context);
+/* how far ahead to look at SPEED (map units/s, flat) with frames of DT seconds: two frames of it (the press let go is
+ * felt in the next frame) and the way to a stop */
+float AW_FightEdgeLook(float speed,float dt);
+/* how far ahead place K of that look lies: 1 to N evenly spread; 0 the way this frame makes, STEP (at least 1), where it
+ * ends before place 1 (at many frames a second the first of 8 lay past the very next step), else 0: none of its own */
+float AW_FightEdgePlace(float look,float step,int k,int n);
+/* the same look for any walk of the player's, a floor below him none: a ledge that way (X Y a level unit vector) within the distance he still
+ * needs to stop, at most MOST (aw_fight.c; aw_interact.c's straight last stretch to a point). 0 in the air and in water */
+struct edict_s;
+int AW_FightEdgeAhead(struct edict_s *p,float x,float y,float most);
 /* The movement a swing starts with, so the three attacks of the original's player rule (OpenMW character.cpp
  * getMovementBasedAttackType: forward or back beats sideways by 0.2 = thrust, sideways = slash, else chop) all come in
  * turn: SWINGS mod 3 = 0 standing (chop), 1 strafing (slash; left and right in turn), 2 forward (thrust). Returns the

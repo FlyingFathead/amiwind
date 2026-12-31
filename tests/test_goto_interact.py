@@ -1302,7 +1302,7 @@ class PointOnTheWay(unittest.TestCase):
         self.assertIn('floor_off=!ix.ground && (diag==AW_PF_CREDIT_FLOOR || (diag==AW_PF_CREDIT_SURFACE && '
                       'c.surface==AW_PF_SURF_OTHER));', spot)
         stalled = spot.index('if(verdict!=AW_IX_GOING){')
-        self.assertLess(spot.index('if(floor_off && ix.path){'), spot.index('if(verdict==AW_IX_ARRIVED){'))
+        self.assertLess(spot.index('if((floor_off || ledge) && ix.path){'), spot.index('if(verdict==AW_IX_ARRIVED){'))
         self.assertLess(stalled, spot.index('if(floor_off){\n            fail("not reached"'))
         # (GOTO-VALIDATED-ROUTE-RECOVERY-77: the blocked end's words, offered to the recovery before the walk ends)
         self.assertLess(spot.index('if(floor_off){\n            fail("not reached"'),

@@ -19,8 +19,12 @@ import struct
 # (9 November 2026, IMAGE-BIGGER-THAN-ORIGINAL-62: a model's ST and triangle blocks read from progs/shapes/ through
 # the same 4 KiB scratch and 64-triangle batch into the same cache block, a 28-byte reference looked at once; no
 # allocation added), then for actor skin tiles (9 November 2026, IMAGE-BIGGER-THAN-ORIGINAL-62 method B: a tiled
-# skin is left to the file loader, which rebuilds it in its existing malloc staging; nothing added here).
-STREAM_SHA256='d2cca259da85443086f416a60393a5a390d686775756d19c3590b695c9b59f08'
+# skin is left to the file loader, which rebuilds it in its existing malloc staging; nothing added here), then for
+# packed models (31 December 2026, STORAGE-AUDIT-SINGLE-PARTITION-77: the bytes behind a model's header may lie packed
+# on the disk; aw_blockfile.c's one resident room unpacks them, counted in tests/resident_registry_budget.json, and they
+# pass through the same 4 KiB scratch into the same cache block of the same size; its rows lie in that room too: no
+# allocation added per model).
+STREAM_SHA256='bb0cf82a9b4ba30fec4f5c5d985a082d4ba709452b737c6cab38a76fcda759ab'
 STREAM_VERTEX_LIMIT=3072       # r_local.h MAXALIASVERTS (past 2,000 only with the model's model-budgets.txt line)
 STREAM_LIMIT=768*1024          # model.c AW_ALIAS_STREAM_LIMIT (tools/npc_anim.py ALIAS_BYTE_BUDGET)
 
@@ -28,7 +32,7 @@ def runtime_policy(source):
     source=Path(source)
     text=(source/'model.c').read_text()
     clean=re.sub(r'/\*.*?\*/|//[^\n]*','',text,flags=re.S)
-    dispatch='if(Mod_TryStreamAlias(mod))return mod;'
+    dispatch='streamed=Mod_TryStreamAlias(mod);\n    if(streamed>0)return mod;'
     path=source/'model_alias_stream.inc'
     if dispatch not in clean and '#include "model_alias_stream.inc"' not in clean:
         return dict(alias_streaming=0,mode='legacy_staging')

@@ -10,6 +10,7 @@ against what a release ships.
 """
 import contextlib
 import io
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -200,6 +201,11 @@ OPTIONS = {
     'miniwind_town': 'opt-in, not shipped', 'miniwind_debug': 'opt-in, not shipped',
     'miniwind_map_inspection': 'opt-in, not shipped',
     'chim_detail_budget': 'opt-in, not shipped', 'chim_cut_models_over': 'opt-in, not shipped',
+    # STORAGE-AUDIT-SINGLE-PARTITION-77: the world's files packed on the disk (docs/chim/WORLD_FORMAT.md, "Packed files on
+    # the disk"), the interior and expansion stores too, and everything on one partition: compact CHIM images
+    'chim_file_blocks': 'shipped default', 'chim_store_blocks': 'shipped default',
+    'chim_single_volume': 'shipped default', 'model_blocks': 'shipped default',
+    'sound_blocks': 'shipped default', 'area_blocks': 'shipped default',
     # EXPERIMENTAL engine compile switches (docs/EXPERIMENTAL_FLAGS.md; widecoord: CHIM-FRAME-COORD-RANGE-33)
     'engine_experiment': 'opt-in, not shipped',
     # how the engine sends positions: wide by default since v0.0.36 (tools/coord_range.py)
@@ -404,6 +410,64 @@ def option(command, flag):
 
 
 class DefaultBuildShipsTheRelease(unittest.TestCase):
+    def test_slim_fit_image_only(self):
+        import build_cache
+        flags = ('--chim-file-blocks', '--chim-store-blocks', '--model-blocks', '--sound-blocks', '--area-blocks')
+        single = '--chim-single-volume'
+        default = dict(steps())
+        for flag in flags:
+            self.assertEqual(option(default['image'], flag), '16384')
+        self.assertEqual(default['image'].count(single), 1)
+        off = ['--no-chim-single-volume']
+        for flag in flags:
+            off.extend([flag, '0'])
+        plain = dict(steps(*off))
+        self.assertIn('chim', default)
+        self.assertEqual(set(default), set(plain))
+        # Fingerprint the two plans using the same fixed sources and no external game files.
+        # Keep the real command normalization, stage dependencies and key generation.
+        with tempfile.TemporaryDirectory() as folder, patch.object(build_cache, 'stage_script', return_value=None):
+            index = build_cache.SourceIndex(root=Path(folder))
+            def keys(plan):
+                hashes, _, problems, _ = build_cache.fingerprint_steps(list(plan.items()), RUN, {}, index=index)
+                self.assertFalse({name: issue for name, issue in problems.items() if issue})
+                return hashes
+            first, second = keys(default), keys(plain)
+        self.assertEqual({name for name in first if first[name] != second[name]}, {'image'})
+        for flag in (*flags, single):
+            self.assertNotIn(flag, plain['image'])
+            cmd = dict(steps(*(['--no-chim-single-volume'] if flag == single else [flag, '0'])))['image']
+            self.assertEqual([f for f in (*flags, single) if f not in cmd], [flag])
+        for case in (('--builder', 'legacy'), ('--stage', 'terrain')):
+            self.assertEqual(steps(*case), steps(*case, *off))
+        self.assertNotIn(single, dict(steps('--disk-layout', 'legacy'))['image'])
+        full = dict(steps('--miniwind'))['image']
+        for flag in (*flags, single):
+            self.assertIn(flag, full)
+        town = dict(steps('--miniwind', '--miniwind-scope', 'exterior'))['image']
+        self.assertNotIn('--chim-store-blocks', town)
+        self.assertIn(single, town)
+        self.assertIn('--chim-file-blocks', town)
+
+    def test_one_partition_refuses_a_small_save_reserve_in_the_plan(self):
+        single = '--chim-single-volume'
+        with tempfile.TemporaryDirectory() as folder:
+            def config(**values):
+                path = Path(folder) / ('%s.json' % '-'.join(values))
+                path.write_text(json.dumps(values), encoding='utf-8')
+                return ['--build-config', str(path)]
+            small = (config(boot_partition_headroom_mib=50), config(partition_headroom_mib=96),
+                     ['--boot-partition-headroom-mib', '99'])
+            for case in small:
+                with self.subTest(case=case):
+                    with self.assertRaisesRegex(ValueError, '--boot-partition-headroom-mib 100, or --no-chim-single-volume'):
+                        steps(*case)
+                    self.assertNotIn(single, dict(steps(*case, '--no-chim-single-volume'))['image'])
+                    self.assertNotIn(single, dict(steps(*case, '--disk-layout', 'legacy'))['image'])
+            for case in ([], *small[:2]):
+                self.assertIn(single, dict(steps(*case, '--boot-partition-headroom-mib', '100'))['image'])
+            self.assertNotIn(single, dict(legacy_steps(*small[0]))['image'])
+
     def test_default_build_runs_every_shipped_stage(self):
         names = [name for name, _ in steps()]
         self.assertEqual(sorted(names), sorted(SHIPPED_STAGES))

@@ -1176,5 +1176,10 @@ int AW_InteractNextLeg(int points,int point,int more,const char *outcome);
  * failed after a blocked recovery is no walk: the rest may be asked) */
 int AW_InteractFightBack(void);
 int AW_InteractRestMay(void);
+/* (engine only) 1 while the running walk holds for its fight back and keeps this fighter (fought back once, still
+ * fighting him: not fought again on this walk): the fight it started for another one takes no kept fighter on either
+ * (DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78: with one kept below a landing, a second attacker's fight went for the kept
+ * one first again) */
+int AW_InteractFightKeeps(unsigned long reference);
 
 #endif

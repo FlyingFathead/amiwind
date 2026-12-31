@@ -195,6 +195,38 @@ class Wiring(unittest.TestCase):
         self.assertIn('AW_InspectAttackSwap(&button_owner,NULL);', reset)
 
 
+class KeepsOffEdges(unittest.TestCase):
+    """DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78: the rule and a simulated landing are in aga_fight_test.c (edges), the real
+    presses in aga_fightback_glue_test.c (edge_runs); here that both walks of the fight ask before a step is held."""
+
+    def test_the_floor_is_looked_for_before_a_step_is_held(self):
+        fight = uncommented(code('aw_fight.c'))
+        for walk in ('fight_step', 'body_step'):
+            step = function(fight, walk)
+            self.assertEqual(step.count('keep_off(p,&m);'), 1, walk)
+            self.assertLess(step.index('keep_off(p,&m);'), step.index('want|=HOLD_FORWARD'), walk)
+        # the walks' own probe: a missing floor, or a lower one too steep to stand on with none beside it; a wall, water,
+        # by the walks' own rule (aw_localroute.h LEDGES; tests/aga_localroute_test.c ledges), from the
+        # next step to the look's end
+        look = function(fight, 'edge_on')
+        self.assertIn('n=(int)(look/AW_LR_LEDGE_RUN+.99f);', look)
+        self.assertIn('for(k=0;k<=n;k++){', look)   # the next step's own place first, then the even ones
+        self.assertIn('d=AW_FightEdgePlace(look,step,k,n);', look)
+        self.assertEqual(look.count('AW_PathfindLedge('), 1)
+        self.assertEqual(fight.count('AW_PathfindLedge('), 1)
+        self.assertIn('return edge_on(p,x,y,fight.edge_look,fight.edge_step,fight.edge_down,&fight.edge_fall);',
+                      function(fight, 'edge_that_way'))
+        # a floor he could not climb back from, unless the target is down there; the walk's last stretch asks for ledges alone
+        self.assertIn('if(!down && at>=0 && AW_LocalOneWay(was,z,d-at)){*fall=was-z;return 1;}', look)
+        self.assertIn('fight.edge_down=below>AW_LR_STEP_HEIGHT && below<=AW_LR_LEDGE_DROP;', function(fight, 'keep_off'))
+        self.assertIn('speed*(float)host_frametime,1,&fall);', function(fight, 'AW_FightEdgeAhead'))
+        self.assertNotIn('AW_PathfindFloorUnder(', fight)
+        # a fall under way (a drop the walk planned) is not judged, by the fight or by the walk's last stretch
+        self.assertIn('((int)p->v.flags&FL_ONGROUND) && p->v.waterlevel<2', function(fight, 'edge_asked'))
+        self.assertIn('if(!edge_asked(p) ||', function(fight, 'keep_off'))
+        self.assertIn('return edge_asked(p) && edge_on(', function(fight, 'AW_FightEdgeAhead'))
+
+
 class NoSwingsAimAndStance(unittest.TestCase):
     """DBG-NPCATTACK-NO-SWINGS-73 and DBG-READY-STANCE-73. In play (v0.0.73-dev7, the mudcrab of the West Gash) dbg
     npcattack ran with the inspect HUD on: every attack press became a pin and the fight never swung. Each check below
@@ -304,8 +336,9 @@ class NoSwingsAimAndStance(unittest.TestCase):
         # the frame time only in the walk round's own step (its time of play, the movement's), never in the clock
         between = step[step.index('fight.pick=-1;'):step.index('AW_FightDecide(&v,&m);')]
         self.assertEqual(between.count('host_frametime'), 1)
-        self.assertIn('!AW_FightArcStep(&fight.line,p->v.origin,t->v.origin,(float)host_frametime,'
-                      '(fight.held&(HOLD_LEFT|HOLD_RIGHT))!=0)){', between)
+        self.assertIn('!AW_FightArcStep(&fight.line,p->v.origin,t->v.origin,(float)host_frametime, '
+                      '(fight.held&(HOLD_LEFT|HOLD_RIGHT))!=0 || (fight.kept&AW_FIGHT_KEPT_SIDE))){',
+                      re.sub(r'\s+', ' ', between))   # a step aside the edge took is a way that gets no further round
         self.assertNotIn('off_target=0', step)
         self.assertNotIn('fight.off_target', fight)
         self.assertIn('if(v.off_target>AW_FIGHT_OFF_TARGET){line_end(p,t,v.off_target);stop(AW_FIGHT_OFF_TARGET_END);',

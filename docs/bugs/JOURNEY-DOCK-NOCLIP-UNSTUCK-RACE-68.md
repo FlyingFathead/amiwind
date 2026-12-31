@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.68-dev6 at 2026-11-22 08:01 +0200: Counted over the night's runs: the first step's flight failed in 6 of 11 runs, the player left walking into the town's walls by the start point with the free-flight mode off.
 - Reported with v0.0.72-dev4 at 2026-12-05 00:53 +0200: Seen again on v0.0.72-dev4 in two runs of the opening walk to the plank: the flight's walk ended a few units short against the plank's side; once switching flying off left the player stuck in place, once it was refused because the player was still inside a solid, so the rest of the opening ran in free flight.
+- Reported with v0.0.78 at 2026-12-31 16:47 +0200: The opening's automated check stopped again beside the ship's plank: its walk set the player down over the plank's edge, and no step was possible from there. The same check on the same image passed when the walk ended nearer the middle of the plank.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,21 +14,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026 22:53 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (6 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.68-dev7 (be16eec5), 23 November 2026. |
+| Status | Open, since 31 December 2026, in v0.0.78 |
+| Last checked | 31 December 2026 14:47 UTC, in v0.0.78, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.68-dev7 and v0.0.78). |
 | Filed | By the developer, on 22 November 2026, time not recorded, in v0.0.68-dev7 |
 | Closed | Not closed |
+| Reopened | &bull; 31 December 2026, 14:47 UTC, version v0.0.78 |
 | Where | Seyda Neen, the pier at the prison ship's plank (the opening journey's first step) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 November 2026, in v0.0.68-dev6 |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev6 (last seen) |
-| Severity | medium: the opening journey stops in its first step in most runs, so its later checks are not reached; whether a player can meet it is not checked |
+| Persists in | v0.0.78 (last seen) |
+| Severity | high: Regressed in v0.0.78 (was medium): the opening journey stops in its first step in most runs, so its later checks are not reached; whether a player can meet i... |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.68-dev7 (be16eec) and v0.0.78 (0ed2edc) |
 | Playtest version | v0.0.68-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -39,13 +43,6 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
-
-| Stage | Who | Where | When | How | Why |
-| --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.68-dev7 (be16eec5) | 2026-11-22 | gate 12481 | Switching noclip off now keeps that spot as the one the stuck check falls back to, so a box touching the world there is lifted clear in place; the opening journey's flight to the plank went through and the journey passed all 50 checks. |
-| shipped | the v0.0.68-dev7 build | v0.0.68-dev7 (be16eec5) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
-
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -54,21 +51,32 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-22 | v0.0.68-dev6 | noticed | v0.0.68-dev6 | - | - | - | developer | - |
 | 2026-11-22 08:01 +0200 | v0.0.68-dev6 | seen again | - | - | - | - | - | Counted over the night's runs: the first step's flight failed in 6 of 11 runs, the player left walking into the town's walls by the start point with the free-flight mode off. |
 | 2026-12-05 00:53 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again on v0.0.72-dev4 in two runs of the opening walk to the plank: the flight's walk ended a few units short against the plank's side; once switching flying off left the player stuck in place, once it was refused because the player ... |
+| 2026-12-31 16:47 +0200 | v0.0.78 | seen again | - | - | - | - | - | The opening's automated check stopped again beside the ship's plank: its walk set the player down over the plank's edge, and no step was possible from there. |
+| 2026-12-31T14:47Z | v0.0.78 | came back | v0.0.78 | - | - | - | the developer | Came back between v0.0.68-dev7 (be16eec) and v0.0.78 (0ed2edc). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 31 December 2026, 14:47 UTC | v0.0.78 | Came back between v0.0.68-dev7 (be16eec) and v0.0.78 (0ed2edc) | not recorded | The opening's automated check stopped again beside the ship's plank: its walk set the player down over the plank's edge, and no step was possible from there. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-22: reported in v0.0.68-dev6
-- 2026-11-22: fixed in source: a gated commit, v0.0.68-dev7 (be16eec5); gate 12481: Switching noclip off now keeps that spot as the one the stuck check falls back to, so a box touching the world there is lifted clear in place; the opening journey's flight to the plank went through and the journey passed all 50 checks.
+- 2026-11-22: Before the regression: fixed in source, v0.0.68-dev7 (be16eec5) (a gated commit; gate 12481: Switching noclip off now keeps that spot as the one the stuck check falls back to, so a box touching the world there is lifted clear in place; the ...
 - 2026-11-22 08:01 +0200: seen again in v0.0.68-dev6: Counted over the night's runs: the first step's flight failed in 6 of 11 runs, the player left walking into the town's walls by the start point with the free-flight mode off.
-- 2026-11-23: shipped: the v0.0.68-dev7 build, v0.0.68-dev7 (be16eec5); the delivered build holds the commit (the planning item's shipped list): the fix is in a numbered build; not yet confirmed by a play check
+- 2026-11-23: Before the regression: shipped, v0.0.68-dev7 (be16eec5) (the v0.0.68-dev7 build; the delivered build holds the commit (the planning item's shipped list): the fix is in a numbered build; not yet confirmed by a play check)
 - 2026-12-05 00:53 +0200: seen again in v0.0.72-dev4: Seen again on v0.0.72-dev4 in two runs of the opening walk to the plank: the flight's walk ended a few units short against the plank's side; once switching flying off left the player stuck in place, once it was refused because the player ...
+- 2026-12-31 16:47 +0200: seen again in v0.0.78: The opening's automated check stopped again beside the ship's plank: its walk set the player down over the plank's edge, and no step was possible from there.
+- 2026-12-31 16:47 +0200: v0.0.78: Came back in v0.0.78 after its fix (v0.0.68-dev7, closed internally) did not hold: The opening's automated check stopped again beside the ship's plank: its walk set the player down over the plank's edge, and no step was possible from there.
+- 2026-12-31T14:47Z: came back in v0.0.78 (closed internally in v0.0.68-dev7 before): The opening's automated check stopped again beside the ship's plank: its walk set the player down over the plank's edge, and no step was possible from there.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)

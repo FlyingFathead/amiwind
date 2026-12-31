@@ -8,7 +8,7 @@
  "drives": [
   {
    "bytes": 3864526848,
-   "file": "AmiWind-v0.0.77.hdf"
+   "file": "AmiWind-v0.0.78.hdf"
   }
  ],
  "groups": {
@@ -33,8 +33,8 @@
    "files": 1
   },
   "other": {
-   "bytes": 909350166,
-   "files": 21718
+   "bytes": 909481254,
+   "files": 21725
   },
   "progs": {
    "bytes": 373940485,
@@ -51,9 +51,9 @@
  },
  "labels": [],
  "note": "",
- "payload_bytes": 3536133332,
- "run": "2026_12_29_v0.0.77_full-v0.0.77-release_34bb721",
+ "payload_bytes": 3536264420,
+ "run": "2026_12_31_v0.0.78_full-v0.0.78-release-try2_0ed2edc",
  "schema": "amiwind-size-ledger-v1",
  "status": "complete",
- "version": "0.0.77"
+ "version": "0.0.78"
 }

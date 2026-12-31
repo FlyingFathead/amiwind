@@ -1,11 +1,12 @@
 # Build completion output
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [HDF capacity versus installed content](#hdf-capacity-versus-installed-content)
+  - [Disk layout: one packed partition](#disk-layout-one-packed-partition)
   - [Disk layout: the fewest partitions, each with headroom](#disk-layout-the-fewest-partitions-each-with-headroom)
 - [Size ledger](#size-ledger)
 - [Flora and fauna census](#flora-and-fauna-census)
@@ -27,8 +28,9 @@ coverage and protected model quality remain mandatory.
 
 The final HDF's byte size is its virtual disk capacity, including filesystem
 metadata and free space. It is not a count of converted game assets. The image
-uses the fewest partitions its payload needs, each sized from its payload plus a
-fixed headroom ([disk layout](#disk-layout-the-fewest-partitions-each-with-headroom) below;
+is one partition ([disk layout](#disk-layout-one-packed-partition) below) or, with
+that switched off, the fewest partitions its payload needs, each sized from its payload plus a
+fixed headroom ([the older plan](#disk-layout-the-fewest-partitions-each-with-headroom);
 the legacy layout sized each from its payload plus about 20 percent and 16 MiB,
 rounded up to 128 MiB). Each partition stays below 2 GiB and also starts below 2 GiB on its drive,
 because Kickstart 3.1 does not mount a later one (see
@@ -46,7 +48,35 @@ includes filesystem overhead; use the recorded bitmap free bytes for available
 space. Allocated host-disk blocks, compressed download size and runtime RAM are
 different measurements again.
 
+### Disk layout: one packed partition
+
+Since v0.0.79 a normal build and MiniWind write everything onto one partition, `DH0`, and pack most files in blocks of
+16 KiB ([the form](chim/WORLD_FORMAT.md#packed-files-on-the-disk)). The full game's partition is 1841 MiB, with 100 MiB of it
+free for saves. The payload preflight packs every file once to know its size on the disk, and stops the build when the
+disk would be larger than 1,999,872,000 bytes or the free space smaller than 100 MiB. With the image step's
+cache on (`-devN` builds, and releases built with `--allow-release-reuse`) a packed file is taken from there while the file,
+the packer and its settings are the same and the stored copy passes its check; otherwise it is packed again.
+
+The 100 MiB for saves cannot be made smaller on this layout. A build that asks for less (`--boot-partition-headroom-mib`, or
+`boot_partition_headroom_mib` or `partition_headroom_mib` in a build config) is refused before its first stage.
+
+| Option of `tools/build.py` | Default | What it packs or changes | Back to the old way |
+| --- | --- | --- | --- |
+| `--chim-file-blocks` | 16384 | the CHIM world's frame and sector files | 0 |
+| `--chim-store-blocks` | 16384 | the rooms, Mournhold, Solstheim and the shared sea | 0 |
+| `--model-blocks` | 16384 | the models | 0 |
+| `--sound-blocks` | 16384 | the sounds and voices | 0 |
+| `--area-blocks` | 16384 | the records of the area table | 0 |
+| `--chim-single-volume` | on | one partition for everything | `--no-chim-single-volume` |
+
+All five kinds are packed by default. The full game would still fit with only the area table left plain: 1894 MiB, calculated
+from the sizes of v0.0.79-dev1. Each kind leaves its receipt in the image folder
+(`chim-file-blocks.json`, `chim-store-blocks.json`, `model-blocks.json`, `sound-blocks.json`, `area-blocks.json`) with every
+file's length and SHA-256 before and after, and the finished partition is read back against them.
+
 ### Disk layout: the fewest partitions, each with headroom
+
+This is the plan with `--no-chim-single-volume`, and for builds without a CHIM world.
 
 The layout planner (`tools/layout_plan.py`) decides the partitions before the
 image step writes anything. It runs in the payload preflight (seconds: it reads

@@ -440,6 +440,11 @@ int AW_PathfindWayAhead(struct edict_s *p,const float to[3],float ahead,int *blo
  * floor probe reads it (P's box dropped from TOP to BOTTOM, people and creatures passed through): its kind
  * (aw_localroute.h AW_LR_OPEN, AW_LR_SOLID, AW_LR_DROP none in range, AW_LR_WATER, AW_LR_UNLOADED), on AW_LR_OPEN the
  * box's middle standing there in *Z and the floor's normal's upright part in *NZ; nothing kept.
+ * WALK-FALLS-OFF-RAMP-EDGE-78 (aw_localroute.h LEDGES), nothing kept: AW_PathfindLedge: 1 when the place X Y is a ledge
+ * for P where he stands now, 0 a floor, where his box's middle would stand on it in *Z, -1 a wall, water or ground not
+ * loaded (the fight asks it before a step: aw_fight.h AW_FightKeepOff). AW_PathfindBend: P on stretch
+ * SEG of ROUTE, walking to TO: when that cuts a bend over a ledge, TO is a nearer point of the route and 1 is
+ * returned; not in the air or in water.
  * ROUTE-WALK-SWIM-POINT-NO-WAY-77: AW_PathfindLocalSwim: every plan begun from now swims (ON; 0: none, as before), the
  * water's surface at SURFACE (the box's middle's units: aw_localroute.h SWIMS; the water as the engine's SV_CheckWater
  * reads it, water or slime). ROUTE-WALK-DETOUR-LEAVES-LINE-77: AW_PathfindLocalCorridor: the search of every plan begun
@@ -458,6 +463,8 @@ int AW_PathfindLocalBegin(struct edict_s *p,const float goal[3],int goal_level,f
 void AW_PathfindLocalDrops(float most,float look,float land_lo,float land_hi);
 int AW_PathfindLocalDrop(float from[3],float to[3]);
 int AW_PathfindFloorUnder(struct edict_s *p,float x,float y,float top,float bottom,float *z,float *nz);
+int AW_PathfindLedge(struct edict_s *p,float x,float y,float *z);
+int AW_PathfindBend(struct edict_s *p,const float (*route)[3],int points,int seg,float to[3]);
 int AW_PathfindLocalRun(void);
 const aw_lr_search_t *AW_PathfindLocal(void);
 int AW_PathfindLocalTake(void);

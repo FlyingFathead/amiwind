@@ -44,6 +44,8 @@
 #include "aw_winkeys.h"   /* the potion drunk with the inventory window's own keys (dbg inventory use) */
 #include "aw_statswin.h"  /* the count box over the body's window (npcloot count N ITEM) */
 #include "aw_activate.h"  /* the frame's one focus, by kind (the body's search, DBG-NPCLOOT-BODY-NOT-OPENED-76) */
+#include "aw_localroute.h"
+#include "aw_pathfind.h"  /* the walks' own floor probe (DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78) */
 #include "aw_rest.h"      /* dbg autorest: the rest window's Until Healed (PLAYTHROUGH-HEALTH-CHECK-REST-77) */
 
 /* declared where they are used, not in aw_combat.h (the CHIM world stage keys that header) */
@@ -76,6 +78,9 @@ static struct {
     char map[64];
     double started,target_from,stage_at,swing_end,keys_from,reach_at,flee_from;
     float reach,best_gap,stalled;
+    /* DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78: seconds at an edge with the target no nearer, how far ahead the floor is
+     * looked for this frame and how far this frame goes, the presses the edge took (AW_FIGHT_KEPT_...), said for this target */
+    float edge_for,edge_look,edge_step,edge_fall;int kept,edge_said,edge_down;
     /* DBG-NPCATTACK-NO-SWINGS-73: the weapon stance asked of the stance function; the attack presses toward a swing
      * that has not come and since when; the crosshair's last pick (-1 not read) and how long it has been off the target;
      * the next trace line */
@@ -162,11 +167,44 @@ static int actor(edict_t *e){
     return !strcmp(c,"aw_npc") || !strcmp(c,"aw_creature") || !strcmp(c,"aw_corpse");
 }
 static int dead(edict_t *e){return AW_ActorIsDead(e);}   /* aw_actorhealth.c, ACTOR-HEALTH-STATES-74 */
-/* the flat distance between the two bodies' sides (aw_combat.c gap_to) */
+/* the flat distance between the two bodies' sides (aw_combat.c gap_to), or how far B's head is under A's feet when that is
+ * more: a foe on the floor below a landing is not in reach (DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78). The blow's own rule
+ * takes no one whose feet are more than the reach below (aw_combat_rules.c AW_CombatContact); a foe above, a flyer, is
+ * measured flat as before */
 static float gap_between(edict_t *a,edict_t *b){
     float dx=b->v.origin[0]-a->v.origin[0],dy=b->v.origin[1]-a->v.origin[1];
     float r=(a->v.maxs[0]>8?a->v.maxs[0]:7.32f)+(b->v.maxs[0]>8?b->v.maxs[0]:7.32f);
-    return (float)sqrt(dx*dx+dy*dy)-r;
+    float flat=(float)sqrt(dx*dx+dy*dy)-r,down=a->v.origin[2]+a->v.mins[2]-b->v.origin[2]-b->v.maxs[2];
+    return down>0 && down>flat?down:flat;
+}
+/* DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78 (aw_fight.h AW_FightKeepOff): the walks' own rule of a ledge, from the next step on;
+ * DOWN 0: a floor he could not climb back from is one too, how far down in *FALL (0: no floor within the rule's own) */
+static int edge_on(edict_t *p,float x,float y,float look,float step,int down,float *fall){
+    float d,z,was=p->v.origin[2],at=0;int k,is,n=(int)(look/AW_LR_LEDGE_RUN+.99f);
+    *fall=0;
+    if(n>AW_FIGHT_EDGE_PLACES)n=AW_FIGHT_EDGE_PLACES;
+    for(k=0;k<=n;k++){
+        d=AW_FightEdgePlace(look,step,k,n);
+        if(!(d>0))continue;
+        is=AW_PathfindLedge(p,p->v.origin[0]+x*d,p->v.origin[1]+y*d,&z);
+        if(is>0)return 1;
+        if(is<0){at=-1;continue;}   /* a wall or water: the floor past it is judged from there on */
+        if(!down && at>=0 && AW_LocalOneWay(was,z,d-at)){*fall=was-z;return 1;}
+        was=z;at=d;
+    }
+    return 0;
+}
+static int edge_that_way(void *context,int forward,int side){
+    edict_t *p=(edict_t *)context;float yaw=cl.viewangles[YAW]*(float)(M_PI/180),c=Q_CosRad(yaw),s=Q_SinRad(yaw);
+    float x=c*forward+s*side,y=s*forward-c*side;
+    if(forward && side){x*=.70710678f;y*=.70710678f;}
+    return edge_on(p,x,y,fight.edge_look,fight.edge_step,fight.edge_down,&fight.edge_fall);
+}
+/* whether an edge is asked for at all: he stands on a floor, not in water */
+static int edge_asked(edict_t *p){return ((int)p->v.flags&FL_ONGROUND) && p->v.waterlevel<2;}
+int AW_FightEdgeAhead(edict_t *p,float x,float y,float most){
+    float *v=p->v.velocity,speed=(float)sqrt(v[0]*v[0]+v[1]*v[1]),look=AW_FightEdgeLook(speed,(float)host_frametime),fall;
+    return edge_asked(p) && edge_on(p,x,y,look<most?look:most,speed*(float)host_frametime,1,&fall);
 }
 static void counts_now(aw_fight_counts_t *c){
     const aw_combat_stats_t *s=AW_CombatStats();
@@ -547,9 +585,31 @@ static void owner_now(void){
 }
 static int autorest_on(void);   /* dbg autorest (PLAYTHROUGH-HEALTH-CHECK-REST-77), below */
 static void arm(void){owner_now();aw_fight_frame=fight.on || heal.on || stance.on || autorest_on()?frame:NULL;}
+/* the presses of M that would walk the player off the floor he stands on taken away, said once for each target with the
+ * place (DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78) */
+static void keep_off(edict_t *p,aw_fight_move_t *m){
+    char facing[24],what[96];float *v=p->v.velocity,below;edict_t *t=fight.target;
+    fight.kept=0;
+    if(!edge_asked(p) || (!m->forward && !m->side))return;
+    fight.edge_step=(float)sqrt(v[0]*v[0]+v[1]*v[1]);
+    fight.edge_look=AW_FightEdgeLook(fight.edge_step,(float)host_frametime);
+    fight.edge_step*=(float)host_frametime;
+    below=t && !t->free?p->v.origin[2]+p->v.mins[2]-t->v.origin[2]-t->v.mins[2]:0;
+    fight.edge_down=below>AW_LR_STEP_HEIGHT && below<=AW_LR_LEDGE_DROP;   /* the target is down there: down to it */
+    fight.kept=AW_FightKeepOff(m,edge_that_way,p);
+    if(!fight.kept || fight.edge_said)return;
+    fight.edge_said=1;
+    AW_InteractViewWords(cl.viewangles[YAW],cl.viewangles[PITCH],facing,sizeof(facing));
+    if(fight.edge_fall>0)Q_snprintf(what,sizeof(what),"a floor %.0f down he could not climb back from",fight.edge_fall);
+    else Q_snprintf(what,sizeof(what),"no floor within %.0f",AW_LR_LEDGE_DROP);
+    Con_Printf("dbg %s: %s under the next step (%.0f ahead): not stepped off toward %s; at map %s, "
+               "local %ld %ld %ld, facing %s\n",command_words[fight.a.command],what,fight.edge_look,
+               fight.name,sv.name,(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2],facing);
+}
 static void target_set(edict_t *t){
     fight.target=t;fight.ref=ref_of(t);Q_strcpy_bounded(fight.name,name_of(t),sizeof(fight.name));
     fight.target_from=realtime;fight.swings=0;fight.swing_end=-100;fight.best_gap=1e9f;fight.stalled=0;fight.flee_from=0;
+    fight.edge_for=0;fight.kept=fight.edge_said=0;
     fight.unanswered=0;memset(&fight.line,0,sizeof(fight.line));fight.line_by=0;fight.pick=-1;fight.trace_at=realtime;fight.blow=fight.blow_said=0;
     memset(&fight.target_sum,0,sizeof(fight.target_sum));counts_now(&fight.target_last);fight.target_heals_from=heal.uses;
     fight.stage=ST_FIGHT;fight.stage_at=realtime;fight.reach=0;
@@ -588,7 +648,7 @@ static void enemy_done(int end){
 static int skipped(unsigned long ref){
     int i;
     for(i=0;i<fight.skips;i++)if(fight.skipped[i]==ref)return 1;
-    return 0;
+    return fight.walk && AW_InteractFightKeeps(ref);   /* the walk that started this fight fights that one no more */
 }
 /* the nearest actor in combat with the player by the combat layer's own state (alive, its target the player, not
  * passive), within RADIUS; never a scan of every actor loaded */
@@ -949,7 +1009,8 @@ static void fight_step(edict_t *p){
      * by the step to the side held through the frame that made it. A follower is never moved or asked: the player walks
      * round as a player does. Its tries used, or AW_FIGHT_OFF_TARGET of real time in all: the run ends, said */
     if(v.off_target>=AW_FIGHT_STALL &&
-       !AW_FightArcStep(&fight.line,p->v.origin,t->v.origin,(float)host_frametime,(fight.held&(HOLD_LEFT|HOLD_RIGHT))!=0)){
+       !AW_FightArcStep(&fight.line,p->v.origin,t->v.origin,(float)host_frametime,
+                        (fight.held&(HOLD_LEFT|HOLD_RIGHT))!=0 || (fight.kept&AW_FIGHT_KEPT_SIDE))){   /* an edge that way: no further round */
         line_end(p,t,v.off_target);stop(AW_FIGHT_OFF_TARGET_END);return;
     }
     v.line_way=fight.line.way;
@@ -980,13 +1041,19 @@ static void fight_step(edict_t *p){
                                             turn_step());
         }
     }
-    /* the walk that does not close in: a sidestep, then "not reached"; each walk is judged from where it began */
-    if(m.phase==AW_FIGHT_PHASE_APPROACH || m.phase==AW_FIGHT_PHASE_UNSTICK){
-        if(fight.phase!=AW_FIGHT_PHASE_APPROACH && fight.phase!=AW_FIGHT_PHASE_UNSTICK){fight.best_gap=gap;fight.stalled=0;}
-        else if(gap<fight.best_gap-8){fight.best_gap=gap;fight.stalled=0;}
-        else fight.stalled+=(float)host_frametime;
+    keep_off(p,&m);
+    /* the walk that does not close in: a sidestep, then "not reached"; each walk is judged from where it began. At an edge
+     * (DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78) the target is waited for, a shorter while */
+    if(m.phase==AW_FIGHT_PHASE_APPROACH || m.phase==AW_FIGHT_PHASE_UNSTICK || m.phase==AW_FIGHT_PHASE_EDGE){
+        if(fight.phase!=AW_FIGHT_PHASE_APPROACH && fight.phase!=AW_FIGHT_PHASE_UNSTICK && fight.phase!=AW_FIGHT_PHASE_EDGE){
+            fight.best_gap=gap;fight.stalled=fight.edge_for=0;
+        }else if(gap<fight.best_gap-8){fight.best_gap=gap;fight.stalled=fight.edge_for=0;}
+        else{
+            fight.stalled+=(float)host_frametime;
+            if(fight.kept&AW_FIGHT_KEPT_FORWARD)fight.edge_for+=(float)host_frametime;
+        }
         fight.phase=m.phase;
-        if(fight.stalled>NOT_REACHED){stop(AW_FIGHT_NOT_REACHED);return;}
+        if(fight.stalled>NOT_REACHED || fight.edge_for>AW_FIGHT_EDGE_WAIT){stop(AW_FIGHT_NOT_REACHED);return;}
     }else{
         /* walking on while the weapon comes up is still the same walk */
         int walking=m.forward>0 && (fight.phase==AW_FIGHT_PHASE_APPROACH || fight.phase==AW_FIGHT_PHASE_UNSTICK);
@@ -1118,7 +1185,7 @@ static void body_step(edict_t *p){
     v.reach=AW_FIGHT_BODY_REACH;
     v.focus=body_focus(p,t,&held,focus,sizeof(focus));
     Q_strcpy_bounded(way,"not read this frame",sizeof(way));
-    v.dt=(float)host_frametime;v.walked=(fight.held&(HOLD_FORWARD|HOLD_LEFT|HOLD_RIGHT))!=0;
+    v.dt=(float)host_frametime;v.walked=(fight.held&(HOLD_FORWARD|HOLD_LEFT|HOLD_RIGHT))!=0 || fight.kept;
     v.fighter[0]=p->v.origin[0];v.fighter[1]=p->v.origin[1];v.body[0]=fight.body_at[0];v.body[1]=fight.body_at[1];
     /* the walk round's first way: away from what stands in the way, else from the actor the focus holds */
     if(!fight.body.round.on && v.focus!=AW_FIGHT_FOCUS_BODY){
@@ -1161,6 +1228,7 @@ static void body_step(edict_t *p){
         fight.open_tries++;fight.stage=ST_OPEN;fight.stage_at=realtime;
         return;
     }
+    keep_off(p,&m);   /* a body that fell to the floor below is not walked off the edge to */
     if(m.forward>0)want|=HOLD_FORWARD;
     if(m.side<0)want|=HOLD_LEFT;
     if(m.side>0)want|=HOLD_RIGHT;

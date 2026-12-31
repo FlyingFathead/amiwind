@@ -1,6 +1,6 @@
 # Playable Vvardenfell terrain
 
-_Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -104,10 +104,13 @@ reporting ambiguity.
 
 ## Disk layout
 
-One self-contained RDB HDF holds exactly two FFS partitions: `AMIWIND` for boot,
+This section is the history of the older terrain build; since v0.0.79 the whole
+game is on [one packed partition](BUILD_OUTPUT.md#disk-layout-one-packed-partition).
+
+That build's self-contained RDB HDF held exactly two FFS partitions: `AMIWIND` for boot,
 saves, existing content and the first terrain files; `AW_WORLD0` for the remaining
-terrain. The packer balances their payloads. Both partitions stay below 2 GiB and
-the complete device stays below 4 GiB, following the [storage plan](STORAGE.md).
+terrain. The packer balanced their payloads. Both partitions stayed below 2 GiB and
+the complete device below 4 GiB, following the [storage plan](STORAGE.md).
 The older 1 GiB boot cap was a build setting, not a filesystem limit.
 
 This measured capacity split is distinct from the maintainer's preferred future

@@ -284,12 +284,14 @@ def configured_storage_pool_dir(args):
     return values.get("storage_pool_dir"), Path(selected).expanduser().absolute().parent
 
 
-def add_builder_options(parser):
+def add_builder_options(parser, *, shipped=False):
     parser.add_argument("--builder", choices=BUILDERS, default=None,
                         help="Exterior world pipeline: chim (default from v0.0.33, with the CHIM areas of "
                              "config/build-defaults.json: Balmora, Seyda Neen and all of Vivec; the CHIM world streamer: every "
                              "asset stored once; docs/chim/WORLD_FORMAT.md) or legacy (overlapping region maps)")
     from retired_flags import vivec_help as retired_vivec_help   # the retired Vivec district areas
+    from chim.filepack import add_option
+    add_option(parser, shipped=shipped)
     parser.add_argument("--chim-area", dest="chim_areas", action="append", default=None, metavar="TOWN",
                         help="With --builder chim: a town from config/towns.json the CHIM world holds "
                              "(repeatable; default from the build config)" + ' ' + retired_vivec_help())

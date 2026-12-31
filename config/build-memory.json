@@ -37,6 +37,11 @@
    "version": "0.0.77",
    "figures_from": "0.0.72",
    "why": "v0.0.77 was released from a build that reused the earlier world, as an unchanged world is reused for every release kind, without a from-scratch build, by the maintainer's decision to defer the from-scratch build; these figures stay the v0.0.72 from-scratch build's until the next from-scratch build, whose tools/memory_need.py ship writes this file anew without this row"
+  },
+  {
+   "version": "0.0.78",
+   "figures_from": "0.0.72",
+   "why": "v0.0.78 was released from a build that reused the v0.0.78-dev6 world, as an unchanged world is reused for every release kind, without a from-scratch build, by the maintainer's decision to make the from-scratch build after the one-partition version; these figures stay the v0.0.72 from-scratch build's until the next from-scratch build, whose tools/memory_need.py ship writes this file anew without this row"
   }
  ],
  "stages": {

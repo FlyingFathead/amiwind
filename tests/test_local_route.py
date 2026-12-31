@@ -44,13 +44,16 @@ def function(text, head):
     return text[at:end + 2]
 
 
-def native_run():
+def native_run(changed=None):
     """Build tests/aga_localroute_test.c with aw_localroute.c (the own warnings as errors, the undefined behaviour
-    checker on) and run it: (return code, its output)"""
+    checker on) and run it: (return code, its output). CHANGED: the text of an aw_localroute.c to run instead"""
     with tempfile.TemporaryDirectory() as tmp:
-        exe = Path(tmp) / 'check'
+        exe, source = Path(tmp) / 'check', SRC / 'aw_localroute.c'
+        if changed is not None:
+            source = Path(tmp) / 'aw_localroute.c'
+            source.write_text(changed, encoding='latin-1')
         cmd = ['cc', '-std=gnu89', '-O1', *UBSAN, *OWN_WARNINGS, '-I' + str(SRC), str(ROOT / 'tests' /
-               'aga_localroute_test.c'), str(SRC / 'aw_localroute.c'), '-lm', '-o', str(exe)]
+               'aga_localroute_test.c'), str(source), '-lm', '-o', str(exe)]
         built = subprocess.run(cmd, capture_output=True, text=True)
         if built.returncode:
             return built.returncode, built.stdout + built.stderr
@@ -152,6 +155,18 @@ class Search(unittest.TestCase):
         self.assertIn('on AW_LR_OPEN what the box stands on', header)
         # the block's bytes unchanged: the flag lives in the point's flags byte
         self.assertIn('#define F_OBJECT 8', core)
+
+    def test_a_search_again_that_spends_the_probes_keeps_the_route(self):
+        """WALK-FALLS-OFF-RAMP-EDGE-78: the only way crosses a ledge and open floor lies behind the player: the search made
+        again spends the plan's probes on it. Up to 4b1b14438b the last search was then stopped at its first point and a found
+        route was lost; without its own rules the native test fails"""
+        search = code('aw_localroute.c')
+        for old, new in (('if(!s->replay && s->traces-s->ck_traces>=s->limit){', 'if(s->traces-s->ck_traces>=s->limit){'),
+                         ('    if(s->replay)return 0;', '    ')):
+            self.assertEqual(search.count(old), 1, old)
+            rc, out = native_run(search.replace(old, new))
+            self.assertNotEqual(rc, 0, old)
+            self.assertIn('Assertion', out, old)   # it ran and a check stopped it, no compile error
 
 
 class Engine(unittest.TestCase):
@@ -306,7 +321,8 @@ class Engine(unittest.TestCase):
         self.assertIn('return step>=AW_LR_STEP_WIDE?(long)size*(long)size*AW_LR_POINT_TRACES:AW_LR_PLAN_TRACES;', core)
         self.assertIn('s->limit=AW_LocalPlanTraces(size,step);', core)
         run = function(core, 'int AW_LocalSearchRun(aw_lr_search_t *s,int budget){')
-        self.assertIn('if(s->traces>=s->limit){s->spent=1;finish(s);return s->state;}', run)
+        self.assertIn('if(!s->replay && s->traces-s->ck_traces>=s->limit){s->spent=1;finish(s);'
+                      'if(s->state!=AW_LR_RUNNING)return s->state;continue;}', run)
         self.assertNotIn('AW_LR_PLAN_TRACES', run)
         self.assertIn('s->frames++;', run)
         # the 72 by 72 lattice only after a plan on the 48 by 48 one that met its edge or had its goal past it
@@ -455,10 +471,287 @@ class RouteUnderAPerson(unittest.TestCase):
     def test_the_grid_route_is_taken_then(self):
         planned = function(uncommented(self.glue), 'static void lr_planned(edict_t *p,int st){')
         self.assertIn('int blind=st==AW_LR_FOUND && !ix.lr_drop && end_blind(p,s);', planned)
-        self.assertRegex(planned, r'int grid=st==AW_LR_NONE \|\| blind \|\|\s+\(!ix\.lr_drop && AW_LocalPreferGrid\(')
+        self.assertRegex(planned, r'int grid=st==AW_LR_NONE \|\| blind \|\| off_floor \|\|\s+\(!ix\.lr_drop && AW_LocalPreferGrid\(')
         # asked before the grid route is given up, only where there is one
         self.assertLess(planned.index('if(ix.lr_grid_estimate>0){'), planned.index('end_blind(p,s)'))
         self.assertLess(planned.index('end_blind(p,s)'), planned.index('ix.route=IX_RK_STRAIGHT;'))
+
+
+POINT_FLOORS = r"""
+#include "quakedef.h"
+#include "aw_localroute.h"
+#include "aw_pathfind.h"
+#include <assert.h>
+/* a point on the floor under a landing: the hall's own numbers (the box's middle; a grid point is a place for his feet) */
+enum {LR_END_TARGET,LR_END_LEG,LR_END_RV};
+static struct {int spot,ground,far,window,lr_end,lr_undo_legs,lr_drop,crossings,lr_regrids;
+    float lr_goal[3],lr_grid_estimate;} ix;
+static aw_pf_step_t last;
+const aw_pf_step_t *AW_PathfindStep(int i){return i>=0 && i==ix.lr_undo_legs-1?&last:NULL;}
+static void grid_end(float x,float y,float z){last.at[0]=x;last.at[1]=y;last.at[2]=z-24;ix.lr_undo_legs=8;}
+%s
+static aw_lr_search_t s;static edict_t p;
+static int ends(float x,float y,float z){s.points=2;s.route[1][0]=x;s.route[1][1]=y;s.route[1][2]=z;return end_off_floor(&p,&s);}
+int main(void)
+{
+    p.v.mins[2]=-24;s.reach=32;s.step=8;ix.spot=1;ix.lr_end=LR_END_TARGET;
+    ix.lr_goal[0]=-19;ix.lr_goal[1]=616;ix.lr_goal[2]=55;grid_end(-17,612,52);
+    assert(ends(15,606,249));                      /* on the landing over it: the way that won up to v0.0.78 */
+    assert(ends(-15,612,-140));                    /* on a floor under it */
+    assert(!ends(-15,612,57));                     /* on its floor */
+    assert(!ends(10,606,85));                      /* up the slope to it */
+    grid_end(-17,612,249);assert(!ends(15,606,249));   /* the grid ends on the landing too: no better */
+    grid_end(-17,612,52);ix.lr_undo_legs=0;assert(!ends(15,606,249));ix.lr_undo_legs=8;
+    /* judged for a point whose height is given, in this scene, by the plan's own end */
+    ix.spot=0;assert(!ends(15,606,249));ix.spot=1;
+    ix.ground=1;assert(!ends(15,606,249));ix.ground=0;     /* a waypoint walk's heights are a hint */
+    ix.far=1;assert(!ends(15,606,249));ix.far=0;ix.window=1;assert(!ends(15,606,249));ix.window=0;
+    ix.lr_end=LR_END_LEG;assert(!ends(15,606,249));ix.lr_end=LR_END_TARGET;
+    assert(!ends(60,606,249));                     /* its kept points stop short of its end */
+    s.points=0;assert(!end_off_floor(&p,&s));
+    /* no grid route waits any more: planned again from here, twice a run at most */
+    s.points=2;s.route[1][0]=-17;s.route[1][1]=600;s.route[1][2]=248;
+    assert(grid_again(&s,AW_LR_FOUND));
+    assert(!grid_again(&s,AW_LR_PARTIAL) && !grid_again(&s,AW_LR_NONE));
+    ix.lr_grid_estimate=629;assert(!grid_again(&s,AW_LR_FOUND));ix.lr_grid_estimate=0;    /* weighed as it is */
+    ix.lr_drop=1;assert(!grid_again(&s,AW_LR_FOUND));ix.lr_drop=0;                         /* a drop is meant */
+    ix.lr_undo_legs=0;assert(!grid_again(&s,AW_LR_FOUND));ix.lr_undo_legs=8;              /* the run had none */
+    ix.crossings=1;assert(!grid_again(&s,AW_LR_FOUND));ix.crossings=0;
+    ix.lr_regrids=2;assert(!grid_again(&s,AW_LR_FOUND));ix.lr_regrids=1;assert(grid_again(&s,AW_LR_FOUND));
+    s.route[1][2]=57;assert(!grid_again(&s,AW_LR_FOUND));                                  /* on its floor */
+    return 0;
+}
+"""
+
+
+POCKET = r"""
+#include "quakedef.h"
+#include "aw_localroute.h"
+#include <assert.h>
+/* the pocket beside the ramp of Arkngthand's Hall of Centrifuge: local 32 692 178, the point -19 616 55 */
+enum {LR_END_TARGET,LR_END_LEG,LR_END_RV};enum {IX_RK_GRID,IX_RK_STRAIGHT};
+static struct {int spot,ground,far,window,lr_end,lr_undo_legs,legs,leg,route,lr_goal_set,lr_floor,lr_open;
+    float aim[3],lr_plan_goal[3],lr_grid_estimate;} ix;
+static int planned,again;
+static void lr_walk_again(void){again++;}
+static void lr_target(edict_t *p,const char *why){(void)p;(void)why;assert(ix.lr_floor==1);planned++;}
+%s
+static aw_lr_search_t s;static edict_t p;
+static int down(void){int r;ix.lr_floor=0;planned=again=0;r=pocket_down(&p,&s);assert(planned==r && again==r);return r;}
+int main(void)
+{
+    p.v.origin[0]=32;p.v.origin[1]=692;p.v.origin[2]=178;ix.spot=1;
+    ix.aim[0]=-19;ix.aim[1]=616;ix.aim[2]=55;
+    ix.lr_undo_legs=15;ix.legs=8;ix.leg=1;ix.route=IX_RK_GRID;ix.lr_grid_estimate=629;ix.lr_plan_goal[2]=400;
+    assert(down() && ix.route==IX_RK_STRAIGHT && !ix.legs && !ix.leg && !ix.lr_undo_legs && !(ix.lr_grid_estimate>0));
+    assert(ix.lr_goal_set==1 && ix.lr_plan_goal[2]==55);          /* to the point itself, not the grid route's */
+    ix.lr_end=LR_END_LEG;assert(down());                          /* no way to the grid route's first point either */
+    ix.lr_end=LR_END_RV;assert(!down());ix.lr_end=LR_END_TARGET;  /* a recovery's own plan */
+    ix.lr_open=1;assert(!down());ix.lr_open=0;                    /* a lattice before it not searched to its end */
+    s.edge=1;assert(!down());s.edge=0;                            /* a way led out of this one: no pocket */
+    s.spent=1;assert(!down());s.spent=0;                          /* not searched to its end */
+    s.closed[AW_LR_UNLOADED]=1;assert(!down());s.closed[AW_LR_UNLOADED]=0;
+    ix.aim[2]=170;assert(!down());ix.aim[2]=300;assert(!down());ix.aim[2]=55;      /* not below, over him */
+    ix.spot=0;assert(!down());ix.spot=1;ix.ground=1;assert(!down());ix.ground=0;
+    ix.far=1;assert(!down());ix.far=0;ix.window=1;assert(!down());ix.window=0;
+    assert(down());assert(!pocket_down(&p,&s));                   /* once a run */
+    return 0;
+}
+"""
+
+
+LATTICE_OPEN = 'static int lattice_open(const aw_lr_search_t *s){'
+# lr_start, lr_planned and pocket_down as they are, the rest of the walk stubbed: a pocket's plan from lattice to lattice
+LATTICES = r"""
+#include "quakedef.h"
+#include "aw_localroute.h"
+#include "aw_move.h"
+#include <assert.h>
+#include <stdio.h>
+enum {LR_END_TARGET,LR_END_LEG,LR_END_RV};enum {IX_RK_GRID,IX_RK_STRAIGHT};enum {IX_FAR,IX_WALK};enum {IX_DROP_NONE};
+static struct {int spot,ground,far,window,cross,lr_traces,lr_plans,lr_level,lr_searching,lr_drop,route,grid_used,all_legs,
+    all_seams,legs,leg,prev_ok,lr_ahead,lr_seg,lr_partial,lr_drop_route,lr_falling,lr_at_top,lr_used,lr_stalls,lr_k,lr_end,
+    lr_undo_legs,lr_undo_seams,lr_undo_used,lr_regrids,lr_regrid,lr_open,lr_floor,lr_goal_set;
+    char lr_why[96],lr_drop_said[96];double lr_best_at;
+    float aim[3],lr_goal[3],lr_plan_goal[3],lr_reach,lr_grid_estimate,lr_best_along,lr_drop_from[3],lr_drop_to[3],
+          lr_drop_most,lr_land_lo,lr_land_hi;} ix;
+double realtime=1;
+static aw_lr_search_t s;static edict_t p;
+static struct {int edge,spent,unloaded;} left[AW_LR_SIZES];   /* what each lattice's search leaves */
+static int planned,down,blocked;
+static const aw_lr_search_t *AW_PathfindLocal(void){return &s;}
+/* the next search begun: nothing of the last one stays in S (AW_LocalSearchBegin), then it runs and finds no way */
+static void lr_plan(edict_t *e){
+    (void)e;planned++;memset(&s,0,sizeof(s));
+    s.size=AW_LocalSize(ix.lr_k);s.step=AW_LocalSpacing(ix.lr_k);s.closest=-1;s.goal_inside=1;
+    s.edge=left[ix.lr_k].edge;s.spent=left[ix.lr_k].spent;s.closed[AW_LR_UNLOADED]=left[ix.lr_k].unloaded;
+}
+static void lr_walk_again(void){}
+static void lr_target(edict_t *e,const char *why){(void)e;(void)why;assert(ix.lr_floor==1);down++;}
+%s
+static void path(int first,int edge,int spent,int unloaded){
+    memset(left,0,sizeof(left));left[first].edge=edge;left[first].spent=spent;left[first].unloaded=unloaded;
+    ix.lr_floor=0;planned=down=blocked=0;
+    lr_start(&p,ix.aim,0,12,LR_END_TARGET,"to the point");
+    while(!down && !blocked){assert(planned<=AW_LR_SIZES);lr_planned(&p,AW_LR_NONE);}
+    assert(planned>=2 && ix.lr_k==AW_LR_SIZES-1);   /* the widest lattice was the last */
+}
+int main(void){
+    int k;
+    p.v.origin[0]=32;p.v.origin[1]=692;p.v.origin[2]=178;ix.spot=1;ix.aim[0]=-19;ix.aim[1]=616;ix.aim[2]=55;
+    path(0,0,0,0);assert(down==1 && !blocked);                         /* every lattice to its end: enclosed */
+    for(k=0;k<AW_LR_SIZES;k+=AW_LR_SIZES-1){                           /* the first, or the widest itself */
+        path(k,0,0,1);assert(!down && blocked==1);                     /* ground not loaded */
+        path(k,0,1,0);assert(!down && blocked==1);                     /* its probes spent */
+        path(k,1,0,0);assert(!down && blocked==1);                     /* a way led off it */
+    }
+    path(0,0,0,0);assert(down==1 && !blocked);                         /* a new plan begins clean */
+    return 0;
+}
+"""
+LATTICES_BETWEEN = r"""
+static void say(const char *f,...){(void)f;}
+static const char *verb(void){return "goto";}
+static void lr_blocked(edict_t *e,const char *f,...){(void)e;(void)f;blocked++;}
+static void lr_words(const aw_lr_search_t *q,int st,char *o,int n){(void)q;(void)st;(void)n;o[0]=0;}
+static void lr_goal_name(char *o,int n){(void)n;o[0]=0;}
+static int grid_again(const aw_lr_search_t *q,int st){(void)q;(void)st;return 0;}
+static void plan_route(edict_t *e){(void)e;assert(0);}
+static int end_blind(edict_t *e,const aw_lr_search_t *q){(void)e;(void)q;return 0;}
+static int end_off_floor(edict_t *e,const aw_lr_search_t *q){(void)e;(void)q;return 0;}
+static void grid_go(edict_t *e){(void)e;assert(0);}
+static void run_key(void){}
+static void stage(int n){(void)n;}
+static int backout_start(edict_t *e){(void)e;return 0;}                /* no trail to go back along */
+static void lr_no_way(edict_t *e){if(!pocket_down(e,AW_PathfindLocal()))blocked++;}
+static const char *drop_refused(edict_t *e,const aw_lr_search_t *q){(void)e;(void)q;return "";}
+static float drop_cost(edict_t *e,float d){(void)e;(void)d;return 0;}
+static int no_fall_damage(edict_t *e){(void)e;return 0;}
+static void lr_shape(edict_t *e,const float *g,int end){(void)e;(void)g;(void)end;}
+static float AW_ActorHealth(edict_t *e){(void)e;return 55;}
+static void AW_PathfindLocalTake(void){}
+static int AW_PathfindLocalDrop(float *a,float *b){(void)a;(void)b;return -1;}
+static void AW_PathfindLocalDrops(float m,float l,float a,float b){(void)m;(void)l;(void)a;(void)b;}
+#define Q_snprintf snprintf
+"""
+
+
+@unittest.skipIf(os.name == 'nt' or not shutil.which('cc'), 'a Linux C compiler')
+class PocketBesideTheRamp(unittest.TestCase):
+    """WALK-FALLS-OFF-RAMP-EDGE-78: in Arkngthand's Hall of Centrifuge a fight took the player off the ramp's side into a pocket
+    (local 32 692 178) no step leads out of, the point he walked to below: every plan found no way and the walk ended
+    blocked. Enclosed there, he takes the way down by drops (tests/test_local_route_world.py PocketDrop: the room's own)."""
+
+    def setUp(self):
+        self.glue = code('aw_interact.c')
+
+    def compiled(self, rule, world=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, exe = Path(tmp) / 'pocket.c', Path(tmp) / 'pocket'
+            source.write_text((world or POCKET).replace('%s', rule, 1), encoding='latin-1')
+            built = subprocess.run(['cc', '-std=gnu89', '-O1', '-w', *UBSAN, '-I' + str(SRC), str(source),
+                                    str(SRC / 'aw_localroute.c'), '-lm', '-o', str(exe)], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            return subprocess.run([str(exe)], capture_output=True, text=True)
+
+    def test_a_point_below_a_pocket_is_dropped_to(self):
+        rule = '\n'.join((function(self.glue, LATTICE_OPEN),
+                          function(self.glue, 'static int pocket_down(edict_t *p,const aw_lr_search_t *s){')))
+        done = self.compiled(rule)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for old in ('!ix.spot || ', 'ix.ground || ', 'ix.far || ', 'ix.window || ', 'ix.lr_floor || ',
+                    'ix.lr_end==LR_END_RV || ', 'ix.lr_open ||', 'lattice_open(s) || ', 's->edge || ', 's->spent || ',
+                    'ix.lr_undo_legs=0;', 'ix.legs=0;', 'ix.leg=0;', 'ix.route=IX_RK_STRAIGHT;', 'ix.lr_grid_estimate=0;',
+                    'VectorCopy(ix.aim,ix.lr_plan_goal);', 'ix.lr_goal_set=1;', 'ix.lr_floor=1;'):
+            self.assertEqual(rule.count(old), 1, old)
+            self.assertNotEqual(self.compiled(rule.replace(old, '')).returncode, 0, old)
+        self.assertNotEqual(self.compiled(rule.replace('!(ix.aim[2]<p->v.origin[2]-AW_LR_STEP_HEIGHT)', '0')).returncode, 0)
+
+    def test_it_comes_before_the_grid_route_and_the_end(self):
+        glue = uncommented(self.glue)
+        ends = function(glue, 'static void lr_no_way(edict_t *p){')
+        for later in ('grid_back(p)', 'detour(p,ix.lr_why)', 'lr_blocked(p,"%s",end)'):
+            self.assertLess(ends.index('if(pocket_down(p,s))return;'), ends.index(later), later)
+        # his own trail back first; a lattice not searched to its end is kept for the whole plan, from its first one on
+        planned = function(glue, 'static void lr_planned(edict_t *p,int st){')
+        self.assertLess(planned.index('if(backout_start(p))return;'), planned.index('lr_no_way(p);'))
+        self.assertLess(planned.index('if(lattice_open(s))ix.lr_open=1;'),
+                        planned.index('int next=AW_LocalNextLattice(ix.lr_k,s);'))
+
+    def test_a_lattice_left_off_is_kept_through_the_wider_ones(self):
+        start = function(self.glue, 'static void lr_start(edict_t *p,const float *goal,int level,float reach,int end,'
+                                    'const char *why){')
+        down = function(self.glue, 'static int pocket_down(edict_t *p,const aw_lr_search_t *s){')
+        planned = function(self.glue, 'static void lr_planned(edict_t *p,int st){')
+        whole = '\n'.join((function(self.glue, LATTICE_OPEN), down, LATTICES_BETWEEN, start, planned))
+        done = self.compiled(whole, LATTICES)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for old, new in (('s->spent || ', ''), (' || s->closed[AW_LR_UNLOADED]>0', ''), ('s->edge || ', ''),
+                         ('if(lattice_open(s))ix.lr_open=1;', 'if(s->edge)ix.lr_open=1;'),   # up to 4b1b14438b
+                         ('ix.lr_open ||', ''), ('ix.lr_k=ix.lr_open=0;', 'ix.lr_k=0;')):
+            self.assertEqual(whole.count(old), 1, old)
+            self.assertNotEqual(self.compiled(whole.replace(old, new), LATTICES).returncode, 0, old)
+
+
+@unittest.skipIf(os.name == 'nt' or not shutil.which('cc'), 'a Linux C compiler')
+class RouteOverAPoint(unittest.TestCase):
+    """WALK-FALLS-OFF-RAMP-EDGE-78: from the landing over a point in Arkngthand's Hall of Centrifuge a plan of 19 units to the
+    landing's edge won over the grid route of 629 down the ramp, and the straight last stretch stepped off: 190 down. A found
+    way to a point that ends on another floor never wins against a grid route that ends on the point's, and a ledge on the
+    straight last stretch ends it: the way is planned with the point's height counted."""
+
+    def setUp(self):
+        self.glue = code('aw_interact.c')
+
+    def compiled(self, rule):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, exe = Path(tmp) / 'floors.c', Path(tmp) / 'floors'
+            source.write_text(POINT_FLOORS.replace('%s', rule), encoding='latin-1')
+            built = subprocess.run(['cc', '-std=gnu89', '-O1', '-w', *UBSAN, '-I' + str(SRC), str(source),
+                                    str(SRC / 'aw_localroute.c'), '-lm', '-o', str(exe)], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            return subprocess.run([str(exe)], capture_output=True, text=True)
+
+    def test_a_way_that_ends_on_another_floor_loses(self):
+        rule = '\n'.join((function(self.glue, 'static int ends_elsewhere(const aw_lr_search_t *s){'),
+                          function(self.glue, 'static int end_off_floor(edict_t *p,const aw_lr_search_t *s){'),
+                          re.search(r'^#define IX_REGRIDS .*$', self.glue, re.M).group(0),
+                          function(self.glue, 'static int grid_again(const aw_lr_search_t *s,int st){')))
+        done = self.compiled(rule)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for old, new in (('!ix.spot || ', ''), ('ix.ground || ', ''), ('ix.far || ', ''), ('ix.window || ', ''),
+                         ('ix.lr_end!=LR_END_TARGET || ', ''), ('flat<=s->reach+s->step && ', ''),
+                         ('AW_LocalLevelOk(at[2]-ix.lr_goal[2],flat)', '0'), ('-p->v.mins[2]', ''),
+                         ('st==AW_LR_FOUND && ', ''), ('!ix.lr_drop && ', ''), ('!(ix.lr_grid_estimate>0) && ', ''),
+                         ('ix.lr_undo_legs>0 && ', ''), ('!ix.crossings &&', ''), ('ix.lr_regrids<IX_REGRIDS && ', ''),
+                         ('ix.lr_undo_legs<1 || ', ''), ('<=AW_LR_LEVEL;', '<=1000;')):
+            self.assertEqual(rule.count(old), 1, old)
+            if old == 'ix.lr_undo_legs<1 || ':
+                continue   # AW_PathfindStep(-1) is none too: the test only spares the call
+            self.assertNotEqual(self.compiled(rule.replace(old, new)).returncode, 0, old)
+        planned = function(uncommented(self.glue), 'static void lr_planned(edict_t *p,int st){')
+        self.assertIn('int off_floor=st==AW_LR_FOUND && !ix.lr_drop && end_off_floor(p,s);', planned)
+        self.assertIn('int grid=st==AW_LR_NONE || blind || off_floor ||', planned)
+        # with no grid route waiting it is planned again before that way is taken; none from here: the local route goes on
+        self.assertRegex(planned, r'ix\.lr_regrids\+\+;ix\.lr_searching=0;\s+ix\.lr_regrid=1;plan_route\(p\);'
+                                  r'ix\.lr_regrid=0;\s+return;')
+        self.assertLess(planned.index('if(grid_again(s,st)){'), planned.index('if(ix.lr_grid_estimate>0){'))
+        route = function(uncommented(self.glue), 'static void plan_route(edict_t *p){')
+        self.assertLess(route.index('if(kind==AW_PF_ROUTE_NONE && ix.lr_regrid){'), route.index('fail("no route"'))
+
+    def test_the_straight_last_stretch_looks_for_a_ledge(self):
+        glue = uncommented(self.glue)
+        walk = function(glue, 'static void spot_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertRegex(walk, r'ledge=ix\.path && !ix\.ground && !landing && verdict==AW_IX_GOING && distance>1 &&\s+'
+                               r'AW_FightEdgeAhead\(p,')
+        self.assertLess(walk.index('AW_FightEdgeAhead('), walk.index('cmd->forwardmove=walk_speed()'))
+        plan = walk[walk.index('if((floor_off || ledge) && ix.path){'):]
+        self.assertLess(plan.index('ix.lr_floor=1;'), plan.index('lr_target(p,floor_off?'))
+        self.assertLess(plan.index('return;'), plan.index('stop_run_key();'))
+        # declared before its use: its arguments are floats
+        self.assertLess(glue.index('int AW_FightEdgeAhead(edict_t *p,float x,float y,float most);'),
+                        glue.index('AW_FightEdgeAhead(p,'))
+        self.assertIn('int AW_FightEdgeAhead(struct edict_s *p,float x,float y,float most);', code('aw_fight.h'))
 
 
 PERSON_MOVED = r"""
@@ -644,7 +937,13 @@ class UseBoxBehindItsDoorway(unittest.TestCase):
         target = function(self.glue, 'static void lr_target(edict_t *p,const char *why){')
         self.assertIn('lr_start(p,goal,ix.spot && ix.lr_floor,lr_target_reach(p,goal),LR_END_TARGET,why);', target)
         reach = function(self.glue, 'static float lr_target_reach(edict_t *p,const float *goal){')
-        self.assertIn('if(ix.spot)return AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);', reach)
+        self.assertIn('if(ix.spot)return plan_reach(p);', reach)
+        # WALK-FALLS-OFF-RAMP-EDGE-78: a slow frame never widens a plan's goal (31 on the landing over the point, for 12)
+        plan = function(self.glue, 'static float plan_reach(edict_t *p){')
+        self.assertIn('AW_RoutePointReach(p->v.maxs[0],walk_speed(),dt<IX_PLAN_FRAME?dt:IX_PLAN_FRAME);', plan)
+        self.assertIn('#define IX_PLAN_FRAME .02f', self.glue)
+        self.assertEqual(len(re.findall(r'lr_start\([^;]*host_frametime', self.glue)), 0)
+        self.assertIn('lr_start(p,goal,0,plan_reach(p),LR_END_LEG,why);', self.glue)
         self.assertIn('if(ix.far || ix.window)return AW_PF_REACH_MIN*2;', reach)
         # a person or creature and an unmeasured target keep the walk's stop; so does a walk within the reach already
         # (natively: aga_goto_test.c arkngthand_door_checks), never the WALK stage by itself
@@ -1139,7 +1438,8 @@ class Evidence(unittest.TestCase):
         # the frames it took (one a call that searched) and its own limit (b3d0fb50eb: the widest lattice's is 8 probes
         # a point, the others the quick plan's AW_LR_PLAN_TRACES)
         self.assertIn('s->frames++;', run)
-        self.assertIn('if(s->traces>=s->limit){s->spent=1;finish(s);return s->state;}', run)
+        self.assertIn('if(!s->replay && s->traces-s->ck_traces>=s->limit){s->spent=1;finish(s);'
+                      'if(s->state!=AW_LR_RUNNING)return s->state;continue;}', run)
         self.assertLess(run.index('popped(s,s->current);'), run.index('if(in_region(s,s->current)){'))
         self.assertIn('if(m<0){s->edge=1;return 0;}', function(self.core, 'static int judge(aw_lr_search_t *s,int n,'
                                                                             'int d){'))

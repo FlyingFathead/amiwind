@@ -457,6 +457,23 @@ int AW_PathfindFloorUnder(edict_t *p,float x,float y,float top,float bottom,floa
     who.p=p;who.type=MOVE_NOMONSTERS;   /* the plans' own probe (AW_PathfindLocalBegin), its state left as it is */
     return lr_floor(&who,x,y,top,bottom,z,nz,&blocker);
 }
+/* WALK-FALLS-OFF-RAMP-EDGE-78 (aw_localroute.h LEDGES): asked where he stands, the plans' own probe, its state left */
+static void lr_ask(aw_lr_io_t *io,lr_probe_t *who,edict_t *p){
+    memset(io,0,sizeof(*io));
+    who->p=p;who->type=MOVE_NOMONSTERS;
+    io->context=who;io->floor=lr_floor;
+}
+int AW_PathfindLedge(edict_t *p,float x,float y,float *z){
+    aw_lr_io_t io;lr_probe_t who;
+    lr_ask(&io,&who,p);
+    return AW_LocalFloor(&io,x,y,p->v.origin[2],z);
+}
+int AW_PathfindBend(edict_t *p,const float (*route)[3],int points,int seg,float to[3]){
+    aw_lr_io_t io;lr_probe_t who;
+    if(!((int)p->v.flags&FL_ONGROUND) || p->v.waterlevel>=2)return 0;   /* in the air or swimming: no floor to keep to */
+    lr_ask(&io,&who,p);
+    return AW_LocalBend(&io,route,points,seg,p->v.origin,to,NULL);
+}
 /* WALK-WEDGED-BALMORA-CAIUS-77 (aw_localroute.h THE BACK-OUT): his trail in the scene in play and the back-out */
 static aw_lr_trail_t lr_trail;
 static aw_lr_back_t lr_back;

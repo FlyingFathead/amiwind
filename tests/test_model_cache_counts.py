@@ -33,7 +33,7 @@ class ModelCacheCounts(unittest.TestCase):
         native.NativeSourceTests.compile_run(
             self, 'aga_model_cache_count_test.c', [SRC / n for n in native.SKEL_MODEL] + [SRC / 'mathlib.c'],
             cflags=['-Werror=implicit-function-declaration', '-fsanitize=address,undefined',
-                    '-fno-sanitize-recover=all'])
+                    '-fno-sanitize-recover=all', '-Wl,--wrap=fclose', '-Wl,--wrap=malloc'])
 
     def test_every_eviction_site_counts_and_a_map_load_resets_only_the_audit_count(self):
         zone = read('zone.c')
@@ -52,7 +52,8 @@ class ModelCacheCounts(unittest.TestCase):
         self.assertIn('if (loaded && !resident && loaded->type == mod_alias && loaded->cache.data)\n'
                       '        aw_alias_reads++;', load)
         read_model = body(model, 'static model_t *Mod_ReadModel (model_t *mod, qboolean crash)\n{')
-        for loader in ('if(Mod_TryStreamAlias(mod))return mod;', 'Mod_LoadAliasModel (mod, buf, alias_bytes);'):
+        for loader in ('streamed=Mod_TryStreamAlias(mod);\n    if(streamed>0)return mod;',
+                       'Mod_LoadAliasModel (mod, buf, alias_bytes);'):
             self.assertEqual(model.count(loader), 1)
             self.assertIn(loader, read_model)
         self.assertEqual(model.count('aw_alias_reads++'), 1)

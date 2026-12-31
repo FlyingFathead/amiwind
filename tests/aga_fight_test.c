@@ -290,6 +290,74 @@ static void base(aw_fight_view_t *v){
     memset(v,0,sizeof(*v));
     v->gap=20;v->reach=40;v->hands=2;v->hands_up=1;v->since_swing=100;
 }
+/* DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78: the edge rule. CLOSED: a bit for each way with no floor, by the presses */
+enum {E_F=1,E_B=2,E_L=4,E_R=8,E_FL=16,E_FR=32,E_BL=64,E_BR=128};
+static int closed_ways(void *context,int f,int s){
+    int way=f>0?(s<0?E_FL:s>0?E_FR:E_F):f<0?(s<0?E_BL:s>0?E_BR:E_B):s<0?E_L:E_R;
+    return (*(int *)context&way)!=0;
+}
+static void keep(int f,int s,int phase,int closed,int want_f,int want_s,int want_phase,int want){
+    aw_fight_move_t m;
+    memset(&m,0,sizeof(m));m.forward=(signed char)f;m.side=(signed char)s;m.phase=(unsigned char)phase;m.attack=1;m.block=1;
+    assert(AW_FightKeepOff(&m,closed_ways,&closed)==want);
+    assert(m.forward==want_f && m.side==want_s && m.phase==want_phase && m.attack && m.block);   /* the buttons as they were */
+}
+/* a fighter walks at a foe on the floor under his landing (the floor ends at 100; the foe is at 300), by the engine's own
+ * ground movement (sv_user.c: friction 4, stop speed 100, twice the friction over a drop; accelerate 10), frames of DT, a
+ * press felt in the next frame. RULE 0: the fight up to v0.0.78, 1: the edge rule. Returns 1 when he leaves the floor */
+static float ledge_x,ledge_look;
+static int ledge_edge(void *context,int f,int s){
+    (void)context;(void)s;
+    return ledge_x+(float)f*ledge_look-7.32f>100 || ledge_x+(float)f*ledge_look*.5f-7.32f>100;
+}
+static int ledge(int rule,float top,float dt,float *stood){
+    float x=0,vel=0,t=0;int held=0;
+    for(;t<20;t+=dt){
+        float fr=x+7.32f>100?8.0f:4.0f,drop=dt*(vel<100?100:vel)*fr;aw_fight_view_t v;aw_fight_move_t m;
+        vel=vel>drop?vel-drop:0;
+        if(held && vel<top){float a=10*dt*top;vel+=a<top-vel?a:top-vel;}
+        x+=vel*dt;
+        if(x-7.32f>100)return 1;
+        memset(&v,0,sizeof(v));v.gap=300-x;v.reach=40;v.hands=2;v.hands_up=1;v.since_swing=100;
+        AW_FightDecide(&v,&m);
+        ledge_x=x;ledge_look=AW_FightEdgeLook(vel,dt);
+        if(rule)AW_FightKeepOff(&m,ledge_edge,NULL);
+        held=m.forward>0;
+    }
+    *stood=x;
+    return 0;
+}
+static void edges(void){
+    static const float tops[4]={45,60,100,160},dts[4]={.02f,.05f,.1f,.013f};int i,k;float x;
+    /* the places of a look: the frame's own step (90 a second at 60 frames: 1.5) beside the even ones (17.125/8 and on),
+     * never in place of one of them: a strip 2 to 3 ahead is seen as early as before */
+    assert(fabs(AW_FightEdgePlace(17.125f,1.5f,0,8)-1.5f)<.001f && fabs(AW_FightEdgePlace(17.125f,1.5f,1,8)-2.140625f)<.001f);
+    assert(fabs(AW_FightEdgePlace(25,1.5f,0,8)-1.5f)<.001f && fabs(AW_FightEdgePlace(25,1.5f,1,8)-3.125f)<.001f);
+    assert(fabs(AW_FightEdgePlace(10,0,0,5)-1)<.001f && fabs(AW_FightEdgePlace(10,0,1,5)-2)<.001f);
+    assert(AW_FightEdgePlace(23,4.5f,0,8)==0 && fabs(AW_FightEdgePlace(23,4.5f,1,8)-2.875f)<.001f);   /* place 1 is nearer */
+    assert(fabs(AW_FightEdgePlace(17.125f,1.5f,8,8)-17.125f)<.001f && fabs(AW_FightEdgePlace(10,20,5,5)-10)<.001f);
+    keep(1,0,AW_FIGHT_PHASE_APPROACH,0,1,0,AW_FIGHT_PHASE_APPROACH,0);              /* floor there: as decided */
+    keep(0,0,AW_FIGHT_PHASE_WAIT,255,0,0,AW_FIGHT_PHASE_WAIT,0);                    /* nothing pressed: nothing asked */
+    keep(1,0,AW_FIGHT_PHASE_APPROACH,E_F,0,0,AW_FIGHT_PHASE_EDGE,AW_FIGHT_KEPT_FORWARD);
+    keep(1,1,AW_FIGHT_PHASE_UNSTICK,E_FR,1,0,AW_FIGHT_PHASE_UNSTICK,AW_FIGHT_KEPT_SIDE);        /* the walk in goes on */
+    /* stuck because the edge holds him: no step aside along it (the hall's ramp), whether it is open or not */
+    keep(1,-1,AW_FIGHT_PHASE_UNSTICK,E_FL|E_F,0,0,AW_FIGHT_PHASE_EDGE,AW_FIGHT_KEPT_FORWARD|AW_FIGHT_KEPT_SIDE);
+    keep(1,1,AW_FIGHT_PHASE_UNSTICK,E_F,0,0,AW_FIGHT_PHASE_EDGE,AW_FIGHT_KEPT_FORWARD|AW_FIGHT_KEPT_SIDE);
+    keep(1,1,AW_FIGHT_PHASE_UNSTICK,E_L|E_R|E_B,1,1,AW_FIGHT_PHASE_UNSTICK,0);              /* stuck on something else */
+    keep(1,-1,AW_FIGHT_PHASE_ROUND,E_FL|E_F,0,-1,AW_FIGHT_PHASE_ROUND,AW_FIGHT_KEPT_FORWARD);   /* round him, along the edge */
+    keep(1,1,AW_FIGHT_PHASE_UNSTICK,E_FR|E_F|E_R,0,0,AW_FIGHT_PHASE_EDGE,AW_FIGHT_KEPT_FORWARD|AW_FIGHT_KEPT_SIDE);
+    keep(-1,0,AW_FIGHT_PHASE_BACK,E_B,0,0,AW_FIGHT_PHASE_BACK,AW_FIGHT_KEPT_FORWARD);           /* the step back too */
+    keep(0,1,AW_FIGHT_PHASE_STRIKE,E_R,0,0,AW_FIGHT_PHASE_STRIKE,AW_FIGHT_KEPT_SIDE);  /* the slash struck standing */
+    keep(0,-1,AW_FIGHT_PHASE_ROUND,E_L,0,0,AW_FIGHT_PHASE_ROUND,AW_FIGHT_KEPT_SIDE);
+    assert(strstr(AW_FightPhaseWord(AW_FIGHT_PHASE_EDGE),"at the edge"));
+    assert(near(AW_FightEdgeLook(0,.05f),AW_FIGHT_EDGE_NEAR) && near(AW_FightEdgeLook(900,.1f),AW_FIGHT_EDGE_FAR));
+    assert(AW_FightEdgeLook(100,.1f)>AW_FightEdgeLook(100,.02f) && AW_FightEdgeLook(100,.02f)>AW_FightEdgeLook(40,.02f));
+    for(i=0;i<4;i++)for(k=0;k<4;k++){
+        x=-1;
+        assert(ledge(0,tops[i],dts[k],&x)==1);                        /* the fault: off the landing */
+        assert(ledge(1,tops[i],dts[k],&x)==0 && x>50 && x-7.32f<=100);   /* he stands on it, near its edge */
+    }
+}
 static void decide(void){
     aw_fight_view_t v;aw_fight_move_t m;
     base(&v);AW_FightDecide(&v,&m);                                    /* in reach, facing, ready: a swing */
@@ -1328,7 +1396,7 @@ int main(void){
     asin_deg();
     verdict();foe_in_line();line_flicker();knocked_down();ally_steps_in();
     line_held();line_clock();round_rule();round_follower();
-    attack_words();loot_words();all_words();smite();autorest();heal_words();heal_pick();turning();swings();decide();counts();lines();
+    attack_words();loot_words();all_words();smite();autorest();heal_words();heal_pick();turning();swings();decide();edges();counts();lines();
     aim();trace();stance();ready_words();body_search();body_world();arm_weapon();
     printf("aga_fight_test: ok\n");
     return 0;

@@ -281,7 +281,7 @@ def plan_drives(boot, worlds, name=lambda index: 'drive-%02d.hdf' % index, group
     return plans
 
 
-def write_boot_partition(xdftool, part, boot, mib, volume='AMIWIND', made=None):
+def write_boot_partition(xdftool, part, boot, mib, volume='AMIWIND', made=None, boot_world=None):
     """Write the bootable DH0 partition image: every folder under BOOT (shallowest first), then every file in sorted
     order, boot block installed (tools/ffs_write.py: written directly by default, BUILD-IMAGE-LAYOUT-WRITE-SLOWER-66;
     AMIWIND_PARTITION_WRITER=xdftool, the bounded xdftool batches before), then every directory hash chain relinked
@@ -292,6 +292,9 @@ def write_boot_partition(xdftool, part, boot, mib, volume='AMIWIND', made=None):
     import ffs_write
     import partition_cache
     ops = ffs_write.tree_ops(boot)
+    if boot_world is not None:
+        from chim.single_volume import add_world_ops
+        ops = add_world_ops(ops, boot_world)
 
     def write():
         receipt = ffs_write.write_volume(xdftool, part, mib, volume, ops, boot=True)
@@ -585,8 +588,9 @@ def _layout_partition_task(task):
     kind=task[0]
     made=[]
     if kind=='boot':
-        _,xdftool,part,boot,mib=task
-        result=write_boot_partition(xdftool,part,boot,mib,made=made)
+        _,xdftool,part,boot,mib=task[:5]
+        options = {'boot_world': task[5]} if len(task) > 5 else {}
+        result=write_boot_partition(xdftool,part,boot,mib,made=made,**options)
     elif kind=='chim':
         # TASK[7]: the workers its readback may use beside the other partitions (BUILD-IMAGE-FINALIZE-UNDERUSED-48)
         _,xdftool,part,chim_root,volume,mib,extra=task[:7]
@@ -673,6 +677,10 @@ def write_layout(plan, boot, out, xdftool, boot_part, chim_root=None, omitted=()
                              %(len(row['moved']),row['partition']))
     write_volumes_file(id1,plan['world_volumes'])
     tasks=[('boot',str(xdftool),str(boot_part),str(boot),rows['DH0']['mib'])]
+    if plan.get('single_volume'):
+        if not chim_root or plan['world_volumes']:
+            raise ValueError('one CHIM volume requires a world and no DW partitions')
+        tasks[0] += (str(chim_root),)
     for row in plan['partitions'][1:]:
         index=int(row['partition'][2:])
         if row['role']=='chim':

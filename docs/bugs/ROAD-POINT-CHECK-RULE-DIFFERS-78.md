@@ -320,4 +320,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [VERSION-BUMP-TOOLKIT-HEADER-67](VERSION-BUMP-TOOLKIT-HEADER-67.md): A version opening leaves the Toolkit header, the previous-release pin and the size baseline at the old release, and the gate checks none of them
 - [WORKER-PRECHECK-SKIPS-STATIC-MEMORY-76](WORKER-PRECHECK-SKIPS-STATIC-MEMORY-76.md): A branch's engine pre-check passes while the gate's engine build refuses the same branch for a grown static buffer
 
+Related bugs in other categories:
+
+- [MACRO-ROAD-POINTS-STEEP-GROUND-79](MACRO-ROAD-POINTS-STEEP-GROUND-79.md): Automated quest walks aim at road points on slopes too steep to stand on
+
 <!-- END GENERATED CATEGORY -->
