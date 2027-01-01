@@ -119,6 +119,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74](DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74.md): dbg interact measures a hinged door in a room by the square its room keeps round the hinge for every pose, so beside the doorway it neither walks in front of the door nor aims at it, and the use meets the wall
 - [DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75](DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75.md): dbg interact and dbg goto look for a person moved by a script (PositionCell) at its first placement, in another room
 - [DBG-INTERACT-NOTICE-READS-NOTHING-74](DBG-INTERACT-NOTICE-READS-NOTHING-74.md): The debug interact command reports nothing happened when a use shows only a notice
+- [DBG-INTERACT-SEARCHES-BEFORE-USE-79](DBG-INTERACT-SEARCHES-BEFORE-USE-79.md): The console's interact command searches for a walk for 28 seconds although the door is already within reach
 - [DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75](DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75.md): The automated player's check for new magic effects misses a second effect of the same kind: a second identical potion reads as having done nothing
 - [DBG-NOCLIP-USE-PROMPT-HIDDEN-75](DBG-NOCLIP-USE-PROMPT-HIDDEN-75.md): With noclip on, the name and the use line of the aimed object are not shown, although the use key still opens it
 - [DBG-NPCLOOT-BODY-NOT-OPENED-76](DBG-NPCLOOT-BODY-NOT-OPENED-76.md): The automated loot stops after a minute beside a body it never opens, without saying why
@@ -139,6 +140,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-TP-ID-NO-FLOOR-STAIRS-73](DBG-TP-ID-NO-FLOOR-STAIRS-73.md): The person teleport finds no floor beside a person standing on stairs by the Balmora canal and leaves the player far away
 - [DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74](DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74.md): The debug teleport to an item can stand the player where the use key's line to it is blocked: under the table its book lies on, or behind an urn in front of a scroll
 - [DBG-TP-NO-FLOOR-FALLBACK-63](DBG-TP-NO-FLOOR-FALLBACK-63.md): dbg tp to a spot with no floor under it falls back to the frame centre
+- [DBG-TP-OPENING-WRONG-REASON-79](DBG-TP-OPENING-WRONG-REASON-79.md): dbg tp with coordinates during the opening says that no map holds the point, after a long wait
 - [DBG-TP-ROOM-NAME-COMMA-67](DBG-TP-ROOM-NAME-COMMA-67.md): dbg tp with a room name as the place list shows it, a comma in it, is refused as an unknown debug command
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
@@ -165,6 +167,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79](FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79.md): The automated fight waits behind its shield although the block is automatic
+- [FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79](FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79.md): The automated fight holds back its blow for a bystander who stands behind the enemy
 - [FIGHT-WAITS-BLOCK-WITH-FISTS-79](FIGHT-WAITS-BLOCK-WITH-FISTS-79.md): With manual blocking on, the automated fighter with bare hands and a shield can wait for a block that never comes
 - [FIGHT-WALKS-AT-ARCHER-79](FIGHT-WALKS-AT-ARCHER-79.md): The automated fight walks at an archer and is shot before it comes within reach
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
@@ -260,6 +263,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - TP-PLACES-NO-DOOR-SEA-57 (no report page): Settlement list: Fields of Kummu arrives in the water (a place without a door used its cell middle)
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
 - [WALK-FALLS-OFF-RAMP-EDGE-78](WALK-FALLS-OFF-RAMP-EDGE-78.md): The automated walk can leave the open edge of a ramp and fall
+- [WALK-LEAVES-DECK-FOR-GROUND-BELOW-79](WALK-LEAVES-DECK-FOR-GROUND-BELOW-79.md): An automated walk leaves a raised deck for the ground under it and cannot get back up
 - [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
 - [WALK-ROUTE-LONG-PLAN-NO-ANSWER-75](WALK-ROUTE-LONG-PLAN-NO-ANSWER-75.md): The offline walk planner, asked for one 47,600-unit stretch over Red Mountain from Ghostgate to Citadel Vemynal, was still searching after 22 minutes with nothing printed, and was stopped
 - [WALK-ROUTE-RAMP-END-STEP-78](WALK-ROUTE-RAMP-END-STEP-78.md): The offline walk planner goes round a bridge whose ramp ends a step above the road, although it can be walked

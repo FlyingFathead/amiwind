@@ -1,0 +1,82 @@
+#% macro 1
+#% what: Between two foes of one leg in the tomb: when his health is below its maximum, out by the door, rested until nothing is left to heal, and in again
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2591.6 1342.0 176.3 global -897.6 -66312.1 705.4 ref 148757 object ex_velothi_loaddoor_01
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 322676 object "in_velothismall_ndoor_01"
+#% expect: in-play
+#% budget: 3700
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_regroup. Whoever he meets on the way to the next foe
+# costs him health before it; in play he then stood before the bonewalker with 41.5 of 55. The maximum is his own, read now
+# (health < 100%): a level gained in the trial raises it, and with a fixed 55 he goes on with 56 of 60. At his maximum nothing
+# is walked. The rest is the rest window's own, asked up to eight times, whoever
+# attacks fought first; a rest cut short is asked again. One of the tomb's undead that followed him out stops the run by a
+# line of its own, as in quests/main/seg_tomb_trial_ready. Each door leg ends by its scene (until map), never by the
+# use's done line, as in quests/main/seg_door_leg.
+# The fight is drawn from outside for the film of the run (dbg cam fight, docs/CAMERA_MARKS.md): it moves only the picture;
+# what he hits, where he aims and what sees him stay the game's (quests/main/seg_tomb_trial_corner).
+if health < 100%
+echo tomb trial: hurt before the next foe, out to rest first
+until map seyda tries 4
+if hostile
+dbg cam fight
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg cam fight off
+end
+dbg interact ref 322676 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map seyda timeout 300
+sleep 3
+if hostile
+dbg rest healed
+waitfor line "dbg rest: " timeout 300
+if line "keleton"
+echo tomb trial stopped: a skeleton of the tomb followed the player out of its door, the answer to a rest is above
+assert screen stopped-by-a-foe-of-the-tomb-outside
+end
+if line "ncestor"
+echo tomb trial stopped: the ancestor ghost followed the player out of the tomb, the answer to a rest is above
+assert screen stopped-by-a-foe-of-the-tomb-outside
+end
+if line "onewalker"
+echo tomb trial stopped: a bonewalker of the tomb followed the player out of its door, the answer to a rest is above
+assert screen stopped-by-a-foe-of-the-tomb-outside
+end
+dbg cam fight
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg cam fight off
+end
+until line "nothing to heal" tries 8
+if hostile
+dbg cam fight
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg cam fight off
+end
+dbg rest healed
+waitfor line "dbg rest: " timeout 300
+end
+assert health >= 100%
+until map ri8c361151ce tries 4
+dbg interact ref 148757 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map ri8c361151ce timeout 300
+assert health > 0
+end

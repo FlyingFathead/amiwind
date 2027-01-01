@@ -1589,7 +1589,89 @@ char *COM_FileAliasTarget (char *filename)
 	return NULL;
 }
 
+/*
+===========
+AmiWind crowded folders (FILE-LOOKUPS-FEWER-SHORTER-79; written by tools/disk_folders.py): the disk image spreads the files
+that lie directly in a crowded folder over 72 subfolders, one per hash chain of a folder on FFS, and lists those folders in
+id1/file-folders.txt: "AWFOLDERS1 72", then one prefix a line ("progs/", or "doors-" for the loose files doors-*). A file
+a row names is looked for in its subfolder, then at its plain path; without the list every file is at its plain path.
+===========
+*/
+#define COM_FOLDER_FILE "file-folders.txt"
+#define COM_FOLDER_ROWS 24
+#define COM_FOLDER_PREFIX 31
+static char *com_folders[COM_FOLDER_ROWS];
+static int com_folder_count;
+/* Read the list TEXT (BYTES long, NUL after it) in place; returns its rows, 0 for a bad list (then none is used). */
+int COM_ParseFileFolders (char *text, int bytes)
+{
+	char *at = text, *line;
+	int n = 0;
+	com_folder_count = 0;
+	if (!(line = COM_AliasLine (&at, text + bytes)) || strcmp (line, "AWFOLDERS1 72"))
+		n = -1;
+	while (n >= 0 && at != text + bytes)
+		if (n == COM_FOLDER_ROWS || !(line = COM_AliasLine (&at, text + bytes)) || strlen (line) > COM_FOLDER_PREFIX)
+			n = -1;
+		else
+			com_folders[n++] = line;
+	if (n <= 0)
+	{
+		Con_Printf ("Ignoring an invalid %s: files are looked for at their plain paths\n", COM_FOLDER_FILE);
+		return 0;
+	}
+	Con_Printf ("File folders: %d crowded folders in subfolders\n", n);
+	return com_folder_count = n;
+}
+/* FILENAME as it lies in its subfolder into OUT (SIZE bytes); 0 when no row names it or it has no room. */
+int COM_FolderPath (const char *filename, char *out, int size)
+{
+	const char *base, *p, *row;
+	unsigned long hash = 2166136261UL;
+	int i, c, length = 0;
+	for (i = 0 ; i < com_folder_count ; i++)
+	{
+		for (row = com_folders[i], p = filename ; *row && (*p >= 'A' && *p <= 'Z' ? *p + 32 : *p) == *row ; row++, p++)
+			;
+		if (!*row && *p && !strchr (p, '/') && !strchr (p, '\\'))
+			break;
+	}
+	if (i == com_folder_count)
+		return 0;
+	for (base = p = filename ; *p ; p++, length++)
+		if (*p == '/')
+			base = p + 1;
+	if (length + 4 > size)
+		return 0;
+	for (p = base ; *p ; p++)	/* FNV-1a of the name as the file system compares it */
+	{
+		c = (unsigned char)*p;
+		if (c >= 'a' && c <= 'z')
+			c -= 32;
+		hash = ((hash ^ (unsigned long)c) * 16777619UL) & 0xffffffffUL;
+	}
+	i = (int)((hash >> 16) % 72);
+	memcpy (out, filename, (size_t)(base - filename));
+	out += base - filename;
+	*out++ = (char)('a' + i / 13);
+	*out++ = (char)('a' + i % 13);
+	*out++ = '/';
+	strcpy (out, base);
+	return 1;
+}
+static void COM_InitFileFolders (void)
+{
+	char *text;
+	com_folder_count = 0;
+	com_find_quiet = 1;	/* an image of an earlier version has no list */
+	text = (char *)COM_LoadHunkFile (COM_FOLDER_FILE);
+	com_find_quiet = 0;
+	if (text)
+		COM_ParseFileFolders (text, com_filesize);
+}
+
 static int COM_FindFileIn (char *filename, int *handle, FILE **file);
+static long com_file_start;	/* where the file opened last begins (a pack's member; 0: a file of its own) */
 /*
 ===========
 COM_FindFile
@@ -1605,9 +1687,30 @@ int COM_FindFile (char *filename, int *handle, FILE **file)
 	double disk_t0;
 	int found;
 	AW_DISK_BEGIN (disk_t0);	/* FRAME-WAIT-COUNTERS-59: the lookups' Locks and opens are disk wait */
+#ifdef AMIGA
+	/* FILE-LOOKUPS-FEWER-SHORTER-79: the name asked last, its file closed a moment ago and nothing opened since: the same
+	 * file back at its first byte (aw_fopenbuf.c), no search and no length; not counted as a lookup */
+	if (file && (*file = AW_KeptAgain (filename, &found, &com_file_start)) != NULL)
+	{
+		if (!fseek (*file, com_file_start, SEEK_SET))
+		{
+			com_filesize = found;
+			AW_DISK_END (disk_t0);
+			if (aw_load_disk_tick)
+				aw_load_disk_tick ();
+			return found;
+		}
+		fclose (*file);
+		*file = NULL;
+	}
+#endif
 	found = COM_FindFileIn (filename, handle, file);
 	if (found < 0 && (stored = COM_FileAliasTarget (filename)) != NULL)
 		found = COM_FindFileIn (stored, handle, file);
+#ifdef AMIGA
+	if (file && found >= 0 && *file)
+		AW_KeptOpened (*file, filename, found, com_file_start);
+#endif
 	AW_DISK_END (disk_t0);
 	AW_SpikeFile (filename, found >= 0);	/* ARRIVAL-LONG-FRAME-DEV6-59: file work per frame */
 #ifdef AMIGA
@@ -1630,8 +1733,20 @@ int COM_FindFile (char *filename, int *handle, FILE **file)
 	return found;
 }
 
+/* NAME in the search directory FOLDER; false when the path is too long */
+static qboolean COM_NetPath (char *netpath, int size, char *folder, char *name)
+{
+#ifdef AMIGA
+	if (strlen(folder) == 0 || folder[strlen(folder)-1] == ':')
+		return COM_FormatPath (netpath, size, "%s%s", folder, name);
+#endif
+	return COM_FormatPath (netpath, size, "%s/%s", folder, name);
+}
+
 static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 {
+	char            inner[MAX_OSPATH];	/* the name in the subfolder of its crowded folder */
+	qboolean        split;
 	searchpath_t    *search;
 	char            netpath[MAX_OSPATH];
 	char            cachepath[MAX_OSPATH];
@@ -1647,6 +1762,8 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 //
 // search through the path, one element at a time
 //
+	com_file_start = 0;
+	split = COM_FolderPath (filename, inner, sizeof(inner));
 	search = com_searchpaths;
 	if (proghack)
 	{	// gross hack to use quake 1 progs with quake 2 maps
@@ -1675,6 +1792,7 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 						*file = fopen (pak->filename, "rb");
 						if (*file)
 							fseek (*file, pak->files[i].filepos, SEEK_SET);
+						com_file_start = pak->files[i].filepos;
 					}
 					com_filesize = pak->files[i].filelen;
 					return com_filesize;
@@ -1689,20 +1807,6 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 					continue;
 			}
 
-#ifdef AMIGA
-			if (strlen(search->filename) == 0 ||
-			    search->filename[strlen(search->filename)-1] == ':')
-			{
-				if (!COM_FormatPath (netpath, sizeof(netpath), "%s%s",search->filename, filename))
-					continue;	// path too long for this search directory
-			}
-			else if (!COM_FormatPath (netpath, sizeof(netpath), "%s/%s",search->filename, filename))
-				continue;
-#else
-			if (!COM_FormatPath (netpath, sizeof(netpath), "%s/%s",search->filename, filename))
-				continue;
-#endif
-
 			/* ARRIVAL-LONG-FRAME-DEV6-59: a FILE asked for without a cache folder is opened once: the open is the
 			 * existence check, the length from the open file (it was a test open, an open for the length and this
 			 * open: three AmigaDOS opens per file, about 70 ms in the emulator) */
@@ -1712,7 +1816,9 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 				extern int filelength (FILE *f);	/* sys_file_amiga.c */
 				extern long Sys_FileSize (char *path);	/* sys_file_amiga.c */
 				extern long com_fopen_expect;		/* chim/chim_world.c */
-				*file = fopen (netpath, "rb");
+				*file = split && COM_NetPath (netpath, sizeof(netpath), search->filename, inner) ? fopen (netpath, "rb") : NULL;
+				if (!*file && COM_NetPath (netpath, sizeof(netpath), search->filename, filename))
+					*file = fopen (netpath, "rb");
 				if (!*file)
 					continue;
 				/* SEYDA-READ-SLOW-31, as below; before any read. A caller that reads small rows at random places
@@ -1722,24 +1828,23 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 					setvbuf (*file, NULL, _IONBF, 0);
 				else
 					setvbuf (*file, NULL, _IOFBF, com_fopen_buffer > 0 ? com_fopen_buffer : 16384);
-				/* ROOM-FIRST-LOAD-SLOW-67: a caller that knows the size it expects (a large CHIM pack: its index
-				 * row, chim_world.c Chim_File) gets the length from the file system (the file's header block);
-				 * the seek to the end, which walks the file's whole extension chain on FFS, only when the file
-				 * system says more than that or does not say. Less is a packed file's (aw_blockfile.h), which the
-				 * caller checks against its own rows */
-				com_filesize = -1;
-				if (com_fopen_expect >= 0)
-				{
-					com_filesize = (int)Sys_FileSize (netpath);
-					if (com_filesize > com_fopen_expect || com_filesize == 0)
-						com_filesize = -1;
-				}
+				/* The length from the file system (the file's header block, in the disk buffers since the open;
+				 * ROOM-FIRST-LOAD-SLOW-67 for the large CHIM packs, FILE-LOOKUPS-FEWER-SHORTER-79 for every file);
+				 * the seek to the end, which walks the file's whole extension chain on FFS (a block per 36 KiB:
+				 * about 600 for areas.awa), only when the file system does not say, or says more than a
+				 * caller that knows the size expects (chim_world.c Chim_File: its index row). Less is a packed
+				 * file's (aw_blockfile.h), which the caller checks against its own rows */
+				com_filesize = (int)Sys_FileSize (netpath);
+				if (com_filesize == 0 || (com_fopen_expect >= 0 && com_filesize > com_fopen_expect))
+					com_filesize = -1;
 				if (com_filesize < 0)
 					com_filesize = filelength (*file);
 				return com_filesize;
 			}
 #endif
-			findtime = Sys_FileTime (netpath);
+			findtime = split && COM_NetPath (netpath, sizeof(netpath), search->filename, inner) ? Sys_FileTime (netpath) : -1;
+			if (findtime == -1 && COM_NetPath (netpath, sizeof(netpath), search->filename, filename))
+				findtime = Sys_FileTime (netpath);
 			if (findtime == -1)
 				continue;
 
@@ -2290,5 +2395,6 @@ void COM_InitFilesystem (void)
         }
     }
 #endif
+	COM_InitFileFolders ();
 	COM_InitFileAliases ();
 }

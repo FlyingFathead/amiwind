@@ -54,6 +54,7 @@ F2 = ctypes.c_float * 2
 MINS, MAXS = (-7.32, -7.12, -16.625), (7.32, 7.12, 16.625)   # the player's box (player_hull)
 DIST_EPSILON = 0.03125                                      # the engine's contact margin (world.c)
 STOP_EPSILON = 0.1                                          # sv_phys.c ClipVelocity
+SAME_PLANE = .0001       # sv_phys.c: one plane met twice
 STEPSIZE = 8.5                                              # sv_phys.c SV_WalkMove
 HOLD, GLUE = 0.5, 8.75                                      # aw_walk.c AW_WalkPlayer's support() depths (aw_step_rules 0)
 
@@ -253,8 +254,8 @@ class Walker:
             n += 1
         return moved, vz
 
-    def fly_move(self, time):
-        blocked, planes = 0, []
+    def fly_move(self, time, walks=False):
+        blocked, planes, walks = 0, [], walks or self.ground      # he walks: the ground before the first contact
         original, primal, left, steptrace = list(self.v), list(self.v), time, None
         for _ in range(4):
             if not any(self.v):
@@ -279,6 +280,10 @@ class Walker:
             if len(planes) >= 5:
                 self.v = [0.0, 0.0, 0.0]
                 return 3, steptrace
+            if (walks and nz >= self.walkable and sum(self.v[k] * t.normal[k] for k in range(3)) > -2 * STOP_EPSILON and
+                    any(all(abs(t.normal[k] - q[k]) < SAME_PLANE for k in range(3)) for q in planes)):
+                self.v = [self.v[k] + t.normal[k] for k in range(3)]    # the same floor again: a unit a second off it
+                continue
             planes.append(t.normal)
             for i in range(len(planes)):
                 new = clip_velocity(original, planes[i])
@@ -331,7 +336,7 @@ class Walker:
         oldground = self.ground
         self.ground = False
         oldorg, oldvel = list(self.o), list(self.v)
-        clip, steptrace = self.fly_move(dt)
+        clip, steptrace = self.fly_move(dt, oldground)
         if not clip & 2 or not oldground:
             return
         nosteporg, nostepvel = list(self.o), list(self.v)

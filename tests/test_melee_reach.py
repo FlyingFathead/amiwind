@@ -92,14 +92,20 @@ class MeleeHitModeSourceTests(unittest.TestCase):
         self.assertIn('SV_Move(from,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p)', cone)
         self.assertNotIn('slot_of(e)==NULL', cone)
 
-    def test_the_column_looks_from_the_drawn_eye_and_the_local_view(self):
+    def test_the_column_looks_from_the_players_eye_and_the_local_view(self):
         scene = code('aw_scene.c')
         column = function(scene, 'edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,'
                                  'int (*dead)(edict_t *e),\n                           float *near_hit,int large) {')
         self.assertIn('if(dead && dead(e))continue;', column)   # a body never stands in the blow's way
-        self.assertIn('VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=drop;', column)
-        self.assertIn('VectorCopy(cl.viewangles,angles);', column)
-        self.assertIn('sv.active && svs.maxclients==1', column)
+        # the eye and the view come from one function, which the automated fight's crosshair asks too
+        # (DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79): the column takes no view of its own
+        self.assertIn('AW_PlayerBlowView(p,drop,eye,angles);', column)
+        self.assertNotIn('viewangles', column)
+        view = function(scene, 'void AW_PlayerBlowView(edict_t *p,float drop,float *eye,float *angles) {')
+        self.assertIn('VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=drop;', view)
+        self.assertIn('VectorCopy(cl.viewangles,angles);', view)
+        self.assertIn('sv.active && svs.maxclients==1', view)
+        self.assertNotIn('r_refdef', view)
         self.assertIn('AW_MeleeColumn(&a,mins,maxs,&near,aim)', column)
         self.assertIn('SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p)', column)
         self.assertIn('actor_aim_box(e,m,mins,maxs);', column)

@@ -303,6 +303,13 @@ static const char *const phase_words[AW_FIGHT_PHASES]={"readying the weapon","tu
     "aiming (the crosshair is not on it)","walking round it (something is in the line)",
     "knocked down (waiting to get up)","waiting at the edge (no floor that way)"};
 const char *AW_FightPhaseWord(int phase){return phase>=0 && phase<AW_FIGHT_PHASES?phase_words[phase]:"unknown";}
+const char *AW_FightPhaseText(char *out,int size,int phase,int by,const char *name){
+    const char *doing=phase==AW_FIGHT_PHASE_AIM?"aiming":phase==AW_FIGHT_PHASE_ROUND?"walking round it":NULL;
+    if(!doing || !by)snprintf(out,(size_t)size,"%s",AW_FightPhaseWord(phase));
+    else if(by<0)snprintf(out,(size_t)size,"%s (the blow finds no one)",doing);
+    else snprintf(out,(size_t)size,"%s (%s, entity %d, holds the swing)",doing,name?name:"an actor",by);
+    return out;
+}
 /* the walk round the target for a clear line: the line's way, which the walk turns back (AW_FightArcStep,
  * FIGHTALL-ALLY-IN-LINE-STALL-74) */
 static signed char line_side(const aw_fight_view_t *v){return (signed char)(v->line_way<0?-1:1);}
@@ -552,6 +559,12 @@ int AW_FightAllyNear(const float to[2],const float forward[2],float radius,float
     if(f<-(radius+margin))return 0;                     /* behind the player, too far to come round in front */
     return s-radius<=AW_FIGHT_COLUMN_SLACK+margin;      /* in the crosshair's column, or near it */
 }
+int AW_FightBehindFoe(float gap,float margin,float foe_gap,float foe_margin){
+    if(!(margin>0))margin=0;
+    if(margin>AW_FIGHT_ALLY_MARGIN)margin=AW_FIGHT_ALLY_MARGIN;
+    if(!(foe_margin>0))foe_margin=0;
+    return gap-margin>foe_gap+foe_margin+AW_FIGHT_BEHIND_SLACK;
+}
 /* The arcsine in degrees of S (clamped to -1..1) through atan2 and sqrt: the libm asin reaches __ieee754_asin, whose
  * instructions the 68040 does not implement (the engine build's FPU check refused it, gate 18120 of the v0.0.75-dev3
  * line, 2026-12-18); atan2, as AW_FightTurnOff already used, passes that check. */
@@ -574,7 +587,7 @@ static const char *const hands_words[5]={"down","drawing","ready","swinging","lo
 const char *AW_FightHandsWord(int hands){return hands>=0 && hands<5?hands_words[hands]:"unknown";}
 int AW_FightTraceLine(char *out,int size,const char *command,float seconds,int phase,const aw_fight_view_t *v,
                       const aw_fight_trace_t *t){
-    char pick[96];
+    char pick[96],doing[112];
     if(t->pick<0)strcpy(pick,"not read");
     else if(!t->pick)strcpy(pick,"on the world");
     else if(t->pick==t->target_edict && t->blow>0)
@@ -585,7 +598,8 @@ int AW_FightTraceLine(char *out,int size,const char *command,float seconds,int p
     else snprintf(pick,sizeof(pick),"on entity %d, not it",t->pick);
     return snprintf(out,(size_t)size,"dbg %s: trace %.1f s: %s; gap %.1f, reach %.1f; target at %.1f %.1f %.1f, aim %.1f "
                     "%.1f %.1f (%s); yaw error %.1f, pitch error %.1f; crosshair %s; hands %s, goal %s, magic %s; held %s; "
-                    "swings %d, presses without a swing %d",command,seconds,AW_FightPhaseWord(phase),v->gap,v->reach,
+                    "swings %d, presses without a swing %d",command,seconds,
+                    AW_FightPhaseText(doing,sizeof(doing),phase,t->by,t->by_name),v->gap,v->reach,
                     t->target[0],t->target[1],t->target[2],t->aim[0],t->aim[1],t->aim[2],t->aim_kind?t->aim_kind:"?",
                     v->yaw_error,v->pitch_error,pick,AW_FightHandsWord(v->hands),v->hands_up?"up":"down",
                     v->magic_ready?"up":"down",t->held && t->held[0]?t->held:"none",v->swings,t->presses);

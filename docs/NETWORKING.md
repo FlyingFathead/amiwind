@@ -1,6 +1,6 @@
 # Networking notes: the two-Amiga arena and future transports
 
-_Last updated with AmiWind v0.0.78-dev4 (30 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -87,9 +87,19 @@ The order of work:
 serial ports joined: the win, the loss and the return to the campaign. Not yet played on two real Amigas or over a real
 cable, and its memory and timing are not measured.**
 
-- **Starting it.** Join two Amigas with a null-modem cable. On one, type `aw_pit host` in the console; on the other,
-  `aw_pit join`. Each first shows a warning about the cable, with Cancel selected; **Cable connected** opens
-  `serial.device` unit 0 at 38400 baud, 8 data bits, 1 stop bit. Nothing of the link opens before that.
+- **Starting it.** Join two Amigas with a null-modem cable, both with the same version of AmiWind and the same game
+  data, each with a game in progress. Since v0.0.79 the duel is in the menu: **Extras > Vivec Arena**, then **Host duel**
+  on one and **Join duel** on the other, and the same button on the Duel page that opens. The console's `aw_pit host` and
+  `aw_pit join` do the same without the page. Each first shows a
+  warning about the cable, with Cancel selected; **Cable connected** opens `serial.device` unit 0. Nothing of the link
+  opens before that. When the port cannot be opened, the game says so and stays as it was.
+- **The serial speed.** 38400 baud at first, or 19200, chosen on **Extras > Vivec Arena > Setup** and saved as
+  `aw_arena_baud`; 8 data bits, no parity, 1 stop bit. Both players must select the same speed: the two games cannot find
+  it out from each other. A duel takes the speed when Cable connected is chosen and keeps it to its end. While a game
+  waits for the other one, and after the link is lost, it shows its own speed, so the two can be compared. 9600 can only
+  be typed in the console and is for debugging: the host's messages do not fit into the time between two steps at that
+  speed. Only 38400 has been fought to the end, on two emulated Amigas; an emulated line may not show what a wrong or a
+  slow speed does on a real one.
 - **The serial driver.** AmigaOS must be able to open `serial.device`. AmiWind does not include it. Put it in `DEVS:`
   from your own AmigaOS 3.x installation, as described in [the serial debug link](EXPERIMENTAL-SERIAL.md).
 - **The fight.** Both fighters use the fixed duel loadout. The inventory, equipment, stats and magic windows pause

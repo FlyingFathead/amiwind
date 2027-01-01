@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.79-dev2 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev3 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.79-dev3: third snapshot of v0.0.79, 1 January 2027](#v0079-dev3-third-snapshot-of-v0079-1-january-2027)
 - [v0.0.79-dev2: second snapshot of v0.0.79, 31 December 2026](#v0079-dev2-second-snapshot-of-v0079-31-december-2026)
 - [v0.0.79-dev1: first snapshot of v0.0.79, 31 December 2026](#v0079-dev1-first-snapshot-of-v0079-31-december-2026)
 - [v0.0.78: Vivec Arena Is Open, 31 December 2026](#v0078-vivec-arena-is-open-31-december-2026)
@@ -314,6 +315,22 @@ _Last updated with AmiWind v0.0.79-dev2 (31 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.79-dev3: third snapshot of v0.0.79, 1 January 2027
+
+The third development snapshot of v0.0.79 ([release notes](releases/notes/RELEASE-v0.0.79-dev3.md)). Emulator presets:
+`AmiWind-v0.0.79-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev3-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+- **Repaired:** a head drawn partly below the picture could overwrite the store of drawn surfaces and end the game, seen in
+  Andrano Ancestral Tomb; some kinds of dead creatures lay pressed flat; the mist of tombs was a screen of white dots.
+- **Loading asks the disk for less:** five loads in a row took 30,858 disk commands instead of 170,322, by smaller folders,
+  files handed on when they are asked for again, and at least 160 buffers a partition.
+- **Slow machines:** the game prepares as much sound as its long pictures need, clicks and blows join the prepared sound soon
+  after they start (32 KiB of Fast RAM), and a name can be typed while a picture takes a second. The start line takes options.
+- **Menus:** the Vivec Arena Duel has its own pages under Extras, and Goodbye lights up under the pointer.
+- **The automated playthrough and the debug tools:** fighters find their way to another floor, an automated fighter with bare
+  hands no longer waits behind its shield, and a stuck walk can go on over a recorded road (off at the start).
+- The drawing is not faster than in v0.0.79-dev2. The character and creature models are still unsettled.
 
 ## v0.0.79-dev2: second snapshot of v0.0.79, 31 December 2026
 

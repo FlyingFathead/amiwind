@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -35,8 +35,14 @@ Melee combat is one shared layer for every NPC. The Vivec Arena minigame in
 the debugger is its test room: pick an opponent, fight, read the result,
 rematch. Development builds only; nothing here changes saved games.
 
-**Proposed player menu.** Keep the debug room as the framework and add
-**Extras → Vivec Arena** to the main menu. The following modes are planned.
+**In the menu since v0.0.79 (experimental).** **Extras > Vivec Arena**, on the title
+menu and in the menu of a running game, starts what the console starts: Practice
+fight is `aw_arenapit` with the default opponent, Host duel and Join duel open the
+Duel page, a picture with the buttons of the cable duel below, and Setup has its
+serial speed. They need a game in progress and
+bring you back to it as it was. [The pages and their keys](KEYMAPS.md#extras-and-the-vivec-arena).
+
+**Planned.** The debug room stays the framework. The following modes are planned.
 
 - **Solo** plays against an NPC. Choose **Preset fighter** or **Use stats from a save**.
   Show the character name, level and save title before confirming. Read a compatible
@@ -48,8 +54,8 @@ rematch. Development builds only; nothing here changes saved games.
   [dedicated mode](NETWORKING.md#dedicated-vivec-arena-matches), both players join
   the same server. Use agreed arena loadouts and keep personal save imports in Solo.
 - **The cable duel, a first test (v0.0.78-dev1, experimental).** Two Amigas joined by a
-  null-modem cable fight in the Arena Pit, started from the console with `aw_pit host` and
-  `aw_pit join` after a cable warning. Both use a fixed duel loadout. T taunts; the inventory,
+  null-modem cable fight in the Arena Pit, started from Extras > Vivec Arena or from the
+  console with `aw_pit host` and `aw_pit join`, after a cable warning. Both use a fixed duel loadout. T taunts; the inventory,
   stats and magic windows pause nothing; the journal, map, Wait, Rest and saving are refused
   with a box; Always use best attack is left out of the duel (the solo Arena keeps it). Not
   yet played on two real Amigas. Details: [networking notes](NETWORKING.md#the-cable-duel-in-v0078-dev1).
@@ -152,6 +158,9 @@ Other switches:
   below in seconds, 0 to 600 (default 10, not saved); `dbg combat music hold 0` gives OpenMW's rule alone.
 - `dbg combat slots N`: at most N actors fight at a time, 1 to 16 (cvar `aw_combat_slots`, default 16, not saved).
   4 is the cap before v0.0.68, kept for a comparison. Fights under way keep their slots.
+- `dbg combat ways on`, the setting a game starts with: a walking fighter in a room takes the room's path grid to you
+  when the straight way does not lead there ([below](#how-combat-works), "A target on another floor");
+  `dbg combat ways off` leaves it the straight walk alone. Not saved.
 
 ### Fight orders
 
@@ -455,6 +464,24 @@ your own master file when the image is built.
   With the combat readout on (the default) its line says where it gave up: its place and yours, the
   gap between the two bodies and how high your feet are over its own, so a flight in the open can
   be told from a player out of reach on a rock.
+- A target on another floor (v0.0.79; `dbg combat ways off` takes it away). A fighter walks straight at its target and round
+  what stands in the way. With you on a gallery or a walk over its head that brings it to the spot under you, where it
+  can neither strike nor shoot, and there it stayed: a skeleton archer in the Andrano Ancestral Tomb did, with the stairs
+  up to you in the same room. In the original a fighter in range and in sight needs no way; any other walks the way
+  planned from where it stands, which takes the stairs, and only with no way at all does it stay near you or flee
+  (reference: `aicombat.cpp`). Here a walking fighter asks its room's path grid when you are out of its
+  sight and more than 32 map units above or below its feet, or when its straight walk is lost. It goes from grid point
+  to grid point, faces the way it walks and leaves the way as soon as you are in its range and in sight, or on its floor
+  in sight with the line between you clear. Where the grid has no point on your floor that it can come to, it does as
+  before. The limits: one search of the grid per fighter per second at most, and none while you are in its range and in
+  sight; up to 16 points of the way are kept and walked in between; all the fighters together look at no more than 64
+  points in a frame. A larger grid is therefore searched over several frames, one fighter's search at a time: until its
+  way is found a fighter walks on as before, and one whose straight walk is lost stands and does not flee. Flyers, swimmers and everyone outdoors keep their
+  own way. `dbg combat` says it on its "Ways over the room's path grid" line: the searches, the ways taken, the points
+  walked to, the ways ended and given up, the searches that found none, the grid held with its bytes, and the most
+  points looked at in one frame. The cost: one search reads every point of the room's grid once (58 points in that
+  tomb; the median room has 24, the largest 217), one to seven box traces for its start, and the time and memory in
+  [NPC pathfinding](NPC_PATHFINDING.md#a-fighters-way-in-a-room-v0079).
 - Chases beyond the collision (v0.0.76). Outdoors the game holds the collision of the ground only around you (as far
   as the view distance plus a margin, about 396 units at the default view distance of 300), while a fight can start
   farther out. Before v0.0.76 a walking fighter out there found no ground under any step, its route search gave up and
@@ -1304,7 +1331,9 @@ their middles); from 30 to 45 units between the middles a person's head top is 9
 middle and its waist 9 to 16 below it. Only a tall person pressed right up against the player (under about 20 units
 between the middles) has the top of its head out of the view. The view turns
 and tilts toward that point as the mouse turns it, at most 360 degrees a second. A swing starts only within reach, turned to the aim point (12 degrees across,
-24 up or down) and with the crosshair on the target by the same pick the inspect HUD uses (`dbg hud on`); when the
+24 up or down) and with the crosshair on the target by the same pick the inspect HUD uses (`dbg hud on`), here from the
+player's own eye along his view, as his blow takes them, whatever camera draws the picture (up to v0.0.79-dev2 it was
+the drawn view's: under [`dbg cam fight`](CAMERA_MARKS.md#fight) a thin enemy was met only by chance); when the
 crosshair holds something else (a post, another actor) the player waits two seconds, then walks round the target at
 its striking reach, as a player walks round a companion standing in front: the view held on the target, a step to one
 side (first away from what holds the line), walking in when the gap is over 70 % of the reach and stepping back under
@@ -1352,6 +1381,15 @@ near after a swing has begun gets the view turned off where she will be at the h
 hit lands (`... comes near the blow's way T s before its hit (gap G): the view turned off her`); that blow then finds
 no one. The game's hit rule and the hands are as they are. Up to v0.0.75-dev2 a swing started on the one frame whose
 blow read clear, and a companion at the column's edge was struck once in the Black Shalk Cornerclub.
+One who stands behind the enemy does not hold the swing: the blow takes the nearest body in its way, so it cannot meet
+him unless he comes nearer than the enemy before the hit (his gap less his own way in that time, against the enemy's
+gap and the way the enemy can fall back, with 8 units to spare, so that two who stand side by side still count). When
+another's blow fells the enemy in the middle of a swing, the view turns off the one behind until the hit. Up to
+v0.0.79-dev2 anyone within the reach and the column counted: in the same club a guest at a gap of 31 behind the thugs
+(gap 11 to 18) held every swing for 14 seconds and then for 30.
+While the swing waits for a clear line, the trace's first words name who holds it: `aiming (NAME, entity N, holds the
+swing)`, `walking round it (NAME, entity N, holds the swing)`, or `(the blow finds no one)`; `aiming (the crosshair is
+not on it)` is left for a wall, an object or nothing under the crosshair. `dbg fightallhostiles status` says the same.
 The blow's own rule must take the target too: before a swing the fight asks
 which actor the swing's hit would take now, by the hit mode the swing uses (the crosshair's column, its ray, the hit
 cone, or the original's cone), and when that is another actor (a companion standing nearer in the crosshair's column)
@@ -1368,8 +1406,10 @@ run with the HUD on never swung. Each player of the button (a fight, autoheal, t
 lets go of its own hold only, so one that ends, or a stance request, never takes the button from another (up to
 v0.0.74-dev2 the strike ring's own `dbg ready` did). The swings come
 in turn as the three attacks by the player's movement rule (standing: chop; strafing, left and right in turn: slash;
-moving forward: thrust), unless "always use the best attack" is on. With hold to block chosen (`aw_combat_block 1`) and a
-shield carried, Block is held while the enemy winds up a blow. With the automatic block, the default, the shield blocks by
+moving forward: thrust), unless "always use the best attack" is on. With hold to block chosen (`aw_combat_block 1`), a
+shield and a one-handed weapon, Block is held while the enemy winds up a blow. With bare hands or a two-handed weapon the
+button raises no shield, so the swing goes on (up to v0.0.79-dev2 it was held back for a block that could not come).
+With the automatic block, the default, the shield blocks by
 itself and the swing goes on, and so it does under a shot or a spell, which no shield blocks (before v0.0.79-dev2 the
 blow was held back in both cases). After every third swing the player steps back out of reach for half a second. A walk
 that does not close in sidesteps, left and right in turn; after 10 seconds without getting nearer the target counts as not

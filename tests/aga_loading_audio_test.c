@@ -20,6 +20,7 @@ void SNDDMA_Submit(void){submits++;}
 void CDAudio_Update(void){refills++;}
 void AW_AudioLate(int n){late+=n;}
 void AW_SpeechStop(int a,int b){}
+void AW_SpeechShiftVoice(int a,int b,int c){}   /* a late start moves its voice (snd_dma.c S_LateStarts) */
 void Q_memset(void *p,int value,int n){memset(p,value,n);}
 int AW_MovieActive(void){return movie;}
 int AW_MovieDebugActive(void){return 0;}

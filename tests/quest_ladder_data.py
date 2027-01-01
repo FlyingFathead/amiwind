@@ -36,7 +36,7 @@ CHAIN_STEPS = 1128    # chain_lines expands it to that many steps (296 before ru
                      # Balmora gave way to one below them and the hasphat talk waited once per line, v0.0.77; 873
                      # before leg 9 walked the waypoint file balmora_east_to_caius, WALK-WEDGED-BALMORA-CAIUS-77)
 BOX = 'quests/main/chain_to_puzzle_box'
-BOX_STEPS = 1648     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
+BOX_STEPS = 1668     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
                      # reserve; 560 before rung 1's legs 6 and 7 had road points, 888 before the ark road's points,
                      # 1789 before leg 9's stairs into Balmora and the hasphat talk (v0.0.77, as CHAIN_STEPS)
                      # and its crank, 1497 before rung 1's legs 3, 4, 5, 8 and 9 and the ark road's cut stretch had
@@ -68,7 +68,7 @@ START_NEEDS = 'the ship, the docks and the census office played'
 SEYDA_RELEASED = {'map': 'seyda', 'journal': {'A1_1_FindSpymaster': 1},
                   'items': {'bk_a1_1_caiuspackage': 1, 'gold_001': 87, 'chargen dagger': 1}}
 NOTES = 'quests/main/from_puzzle_box_to_hasphat_notes'
-NOTES_STEPS = 179    # tools/macro_library.py expands it to that many steps (150 before the road back's points, 670
+NOTES_STEPS = 189    # tools/macro_library.py expands it to that many steps (150 before the road back's points, 670
                      # before its cut stretch east of Balmora, 679 before leg 3 walked the library's road
                      # arkngthand_to_fighters, v0.0.79)
 # what the waypoint save puzzle_box holds (the state at the end of the box chain's run, as its kept rung checks it)
@@ -97,7 +97,7 @@ SHARN_ERRAND = {'map': 'bmmages', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_An
                 'items': {'fireblade': 1, 'sc_taldamsscorcher': 2, 'sc_vitality': 2, 'gold_001': 287,
                           'iron battle axe': 1}}
 CULT = 'quests/main/from_llevule_skull_to_sharn_notes'
-CULT_STEPS = 1017     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
+CULT_STEPS = 1027     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
                      # legs 5 and 6 of the road back had road points, 511 before legs 2, 3, 4, 7 and 8 had theirs,
                      # 808 before leg 8's four points on the stairs into Balmora gave way to one below them (v0.0.77),
                      # 784 before leg 8 walked the waypoint file balmora_east_to_caius (WALK-WEDGED-BALMORA-CAIUS-77)
@@ -262,6 +262,9 @@ PLACES = {
     3376: ('door', 'ex_common_door_01', 'vf1017', '0,-7', 'Ascadian Isles Region', '-317 -928 411', '2829 -56960 1644'),
     368294: ('door', 'in_c_door_wood_square', 'ri17582fcd43', None, None, '219 -41 189', None),
     368078: ('person', 'mebestian ence', 'ri17582fcd43', None, None, '129 -83 191', None),
+    113973: ('door', 'ex_common_door_01', 'seyda', '-2,-9', 'Bitter Coast Region', '-88 700 111', '-12296 -70033 444'),
+    331473: ('person', 'arrille', 'tradehouse', None, None, '-64 -65 34', None),
+    331479: ('door', 'ex_nord_door_01', 'tradehouse', None, None, '-68 28 60', None),
 }
 
 
@@ -307,6 +310,10 @@ BEHIND = {32637: ('bmcaius', None),   # None: the done line's place is Caius's o
                                  '210, facing W'),
           368294: ('vf1017', 'map vf1017, Exterior, cell 0,-7 (Ascadian Isles Region), local -318 -897 411, global 2826 '
                              '-56836 1643, facing S'),
+          113973: ('tradehouse', 'map tradehouse, Interior, cell "Seyda Neen, Arrille\'s Tradehouse", local -61 -3 54, '
+                                 'facing S'),
+          331479: ('seyda', 'map seyda, Exterior, cell -2,-9 (Bitter Coast Region), local -284 396 83, global -12400 '
+                            '-70096 332, facing N'),
           322676: ('seyda', 'map seyda, Exterior, cell -1,-9 (Bitter Coast Region), local 2614 1372 175, global -810 '
                             '-66192 700, facing NE'),
           # the walked way to the Library and back (the doors' destinations in the master, as locals)
@@ -389,6 +396,7 @@ def outdoors(mp):
 
 
 ROOMS = {'bmrazorhole': 'Balmora, The Razor Hole', 'ri17582fcd43': 'Pelagiad, Mebestien Ence: Trader',
+         'tradehouse': 'Seyda Neen, Arrille\'s Tradehouse',
          'bmravirr': 'Balmora, Ra\'Virr: Trader',
          'vqi016': 'Vivec, Jobasha\'s Rare Books', 'rie9133221ca': 'Ald-ruhn, Codus Callonus: Bookseller',
          'bmtemple': 'Balmora, Temple', 'bmnalcarya': 'Balmora, Nalcarya of White Haven: Fine Alchemist',
@@ -560,6 +568,10 @@ def leg_points(entry, stage, n):
 
 
 WALK_GOODBYE = ['if screen dialogue', 'dbg autodialogue guided goodbye', 'waitfor line "Autodialogue: done" timeout 120', 'end']
+
+
+# a fight's end line waited for, and read for how it ended (seg_walked_door_leg): no kill by a command
+FIGHT_READS = ('waitfor line "killed, ', 'if line ", 0 killed, "')
 
 
 def without_walk_goodbyes(texts):
@@ -792,7 +804,8 @@ BARTER_SUCCESS = 1
 # (2026-12-19), the value the Sell page's offer is worked out from (aw_mwhost.c ware_of: the record's, the condition
 # not counted); the thugs' gear of rung 10 (their NPC_ inventories: urven davor, ethys savil, favel gobor), the iron
 # battle axe of rung 2, which the silver war axe of rung 7 replaced, and the two Scrolls of Taldam's Scorcher Sharn
-# gra-Muzgob gives for her errand, which no rung reads; and rung 49's sale in Dagon Fel (the coordinator's decisions of
+# gra-Muzgob gives for her errand, which no rung reads; the thugs' throwing knives and stars, sold after their gear
+# where the fight left any (never counted in the ledger); and rung 49's sale in Dagon Fel (the coordinator's decisions of
 # 2026-12-19): the Bonebiter Bow of rung 16 and the two Scrolls of Vitality of Sharn's errands, which no later rung and
 # no quest of the masters reads; and rung 50's sale in Tel Mora (the coordinator's decision of 2026-12-19): the four
 # Standard Restore Agility of rung 15, which no filter or script of the masters names, and the Corprus weepings of rung
@@ -808,6 +821,7 @@ SOLD = {'sc_taldamsscorcher': ('Scroll of Taldam\'s Scorcher', 74),
         'netch_leather_cuirass': ('Netch Leather Cuirass', 35),
         'netch_leather_boiled_cuirass': ('Boiled Netch Leather Cuirass', 37),
         'steel shortsword': ('Steel Shortsword', 40), 'iron battle axe': ('Iron Battle Axe', 50),
+        'steel throwing knife': ('Steel Throwing Knife', 4), 'steel throwing star': ('Steel Throwing Star', 3),
         # rung 53's sales in Tel Mora (the coordinator's decisions of 2026-12-20): what no INFO condition or script of
         # the three masters reads after Sul-Matuul's third trial (the reading of 2026-12-20): the four Scrolls
         # of Ondusi's Unhinging of rung 47, Progress of Truth of rung 11 (Caius's orders need it absent), the House
@@ -862,6 +876,18 @@ MERCHANT_GOLD = {"ra'virr": 600, 'heifnir': 700, 'daynali dren': 3999, 'berwen':
                  'dileno lloran': 500, 'audenian valius': 850, 'janand maulinie': 650, 'dronos llervu': 1050,
                  'rilvase avani': 350, 'nilvyn drothan': 150, 'craeita jullalian': 400,
                  'faras thirano': 1400, 'galore salvi': 650, 'galbedir': 900}
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the armour before the tomb (quests/main/from_tax_gold_to_armour): Arrille of Seyda
+# Neen (Morrowind.esm, NPC arrille: a level 15 High Elf Trader of no faction, disposition 50, Mercantile 20, Luck 40,
+# Personality 83, gold 800) and the pieces the crate 371117 and the basket 331661 of his tradehouse hold
+TRADERS['arrille'] = (50, 'High Elf', (20, 40, 83))
+MERCHANT_GOLD['arrille'] = 800
+WARES['arrille'] = {'imperial_chain_cuirass': ('Imperial Chain Cuirass', 90, 1), 'chitin cuirass': ('Chitin Cuirass', 45, 1),
+                    'iron_shield': ('Iron Shield', 34, 1), 'iron_helmet': ('Iron Helmet', 30, 1),
+                    'imperial_chain_coif_helm': ('Imperial Chain Coif', 35, 1), 'chitin boots': ('Chitin Boots', 13, 1),
+                    'chitin pauldron - left': ('Chitin Left Pauldron', 16, 1),
+                    'chitin pauldron - right': ('Chitin Right Pauldron', 16, 1),
+                    'chitin guantlet - left': ('Chitin Left Gauntlet', 9, 1),
+                    'chitin guantlet - right': ('Chitin Right Gauntlet', 9, 1)}
 # the Tribunal ladder's gold rung (STORYLINE-SMOKE-STACK-73, quests/tribunal/from_hideout_jumps_to_db_gear_sold): the
 # smith Bols Indalen in Mournhold's Craftsmen's Hall (his record's stats, Tribunal.esm: a level 15 Dark Elf Smith of no
 # faction), his own gold, and the Dark Brotherhood armour the Manor District's assassins wear (Tribunal.esm ARMO: the
@@ -1026,6 +1052,25 @@ def prices(speaker, value, count=1, ranks=None, after=0, buying=True):
     return [asked(speaker, value, buying=buying, ranks=ranks, trades=after + k) for k in range(count)]
 
 
+def buy_floor(speaker, value, reserve, ranks=None):
+    """The gold the purse must hold before a purchase of VALUE from SPEAKER so that RESERVE stays after it, whatever he asks
+    (quests/main/seg_buy_fitting, FLOOR): the reserve and his price with a weapon drawn (fDispWeaponDrawn off his
+    disposition), the one thing on the way to him that raises it."""
+    return reserve + asked(speaker, value, ranks=ranks, trades=int(TRADE['settings']['fDispWeaponDrawn']))
+
+
+def fitting(spec, purse, ranks=None):
+    """The pieces of a buy stage's spec 'order' the PURSE buys, one of each in the order, each while it holds the piece's
+    gold floor (buy_floor): ((piece, 1), ...)."""
+    out, who = [], spec['speaker']
+    for item in spec['order']:
+        value = WARES[who][item][1]
+        if purse >= buy_floor(who, value, spec['reserve'], ranks):
+            purse -= asked(who, value, ranks=ranks, trades=len(out))
+            out.append((item, 1))
+    return tuple(out)
+
+
 def paid(speaker, item, count=1, quest=None, after=0):
     """The gold SPEAKER's page takes for COUNT of ITEM (WARES' value, as the page asks it, with the player's faction
     ranks as the rung QUEST starts, AFTER trades before in the conversation): the model's own price."""
@@ -1103,9 +1148,15 @@ def ladder_gold(last):
                 if m:
                     n = int(m.group(1))
                     changes.append((spec['id'], -n if 'removed' in pat else n, 'reward or tribute'))
+            if spec['kind'] == 'loot':   # a body the game places dead, its gold exact (stage_loot)
+                changes.append((spec['id'], spec['purse_rise'], 'the gold on the body of %s' % spec['body']))
             if spec['kind'] in ('buy', 'sell'):   # one conversation: each trade raises the next one's disposition
                 trades, who = 0, spec['speaker']
-                for item, count in spec.get('wares') or ((spec['item'], spec.get('count', 1)),):
+                wares = spec.get('wares')
+                if spec.get('order'):   # the pieces the purse of this moment buys with its reserve kept
+                    wares = fitting(spec, sum(c for _, rows in out for _, c, _ in rows) + sum(c for _, c, _ in changes),
+                                    ranks)
+                for item, count in wares if wares is not None else ((spec['item'], spec.get('count', 1)),):
                     buying = spec['kind'] == 'buy'
                     value = WARES[who][item][1] if buying else SOLD[item][1]
                     each = prices(who, value, count, ranks, trades, buying)
@@ -1166,7 +1217,8 @@ def ladder_gold(last):
 # by a counted sale of loot or named as a gap with its size): the rungs where the gold at the asked prices runs short and
 # no counted sale of loot picked up on the road covers it yet. Each is named here; its size is the ledger's own
 # (ledger()), never typed. None since rung 15's sale (gearsale, the coordinator's decision of 2026-12-19: the two
-# Exclusive Restore Health of rung 20 left on Folvys Andalor's page, the thugs' gear of rung 10 sold to Ra'Virr): up to
+# Exclusive Restore Health of rung 20 left on Folvys Andalor's page, the thugs' gear of rung 10 sold to Ra'Virr; since
+# v0.0.79 sold in rung 10, stage thugsale, rung 15's sale the axe and the scrolls): up to
 # then rung 16 (the healing for the wraith on Nibani Maesa's page) lacked 67 and rung 18 (the two rides back to Caius,
 # paid before his 800) 49. The tomb's foes (quests/main/tomb_walk_to_llevule_skull) are fought only when they attack,
 # so no body there is certain, and loot that may not be there is never counted.
@@ -1250,6 +1302,20 @@ GOLD_FLOORS = {'quests/main/from_ahemmusa_nerevarine_to_zainab_task',
                'quests/main/from_telvanni_named_to_telvanni_hortator', YNGLING, DREN, CURIO, SARYONI, GHOSTGATE_KIT,
                'quests/main/from_ghostgate_to_ghostgate_blessed', KEENING_SOLD, KEENING_SOLD_ON_FOOT,
                FACILITY}
+
+# A sale's check that asks what a later rung's purchase needs, never the ledger's figure: (rung, stage): (the merchant of
+# the next purchase, its ware, the gold that must stay after it). Rung 10's sale of the thugs' gear (since v0.0.79): in
+# play the purse there was 19 under the ledger's (210 of 229) and the gear's wear lowers its offers, so the check asks
+# what leaves 60 gold after Progress of Truth at Jobasha's highest price, for the ride of rung 12 and the next
+STAGE_FLOORS = {('quests/main/from_mehra_milo_to_huleeya', 'thugsale'): ('jobasha', 'bk_progressoftruth', 60)}
+
+
+def stage_floor(quest, sid):
+    """The gold the check of the stage SID of the rung QUEST asks by STAGE_FLOORS, None where it names none."""
+    if (quest, sid) not in STAGE_FLOORS:
+        return None
+    who, item, reserve = STAGE_FLOORS[(quest, sid)]
+    return buy_floor(who, WARES[who][item][1], reserve)
 
 
 def gold_floor(quest, sid):
@@ -1443,6 +1509,13 @@ ITEM_EFFECTS = {'Shadow Shield': ((39, 1, 20), (77, 5, 20)),
 SUMMONED = {113: 'golden saint_summon'}
 SECONDS_A_STEP = 0.5   # the model's clock for the effects' seconds left: each step line half a second
 MAGIC_LIST = ('aw_magicfx spell list', 'dbg cast spell list')   # the Magic list's read-out (aw_cast.c spell_command)
+
+
+def echo_printed(words):
+    """What the console prints for an echo (cmd.c Cmd_Echo_f): the parser's tokens (common.c COM_Parse), a space after each.
+    A colon, a bracket or an apostrophe is a token of its own: 'leg 1: up' is printed 'leg 1 : up '."""
+    return ''.join((m.group(0) if m.group(1) is None else m.group(1)) + ' '
+                   for m in re.finditer(r'''"([^"]*)"?|[{}()':]|[^\s{}()':]+''', words))
 
 
 class MadeRun:
@@ -1914,8 +1987,9 @@ class MadeRun:
                 g['health'], g['hostile'] = min(was + 5, full), True
                 return [start, 'rest: ended: the wilderness roll after 1 of %d hours: sleep list ex_bittercoast_sleep, '
                                '12 of 100; creature: nix-hound; at map %s, Exterior' % (hours, g['map']),
-                        'dbg rest: after: health %d/%d, magicka 40/40, fatigue 180/180; 1 of %d hours passed; now 17 Last '
-                        'Seed (Day 2) 11 a.m.; 30 frames, 30 of them asleep (GetPCSleep 1)%s' % (
+                        'dbg rest: after: health %d/%d, magicka 40/40, fatigue 180/180; interrupted after 1 of %d hours '
+                        '(the wilderness roll); now 17 Last Seed (Day 2) 11 a.m.; 30 frames, 30 of them asleep '
+                        '(GetPCSleep 1)%s' % (
                             g['health'], full, hours, '; NOT healed: health %d/%d, below its maximum' % (
                                 g['health'], full) if g['health'] < full else '; healed: health at its maximum'),
                         'dbg rest: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)']
@@ -1947,7 +2021,7 @@ class MadeRun:
                     'again once none is near, 300 s at most); nothing restored by it' if g['autorest'] else
                     'dbg autorest: off (0 rests until healed asked, 0 healed)']
         if text.startswith('echo '):
-            return [text[5:]]
+            return [echo_printed(text[5:])]
         if text == 'dbg goto status':   # quests/main/seg_walked_door_leg's loop: the walk before it has ended
             return ['goto: nothing runs']
         if text == 'dbg aw hors':
@@ -2170,9 +2244,12 @@ class MadeRun:
         if kind in ('health', 'fatigue'):   # aw_exec_values.c: the player's own numbers, 80 and 180 unless a run says so
             full = g.get('health_max', 80) if kind == 'health' else 180
             have, (op, num) = g.get(kind, full), arg.split(' ', 1)
+            shown = '%s %s of %d' % (kind, ('%.1f' % have).replace('.0', ''), full)   # number_text
+            if num.endswith('%'):       # of the player's own maximum
+                have, num = have / full * 100.0, num[:-1]
             ok = {'=': have == float(num), '>': have > float(num), '>=': have >= float(num), '<': have < float(num),
                   '<=': have <= float(num), '!=': have != float(num)}[op]
-            return ok, '%s %d of %d' % (kind, have, full)
+            return ok, shown
         if kind in ('journal', 'item'):
             ident, op, num = arg.rsplit(' ', 2)
             ident = ident.strip('"')
@@ -2222,7 +2299,7 @@ class MadeRun:
                     self.lines.append('batch %s step %d/%d skipped: %s' % (bid, i, len(hsteps), ht))
                     continue
             elif ht.startswith('echo '):
-                out = [ht[5:]]
+                out = [echo_printed(ht[5:])]
                 self.lines += out
             elif ht.startswith('if line '):
                 ok = ht[8:].strip('"') in ''.join(out)
@@ -2694,11 +2771,12 @@ class LevelRun(MadeRun):
 
 
 TOMB = 'quests/main/tomb_walk_to_llevule_skull'
-TOMB_STEPS = 1354    # tools/macro_library.py expands it to that many steps (each until's body once); 264 up to
+TOMB_STEPS = 1392    # tools/macro_library.py expands it to that many steps (each until's body once); 264 up to
                      # v0.0.74, with a console facing before each hinged door; 326 before legs 5 and 6 of the road
                      # had road points, 750 before legs 3, 4 and 7, the shop's road, the crossroads' and the tomb
                      # door's had theirs, 1095 before legs 2 and 3 walked the library's road out of Balmora
-                     # (guild_to_arkngthand, v0.0.79)
+                     # (guild_to_arkngthand, v0.0.79), 1354 before each hinged door was looked at first, 1364 before
+                     # a foe out of his reach held no walk up (seg_tomb_fight_on)
 # DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: each hinged door's leaf closed, in map local units (the door model's box,
 # tools/mesh_convert.py, placed by the master's position and yaw, divided by four): X from, X to, the Y of its face on
 # the side the route comes from (the leaf is 2 units thick behind it)
@@ -2729,6 +2807,85 @@ def in_swing(ref, at):
         return False
     nx, ny = min(max(hx, x0), x1), min(max(hy, y0), y1)
     return (nx - hx) ** 2 + (ny - hy) ** 2 < TOMB_LEAF ** 2
+
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: every hinged door of the tomb (in_velothismall_ndoor_01, all CHIM placements): its hinge
+# (map local, as dbg door list prints it), its leaf closed (X from, to, Y from, to: the model's collision table at the
+# placed yaw) and a place to use it from on each side, out of the leaf's swing: first on the side it swings into, then on
+# the other. Found on the v0.0.79-dev1 build's room with the engine's own trace (chim_placed_trace.c): the player's box
+# against the leaf at each of its 91 whole degrees, the leaf in reach and in sight, and the straight way on through the
+# open doorway free. Four of the corridors are as wide as the doorway: there the place lies past the use's 40 units, and the
+# use walks the last ones and stops clear of the leaf too
+TOMB_DOORS = {
+    322677: ((720, 1537, 3504), (687.6, 720.2, 1534.6, 1538.4), (692, 1585, 3526), (688, 1507, 3520)),
+    332323: ((688, 1727, 3504), (687.8, 720.4, 1725.6, 1729.4), (716, 1679, 3520), (700, 1757, 3520)),
+    332327: ((799, 1392, 3312), (797.6, 801.4, 1359.6, 1392.2), (783, 1336, 3332), (831, 1386, 3328)),
+    332329: ((656, 1217, 3312), (623.6, 656.2, 1214.6, 1218.4), (604, 1241, 3336), (630, 1187, 3328)),
+    332331: ((272, 1409, 3440), (239.6, 272.2, 1406.6, 1410.4), (222, 1433, 3456), (250, 1377, 3456)),
+    332333: ((400, 1601, 3504), (367.6, 400.2, 1598.6, 1602.4), (370, 1649, 3522), (370, 1571, 3520)),
+    332335: ((400, 1601, 3408), (367.6, 400.2, 1598.6, 1602.4), (370, 1649, 3424), (370, 1571, 3424))}
+
+# The two doors the trial goes through: a point before the open doorway and one past it, the walk between them by the
+# forward key (quests/main/seg_tomb_trial_through). The player's box goes through from 24 to 10 units west of the hinge
+# and nowhere else, from either side: the engine's trace over the v0.0.79-dev1 room ri8c361151ce, both leaves at 90
+# degrees, one unit at a time (247 and 263 stop at 332331, 631 and 647 at 332329)
+TOMB_THROUGH = {332331: ((258, 1437), (257, 1376)), 332329: ((642, 1245), (641, 1184))}
+TOMB_FREE = (-24, -10)
+
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the boxes the crosshair's pick takes the tomb's undead by (aw_inspect.c model_hit: the
+# drawn model's frame box, its front along +Y), from the v0.0.79-dev1 build's models: low and high corner, map units
+TOMB_BOXES = {'skeleton': ((-5.6, -13.0, -0.8), (6.6, 9.5, 33.5)), 'ancestor_ghost': ((-20.8, -31.6, -9.7), (18.9, 19.2, 42.9))}
+
+
+def fight_camera_meets(box, gap, side, tilt):
+    """Whether the middle ray of dbg cam fight at rest (aw_cam_rules.c AW_CamFightGoal: through the middle between the two, SIDE
+    degrees off their line, TILT down) meets the BOX of a foe that faces the player GAP units from him, bounds to bounds"""
+    (lo, hi), apart = box, gap + 2 * 7.32
+    c, t = math.radians(side), math.radians(tilt)
+    # the foe at 0 0 0 facing +Y, the player APART in front of him, his middle 16.6 over the floor
+    ray = (math.sin(c) * math.cos(t), -math.cos(c) * math.cos(t), -math.sin(t))
+    near, far = -1e9, 1e9
+    for at, d, a, b in zip((0, apart / 2, 16.6), ray, lo, hi):
+        if abs(d) < 1e-9:
+            if not a <= at <= b:
+                return False
+            continue
+        near, far = max(near, min((a - at) / d, (b - at) / d)), min(far, max((a - at) / d, (b - at) / d))
+    return near <= far
+
+
+def outline_gap(a, b):
+    """The distance on the level between two convex outlines (corner lists), 0 when they meet."""
+    for p in (a, b):
+        for i in range(len(p)):
+            nx, ny = p[i][1] - p[i - 1][1], p[i - 1][0] - p[i][0]
+            pa, pb = [nx * x + ny * y for x, y in a], [nx * x + ny * y for x, y in b]
+            if max(pa) < min(pb) or max(pb) < min(pa):
+                best = 1e9
+                for q, r in ((a, b), (b, a)):
+                    for x, y in q:
+                        for k in range(len(r)):
+                            (x0, y0), (x1, y1) = r[k - 1], r[k]
+                            t = ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2)
+                            t = max(0.0, min(1.0, t))
+                            best = min(best, math.hypot(x - x0 - t * (x1 - x0), y - y0 - t * (y1 - y0)))
+                return best
+    return 0.0
+
+
+def leaf_gap(ref, at, step=3):
+    """How far the player's box at AT (map local X Y) stays from REF's leaf on the level while it opens: the least over
+    every STEP degrees of its quarter turn (engine/aga/src/aw_hinged_door.c pose: the yaw falls, clockwise from above)."""
+    (hx, hy, _), (x0, x1, y0, y1), _, _ = TOMB_DOORS[ref]
+    w, d = TOMB_PLAYER
+    me = [(at[0] - w, at[1] - d), (at[0] + w, at[1] - d), (at[0] + w, at[1] + d), (at[0] - w, at[1] + d)]
+    least = 1e9
+    for a in range(0, 91, step):
+        c, s = math.cos(math.radians(-a)), math.sin(math.radians(-a))
+        least = min(least, outline_gap(me, [(hx + c * (x - hx) - s * (y - hy), hy + s * (x - hx) + c * (y - hy))
+                                            for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]))
+    return least
 
 
 def tomb_side(at):
@@ -2765,6 +2922,7 @@ class TombRun(MadeRun):
         self.stand, self.yaw = None, None
         self.room = 0          # the side of the doors the player is on: 0 before 332331, 1 between, 2 past 332329
         self.held = set()      # the doors whose leaf the player holds, standing in its swing
+        self.kind, self.stuck = 'CHIM', set()   # dbg door list's word for the doors; the leaves something else holds
 
     def facing_the_leaf(self, ref):
         """1 when the player stands in front of REF's leaf, on the route's side within the use's reach (the use turns
@@ -2773,6 +2931,8 @@ class TombRun(MadeRun):
             return False
         lo, hi, face = TOMB_LEAVES[ref]
         x, y = self.stand
+        if math.hypot(x - TOMB_DOORS[ref][2][0], y - TOMB_DOORS[ref][2][1]) <= 12:   # beside the doorway, off its free end
+            return True
         return lo < x < hi and 0 < y - face <= 40
 
     def blocked(self, ref, how):
@@ -2819,6 +2979,13 @@ class TombRun(MadeRun):
             self.stand = self.walk_ends.get(goal, goal)
             self.held = {r for r in self.held if in_swing(r, self.stand)}   # out of its swing, the leaf turns on
             return ['Walk to: %s %s.' % m.groups(), 'Walk to: reached.']
+        if text == 'dbg door list':      # aw_hinged_door.c, read only: each leaf's angle, the word for a turn, its hinge
+            chim = len(TOMB_DOORS) if self.kind == 'CHIM' else 0
+            return ['Hinged doors: 1128 in the table, 7 here (%d room map edicts, %d CHIM placements), 0 moving' % (
+                len(TOMB_DOORS) - chim, chim)] + ['  %d %s %s lock 0 at %d %d %d' % (
+                    d, self.kind, '0/90 deg' if d not in self.open_doors else
+                    '17/90 deg opening' if d in self.stuck or d in self.held else '90/90 deg', *row[0])
+                    for d, row in TOMB_DOORS.items()]
         m = re.match(r'^dbg aim (\d+) (-?\d+)$', text)
         if m:   # aw_debug.c aim: the view set, no line
             self.yaw = int(m.group(1))
@@ -3083,14 +3250,19 @@ MILO_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5 
 
 
 HULEEYA = 'quests/main/from_mehra_milo_to_huleeya'
-HULEEYA_STEPS = 247 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
+HULEEYA_STEPS = 414 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
                     # door by door, and four seg_door_leg calls with the scene's sleep and load in each try; 199 since
                     # Jobasha's door waits on her journal (FOLLOWER-ARRIVES-IN-PLAYER-WAY-74, the 2026-12-17 fix5 run
-                    # ended 199 of 199 steps); 211 before the thugs' bodies were looted (five dbg npcloot, each with
-                    # its two waits, the still and the checks of what is carried)
+                    # ended 199 of 199 steps); 211 before the thugs' bodies were looted; 247 while that was five
+                    # searches by name (up to v0.0.79-dev2); since then three rounds over the three bodies, each
+                    # search in an if of its own, the still and the checks of what is carried; 291 before the gear
+                    # was sold in this rung (stages saleroad, thugsale and shopback)
 HULEEYA_REF = 217856
 CLUB_DOOR = 217865     # the Black Shalk Cornerclub's door to the Foreign Quarter Lower Waistworks
 SHOP_DOOR = 216250     # the Lower Waistworks' door to Jobasha's Rare Books
+MIUN_REF = 218883      # Miun-Gei in his shop in the Lower Waistworks, who buys the thugs' gear
+PLACES[MIUN_REF] = ('person', 'miun_gei', 'vqi017', None, None, '12 -57 -26', None)
+ROOMS['vqi017'] = 'Vivec, Miun-Gei: Enchanter'
 THUGS = {217852: 'urven davor', 217853: 'ethys savil', 217854: 'favel gobor'}
 # their bodies' things (their NPC_ inventories, Morrowind.esm; no gold), what dbg npcloot finds on them
 THUG_GEAR = {217852: {'steel shortsword': 1, 'netch_leather_boiled_cuirass': 1, 'netch_leather_greaves': 1,
@@ -3100,8 +3272,8 @@ THUG_GEAR = {217852: {'steel shortsword': 1, 'netch_leather_boiled_cuirass': 1, 
                       'steel throwing star': 20},
              217854: {'steel dagger': 1, 'netch_leather_cuirass': 1, 'netch_leather_boots': 1,
                       'common_shirt_02_hh': 1, 'common_pants_02': 1}}
-# what the rung's npcloot takes off them (all but the thrown weapons, whose count the fight leaves unknown), carried
-# from the save huleeya to rung 15's sale (stage gearsale)
+# what rung 10's sale (stage thugsale) counts on of it: all but the thrown weapons, of which the fight may have spent
+# some
 THUG_LOOT = {}
 for _gear in THUG_GEAR.values():
     for _item, _n in _gear.items():
@@ -3113,6 +3285,8 @@ ROAD_DOORS = {216689: ('vpi011', 'vpi008', 'Interior, cell "Vivec, Hall of Wisdo
               186512: ('vivec_city', 'vqi007', 'Interior, cell "Vivec, Foreign Quarter Lower Waistworks"'),
               216242: ('vqi007', 'vqi005', 'Interior, cell "Vivec, Black Shalk Cornerclub"'),
               218155: ('vqi016', 'vqi007', 'Interior, cell "Vivec, Foreign Quarter Lower Waistworks"'),
+              281812: ('vqi007', 'vqi017', 'Interior, cell "Vivec, Miun-Gei: Enchanter"'),
+              218895: ('vqi017', 'vqi007', 'Interior, cell "Vivec, Foreign Quarter Lower Waistworks"'),
               216218: ('vqi007', 'vivec_city', 'Exterior, cell 3,-10 (Ascadian Isles Region)'),
               137082: ('vivec_city', 'voi024', 'Interior, cell "Vivec, St. Olms Waistworks"'),
               216482: ('voi024', 'voi008', 'Interior, cell "Vivec, St. Olms Canalworks"'),
@@ -3146,6 +3320,7 @@ class HuleeyaRun(MadeRun):
     DEAD: the ones read dead after it, each killed by the player but OTHERS: by another hand, quest_ladder_data.died),
     the two doors, and at Jobasha's her script (FOLLOWS: she came through the door,
     so her script sets 20 there; GREETS: its ForceGreeting opens the window). WALK: the kind of the walks' goto runs.
+    UNDER: {a body: the body that lies on it}: the use key's focus finds the upper one only, until it is disposed of.
     FLOWN: the road's doors (references) whose walk the engine could not go on, so auto took the teleport there."""
 
     TOPICS = {"link:friend's_bookstore": ("friend's bookstore", 7101, 1, 'Huleeya asked me to travel with him.'),
@@ -3158,43 +3333,69 @@ class HuleeyaRun(MadeRun):
              'vqi016': 'Vivec, Jobasha\'s Rare Books'}
 
     def __init__(self, follows=True, greets=True, fought=tuple(THUGS), dead=tuple(THUGS), walk='waypoint-assisted',
-                 flown=(), shut=(), others=(), **kw):
+                 flown=(), shut=(), others=(), under=None, **kw):
         super().__init__(**kw)
         self.follows, self.greets, self.fought, self.dead, self.walk = follows, greets, fought, set(), walk
+        self.under, self.gone = dict(under or {}), set()    # GONE: the bodies disposed of
         self.flown = set(flown)
         self.will_die, self.others = set(dead), set(others)
         self.shut = set(shut)    # bodies (references) whose container does not open for dbg npcloot
         self.bodies = {r: dict(gear) for r, gear in THUG_GEAR.items()}
 
     def loot(self, ref, items):
-        """dbg npcloot REF ITEM... on a thug's body (engine/aga/src/aw_fight.c: its first line, the body opened, each
-        named stack taken, what the body keeps, the result line, the last line at map): a body not dead or not opened
-        fails; a named thing not on it ends with "an item is not on the body"."""
+        """dbg npcloot REF [ITEM...] [dispose] on a thug's body (engine/aga/src/aw_fight.c: its first line, the body
+        opened, each named stack taken, what the body keeps, the result line, the last line at map): a body not dead or
+        not opened fails; a named thing not on it ends with "an item is not on the body". DISPOSE: then the window's own
+        Dispose of Corpse, which takes all that is left and removes the body (its last line names no body's place); a
+        body gone is refused. A body that lies under another (UNDER) is never reached: the search ends after its tries,
+        as in play (v0.0.79-dev2: Favel Gobor under Urven Davor)."""
         name, g = THUGS[ref].title(), self.game
+        dispose, items = items[-1:] == ['dispose'], [x for x in items if x != 'dispose']
+        if ref in self.gone:
+            return ['dbg npcloot: REFUSED: reference %d is not here' % ref]
         first = 'dbg npcloot: %s (reference %d, %s), 40 units away; the limit 60 s' % (name, ref, THUGS[ref])
         at = 'dbg npcloot: at map vqi005, Interior, cell "Vivec, Black Shalk Cornerclub", local 120 -40 -12, facing E ' \
              '090 P:30; %s at 150 -40 -28' % name
         if ref not in self.dead:
             return [first, 'dbg npcloot: FAILED: %s (reference %d) here but not dead' % (name, ref), at]
+        over = self.under.get(ref)
+        if over is not None and over not in self.gone:
+            return [first, 'dbg npcloot: %s (reference %d): no aim on the body: in the use key\'s reach the walk round '
+                    'used its tries and the use key\'s focus stayed on another person or creature: %s (entity 9, '
+                    'reference %d, %s; a body)' % (name, ref, THUGS[over].title(), over, THUGS[over]),
+                    'dbg npcloot: FAILED: %s (reference %d) the use key\'s focus never came onto its body (the reason '
+                    'line above) after 13.1 s: 0 swings, 0 hits, 0 misses, 0 health dealt, 0 taken, 0 blocked, 0 '
+                    'heals; normal play' % (name, ref), at]
         if ref in self.shut:
             return [first, 'dbg npcloot: FAILED: %s (reference %d) its body did not open after 10.0 s: 0 swings, 0 '
                     'hits, 0 misses, 0 health dealt, 0 taken, 0 blocked, 0 heals; normal play' % (name, ref), at]
         body = self.bodies[ref]
         out = [first, 'dbg npcloot: %s\'s body is open: %d items (%d kinds)' % (name, sum(body.values()), len(body))]
         taken, missing = [], 0
+
+        def take(item):
+            n = body.pop(item)
+            out.append('Event: Item added (id: %s, count %d, now %d)' % (item, n, g['items'].get(item, 0) + n))
+            taken.append(n)
+
         for item in items:
             if item not in body:
                 out.append('dbg npcloot: %s is not on %s\'s body' % (item, name))
                 missing += 1
                 continue
-            n = body.pop(item)
-            now = g['items'].get(item, 0) + n
-            out.append('Event: Item added (id: %s, count %d, now %d)' % (item, n, now))
-            taken.append(n)
-        if body:
+            take(item)
+        if dispose:
+            out.append('dbg npcloot: %s\'s body: Dispose of Corpse, %d items on it' % (name, sum(body.values())))
+            for item in list(body):
+                take(item)
+            self.gone.add(ref)
+        elif body:
             out.append('dbg npcloot: %s\'s body keeps %d items' % (name, sum(body.values())))
         counts = '0 swings, 0 hits, 0 misses, 0 health dealt, 0 taken, 0 blocked, 0 heals; looted %d item%s (%d kind%s)' \
                  % (sum(taken), '' if sum(taken) == 1 else 's', len(taken), '' if len(taken) == 1 else 's')
+        if dispose:
+            return out + ['dbg npcloot: OK: %s (reference %d) looted and its body disposed of after 4.4 s: %s; normal '
+                          'play' % (name, ref, counts), at.split(';')[0]]
         if missing:
             return out + ['dbg npcloot: FAILED: %s (reference %d) an item is not on the body after 6.2 s: %s; normal '
                           'play' % (name, ref, counts), at]
@@ -3213,6 +3414,8 @@ class HuleeyaRun(MadeRun):
         g = self.game
         if text == 'dbg levelup':
             return ['Level 3, level progress 5/10']
+        if text == 'player->getitemcount gold_001':
+            return ['getitemcount gold_001 -> %d' % g['items'].get('gold_001', 0)]
         door = road_door(g, text, self.flown)
         if door:
             return door
@@ -3246,7 +3449,8 @@ class HuleeyaRun(MadeRun):
             g['map'] = self.MAPS['works'] if ref == CLUB_DOOR else self.MAPS['shop']
             out = [start, 'interact: done: door used: door (reference %d); %s; %s; route %s' % (
                 ref, self.at(g['map']), self.walk, route)]
-            if ref == SHOP_DOOR and self.follows:     # HuleeyaFollow, run in the shop: Journal 20, ForceGreeting
+            if ref == SHOP_DOOR and self.follows and g['journal'].get('A1_7HuleeyaInformant', 0) < 20:
+                # HuleeyaFollow, run in the shop: Journal 20, ForceGreeting; its follow is done after that
                 out += self.journal(20, 'Huleeya has followed me to Jobasha\'s Rare Books.')
                 if self.greets:
                     g['screen'], g['speaker'] = 'dialogue', 'Huleeya'
@@ -3292,6 +3496,13 @@ class HuleeyaRun(MadeRun):
             ok = any(THUGS[r] == who for r in self.dead)
             return ok, '%s: %s' % (who, 'dead (dead count 1)' if ok else 'alive (dead count 0)')
         return super().condition(cond, out)
+
+
+# rung 10 as the model plays it: the thugs fought, their gear sold to Miun-Gei (stage thugsale)
+HULEEYA_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 11 legs, 11 without a teleport; fights played: '
+                'thugs (3 of 3 foes fought); sales played: %s' % ', '.join(
+                    "thugsale (%d %s to Miun-Gei for %d gold)" % (n, item, sum(each))
+                    for item, n, each in stage_sales(HULEEYA, 'thugsale')))
 
 
 DREAM = 'quests/main/dream_three_from_mehra_milo'
@@ -3447,7 +3658,7 @@ class AddhiranirrRun(MadeRun):
 
 
 REPORT = 'quests/main/from_addhiranirr_to_caius_report'
-REPORT_STEPS = 243 # tools/macro_library.py expands it to that many steps (each until's body once); 87 up to
+REPORT_STEPS = 267 # tools/macro_library.py expands it to that many steps (each until's body once); 87 up to
                    # v0.0.74, its one teleported leg from Vivec; 172 with the book given here; 169 before the walk to
                    # the caravaner had its road points
 # the waypoint run from addhiranirr: the report under orders (the promotion), goodbye
@@ -3544,8 +3755,9 @@ URSHILAKU_TALKS = (
 
 
 RITE = 'quests/main/from_urshilaku_orders_to_bonebiter_orders'
-RITE_STEPS = 538       # tools/macro_library.py expands it to that many steps (each until's body once); 148 up to
-                       # v0.0.74, its one teleported leg from Balmora; 350 before Ra'Virr's two legs and his sale
+RITE_STEPS = 542       # tools/macro_library.py expands it to that many steps (each until's body once); 148 up to
+                       # v0.0.74, its one teleported leg from Balmora; 350 before Ra'Virr's two legs and his sale;
+                       # 568 while the thugs' gear of rung 10 was sold here (13 things, two steps each)
 ZABAMUND_REF, SUL_MATUUL_REF = 130268, 146607
 PLACES[ZABAMUND_REF] = ('person', 'zabamund', 'ri46df5625c0', None, None, '11 150 -58', None)
 PLACES[SUL_MATUUL_REF] = ('person', 'sul-matuul', 'ridb50846d67', None, None, '12 112 -48', None)
@@ -3629,8 +3841,8 @@ RITE_TALKS = (
 
 
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: rung 15 played from Caius's house to Sul-Matuul, no stage held by an intervention
-# since slice 4: the thugs' gear of rung 10, the iron battle axe and two scrolls sold to Ra'Virr on the way (stage
-# gearsale, the two traderoad legs to his door and the two portroad legs back)
+# since slice 4: the iron battle axe and two scrolls sold to Ra'Virr on the way (stage gearsale, the two traderoad
+# legs to his door and the two portroad legs back; up to v0.0.79-dev2 the thugs' gear of rung 10 too)
 RITE_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 13 legs, 13 without a teleport; services used: strider '
              '(Travel to Ald-ruhn, %d gold), striderkhuul (Travel to Khuul, %d gold); purchases played: ajirabuy (1 '
              'p_restore_agility_s from Ajira for %d gold), sharnbuy (3 p_restore_agility_s from Sharn Gra-Muzgob for %d '
@@ -3642,7 +3854,7 @@ RITE_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 13 legs, 1
 
 
 BOW = 'quests/main/from_bonebiter_orders_to_bonebiter'
-BOW_STEPS = 428        # tools/macro_library.py expands it to that many steps (each until's and if's body once); 109 up
+BOW_STEPS = 453        # tools/macro_library.py expands it to that many steps (each until's and if's body once); 109 up
                        # to v0.0.74, its one teleported leg into Juno Burial; 240 with the kit given; 287 before the run
                        # to the caverns had its road points
 WRAITH_REF = 372238
@@ -3719,7 +3931,7 @@ class BowRun(CampRun):
 
 
 NIBANI = 'quests/main/from_bonebiter_to_nibani_test'
-NIBANI_STEPS = 580     # tools/macro_library.py expands it to that many steps (each until's body once); 216 up to
+NIBANI_STEPS = 610     # tools/macro_library.py expands it to that many steps (each until's body once); 216 up to
                        # v0.0.74, its one teleported leg from Juno Burial; 362 before the run to the camp had its
                        # road points
 NIBANI_REF = 130071
@@ -3756,7 +3968,7 @@ NIBANI_TALKS = (
 
 
 SIXTH = 'quests/main/from_nibani_test_to_sixth_house_orders'
-SIXTH_STEPS = 277      # tools/macro_library.py expands it to that many steps (each until's body once); 141 up to
+SIXTH_STEPS = 282      # tools/macro_library.py expands it to that many steps (each until's body once); 141 up to
                        # v0.0.74, its one teleported leg from the camp
 TITLES['A2_2_6thHouse'] = 'Sixth House Base'
 
@@ -3795,7 +4007,7 @@ SIXTH_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5
 
 
 RAESA = 'quests/main/from_sixth_house_orders_to_raesa_report'
-RAESA_STEPS = 212      # tools/macro_library.py expands it to that many steps (each until's body once); 81 up to
+RAESA_STEPS = 222      # tools/macro_library.py expands it to that many steps (each until's body once); 81 up to
                        # v0.0.74, its one teleported leg from Balmora
 RAESA_REF = 352879
 PLACES[RAESA_REF] = ('person', 'raesa pullia', 'rib1fd0c30b5', None, None, '0 126 -30', None)
@@ -3814,7 +4026,7 @@ RAESA_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5
 
 
 MOUTH = 'quests/main/from_raesa_report_to_ilunibi_mouth'
-MOUTH_STEPS = 982      # tools/macro_library.py expands it to that many steps (each until's body once); 105 up to
+MOUTH_STEPS = 995       # tools/macro_library.py expands it to that many steps (each until's body once); 105 up to
                        # v0.0.74, its two teleported legs; 257 without the Ald-ruhn Temple's healers; 363 with her two
                        # Exclusive bought; 361 before the runs to the Temple's door and to Ilunibi had their road points
 BALAN_REF, ILUNIBI_DOOR = 113180, 83166
@@ -3865,7 +4077,7 @@ MOUTH_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 11 legs, 
 
 
 CAVES = 'quests/main/from_ilunibi_mouth_to_souls_rattle'
-CAVES_STEPS = 144      # tools/macro_library.py expands it to that many steps (each until's and if's body once);
+CAVES_STEPS = 159      # tools/macro_library.py expands it to that many steps (each until's and if's body once);
                        # 138 with the thirty potions given
 # the caves' load doors (Morrowind.esm, door_cavern_doors10): the door's room, its placement, the room behind it
 CAVE_DOORS = {380133: ('rie27652d0e2', '-68 -842 828', 'rif29f92c26d'),
@@ -3884,20 +4096,48 @@ class CavesRun(MouthRun):
     hostile stops it and fights); any other walk reaches the door. The door's use (dbg interact ... auto path) loads the
     room behind it, by a walk (full gameplay) or, for the doors in FLOWN, by the teleport fallback. SHUT_AT: the doors
     whose use says nothing happened. FOES: the enemies dbg fightallhostiles takes on, one a fight (aw_fight.c's enemy
-    line names the placed reference, a levelled point's own: engine/aga/src/aw_actors.c)."""
+    line names the placed reference, a levelled point's own: engine/aga/src/aw_actors.c). WALLED: the doors whose walk
+    someone attacks from where the player cannot get at him: every walk there is attacked, no fight brings him down, and
+    the walk gets to the door only when it is waited for, not stopped. ENDS: how such a walk ends when it is waited for:
+    reached, failed (the way is blocked), greeted (a person opens his window over it) or never."""
 
     FOES = [(409988, 'Ash Slave'), (409992, 'Corprus Stalker'), (409981, 'Scamp'), (380360, 'Dreamer')]
 
-    def __init__(self, attacked=(), flown=(), shut_at=(), foes=None, **kw):
+    def __init__(self, attacked=(), flown=(), shut_at=(), foes=None, walled=(), ends='reached', **kw):
         super().__init__(**kw)
+        self.ends = ends
         self.attacked, self.flown, self.shut_at = set(attacked), set(flown), set(shut_at)
+        self.walled = set(walled)
         self.foes = list(self.FOES if foes is None else foes)
         self.walking = None
 
+    def run_step(self, no, text, tries=None):
+        if text.startswith('waitfor line "goto: done"') and self.walking in self.walled and self.ends != 'never':
+            ref, self.walking = self.walking, None      # waited for: it gets there, or ends on the way
+            if self.ends == 'greeted':
+                self.game.update(screen='dialogue', speaker='Eindel')
+            self.prev = self.say(['goto: done: %s; at %s; waypoint-assisted; route grid, 21 of 21 points walked, 0 seams, 0 side '
+                                  'steps, 0 times round' % ({
+                                      'reached': 'reached: door_cavern_doors10 faced, 40 from the eye (use reach 48)',
+                                      'failed': 'failed: blocked: door_cavern_doors10 the link from the room\'s point 5 to the '
+                                                'room\'s point 6 is blocked',
+                                      'greeted': 'failed: interrupted: door_cavern_doors10 the walk was stopped: a window or the '
+                                                 'console opened'}[self.ends], self.place(ref))])
+        super().run_step(no, text, tries)
+
     def command(self, text, n):
         g = self.game
+        here = {r for r in self.walled if CAVE_DOORS[r][0] == g['map']}
+        if text == 'dbg fightallhostiles once' and here:
+            return ['dbg fightallhostiles: enemy 1: Dreamer (reference 380360, creature), 310 units away',
+                    'dbg fightallhostiles: enemy 1: FAILED: Dreamer (reference 380360) not reached after 10.4 s',
+                    'dbg fightallhostiles: OK: done after 11.0 s: 1 enemy, 0 killed, 1 failed: 0 swings, 0 hits, 0 misses, '
+                    '0 health dealt, 0 taken, 0 blocked, 0 heals; once']
+        m = re.match(r'^dbg interact ref (\d+) walk path$', text)
+        if m and int(m.group(1)) in here:       # through the door, away from him
+            g['hostile'] = False
         m = re.match(r'^dbg goto ref (\d+) walk path$', text)
-        if m and int(m.group(1)) in self.attacked:   # aw_interact.c: the start line, the walk going on
+        if m and int(m.group(1)) in self.attacked | self.walled:   # aw_interact.c: the start line, the walk going on
             ref = int(m.group(1))
             self.attacked.discard(ref)
             self.walking, g['hostile'] = ref, True
@@ -4065,7 +4305,7 @@ class GaresRun(LevelRun):
 
 
 CURE = 'quests/main/from_dagoth_gares_to_corprus_orders'
-CURE_STEPS = 690       # tools/macro_library.py expands it to that many steps (each until's body once); 95 up to
+CURE_STEPS = 715       # tools/macro_library.py expands it to that many steps (each until's body once); 95 up to
                        # v0.0.74, its one teleported leg from Soul's Rattle; 337 before the run over the shallows
                        # had its road points
 TITLES['A2_3_CorprusCure'] = 'Corprus Cure'
@@ -4098,7 +4338,7 @@ CURE_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 9 legs, 9 
 
 
 FYR = 'quests/main/from_corprus_orders_to_divayth_fyr'
-FYR_STEPS = 1087        # tools/macro_library.py expands it to that many steps (each until's body once); 98 up to
+FYR_STEPS = 1122        # tools/macro_library.py expands it to that many steps (each until's body once); 98 up to
                        # v0.0.74, its one teleported leg from Balmora; 314 before its leg 3 was written out as the
                        # stairs' points, the drop off the dock and the planned swim (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75);
                        # 627 before it left Wolverine Hall by its Imperial Shrine and the land, not by the dock
@@ -4244,7 +4484,7 @@ CURED_PASS = held_by([], 'the road 4 legs, 4 without a teleport')
 
 
 RECALLED = 'quests/main/from_corprus_cured_to_caius_recalled'
-RECALLED_STEPS = 1122   # tools/macro_library.py expands it to that many steps (each until's body once); 90 up to
+RECALLED_STEPS = 1157   # tools/macro_library.py expands it to that many steps (each until's body once); 90 up to
                        # v0.0.74, its one teleported leg from Tel Fyr; 301 up to v0.0.75-dev11, its one run from Tel
                        # Fyr's door to Wolverine Hall's ground door (now 62 points and the shrine's door, its 6 legs)
 TITLES.setdefault('A2_4_MiloGone', 'Mehra Milo and the Lost Prophecies')
@@ -4280,7 +4520,7 @@ RECALLED_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 10 leg
 # rung's saves): Caius's scroll cast in the Hall of Fyr to Wolverine Hall's DivineMarker, the rung's last three legs from
 # there, its guild guide, the scroll bought again from Galbedir in Balmora
 DIVINE = RECALLED + '_divine'
-DIVINE_STEPS = 358     # tools/macro_library.py expands it to that many steps (each until's body once)
+DIVINE_STEPS = 383     # tools/macro_library.py expands it to that many steps (each until's body once)
 DIVINE_MARKER = 270723
 # where each intervention leads from the Hall of Fyr, as the image's table lands it (tools/intervention_markers.py
 # landing: the marker's feet in the original's units lifted 32, the marker's rotation 0 as the engine's yaw 90; the
@@ -4333,7 +4573,7 @@ class DivineRun(ZainsubaniRun):
 
 
 MINISTRY ='quests/main/from_caius_recalled_to_ministry_key'
-MINISTRY_STEPS = 723   # tools/macro_library.py expands it to that many steps (each until's body once); 604 with
+MINISTRY_STEPS = 763   # tools/macro_library.py expands it to that many steps (each until's body once); 604 with
                        # the Canon Offices' way alone, 552 with the screen read after the load alone (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75); 551 before
                        # the Canon Offices' way round the Hall of Wisdom's held corridor (seg_wisdom_milo_door and
                        # seg_wisdom_out_south, INTERACT-WALK-BLOCKED-BY-WANDERER-75, 17 and 36 steps more); 203
@@ -4917,7 +5157,7 @@ class BackRun(ProphecyRun):
 
 
 TOLD = 'quests/main/from_ebonheart_back_to_prophecies_told'
-TOLD_STEPS = 302     # tools/macro_library.py expands it to that many steps (each until's body once)
+TOLD_STEPS = 322     # tools/macro_library.py expands it to that many steps (each until's body once)
 # the rooms of the way north as the build ships them (tools/quest_ladder.py room_map), and its doors (Morrowind.esm;
 # the image's door banks): the door's object, the map it stands in, its place there, the map behind it and the arrival
 ROOMS['vqi008'] = 'Vivec, Foreign Quarter Plaza'
@@ -5022,7 +5262,7 @@ class ToldRun(BackRun):
 
 
 KOGORUHN = 'quests/main/from_prophecies_told_to_kogoruhn_orders'
-KOGORUHN_STEPS = 185   # tools/macro_library.py expands it to that many steps (each until's body once)
+KOGORUHN_STEPS = 190   # tools/macro_library.py expands it to that many steps (each until's body once)
 WISE_EXIT, ASHKHAN_DOOR = 130027, 124311
 GETLOCAL_NIBANI = 'dbg mwscript call getlocal %d' % NIBANI_REF
 # the waypoint run from prophecies_told: Nibani Maesa's judgement (a link of her greeting, two Choices), goodbye; Sul-Matuul's
@@ -5079,7 +5319,7 @@ class KogoruhnRun(ToldRun):
 
 
 TOKENS = 'quests/main/from_kogoruhn_orders_to_kogoruhn_cup'
-TOKENS_STEPS = 327   # tools/macro_library.py expands it to that many steps (each until's body once); 136 up to
+TOKENS_STEPS = 337   # tools/macro_library.py expands it to that many steps (each until's body once); 136 up to
                      # v0.0.74, its one teleported leg from the camp, 243 before the potions were bought in it
 # the ruins of Kogoruhn (Morrowind.esm): the door of the Dome of Pollock's Eve in cell 0,14 (frame vf1050), Dagoth Girer
 # inside and the two tokens beside him
@@ -5164,7 +5404,7 @@ class TokensRun(KogoruhnRun):
 
 
 KEY = 'quests/main/from_kogoruhn_cup_to_kogoruhn_key'
-KEY_STEPS = 206   # tools/macro_library.py expands it to that many steps (each until's body once); 194 with the
+KEY_STEPS = 227   # tools/macro_library.py expands it to that many steps (each until's body once); 194 with the
                   # potions given (up to v0.0.74)
 # Kogoruhn's upper halls (Morrowind.esm): the Dome of Pollock's Eve's door out, the ruins' door of the Hall of Phisto
 # (cell 0,14, frame vf1050), the Hall of Phisto's door down to the Hall of Maki and the Hall of Maki's door to the Vault
@@ -5172,6 +5412,7 @@ KEY_STEPS = 206   # tools/macro_library.py expands it to that many steps (each u
 PHISTO, MAKI, AERODE = 'rid1c6111857', 'riccdc47555b', 'ri601a4458a7'
 ROOMS.update({PHISTO: 'Kogoruhn, Hall of Phisto', MAKI: 'Kogoruhn, Hall of Maki', AERODE: 'Kogoruhn, Vault of Aerode'})
 POLLOCK_EXIT, PHISTO_DOOR, MAKI_DOOR, AERODE_DOOR, ULEN_REF = 381677, 129312, 381989, 381972, 382401
+BONELORD_REF = 382402   # the bonelord beside him
 TOLD_DOORS.update({
     POLLOCK_EXIT: ('in_strong_vaultdoor00', POLLOCK, '4151 3511 17320', 'vf1050',
                    'Exterior, cell 0,14 (Ashlands Region), local 6016 5184 1504, global 6016 119872 1504'),
@@ -5195,12 +5436,15 @@ class KeyRun(KogoruhnRun):
     walked to over the ruins' path grid and used (dbg interact ... walk path; FLOWN: the doors the walk does not
     reach); Dagoth Ulen, who attacks on sight once walked to (or
     at once on arrival: EARLY); dbg fightallhostiles engages him (FOUGHT) and he is read dead after it (DIES), killed by
-    ULEN_KILLER (died); his body searched for the key (LOOTS)."""
+    ULEN_KILLER (died); his body searched for the key (LOOTS). COVERED: the bonelord's body lies on his, and the use
+    key's focus finds the upper one only, until it is disposed of; BONELORD_DEAD: it fell in the fight too."""
 
-    def __init__(self, flown=(), fought=True, dies=True, early=False, loots=True, ulen_killer='player', **kw):
+    def __init__(self, flown=(), fought=True, dies=True, early=False, loots=True, ulen_killer='player', covered=False,
+                 bonelord_dead=True, **kw):
         super().__init__(flown=flown, **kw)
         self.fought, self.dies, self.early, self.loots, self.dead = fought, dies, early, loots, False
         self.ulen_killer = ulen_killer
+        self.covered, self.bonelord_dead, self.bonelord_gone = covered, bonelord_dead, False
 
     def command(self, text, n):
         g = self.game
@@ -5224,10 +5468,28 @@ class KeyRun(KogoruhnRun):
                 'hits, 21 misses, 420 health dealt, 120 taken, 2 blocked, 4 heals; once']
         if text == 'dbg pos':
             return ['dbg pos: map %s, Interior, local 4900 3400 13699, facing E 090 P:0' % AERODE]
+        if text == 'dbg npcloot %d dispose' % BONELORD_REF:   # aw_fight.c: all that is on it, then the body gone
+            if self.bonelord_gone:
+                return ['dbg npcloot: REFUSED: reference %d is not here' % BONELORD_REF]
+            first = 'dbg npcloot: Bonelord (reference %d, bonelord), 60 units away; the limit 60 s' % BONELORD_REF
+            at = 'dbg npcloot: at map %s, Interior, cell "Kogoruhn, Vault of Aerode", local 4980 3460 13699, global ' \
+                 'not known here, facing E 080 P:30' % AERODE
+            if not self.bonelord_dead:
+                return [first, 'dbg npcloot: FAILED: Bonelord (reference %d) here but not dead' % BONELORD_REF, at]
+            self.bonelord_gone, self.covered = True, False
+            return [first, 'dbg npcloot: Bonelord\'s body is open: 0 items (0 kinds)',
+                    'dbg npcloot: Bonelord\'s body: Dispose of Corpse, 0 items on it',
+                    'dbg npcloot: OK: Bonelord (reference %d) looted and its body disposed of after 4.4 s: 0 swings, 0 '
+                    'hits, 0 misses, 0 health dealt, 0 taken, 0 blocked, 0 heals; looted 0 items (0 kinds); normal play'
+                    % BONELORD_REF, at]
         if text == 'dbg npcloot %d key_kogoruhn_sewer' % ULEN_REF:
             first = 'dbg npcloot: Dagoth Ulen (reference %d, dagoth ulen), 40 units away; the limit 60 s' % ULEN_REF
             at = 'dbg npcloot: at map %s, Interior, cell "Kogoruhn, Vault of Aerode", local 4980 3460 13699, global ' \
                  'not known here, facing E 080 P:30; Dagoth Ulen at 5010 3470 13699' % AERODE
+            if self.covered:
+                return [first, 'dbg npcloot: FAILED: Dagoth Ulen (reference %d) the use key\'s focus never came onto its '
+                        'body (the reason line above) after 13.1 s: 0 swings, 0 hits, 0 misses, 0 health dealt, 0 '
+                        'taken, 0 blocked, 0 heals; normal play' % ULEN_REF, at]
             if not self.loots:
                 return [first, 'dbg npcloot: FAILED: Dagoth Ulen (reference %d) its body did not open after 10.0 s: 0 '
                         'swings, 0 hits, 0 misses, 0 health dealt, 0 taken, 0 blocked, 0 heals; normal play' % ULEN_REF,
@@ -5249,7 +5511,7 @@ class KeyRun(KogoruhnRun):
 
 
 SHIELD = 'quests/main/from_kogoruhn_key_to_shadow_shield'
-SHIELD_STEPS = 317   # tools/macro_library.py expands it to that many steps (each until's body once)
+SHIELD_STEPS = 337   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Kogoruhn's lower halls (Morrowind.esm): the Vault of Aerode's hinged door 382405 and its door back up to the Hall of
 # Maki, the Hall of Maki's hinged door 381726 and its locked door to Nabith Waterway, a light half way along the
 # waterway's west sewer, its door to Charma's Breath, Charma's Breath's door to the Bleeding Heart, Dagoth Elam there and
@@ -5366,7 +5628,7 @@ class ShieldRun(KeyRun):
 
 
 RIDDLE = 'quests/main/from_kogoruhn_shield_to_cavern_orders'
-RIDDLE_STEPS = 434   # tools/macro_library.py expands it to that many steps (each until's body once)
+RIDDLE_STEPS = 464   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Kogoruhn's halls back up (Morrowind.esm): the Bleeding Heart's door back to Charma's Breath, Charma's Breath's door
 # back to Nabith Waterway (at its west end), a light at the east end of the waterway's sewer stretch with no points, its
 # door up to the Hall of Maki, the Hall of Maki's hinged door from below, its door up to the Hall of Phisto and the Hall
@@ -5509,7 +5771,7 @@ class CavernRun(RiddleRun):
 
 
 TRIALS = 'quests/main/from_moon_and_star_to_trials_orders'
-TRIALS_STEPS = 410   # tools/macro_library.py expands it to that many steps (each until's body once)
+TRIALS_STEPS = 415   # tools/macro_library.py expands it to that many steps (each until's body once)
 # the road back from the Needle to the Urshilaku camp (Morrowind.esm): out of the Cavern of the Incarnate by its door
 # (DOOR in_ci_door_01_indoor, no script: it sets the player down at the foot of the Needle, global 52026 109388 6146),
 # rung 39's runs the other way to the scathecraw north of the ruins of Kogoruhn, rung 35's road the other way to the
@@ -5565,7 +5827,7 @@ class TrialsRun(CavernRun):
 
 
 SARETHI = 'quests/main/from_trials_orders_to_sarethi_orders'
-SARETHI_STEPS = 211   # tools/macro_library.py expands it to that many steps (each until's body once)
+SARETHI_STEPS = 221   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's Manor District and Sarethi Manor (Morrowind.esm): the door in the Skar's shell from the street (DOOR
 # in_ar_door_01, cell -2,7, DODT to the Manor District -78 -2188 -356), the door of Sarethi Manor in the District (DODT
 # 0 256 0), and Athyn Sarethi in his manor; the map ids of the image's own lists (the open world's frame of cell -2,7,
@@ -5593,7 +5855,7 @@ SARETHI_TALKS = (
 
 
 VENIM = 'quests/main/from_sarethi_orders_to_sarethi_vote'
-VENIM_STEPS = 388   # tools/macro_library.py expands it to that many steps (each until's body once)
+VENIM_STEPS = 413   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's Venim Manor (Morrowind.esm): Sarethi Manor's door out (DODT to the Manor District), Venim Manor's door in
 # the District, the Entrance's door to the Right Wing, the Right Wing's key on the bench (key_venimmanor, owner malsa
 # ules, value 300), the door behind the tapestry (in_r_s_door_01, lock 50, its key key_venimmanor), Varvur Sarethi
@@ -5724,7 +5986,7 @@ class VenimRun(TrialsRun):
 
 
 COUNCIL = 'quests/main/from_sarethi_vote_to_councilor_votes'
-COUNCIL_STEPS = 513   # tools/macro_library.py expands it to that many steps (each until's body once)
+COUNCIL_STEPS = 573   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's manors (Morrowind.esm): Ramoran Manor's door in the Manor District, its door down to the Private Quarters,
 # Hlaren Ramoran there, the Quarters' door back and the manor's door out; Llethri Manor's door in the District, its
 # Entrance's door to the Private Quarters, Garisa Llethri there, the Quarters' door back and the Entrance's door out; the
@@ -5784,7 +6046,7 @@ COUNCIL_TALKS = (
 
 
 CHALLENGE = 'quests/main/from_councilor_votes_to_venim_challenge'
-CHALLENGE_STEPS = 584   # tools/macro_library.py expands it to that many steps (each until's body once)
+CHALLENGE_STEPS = 649   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn (Morrowind.esm): Brara Morvayn's Quarters' door to the Council Hall, the Hall's door up to the Council
 # Entrance, the Entrance's door to the Manor District, Arobar Manor's door, its Entrance's door to the Guard Quarters,
 # theirs to the Private Quarters, theirs to the Bedrooms, the Bedrooms' hinged door 79996 on the path grid's route to
@@ -5886,7 +6148,7 @@ class ChallengeRun(TrialsRun):
 
 
 DUEL = 'quests/main/from_venim_challenge_to_venim_duel'
-DUEL_STEPS = 314   # tools/macro_library.py expands it to that many steps (each until's body once)
+DUEL_STEPS = 339   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Selvil Sareloth's travel menu for the runs from ToldRun on (as Seldus Nerendus's for rung 41)
 RIDES['Selvil Sareloth'] = tuple(STRIDER_ROWS['Selvil Sareloth'])
 # Ald-ruhn and Vivec (Morrowind.esm): Venim Manor's Private Quarters' door to the Entrance, the Manor District's door
@@ -5968,7 +6230,7 @@ class DuelRun(TrialsRun):
 
 
 HORTATOR = 'quests/main/from_venim_duel_to_redoran_hortator'
-HORTATOR_STEPS = 312   # tools/macro_library.py expands it to that many steps (each until's body once)
+HORTATOR_STEPS = 332   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Vivec (Morrowind.esm): the Arena Pit's north door up to the Arena Waistworks, the Waistworks' north door out to Vivec
 PIT_UP, WAISTWORKS_OUT = 466190, 219153
 PLACES[PIT_UP] = ('door', 'ex_velothi_loaddoor_01', PIT, None, None, '4 222 -91', None)
@@ -6000,7 +6262,7 @@ FINISHED.add(('B5_RedoranHort', 70))
 
 
 BERO = 'quests/main/from_redoran_hortator_to_bero_vote'
-BERO_STEPS = 453   # tools/macro_library.py expands it to that many steps (each until's body once)
+BERO_STEPS = 483   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn and Vivec (Morrowind.esm): the Manor District's door to Llether Vari's shop and his shop's door back, Llether
 # Vari, St. Olms' upper canton door (cell 4,-12; the vivec_city town map's local: the master's position less the map's
 # centre 32768 -92160, over 4), St. Olms Plaza's door down to the Haunted Manor, the manor's inner door (lock 50, no key,
@@ -6138,7 +6400,7 @@ class BeroRun(TrialsRun):
 
 
 NAMING = 'quests/main/from_bero_vote_to_urshilaku_nerevarine'
-NAMING_STEPS = 414   # tools/macro_library.py expands it to that many steps (each until's body once)
+NAMING_STEPS = 429   # tools/macro_library.py expands it to that many steps (each until's body once)
 # St. Olms (Morrowind.esm): the Haunted Manor's back-rooms door (a load door into the same room, to its front part at
 # 702 -314 -424), its front door up to the Plaza (to 1523 -570 -1806), and the Plaza's west door out to the canton's
 # top (to 34636 -93316 2134 in cell 4,-12); the rooms' places the rule's, the town map's local the master less the
@@ -6201,7 +6463,7 @@ class NamingRun(BeroRun):
 
 
 SINNAMMU = 'quests/main/from_urshilaku_nerevarine_to_sinnammu_asked'
-SINNAMMU_STEPS = 494   # tools/macro_library.py expands it to that many steps (each until's body once)
+SINNAMMU_STEPS = 519   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 49's places (Morrowind.esm): Dagon Fel's and Tel Mora's shipmasters, Heifnir's door in Dagon Fel (to -140 -66 -46
 # in his shop) and his door out (to 60505.8 180714.6 663.2 in cell 7,22), Vos' signpost on the road north (cell 11,14),
 # Dutadalk's yurt's door in the Ahemmusa camp (to -48 375 -173) and his door out (to 95389.5 135632.7 1033.6), the Wise
@@ -6276,7 +6538,7 @@ class SinnammuRun(NamingRun):
 
 
 POTION = 'quests/main/from_sinnammu_asked_to_potion_bought'
-POTION_STEPS = 298   # tools/macro_library.py expands it to that many steps (each until's body once)
+POTION_STEPS = 313   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 50's places (Morrowind.esm): the Wise Woman's yurt's door out (to 94263.6 134918.2 951.4 in cell 11,16), Vos'
 # shipmaster Sedyni Veran (cell 12,13), the Lower Tower's door in Tel Mora (to -298.4 -96.2 209.2 in the tower), the
 # alchemist Daynali Dren and the tower's door out (to 108313.6 119655.4 627.0 in cell 13,14); the open world's locals
@@ -6310,7 +6572,7 @@ class PotionRun(SinnammuRun):
 
 
 SAFE = 'quests/main/from_potion_bought_to_ald_daedroth_safe'
-SAFE_STEPS = 439   # tools/macro_library.py expands it to that many steps (each until's body once)
+SAFE_STEPS = 444   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 51's places (Morrowind.esm): the kreshweed on the first island (cell 11,17) and on Ald Daedroth's island (cell
 # 11,20), the shrine's door (to -172.3 379.0 368.9 in the Outer Shrine), the Outer Shrine's door to the Inner Shrine (to
 # 4440 2512 48), the Inner Shrine's door to the Antechamber (to 32 0 96), Hlireni Indavel, the doors back (to 4448 5568
@@ -6451,7 +6713,7 @@ class SafeRun(PotionRun):
 
 
 NEREVARINE = 'quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine'
-NEREVARINE_STEPS = 477   # tools/macro_library.py expands it to that many steps (each until's body once)
+NEREVARINE_STEPS = 482   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 52's places (Morrowind.esm): the great statue of the Inner Shrine, active_dae_sheogorath_ad (4414 3537 50, the
 # room's local the master over 4); Sinnammu Mirpal's walk, her naming (the model's INFO numbers; the master's text of
 # each journal index, cut)

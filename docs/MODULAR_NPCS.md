@@ -1,6 +1,6 @@
 # Modular NPCs: every body part stored once, assembled per actor
 
-_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -23,6 +23,7 @@ _Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 - [Runtime method C: one shared animation table, posed in the alias renderer](#runtime-method-c-one-shared-animation-table-posed-in-the-alias-renderer)
   - [Paged animation frames (v0.0.57)](#paged-animation-frames-v0057)
   - [The posed frames' grid (v0.0.72)](#the-posed-frames-grid-v0072)
+  - [A pose the model's grid does not hold (v0.0.79)](#a-pose-the-models-grid-does-not-hold-v0079)
   - [A person's head drawn as one piece (v0.0.72)](#a-persons-head-drawn-as-one-piece-v0072)
 - [Getting NPC movement right](#getting-npc-movement-right)
 - [Runtime method A: load-time composition](#runtime-method-a-load-time-composition)
@@ -636,6 +637,73 @@ at the next skeletal draw, with one console line naming the slots granted, the g
 Fast RAM block before the ask. `aw_pose16 0` (the bytes) stays the default until both are measured in play; the
 setting is not saved. It is not the answer for a face: compared in play on a close view of a face in the idle
 animation, the 16-bit grid did not keep the face steady enough, and a person's head is drawn by the method below.
+
+### A pose the model's grid does not hold (v0.0.79)
+
+A creature on the people's skeleton plays a table of its own groups with the people's table behind it: whatever it has
+no group for (most of its deaths, a knock-down, swimming) comes from the people's. Its box, and with it the grid of its
+posed frames, is measured over its own groups alone. A fall that carries the body out of that box was pressed onto the
+box's sides: a dead skeleton lay as a sheet one grid step thick (DEAD-CREATURES-PRESSED-FLAT-79). In the v0.0.79
+library 30 of 647 skeletal models had such poses, by up to 35 units, every one in a group of the people's table; no
+model's own groups leave its box.
+
+Such a frame is now posed on a grid of its own (`engine/aga/src/aw_posegrid.h`, `aw_skel.c AW_PoseGridOf`). The pose is
+measured before it is rounded; an axis the model's grid holds stays on it, another gets an origin of its own and, when
+the pose is longer than the grid, the next quarter step that holds it. The renderer draws the frame through that grid
+(`r_alias.c R_AliasFrameTransform`), and the frame's own box is given back in the model's steps for the cull. It works
+the same on the bytes, on the 16-bit grid of `aw_pose16 1`, with the rigid head, and for two animations played on one
+body. A pose inside the model's grid keeps its bytes exactly, and so does one whose rigid head alone leaves it: the head
+is drawn from no grid.
+
+The other way, a box measured over both tables, was measured too and not taken: the steps of the 30 models would have
+grown by half at the median and up to 5.4 times, for the body that stands and fights as well, and every creature model
+would have been made again.
+
+Where the step changes. While the step stays the model's, the grid moves by whole steps and no point moves with it. A
+pose longer than the grid needs a coarser step, so within one animation the step can change from one frame to the next.
+Measured over all 647 models, outside the falls too: the farthest a point moves by rounding alone in such an animation is
+0.345 game units (the hunger's `idle9`), less than the 0.478 of an ash vampire that stands on its model's own grid. Only
+frames that were pressed before have such a step.
+
+One allowance: a frame of the model's own groups is never measured, and the builder holds it to half a byte step past the
+model's grid. On the 16-bit grid that is more than half a step of its own; in the v0.0.79 library two frames lie 0.003 of
+a byte step past.
+
+**Not covered: a speaking mouth and a lent face.** The moves of a mouth, and of a face lent to a body put together from
+parts, are counted in the steps of the model's own grid (`aw_talkpack.c`), so a pose that has them stays on that grid and
+is still pressed onto its sides when it reaches past them. In the v0.0.79-dev2 library:
+
+- None of its 389 creature records has a head in the talk pack, so no creature's own mouth can bring it into this case.
+- 555 people can speak, on 520 skeletal models. How many of their poses reach past the model's grid is not counted. That
+  includes two animations at once, such as a fighting upper body over a walk.
+
+`dbg speech` counts such poses in the game as they are made: every one whose points come to lie on the first or last step of
+its grid, which every pressed one does, and so does one that only touches the edge.
+
+A kept frame is used only under the setting it was posed with. When `aw_rigidhead` or `aw_pose16` is changed, the kept
+frames are given back before the renderer's cull reads the box of one, not only before the next draw. The check of the drawn
+points against the picture's sides stays beside it.
+
+What it costs: 904 bytes for the grids of the 32 posed frames and about 3 KB of code; no model and no table changes. A
+frame of the model's own groups is never measured. A frame of the people's table is measured once when it is posed, not
+when it is drawn again from the kept frame.
+
+The renderer's first cull asks whether a sphere around the model is in view. A lying body can reach past the sphere of
+the model's own box (one skeleton, by 28 %), so for such a frame the question is asked again with one and a half times
+the radius, only when the first answer is no. The build checks the other side (`tools/pose_reach.py`, run by the actor
+library stage): it poses every creature model on the people's table with every frame of both tables and stops when a
+frame of the model's own groups leaves its grid, when any frame reaches farther than one and a half radii, or when a
+model or table cannot be read.
+
+Which models it checks comes from the library's records, never from what a file looks like. Every model a record names
+must come back as one of four kinds: on the people's table (measured), on a table of its own, on one with scale keys (the
+grid of both was made over every frame they have), or baked without a skeleton. Each file must have the checksum of its
+record, and its bytes must be of the record's kind. A file that is missing, cut off or damaged, a name or a version that
+cannot be read, and a model made for another number of frames than its table has stop the stage; none of them counts as
+"has no skeleton" or "is not on the people's table".
+
+Over the v0.0.79-dev2 library it finds all 99 models its records name (30 on the people's table, 53 on their own, 1 with
+scale keys, 15 baked) and stops on none. The farthest pose reaches 1.28 radii.
 
 ### A person's head drawn as one piece (v0.0.72)
 

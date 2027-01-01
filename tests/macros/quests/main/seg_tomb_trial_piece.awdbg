@@ -1,0 +1,44 @@
+#% macro 1
+#% what: One short piece on the way down the tomb's stairs, to X Y (map local units); when someone attacks, back at once by BX BY and CX CY to the corner above
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 103.2 1426.4 3440.1 ref 441380 object "skeleton archer"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 162.2 1401.3 3443.7 ref 452515 object skeleton_weak
+#% expect: in-play
+#% budget: 250
+#% last-pass: unrecorded
+#% args: X Y BX BY CX CY
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_piece X Y BX BY CX CY. The skeleton archer
+# (reference 441380) and the weak skeleton (452515) keep the chamber at the foot of the stairs. Fought together in the open they
+# are too much for him; one at a time, round a corner, they are not. The corner is at 513 1616: it is seen only from places at
+# most 91 units away, so the archer has to come near, and its bow is no use at that distance.
+# They wander. Standing at their places they see him from x 256 on (point traces over the walls of the tomb's map), but in play
+# the archer stood at 163 1540 once and saw him as soon as he came round the corner, 361 units off. So he looks after every piece,
+# from the first step round the corner, and goes back where he was seen: in play going on down under its arrows cost 39 of 55
+# health, and the fight at the corner after it none. The undead look for him once a second, a piece takes one or two.
+# A walk with the forward key stops 12 units before its point. BX BY and CX CY are the points of the way back that keep him off
+# the walls of the corridor from where this piece ends; both are 513 1577 for a piece that sees the corner's end straight on.
+# dbg goto would stop and fight where it is hit; this walk does not. While someone fights him the next piece is not walked.
+if hostile
+else
+dbg view walk $1 $2
+waitfor line "Walk to: reached." timeout 30
+sleep 1
+if hostile
+echo tomb trial: attacked on the way to $1 $2, back up to the corner
+dbg view walk $3 $4
+waitfor line "Walk to: reached." timeout 30
+dbg view walk $5 $6
+waitfor line "Walk to: reached." timeout 30
+dbg view walk 513 1577
+waitfor line "Walk to: reached." timeout 30
+dbg view walk 513 1616
+waitfor line "Walk to: reached." timeout 30
+end
+end

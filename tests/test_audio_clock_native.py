@@ -12,6 +12,16 @@ FLAGS = ['-std=gnu89', '-fsanitize=undefined,float-cast-overflow',
          '-fno-sanitize-recover=all', '-ffunction-sections', '-fdata-sections']
 
 
+# SOUND-BREAKS-UP-LOW-FPS-79, cases of aga_audio_clock_mixer_test.c ("numbers-2" and the like print what a frame rate
+# costs). On the code before it (AMIWIND_RUNTIME_SOURCE names such a tree) the first list fails, each of it, and the
+# second passes.
+LEAD_CASES = ('late-before', 'late-after', 'late-tail', 'late-voice', 'menu-click', 'steady-2', 'steady-5', 'steady-10',
+              'varying', 'several-mixes', 'shrink', 'lone-gap', 'long-in-slow', 'in-turn', 'long-now-and-then',
+              'recorded-play', 'over-ring-2', 'two-long-frames', 'setting-and-ring', 'priming-2', 'slow-again',
+              'clock-reset')
+UNCHANGED_CASES = ('on-time', 'on-time-hitch', 'steady-15', 'steady-60', 'priming-60', 'load-and-film', 'over-ring-30')
+
+
 @unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
 @unittest.skipUnless(shutil.which('cc'), 'a Linux C compiler is required')
 class AudioClockTests(unittest.TestCase):
@@ -54,14 +64,16 @@ class AudioClockTests(unittest.TestCase):
             for name, source, defines in (
                     ('fixture', ROOT/'tests/aga_audio_clock_mixer_test.c', ['-DAMIGA']),
                     ('scheduler', SOURCE/'snd_dma.c', ['-DAMIGA']),
-                    ('mixer', SOURCE/'snd_mix.c', [])):
+                    ('mixer', SOURCE/'snd_mix.c', []),
+                    ('speech', SOURCE/'aw_speech.c', []),
+                    ('mathlib', SOURCE/'mathlib.c', [])):
                 obj = directory/(name+'.o')
                 self.checked(['cc', *FLAGS, *defines, '-I'+str(SOURCE), '-c', str(source), '-o', str(obj)])
                 objects.append(str(obj))
             exe = str(directory/'mixer-check')
             self.checked(['cc', *FLAGS, '-Wl,--gc-sections', '-Wl,--wrap=S_CancelSceneVoice',
                           *objects, '-lm', '-o', exe])
-            for case in ('551', '1323', '16584', '32968', '55125', 'reset', 'epoch'):
+            for case in ('551', '1323', '16584', '32968', '55125', 'reset', 'epoch') + UNCHANGED_CASES + LEAD_CASES:
                 with self.subTest(case=case):
                     self.checked([exe, case])
 

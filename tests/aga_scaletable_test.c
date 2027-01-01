@@ -23,6 +23,10 @@ void S_PaintChannels(int endtime);
 channel_t channels[MAX_CHANNELS];int total_channels;int paintedtime,soundtime,sound_started=1;
 volatile dma_t *shm;
 cvar_t volume={"volume","1",true,false,1};
+/* no second copy of the prepared sound (snd_prompt.h): every sound goes into the one mix, as with its switch off */
+signed char *snd_bed;int snd_bed_from=0x7fffffff;
+struct {void *sfx;int rest[8];} prompt_voices[1];
+qboolean S_PromptMixed(channel_t *ch,int time,int end){(void)ch;(void)time;(void)end;assert(0);return false;}
 cvar_t effectsvolume={"effectsvolume","1",true,false,1},dialoguevolume={"dialoguevolume","1",true,false,1};
 qboolean aw_loading_music;
 #ifdef AMIGA

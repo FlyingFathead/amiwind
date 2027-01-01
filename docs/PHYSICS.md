@@ -1,6 +1,6 @@
 # Physics: how AmiWind uses Quake's physics
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 How AmiWind uses the physics of the AmiQuake engine it runs on (movement, collision, water, NPC movement), what
 it keeps, what it bypasses and what comes next. Review of 10 October 2026 (v0.0.36 development line), read from the
@@ -55,6 +55,15 @@ In order of player-visible benefit:
 
 ## Notes
 
+- A walk was held by the floor it walked on, up to v0.0.79-dev2. A body keeps 1/32 unit from what it touches, but after
+  some walks down a stair it stood closer. Where a level floor then meets one that rises by a tenth of a degree, the
+  rest of that margin was used up within a few steps, and from there every frame's move ended on the floor: the up
+  speed along so gentle a floor is smaller than the 0.1 units a second Quake rounds to nothing, so the move stayed
+  level and ran into it. The player stood still in an open doorway of Andrano Ancestral Tomb in three played runs, with
+  nothing in the way. `SV_FlyMove` now moves a walker who stood on the ground off the floor by a unit a second when he
+  meets the very same plane of the map again without covering any way, and no more speed into it is left than that
+  rounding leaves. Another floor, however alike, a wall, a steep face and a body stop him as before, and nothing
+  changes for who flies, falls or jumps.
 - Hull 2 uses hull 1's data with Quake's own offsets; that is correct only while every moving box is a point or
   the humanoid box. A test keeps it so; a larger creature needs its own hull data first.
 - Rotated models are clipped by rotating the trace (Quake 2's method), which is exact for yaw; models tilted in pitch

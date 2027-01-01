@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
-| Last checked | 10 November 2026, in v0.0.64-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev2 (14 releases); the last look: first noticed, 10 November 2026. |
+| Status | Open, since 10 November 2026, in v0.0.64-dev2 |
+| Last checked | 1 January 2027 04:27 UTC, in v0.0.79-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 1 January 2027, in v0.0.79-dev1. |
 | Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | engine: r_shared.h stack sizes, r_draw.c R_RenderFace |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (code review; the in-game check is next) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | the developer | - |
+| 2026-11-10 | v0.0.64-dev2 | noticed | none | - | - | - | developer | - |
+| 2027-01-01 06:27 +0200 | v0.0.79-dev1 | seen again | - | `bmhlaalo` (interior, the base game) | local 246 22 92; facing S 180, tilt P:0; cell Balmora, Hlaalo Manor; from a session report | - | session | Measured with the renderer on a PC: with the full picture height, 11 of 1,600 views in two large manors run out of edges and leave out faces, in the worst one 8,067 places of the picture. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-10: reported in v0.0.64-dev2
+- 2027-01-01 06:27 +0200: seen again in v0.0.79-dev1: Measured with the renderer on a PC: with the full picture height, 11 of 1,600 views in two large manors run out of edges and leave out faces, in the worst one 8,067 places of the picture.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -61,6 +80,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 - [FENCE-PLACED-ORIGIN-68](FENCE-PLACED-ORIGIN-68.md): See-through faces of outdoor placed models are not drawn see-through: the spruce needle cards show as solid sheets, and many such faces are not drawn at all
 - [FOG-SKY-UNFOGGED-57](FOG-SKY-UNFOGGED-57.md): With the 300 fog distance, buildings 20 m away turn solid fog colour while the sky stays clouds: a ragged patch of sky hangs between rooftops
 - FP-ARMS-PARTS-COST-59 (no report page): First-person arms from parts cost about twice the baked arms per frame; their models carry about three times the vertices
+- [GAME-TIME-SLOW-LOW-FPS-79](GAME-TIME-SLOW-LOW-FPS-79.md): Below ten pictures a second the game runs slower than real time
 - [HEART-CHAMBER-POLYCOUNT-63](HEART-CHAMBER-POLYCOUNT-63.md): Akulakhan's Chamber is to be measured on the polycount heatmap: its room models are likely too heavy
 - [INTERIOR-FAR-BLANK-MANOR-56](INTERIOR-FAR-BLANK-MANOR-56.md): In Ald'ruhn's Manor District the far parts appear as blank spots instead of fading into dark grey, and the room is slow
 - [INTERIOR-MORAG-TONG-FPS-43](INTERIOR-MORAG-TONG-FPS-43.md): The Morag Tong Guild interior runs at a very low frame rate

@@ -9,7 +9,7 @@ void R_BrightnessSetStep(int outside,int value){assert(outside==0 || outside==1)
 static void enter_brightness(void){page(3);down(14);M_Keydown(K_ENTER);M_Draw();}   /* 14: the indoor fog rows, Fog pass, Model cache and Tree crowns */
 int main(void){int i,old;
  vid.width=320;vid.height=200;vid.rowbytes=320;vid.buffer=pixels;sv.active=true;M_Init();
- key_dest=key_game;open_pause();click(100,140);mx=160;my=100;enter_brightness();
+ key_dest=key_game;open_pause();click(100,54+4*PAUSE_H+8);mx=160;my=100;enter_brightness();
  M_Keydown(K_HOME);assert(steps[0]==10 && steps[1]==10);
  for(i=11;i<=15;i++){M_Keydown(K_RIGHTARROW);assert(steps[0]==i);}
  M_Keydown(K_RIGHTARROW);assert(steps[0]==15);

@@ -83,15 +83,17 @@ typedef struct {
     int magic_ready;                /* the spell stance is up (the attack button casts) */
     int attack_held;                /* the attack button was held in the last frame */
     int enemy_winding;              /* the target's swing is winding up toward its hit */
-    int shield;                     /* the player carries a shield and the Block button blocks with it (aw_combat_block 1).
-                                       With the automatic block, the default, the button does nothing and the shield blocks
-                                       by itself: FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79 */
+    int shield;                     /* the Block button raises a shield against this blow (aw_combat.c
+                                       AW_CombatGuardReady): aw_combat_block 1, a shield worn and a one-handed weapon in the
+                                       right hand. With the automatic block, the default, the button does nothing and the
+                                       shield blocks by itself (FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79); fists and two-handed
+                                       weapons block nothing (FIGHT-WAITS-BLOCK-WITH-FISTS-79) */
     int swings;                     /* swings started on this target */
     float since_swing;              /* seconds since the last swing ended (large before the first) */
     float stalled;                  /* seconds the approach has not closed in */
     float off_target;               /* seconds of real time the line to the target has been blocked (aw_fight_line_t,
                                        AW_FightLineStep below): the crosshair's pick (the inspect HUD's, aw_inspect.c
-                                       AW_InspectTarget) or the blow's rule held something else; 0 the line clear */
+                                       AW_InspectTargetPast) or the blow's rule held something else; 0 the line clear */
     int line_way;                   /* while it is blocked, the way the walk round the target goes (aw_fight_line_t,
                                        AW_FightArcStep): -1 left, 1 right (0: right) */
     /* the player knocked down or paralysed (the combat layer's input lock,
@@ -130,6 +132,9 @@ typedef struct {
 #define AW_FIGHT_ROUND_FAR .7f
 void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m);
 const char *AW_FightPhaseWord(int phase);
+/* The same words in OUT; while the swing waits for a clear line (aiming, walking round it) they name who holds it: BY
+ * his edict and NAME, or BY -1 the blow finding no one; BY 0 the words as they stand */
+const char *AW_FightPhaseText(char *out,int size,int phase,int by,const char *name);
 /* DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78: the fight's walk never leaves the floor it stands on. It goes straight at
  * the target, and on the v0.0.78-dev5 and v0.0.78-dev6 images (Arkngthand, Hall of Centrifuge, map ri0affe0bf72,
  * foes on the floor under the landing) it stepped off the landing in the three fights of three that began on it,
@@ -212,6 +217,16 @@ int AW_FightDownTooLong(float seconds);
 #define AW_FIGHT_COLUMN_SLACK 8.0f
 #define AW_FIGHT_ALLY_MARGIN 64.0f  /* the most MARGIN counts: a run of about 100 units a second for the swing's 0.64 s */
 int AW_FightAllyNear(const float to[2],const float forward[2],float radius,float half,float reach,float margin);
+/* FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79: one of them who stands behind the actor the blow takes does not hold the swing.
+ * The blow takes the nearest body in its way, so it cannot meet him unless he comes nearer than that actor before the
+ * hit. AW_FightBehindFoe: 1 when he cannot: his GAP less his MARGIN (how far he can move, as above) is over the gap of
+ * the actor the blow takes (FOE_GAP) and the way that actor can fall back (FOE_MARGIN), by AW_FIGHT_BEHIND_SLACK, which
+ * keeps two bodies side by side as they were: he holds the swing. On the v0.0.79-dev2 image (Vivec, Black Shalk
+ * Cornerclub, map vqi005, the fighter at local 126 -71, facing W) Felvos Droryn, a guest, stood at a gap of 31 behind
+ * Favel Gobor (gap 15.6 to 18.3) and then behind Urven Davor (11 to 12.6), the reach 32: no swing for 14 and for 30
+ * seconds, the crosshair on the target all the while. */
+#define AW_FIGHT_BEHIND_SLACK 8.0f
+int AW_FightBehindFoe(float gap,float margin,float foe_gap,float foe_margin);
 /* AW_FightTurnOff: the heading (degrees) that puts her outside the hit cone the blow falls back on (CONE_DEG, the
  * game's asin(fCombatAngleXY / 90)) with her half width at her distance and 5 degrees spare, turned away from her side
  * of the view from YAW. The blow may then find no one: a miss into the air, never the companion. */
@@ -390,6 +405,7 @@ typedef struct {
     int presses;                    /* attack presses since the last swing */
     int blow;                       /* the blow's own rule (aw_combat.c AW_CombatBlowTarget): 0 it takes the target,
                                        else the edict it takes instead, -1 no one */
+    int by;const char *by_name;     /* who holds the swing (AW_FightPhaseText) */
 } aw_fight_trace_t;
 int AW_FightTraceLine(char *out,int size,const char *command,float seconds,int phase,const aw_fight_view_t *v,
                       const aw_fight_trace_t *t);

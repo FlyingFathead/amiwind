@@ -59,7 +59,8 @@ class Rules(unittest.TestCase):
         # docs write it (topic:NAME, link:NAME, choice:N, goodbye, =INFO) through the real command buffer, tokenizer, dbg
         # router with the shipped catalogue, and the real command (tests/aga_autodial_console_test.c); up to
         # v0.0.74-dev3 Quake's parser split topic:NAME at its colon and the command refused ':'. Every macro's and
-        # session's own dbg autodialogue line is one more case, run as a script's step.
+        # session's own dbg autodialogue line is one more case, run as a script's step. The same way in for every row of
+        # the catalogue whose words begin with another row's (combat ways on and off, beside combat): its word is kept.
         import test_aga_native_source as native
         lines = macro_lines()
         self.assertIn('dbg autodialogue guided topic:report_to_caius_cosades', lines)

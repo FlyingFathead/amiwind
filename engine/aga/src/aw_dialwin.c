@@ -773,6 +773,7 @@ static int span_at(const para_t *p,int at){
 #define HOVER_LINK 1                /* a link of the text: every run of that link (paragraph, span) lights up */
 #define HOVER_CHOICE 2              /* a Choice row */
 #define HOVER_LIST 3                /* a row of the topic list (its index in the shown rows) */
+#define HOVER_GOODBYE 4             /* the Goodbye button, while no Choice waits: its whole row lights up */
 static int hover_kind,hover_index,hover_para=-1,hover_span=-1,hover_pressed,hover_link_col,hover_normal_col;
 /* The game palette may hold no entry near an _over or _pressed colour: measured off the stills (r4-g17310), the link
  * blue 112,126,207, its _over 143,155,218 and the blue topic row all fall on the same entry (drawn 144,170,206), so the
@@ -961,7 +962,8 @@ static void draw_history(void){
 }
 /* DIALOGUE-HOVER-COLOURS-MISSING-73: what the pointer is on, as a click would find it: a Choice open = a bar, Goodbye,
  * else a Choice row (choice_key); otherwise Goodbye, a bar, a link of the text (the hits the last frame drew: the array
- * a click reads), a row of the topic list (key). A bar, Goodbye, a link that asks nothing and the divider row: none. */
+ * a click reads), a row of the topic list (key). A bar, a link that asks nothing, the divider row and a Goodbye that
+ * waits for a Choice: none. */
 extern qboolean keydown[256];
 int AW_WorldUIActive(void);
 void AW_WorldUIPointer(int *x,int *y);
@@ -972,7 +974,8 @@ static void hover_find(void){
     if(!active || !AW_WorldUIActive())return;
     hover_colours();
     AW_WorldUIPointer(&mx,&my);
-    if(on_goodbye(mx,my) || bar_at(mx,my)>=0)return;
+    if(on_goodbye(mx,my)){if(!choice_count)hover_kind=HOVER_GOODBYE;return;}
+    if(bar_at(mx,my)>=0)return;
     if(choice_count){
         if((hit=AW_DialChoiceAt(hits,nhits,mx,my,row_h()))>=0){hover_kind=HOVER_CHOICE;hover_index=hit;}
         return;
@@ -1055,12 +1058,13 @@ static void draw(void){
     }
     if(!box.shown_count)text(list_x()+2,list_y(),"(no topics)",right);
     draw_bar(BAR_LIST);
-    AW_UIFill(list_x(),button_y()-1,LIST_W,row_h(),dark);
+    AW_UIFill(list_x(),button_y()-1,LIST_W,row_h(),hover_kind==HOVER_GOODBYE?AW_UIColor(104,86,50):dark);
     {const char *g=T(AW_DIAL_TEXT_GOODBYE,"Goodbye");int glyphs=(int)strlen(g),x;
      if(glyphs>LIST_W/char_w())glyphs=LIST_W/char_w();
      x=list_x()+(LIST_W-glyphs*char_w())/2;
      /* DIALOGUE-GOODBYE-BLOCKED-HINT-67: greyed out with the topics while a Choice waits */
      if(choice_count)for(;*g && x+char_w()<=right;g++,x+=char_w())char_in(x,button_y(),(unsigned char)*g,AW_UIColor(96,90,80));
+     else if(hover_kind==HOVER_GOODBYE)for(;*g && x+char_w()<=right;g++,x+=char_w())char_in(x,button_y(),(unsigned char)*g,hover_colour(0));
      else text(x,button_y(),g,right);}
     if(choice_count && hint_until>realtime)AW_UIHintBox(BOX_X,BOX_Y,BOX_W,BOX_H,CONTINUE_FIRST,2);
 }
@@ -3302,6 +3306,7 @@ static void hover_report(void){
     else if(hover_kind==HOVER_LINK)
         Con_Printf("Dial hover: link topic %d (%s)\n",hits[hover_index].topic,hover_pressed?"pressed":"over");
     else if(hover_kind==HOVER_CHOICE)Con_Printf("Dial hover: choice %d (%s)\n",hover_index,hover_pressed?"pressed":"over");
+    else if(hover_kind==HOVER_GOODBYE)Con_Printf("Dial hover: goodbye (%s)\n",hover_pressed?"pressed":"over");
     else Con_Printf("Dial hover: %s\n",kind[0]);
 }
 /* DIALOGUE-HOVER-COLOURS-MISSING-73: the colours the gold topic rows reach the screen in: each state's ink and the

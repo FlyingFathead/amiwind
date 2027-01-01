@@ -321,13 +321,14 @@ static void today_beside(aw_vr_plan_t *p,const float a[3],const float b[3],float
 
 /* ---- the places near the two spots ---- */
 /* the place row K and the spot AT: kept in LIST when the road came nearer to the spot with it than the place before (LAST,
- * squared) and is no nearer within AW_VR_PASS before it: the nearest place each time a road comes past */
-static void near_seen(const aw_vr_plan_t *p,aw_vr_end_t *list,int *n,float *last,const float at[3],int kind,long k,
-                      const aw_vr_place_t *q,long junction,long along){
+ * squared) and is no nearer within AW_VR_PASS before it: the nearest place each time a road comes past, MOST from the spot at
+ * most */
+static void near_seen(const aw_vr_plan_t *p,aw_vr_end_t *list,int *n,float *last,const float at[3],float most,int kind,
+                      long k,const aw_vr_place_t *q,long junction,long along){
     float dx=q->at[0]-at[0],dy=q->at[1]-at[1],dz=q->at[2]-at[2],flat=dx*dx+dy*dy;int i,put=-1,far=0,nearer;aw_vr_end_t *e;
     nearer=!p->at || flat<*last;
     *last=flat;
-    if(!nearer || flat>AW_VR_OFF_MOST*AW_VR_OFF_MOST)return;
+    if(!nearer || !(most>0) || flat>most*most)return;
     flat=(float)sqrt(flat);
     if(dz<0)dz=-dz;
     /* on another floor than the spot, or shut: the next place counts as if this one were none */
@@ -346,6 +347,13 @@ static void near_seen(const aw_vr_plan_t *p,aw_vr_end_t *list,int *n,float *last
     e->place=k;e->junction=junction;e->along=along;e->at=p->at;e->piece=p->piece;e->flat=flat;
     e->cost=(unsigned int)(AW_VR_UNKNOWN*flat+.5f);
 }
+/* no way of today's to weigh: from the nearest place that leads there */
+static int nearest_first(const aw_vr_plan_t *p){return p->ntoday<2;}
+/* how far from the target the roads may be left */
+static float out_most(const aw_vr_plan_t *p){
+    float dx=p->to[0]-p->from[0],dy=p->to[1]-p->from[1],left=(float)sqrt(dx*dx+dy*dy)-AW_VR_BESIDE;
+    return !nearest_first(p) || left>AW_VR_OFF_MOST?AW_VR_OFF_MOST:left;
+}
 static void plan_seen(void *ctx,long k,const aw_vr_place_t *q,long junction,long along){
     aw_vr_plan_t *p=(aw_vr_plan_t *)ctx;const aw_vr_place_t *last=&p->l.last;int open;
     if(!k || (last->flags&AW_VR_END)){p->piece++;p->at=0;}
@@ -359,8 +367,8 @@ static void plan_seen(void *ctx,long k,const aw_vr_place_t *q,long junction,long
         else{p->piece++;p->at=0;}               /* what lies past it is not reached by what lies before it */
         if(open && p->nsteps)today_beside(p,last->at,q->at,(float)last->units,open);
     }
-    near_seen(p,p->in,&p->nin,&p->in_last,p->from,AW_VR_NO_ENTRY,k,q,junction,along);
-    near_seen(p,p->out,&p->nout,&p->out_last,p->to,AW_VR_NO_EXIT,k,q,junction,along);
+    near_seen(p,p->in,&p->nin,&p->in_last,p->from,AW_VR_OFF_MOST,AW_VR_NO_ENTRY,k,q,junction,along);
+    near_seen(p,p->out,&p->nout,&p->out_last,p->to,out_most(p),AW_VR_NO_EXIT,k,q,junction,along);
 }
 
 /* ---- the search: the junctions by their price from the start, the cheapest first ---- */
@@ -390,26 +398,45 @@ static void ending(aw_vr_plan_t *p,unsigned int cost,int in,long at,int out){
     if(cost>=p->best)return;
     p->best=cost;p->best_in=in;p->best_at=at;p->best_out=out;
 }
-/* the way the places round the player lead: to the junctions either side of each, or right to a place of the target's on
+/* a way in: with no way of today's, a junction a nearer place led to is known to lead nowhere */
+static void enter(aw_vr_plan_t *p,long k,unsigned int cost,int i){
+    if(!nearest_first(p) || p->cost[k]==AW_VR_NONE)reach(p,k,cost,ENTRY+i);
+}
+/* the way place I of those round the player leads: to the junctions either side of it, or right to a place of the target's on
  * the same piece of road */
+static void search_in(aw_vr_plan_t *p,int i){
+    const aw_vr_end_t *e=p->in+i,*x;aw_vr_junction_t j,n;int o,on,back;
+    AW_VRJunction(p->l.rows,&p->l.t,e->junction,&j);
+    on=j.units && j.marks!=AW_VR_AGAINST;back=j.units && j.marks!=AW_VR_ALONG;
+    for(o=0;o<p->nout;o++){
+        x=p->out+o;
+        if(x->junction!=e->junction)continue;
+        if(x->place!=e->place && (!(x->place>e->place?on:back) || !road_open(p,e->place,x->place)))continue;
+        ending(p,e->cost+(unsigned int)(x->along>e->along?x->along-e->along:e->along-x->along),i,-1,o);
+    }
+    if(!e->along){enter(p,e->junction,e->cost,i);return;}
+    if(back && road_open(p,e->place,j.place))enter(p,e->junction,e->cost+(unsigned int)e->along,i);
+    AW_VRJunction(p->l.rows,&p->l.t,e->junction+1,&n);
+    if(on && road_open(p,e->place,n.place))enter(p,e->junction+1,e->cost+(unsigned int)(j.units-e->along),i);
+}
+/* how near the place E counts for it: first those a local route reaches, of them first those not beside one that was shut */
+static float nearness(const aw_vr_plan_t *p,const aw_vr_end_t *e){
+    float near=e->flat>AW_VR_FAR?e->flat+2*AW_VR_OFF_MOST:e->flat;long far;int i;
+    for(i=0;i<p->nrefused;i++){
+        far=e->place-(long)p->refused[i].to;
+        if(p->refused[i].kind==AW_VR_NO_ENTRY && far<=AW_VR_NEAR_ROWS && far>=-AW_VR_NEAR_ROWS)return near+AW_VR_OFF_MOST;
+    }
+    return near;
+}
 static void search_begin(aw_vr_plan_t *p){
-    const aw_vr_end_t *e,*x;aw_vr_junction_t j,n;long k;int i,o,on,back;
+    aw_vr_end_t e;float near;long k;int i,o;
     for(k=0;k<p->l.t.junctions;k++){p->cost[k]=AW_VR_NONE;p->where[k]=p->before[k]=DONE;}
-    p->heaped=0;p->searching=1;
-    for(i=0;i<p->nin;i++){
-        e=p->in+i;
-        AW_VRJunction(p->l.rows,&p->l.t,e->junction,&j);
-        on=j.units && j.marks!=AW_VR_AGAINST;back=j.units && j.marks!=AW_VR_ALONG;
-        for(o=0;o<p->nout;o++){
-            x=p->out+o;
-            if(x->junction!=e->junction)continue;
-            if(x->place!=e->place && (!(x->place>e->place?on:back) || !road_open(p,e->place,x->place)))continue;
-            ending(p,e->cost+(unsigned int)(x->along>e->along?x->along-e->along:e->along-x->along),i,-1,o);
-        }
-        if(!e->along){reach(p,e->junction,e->cost,ENTRY+i);continue;}
-        if(back && road_open(p,e->place,j.place))reach(p,e->junction,e->cost+(unsigned int)e->along,ENTRY+i);
-        AW_VRJunction(p->l.rows,&p->l.t,e->junction+1,&n);
-        if(on && road_open(p,e->place,n.place))reach(p,e->junction+1,e->cost+(unsigned int)(j.units-e->along),ENTRY+i);
+    p->heaped=0;p->searching=1;p->run=0;
+    if(!nearest_first(p)){for(i=0;i<p->nin;i++)search_in(p,i);return;}
+    for(i=1;i<p->nin;i++){                      /* by how near they are; one at a time (AW_VRPlanStep) */
+        e=p->in[i];near=nearness(p,&e);
+        for(o=i;o>0 && nearness(p,p->in+o-1)>near;o--)p->in[o]=p->in[o-1];
+        p->in[o]=e;
     }
 }
 /* the junction K at its price: on from it, and to the places of the target's on the road either side */
@@ -511,6 +538,8 @@ int AW_VRPlanStep(FILE *f,long base,aw_vr_plan_t *p){
         search_from(p,k);
     }
     if(p->heaped)return AW_VR_MORE;
+    if(nearest_first(p) && p->best==AW_VR_NONE && p->run<p->nin){search_in(p,p->run++);return AW_VR_MORE;}
+    p->run=0;
     decided(p);
     if(p->way!=AW_VR_WAY_ROAD)return AW_VR_OK;
     p->searching=2;
@@ -525,6 +554,47 @@ int AW_VRPlaceRead(FILE *f,long base,const aw_vr_file_t *t,long k,aw_vr_place_t 
     place_row(r,p);
     return 1;
 }
+/* ---- the way's pieces ---- */
+int AW_VRPieceNext(FILE *f,long base,const aw_vr_file_t *t,const aw_vr_run_t *runs,int nruns,aw_vr_piece_t *p){
+    aw_vr_place_t q;long k,end;int dir,kind,n;
+    if(p->kind==AW_VR_GO_START){
+        if(nruns<1){p->kind=AW_VR_GO_END;return AW_VR_OK;}
+        p->kind=AW_VR_GO_ENTRY;p->run=0;p->from=-1;p->to=runs[0].from;
+        return AW_VR_OK;
+    }
+    if(p->kind>=AW_VR_GO_EXIT){p->kind=AW_VR_GO_END;return AW_VR_OK;}
+    k=p->from=p->to;end=runs[p->run].to;
+    if(k==end){
+        if(p->run+1<nruns){p->kind=AW_VR_GO_JOIN;p->run++;p->to=runs[p->run].from;}
+        else{p->kind=AW_VR_GO_EXIT;p->to=-1;}
+        return AW_VR_OK;
+    }
+    dir=end>k?1:-1;
+    for(n=0;k!=end && n<AW_VR_LEGS;k+=dir,n++){
+        if(!AW_VRPlaceRead(f,base,t,dir>0?k:k-1,&q))return AW_VR_READ;
+        kind=((q.flags&AW_VR_BACK)!=0)!=(dir<0)?AW_VR_GO_BACK:AW_VR_GO_ALONG;
+        if(n && kind!=p->kind)break;
+        p->kind=kind;
+    }
+    p->to=k;
+    return AW_VR_OK;
+}
+float AW_VRPieceMost(int kind,float flat,int join){
+    float a=flat+(float)join,b=flat*AW_VR_UNKNOWN;
+    return (kind==AW_VR_GO_ENTRY || kind==AW_VR_GO_EXIT) && b>a?b:a;
+}
+void AW_VRPieceRefused(const aw_vr_piece_t *p,long at,aw_vr_refused_t *r){
+    long from=p->from,to=p->to;
+    memset(r,0,sizeof(*r));
+    switch(p->kind){
+    case AW_VR_GO_ENTRY:r->kind=AW_VR_NO_ENTRY;from=0;break;
+    case AW_VR_GO_EXIT:r->kind=AW_VR_NO_EXIT;to=0;break;
+    case AW_VR_GO_JOIN:r->kind=AW_VR_NO_JOIN;break;
+    default:r->kind=AW_VR_NO_ROAD;from=at;to=at+(p->to>p->from?1:-1);break;
+    }
+    r->from=(unsigned short)from;r->to=(unsigned short)to;
+}
+
 /* the cell of the stretches table read last, and what all of them took */
 typedef struct {FILE *s;long base;const aw_vs_file_t *pair;unsigned char *cells;aw_vs_cell_t c;int held;long read;} cells_t;
 /* the samples LO to HI of STRETCH (HI -1: to its last) that the cell held has, each to its place in OUT (sample LO first,
@@ -578,9 +648,24 @@ static void legs_sum(aw_vr_legs_t *l){
         if(l->how[i]&AW_VR_LEG_AGAINST)l->against++;
     }
 }
+/* the sample the place row P stands at */
+static int spot_read(cells_t *r,const aw_vr_place_t *p,float (*out)[3]){
+    int route;
+    return leg_read(r,p->at,p->stretch,p->sample,p->sample,0,out,1,&route)==1;
+}
+int AW_VRPlaceSpot(FILE *f,long base,const aw_vr_file_t *t,FILE *s,long sbase,const aw_vs_file_t *pair,long k,
+                   unsigned char *cells,float at[3],aw_vr_place_t *p){
+    cells_t r;float one[1][3];
+    memset(&r,0,sizeof(r));
+    r.s=s;r.base=sbase;r.pair=pair;r.cells=cells;
+    if(!s || !AW_VRPlaceRead(f,base,t,k,p))return AW_VR_READ;
+    if(!spot_read(&r,p,one))return AW_VR_PLACE_BAD;
+    memcpy(at,one[0],sizeof(one[0]));
+    return AW_VR_OK;
+}
 int AW_VRLegs(FILE *f,long base,const aw_vr_file_t *t,FILE *s,long sbase,const aw_vs_file_t *pair,long from,long to,
               unsigned char *cells,float (*out)[3],aw_vr_legs_t *l){
-    aw_vr_place_t a,b,here;cells_t r;long k;int dir=to>from?1:-1,lo,hi,down,n,route;
+    aw_vr_place_t a,b,here;cells_t r;long k;int dir=to>from?1:-1,lo,hi,down,n,route,other=0;
     memset(l,0,sizeof(*l));memset(&r,0,sizeof(r));
     r.s=s;r.base=sbase;r.pair=pair;r.cells=cells;
     l->from=(int)from;l->dir=dir;l->stretch=l->route=-1;
@@ -594,6 +679,10 @@ int AW_VRLegs(FILE *f,long base,const aw_vr_file_t *t,FILE *s,long sbase,const a
         if(a.flags&AW_VR_BACK){hi=a.sample;lo=b.stretch==a.stretch?b.sample:0;}
         else{lo=a.sample;hi=b.stretch==a.stretch?b.sample:-1;}
         down=((a.flags&AW_VR_BACK)!=0)!=(dir<0);
+        if(!l->legs && dir<0 && a.stretch!=b.stretch){   /* it stands on another walk's place than the leg begins at */
+            if(!spot_read(&r,&here,out))return AW_VR_PLACE_BAD;
+            l->n=1;
+        }
         n=leg_read(&r,a.at,a.stretch,lo,hi,down,out+l->n,AW_VS_FOLLOW_MAX-1-l->n,&route);
         if(!n && l->legs)break;
         if(n<=0)return AW_VR_PLACE_BAD;
@@ -604,14 +693,19 @@ int AW_VRLegs(FILE *f,long base,const aw_vr_file_t *t,FILE *s,long sbase,const a
         if(l->n && !memcmp(out[l->n],out[l->n-1],sizeof(*out))){
             memmove(out+l->n,out+l->n+1,(size_t)(n-1)*sizeof(*out));n--;
             l->begins[l->legs]=(unsigned short)(l->n-1);
-        }else l->begins[l->legs]=(unsigned short)l->n;
+        }else{
+            if(l->n)l->how[l->legs]|=AW_VR_LEG_OFFSET;
+            l->begins[l->legs]=(unsigned short)l->n;
+        }
         l->n+=n;l->legs++;
-        here=dir>0?b:a;
+        here=dir>0?b:a;other=dir>0 && a.stretch!=b.stretch;
     }
-    /* the run's end stands on a stretch of its own: a step on from where this one ended */
-    if(k==to){
-        float dx=here.at[0]-out[l->n-1][0],dy=here.at[1]-out[l->n-1][1];
-        if(dx*dx+dy*dy>AW_VR_UNIT*AW_VR_UNIT){memcpy(out[l->n],here.at,sizeof(*out));l->n++;}
+    if(other){   /* the last place stands on a walk's leg of its own: on to it where this one did not end there */
+        if(!spot_read(&r,&here,out+l->n))return AW_VR_PLACE_BAD;
+        if(memcmp(out[l->n],out[l->n-1],sizeof(*out))){
+            l->how[l->legs]=(unsigned char)(AW_VR_LEG_OFFSET|(here.flags&AW_VR_SWIM?AW_VR_LEG_SWIM:0));
+            l->n++;
+        }
     }
     l->begins[l->legs]=(unsigned short)(l->n-1);
     legs_sum(l);
@@ -622,6 +716,18 @@ int AW_VRLegOf(const aw_vr_legs_t *l,int k){
     for(j=0;j+1<l->legs && k>=l->begins[j+1];j++);
     return j;
 }
+int AW_VRLegsGone(const aw_vr_legs_t *l,int k,int *leg){
+    int j=AW_VRLegOf(l,k),how=l->how[j]&~AW_VR_LEG_OFFSET,m;
+    *leg=j;
+    for(m=j;m<=j+1;m++)
+        if((l->how[m]&AW_VR_LEG_OFFSET) && l->begins[m]==k+1){
+            how=AW_VR_LEG_OFFSET|((how|l->how[m])&AW_VR_LEG_SWIM);
+            if(l->dir<0 && m<l->legs)*leg=m;   /* a leg's way goes from its row's sample to the next row's: backwards the
+                                                * few units between two walks come first in it */
+            break;
+        }
+    return how;
+}
 void AW_VRLegsCut(aw_vr_legs_t *l,float (*out)[3],int k){
     int j=AW_VRLegOf(l,k),i;
     if(k<=0 || k>=l->n-1)return;
@@ -629,5 +735,73 @@ void AW_VRLegsCut(aw_vr_legs_t *l,float (*out)[3],int k){
     l->n-=k;l->from+=j*l->dir;l->legs-=j;
     for(i=0;i<=l->legs;i++)l->begins[i]=(unsigned short)(l->begins[i+j]>k?l->begins[i+j]-k:0);
     for(i=0;i<l->legs;i++){l->on[i]=l->on[i+j];l->how[i]=l->how[i+j];}
+    l->how[i]=l->how[i+j];
     legs_sum(l);
+}
+
+/* ---- the way's names ---- */
+/* a piece of STRETCH in the cell held, whichever: each names its route and its walk's two points */
+static int piece_of(const cells_t *r,int stretch,aw_vs_piece_t *p){
+    long at=0;
+    while(AW_VSPieceNext(r->cells,r->c.bytes,&at,r->pair,r->c.cx,r->c.cy,p))if(p->stretch==stretch)return 1;
+    return 0;
+}
+/* the stretch of the place row Q in the cells round it, the one held first: into N, 0 when it is in none of them */
+static int stretch_known(cells_t *r,const aw_vr_place_t *q,aw_vr_names_t *n){
+    int cx[AW_VS_ROUND],cy[AW_VS_ROUND],k,m;aw_vs_piece_t p;aw_vs_cell_t c;
+    if(n->known && n->stretch==q->stretch)return 1;
+    r->c=n->c;r->held=n->held;n->known=0;
+    if(!(r->held && piece_of(r,q->stretch,&p))){
+        m=AW_VSCellsRound(q->at,cx,cy);
+        for(k=0;k<m;k++){
+            if((n->held && cx[k]==n->c.cx && cy[k]==n->c.cy) ||
+               AW_VSFindCell(r->s,r->base,r->pair,cx[k],cy[k],&c)<0 || c.bytes>AW_VS_READ_MAX)continue;
+            if(AW_VSCellRead(r->s,r->base,r->pair,&c,r->cells)!=AW_VS_OK)return 0;
+            r->c=c;
+            if(piece_of(r,q->stretch,&p))break;
+        }
+        if(k==m)return 0;
+    }
+    n->c=r->c;n->held=n->known=1;n->stretch=q->stretch;n->route=p.route;n->from=p.from;n->to=p.to;
+    return 1;
+}
+int AW_VRNamesNext(FILE *f,long base,const aw_vr_file_t *t,FILE *s,long sbase,const aw_vs_file_t *pair,
+                   const aw_vr_run_t *runs,int nruns,unsigned char *cells,aw_vr_names_t *n,aw_vr_part_t *p){
+    cells_t r;aw_vr_place_t a,b;aw_vr_part_t *g=&n->part;long end,low;int back,against,rows;
+    memset(p,0,sizeof(*p));memset(&r,0,sizeof(r));
+    r.s=s;r.base=sbase;r.pair=pair;r.cells=cells;
+    if(!f || !s)return AW_VR_READ;
+    for(rows=0;rows<AW_VR_LEGS;rows++){
+        if(n->ends){                            /* where its last leg ends */
+            if(!AW_VRPlaceRead(f,base,t,n->last,&a))return AW_VR_READ;
+            if(!stretch_known(&r,&a,n))return AW_VR_PLACE_BAD;
+            g->to=g->against?n->from:n->to;
+            *p=*g;n->ends=n->gathered=0;
+            return AW_VR_OK;
+        }
+        if(n->run>=nruns)return AW_VR_OK;
+        end=runs[n->run].to;
+        if(!n->begun){n->begun=1;n->k=runs[n->run].from;}
+        if(n->k==end){
+            if(n->gathered){n->ends=1;return AW_VR_MORE;}
+            n->begun=0;
+            if(++n->run>=nruns)return AW_VR_OK;
+            if(!AW_VRPlaceRead(f,base,t,end,&a) || !AW_VRPlaceRead(f,base,t,runs[n->run].from,&b))return AW_VR_READ;
+            p->kind=AW_VR_PART_JOIN;
+            p->units=(float)sqrt((b.at[0]-a.at[0])*(b.at[0]-a.at[0])+(b.at[1]-a.at[1])*(b.at[1]-a.at[1]));
+            return AW_VR_OK;
+        }
+        back=end<n->k;low=n->k-back;            /* the way from a row to the next is the lower's */
+        if(!AW_VRPlaceRead(f,base,t,low,&a))return AW_VR_READ;
+        against=((a.flags&AW_VR_BACK)!=0)!=back;
+        if(n->gathered && g->against!=against){n->ends=1;return AW_VR_MORE;}
+        if(!n->gathered){                       /* its first leg names the route: a run is on one (THE TABLE, a chain) */
+            if(!stretch_known(&r,&a,n))return AW_VR_PLACE_BAD;
+            memset(g,0,sizeof(*g));
+            n->gathered=1;g->kind=AW_VR_PART_ROAD;g->route=n->route;g->from=against?n->to:n->from;g->against=against;
+            rows=AW_VR_LEGS;                    /* a look a frame */
+        }
+        g->units+=(float)a.units;n->last=low;n->k+=back?-1:1;
+    }
+    return AW_VR_MORE;
 }

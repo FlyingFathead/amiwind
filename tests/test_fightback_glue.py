@@ -233,6 +233,31 @@ class FightBackGlueTests(unittest.TestCase):
             self.assertIn('PASS  %s' % line, out)
         self.assertRegex(out, r'VERDICT: \d+ passed, 0 failed')
 
+    def test_a_hinged_door_is_told_open_only_when_its_leaf_rests_open(self):
+        # DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: seen on v0.0.79-dev1 in Andrano Ancestral Tomb, map ri8c361151ce, Interior,
+        # at the door with reference 332331, local 256 1426: "proof: VERIFIED ... it stands open now, was closed" while
+        # the leaf stood held against the player at 17 of 90 degrees. The look read the open flag, which the use sets at
+        # the press, never where the leaf was.
+        with tempfile.TemporaryDirectory(prefix='amiwind-leaf-') as tmp:
+            exe = build(self, Path(tmp), 'aga_walkhurt_glue_test.c', WALK_SOURCES)
+            run = subprocess.run([str(exe), 'leaf'], cwd=tmp, capture_output=True, text=True, timeout=300)
+        out = run.stdout + run.stderr
+        self.assertEqual(run.returncode, 0, out[-20000:])
+        for line in ('out of its swing: told open once its leaf rests at 90 degrees',
+                     'out of its swing: proved by the leaf at rest',
+                     'out of its swing: one use, no step',
+                     'held: told open only once its leaf rests at 90 degrees',
+                     'held: he stepped back out of its swing, and no farther than it needed',
+                     'held: one use of the key (a second would turn the leaf back)',
+                     'no room: its own named result, never told open',
+                     'no room: how far the leaf came, and that he should step aside',
+                     'no room: the use is not verified',
+                     'somebody else: obstructed, never told open',
+                     'closing: told closed only once its leaf rests shut, after his step back',
+                     'taken back: shut again as before, so nothing happened, never told open'):
+            self.assertIn('PASS  leaf. %s' % line, out)
+        self.assertRegex(out, r'VERDICT: \d+ passed, 0 failed')
+
     def test_every_end_of_the_walk_ends_its_own_fighter(self):
         # the walk's side, engine-only (aw_interact.c is not linked here): the run its fight back started is kept as
         # its own, and every end of the hold (fb_off: the stop commands and every end of a run go through finish and

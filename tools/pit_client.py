@@ -378,6 +378,9 @@ def main(argv=None):
     parser.add_argument("--cable-connected", action="store_true",
                         help="confirm the cable is already connected, required with --port")
     parser.add_argument("--record", type=Path, help="also keep received bytes in a new raw file")
+    parser.add_argument("--baud", type=int, choices=(9600, 19200, 38400), default=38400,
+                        help="speed of the local serial port with --port: the one chosen in the game's Arena setup "
+                             "(9600 is only for debugging)")
     a = parser.parse_args(argv)
     if a.loopback is not None and not 1 <= a.loopback <= 65535:
         parser.error("Invalid local port.")
@@ -419,7 +422,7 @@ def main(argv=None):
         def connect():
             if a.loopback:
                 return socket.create_connection(("127.0.0.1", a.loopback), timeout=8)
-            return serial.Serial(a.port, 38400, bytesize=8, parity="N", stopbits=1,
+            return serial.Serial(a.port, a.baud, bytesize=8, parity="N", stopbits=1,
                                  xonxoff=False, rtscts=False, dsrdtr=False, timeout=.005,
                                  write_timeout=.1, **kwargs)
         with a.record.open("xb") if a.record else nullcontext() as raw, connect() as channel:

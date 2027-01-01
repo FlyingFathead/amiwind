@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The way out of the tomb as one leg of the trial (stage, leg, count, door, the map behind it, words, log name): walked, whoever attacks fought, on when one cannot be reached, the door used
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 322676 object "in_velothismall_ndoor_01"
+#% expect: loaded
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: quests/main/seg_walked_door_leg, which the roads of the quest use, with one difference: its
+# loop stops the walk every three seconds while someone fights him, and with a foe that cannot be reached it never arrives.
+# Here quests/main/seg_tomb_fight_on does it, drawn from outside for the film (dbg cam fight). No window to talk in comes up in the tomb. The leg ends by its scene (until map).
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg cam fight
+call quests/main/seg_tomb_fight_on "ref $4"
+dbg cam fight off
+end
+dbg goto status
+end
+until map $5 tries 4
+if hostile
+dbg cam fight
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg cam fight off
+end
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300
+dbg screenshot arrived
+assert health > 0

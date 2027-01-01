@@ -1,0 +1,25 @@
+#% macro 1
+#% what: The last steps to the door of Andrano Ancestral Tomb outside, by the run key, an attacker fought first
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2591.6 1342.0 176.3 global -897.6 -66312.1 705.4 ref 148757 object ex_velothi_loaddoor_01
+#% expect: loaded
+#% budget: 700
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: leg 1 of quests/main/seg_tomb_entrance without the door's use: he rests here first
+# (quests/main/seg_tomb_trial_ready).
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 148757 run path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300

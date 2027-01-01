@@ -38,6 +38,12 @@
  *    line, nothing sent; or healed: the teleport once. The positive control: the fighter still at him through the fight
  *    back, kept by it: every fighter at him kept, the way goes once, hurt (the one exception).
  *
+ * THE LEAF OF A HINGED DOOR (its own mode, "leaf": DBG-GOTO-HINGED-DOOR-NAMED-MAP-74): dbg interact on a hinged door is
+ * its real use, and the door here turns as aw_hinged_door.c turns it (90 degrees in a second, held while the player
+ * stands in its swing, turning on by itself once he does not; its open flag set at the press, aw_door_open). The door
+ * is told open, or closed, only when its leaf rests there: out of its swing; held against the player, who steps back
+ * out of it by the back key; held with no room to step back, or by somebody else, the run ending "failed: obstructed".
+ *
  * tests/test_fightback_glue.py builds it, with weak stand-ins (each returns 0) generated for the engine functions the
  * linked files call and this file does not define. AMIWIND_RUNTIME_SOURCE selects another engine tree: the control. */
 #include "quakedef.h"
@@ -86,6 +92,13 @@ static unsigned focus_ref;       /* the use key's focus (aw_scene.c): that place
 static int focus_door;           /* ... and it is a load door (AW_FOCUS_DOOR), else a thing (AW_FOCUS_THING) */
 static int bed_mark=-1,bed_open; /* the bed's use: the command buffer's length when its run began; its window opened */
 static int shrine_mark=-1,shrine_used;   /* the shrine's use (79): its Restore Health lands on him and heals him */
+/* a hinged door 20 units in front of his eye (reference 99), as aw_hinged_door.c keeps one: LEAF_IN it is here; how
+ * far it is open, its turn, held against the player; the open flag, set at the press (use_door calls aw_door_open).
+ * He stands in its swing past LEAF_EDGE on X, where it cannot pass LEAF_STOP degrees; LEAF_OTHER: somebody else stands
+ * there instead (not told as held); LEAF_WALL: a wall behind him, so no step back; LEAF_BACK: its turn reversed once
+ * it is that far (somebody else's use) */
+static int leaf_in,leaf_dir,leaf_held,leaf_flag,leaf_uses,leaf_other,leaf_wall,leaf_mark,leaf_subtitles;
+static float leaf_amount,leaf_edge,leaf_stop,leaf_back;
 /* his own magic (aw_ownmagic.c): a Levitate potion carried, no Telekinesis. MAGIC_USED counts what a start uses (the real
  * one drinks the potion or presses the attack key in its first frame: aw_ownmagic.c drink_it, OM_READY), its drink
  * marked in the command buffer; LEVITATING once it is on him */
@@ -119,14 +132,51 @@ int AW_RestHealedBegin(char *why,int size){
 int AW_RestHealedBusy(void){return resting;}
 int AW_RestHealedAllHours(void){return 0;}
 const char *AW_RemoteScreen(void){return screen_now;}
-int AW_SceneFocusKind(void){return !focus_ref?AW_FOCUS_NONE:focus_door?AW_FOCUS_DOOR:AW_FOCUS_THING;}
+int AW_SceneFocusKind(void){return leaf_in?AW_FOCUS_HINGED:!focus_ref?AW_FOCUS_NONE:focus_door?AW_FOCUS_DOOR:AW_FOCUS_THING;}
 unsigned AW_PlacedAimReference(void){return focus_door?0:focus_ref;}
 int AW_SceneAimedLoadDoor(unsigned *reference,float origin[3],char *name,int size){
     (void)origin;if(name && size>0)name[0]=0;
     if(reference)*reference=focus_door?focus_ref:0;
     return focus_door && focus_ref;
 }
-int AW_HingedDoorRow(unsigned reference){(void)reference;return -1;}   /* no hinged door: a door here is a load door */
+/* the one hinged door, only in the leaf scenes: every other door here is a load door */
+int AW_HingedDoorRow(unsigned reference){return leaf_in && reference==99?0:-1;}
+int AW_HingedDoorAimed(unsigned *reference,float origin[3],char *name,int size,int *level,int *original,int *story){
+    (void)origin;(void)level;(void)original;(void)story;
+    if(name && size>0)name[0]=0;
+    if(reference)*reference=leaf_in?99:0;
+    return leaf_in;
+}
+int AW_HingedDoorPose(unsigned reference,float *amount,int *dir,int *held){
+    if(!leaf_in || reference!=99)return 0;
+    if(amount)*amount=leaf_amount;
+    if(dir)*dir=leaf_dir;
+    if(held)*held=leaf_held;
+    return 1;
+}
+extern int (*aw_use_gate)(void);   /* the run's send check, asked by the use key's own command (cl_input.c) */
+static int leaf_open(unsigned reference,int set){(void)reference;if(set>=0)leaf_flag=set;return leaf_flag;}
+int (*aw_door_open)(unsigned reference,int set)=leaf_open;
+/* the leaf's frame (aw_hinged_door.c use_door, AW_HingedDoorTick): the use key's command, then its turn */
+static void leaf_frame(int uses){
+    float next;int blocked;
+    if(!leaf_in)return;
+    if(uses>leaf_uses && aw_use_gate && !aw_use_gate())leaf_uses=uses;   /* the key dropped */
+    if(uses>leaf_uses){leaf_uses=uses;leaf_dir=leaf_dir?-leaf_dir:leaf_amount>0?-1:1;leaf_flag=leaf_dir>0;}
+    if(leaf_back && leaf_dir>0 && leaf_amount>=leaf_back){leaf_dir=-1;leaf_flag=0;leaf_back=0;}
+    if(!leaf_dir)return;
+    next=leaf_amount+90.0f*(float)host_frametime*leaf_dir;
+    if(next>90)next=90;
+    if(next<0)next=0;
+    blocked=(leaf_other || ed[1].v.origin[0]>leaf_edge) &&
+            (leaf_dir>0?next>leaf_stop && leaf_amount<=leaf_stop:next<leaf_stop && leaf_amount>=leaf_stop);
+    if(blocked){
+        if(!leaf_other){if(!leaf_held)leaf_subtitles++;leaf_held=1;}
+        return;
+    }
+    leaf_held=0;leaf_amount=next;
+    if((leaf_dir>0 && next>=90) || (leaf_dir<0 && next<=0))leaf_dir=0;
+}
 /* the notice lines shown so far (aw_ui.c): none in the fixture (the count written, as the game's does) */
 const char *AW_UINoticeLatest(unsigned long *count){if(count)*count=0;return "";}
 /* the player's active magic effects (aw_effects.c): the shrine's Restore Health once it was used */
@@ -169,8 +219,9 @@ int AW_SourceToWorld(const char *map,const float *global,float *local){(void)map
 int AW_TpMapRow(unsigned long reference,aw_tp_place_t *row,char *words,int size){
     memset(row,0,sizeof(*row));
     if(words && size>0)Q_snprintf(words,size,"the fixture's placement");
-    if(reference!=4242 && reference!=77 && reference!=79 && reference!=88 && reference!=7878)return 0;
-    row->reference=reference;row->kind=reference==88?AW_TPI_DOOR:AW_TPI_ACTIVATOR;row->layer=0;row->flags=AW_TP_MAPROW;
+    if(reference!=4242 && reference!=77 && reference!=79 && reference!=88 && reference!=7878 &&
+       !(leaf_in && reference==99))return 0;
+    row->reference=reference;row->kind=reference==88 || reference==99?AW_TPI_DOOR:AW_TPI_ACTIVATOR;row->layer=0;row->flags=AW_TP_MAPROW;
     if(reference==4242){
         Q_snprintf(row->map,sizeof(row->map),"fixture_elsewhere");Q_snprintf(row->id,sizeof(row->id),"fixture_far_thing");
         row->x=100;row->y=200;row->z=0;
@@ -178,7 +229,7 @@ int AW_TpMapRow(unsigned long reference,aw_tp_place_t *row,char *words,int size)
     }
     Q_snprintf(row->map,sizeof(row->map),"%s",sv.name);
     Q_snprintf(row->id,sizeof(row->id),"%s",reference==77?"fixture_bed":reference==79?"fixture_shrine":
-               reference==88?"fixture_door":"fixture_shelf");
+               reference==88?"fixture_door":reference==99?"fixture_leaf":"fixture_shelf");
     if(reference==7878){row->x=0;row->y=0;row->z=400;}
     else{row->x=20;row->y=0;row->z=22;}
     return 1;
@@ -245,13 +296,14 @@ static void frames(int n){
          * (aw_wait.c AW_RestOpen: modal 3, the keys on the menu) */
         if(bed_mark>=0 && !bed_open && sent(bed_mark,"+aw_use")){bed_open=1;screen_now="rest";key_dest=key_menu;}
         if(shrine_mark>=0 && !shrine_used && sent(shrine_mark,"+aw_use")){shrine_used=1;healed_now();}
+        leaf_frame(leaf_in?sent(leaf_mark,"+aw_use\n"):0);
         if(aw_fight_frame)aw_fight_frame();
         if(aw_interact_frame){
             memset(&c,0,sizeof(c));walked++;
             aw_interact_frame(&c);
             if(c.forwardmove || c.sidemove || c.upmove)moved++;
             /* the move made: forward along the view on the open floor (the walk's judge sees its gain) */
-            if(c.forwardmove){
+            if(c.forwardmove && !(leaf_in && leaf_wall)){
                 double yaw=cl.viewangles[1]*M_PI/180.0;
                 ed[1].v.origin[0]+=(float)(c.forwardmove*host_frametime*cos(yaw));
                 ed[1].v.origin[1]+=(float)(c.forwardmove*host_frametime*sin(yaw));
@@ -277,6 +329,8 @@ static void world(int where,float health){
     where_now=where;fighters=0;resting=0;rest_answer=AW_REST_HEALED_WAIT_ONLY;
     screen_now="game";focus_ref=0;focus_door=0;bed_mark=-1;bed_open=0;shrine_mark=-1;shrine_used=0;levitating=0;
     om_state=AW_OM_IDLE;
+    leaf_in=leaf_dir=leaf_held=leaf_flag=leaf_uses=leaf_other=leaf_wall=leaf_subtitles=0;
+    leaf_amount=leaf_edge=leaf_stop=leaf_back=0;leaf_mark=cbuf_n;
 }
 /* the real dbg autorest after a fight: the fighter at him, then gone; quiet for its settle, its rest asked (ANSWER) */
 static void fight_then_rest(int answer){
@@ -612,12 +666,83 @@ static void nine_fighters(void){
     end_scene();
 }
 
-int main(void){
+/* ---- the leaf of a hinged door ("leaf") ---- */
+/* NAME: the door shut (or OPEN) in front of him, in its swing past EDGE, where the leaf cannot pass STOP degrees */
+static float leaf_took,leaf_at_end;static int leaf_turning,leaf_ml,leaf_mc;
+static void leaf_scene(const char *name,int open,float edge,float stop){
+    printf("-- leaf. %s\n",name);
+    world(2,100);
+    leaf_in=1;leaf_edge=edge;leaf_stop=stop;leaf_flag=open;leaf_amount=open?90:0;
+    leaf_mc=cbuf_n;leaf_ml=con_n;leaf_mark=cbuf_n;moved=walked=0;
+}
+/* its use typed, the frames until the run is over, FRAMES_MOST at most: how long it took (seconds of the game), how far
+ * the leaf was then and whether it still turned */
+static void leaf_run(int frames_most){
+    int i;
+    typed("aw_goto_use ref 99");
+    for(i=0;i<frames_most && aw_interact_frame;i++)frames(1);
+    leaf_took=(float)(i*host_frametime);leaf_at_end=leaf_amount;leaf_turning=leaf_dir;
+    printf("the run over after %.2f s of the game: the leaf at %.0f of 90 degrees, turning %d, held %d; he stands at %.0f\n",
+           leaf_took,leaf_amount,leaf_dir,leaf_held,ed[1].v.origin[0]);
+}
+static void leaf_scenes(void){
+    leaf_scene("out of its swing",0,1000,17);leaf_run(400);
+    check(said(leaf_ml,"interact: done: door opened: fixture_leaf")==1 && leaf_at_end==90 && !leaf_turning,
+          "leaf. out of its swing: told open once its leaf rests at 90 degrees");
+    check(said(leaf_ml,"interact: proof: VERIFIED: fixture_leaf (door, reference 99): it stands open now, was closed")==1,
+          "leaf. out of its swing: proved by the leaf at rest");
+    check(!moved && sent(leaf_mc,"+aw_use\n")==1,"leaf. out of its swing: one use, no step");
+    check(leaf_took<2.0,"leaf. out of its swing: the run is over within a second of the leaf's own turn");
+    end_scene();
+
+    leaf_scene("held against the player, room behind him",0,-15,17);leaf_run(400);
+    check(leaf_subtitles==1,"leaf. held: the leaf was held against him once");
+    check(said(leaf_ml,"interact: done: door opened: fixture_leaf")==1 && leaf_at_end==90 && !leaf_turning,
+          "leaf. held: told open only once its leaf rests at 90 degrees");
+    check(moved>0 && ed[1].v.origin[0]<=-15 && ed[1].v.origin[0]>-60,
+          "leaf. held: he stepped back out of its swing, and no farther than it needed");
+    check(sent(leaf_mc,"+aw_use\n")==1,"leaf. held: one use of the key (a second would turn the leaf back)");
+    check(said(leaf_ml,"holds against the player in its swing: the back key")==1,"leaf. held: the step back is said once");
+    end_scene();
+
+    leaf_scene("held against the player, a wall behind him",0,-15,17);leaf_wall=1;leaf_run(400);
+    check(said(leaf_ml,"interact: done: failed: obstructed: fixture_leaf")==1 && !said(leaf_ml,"done: door opened"),
+          "leaf. no room: its own named result, never told open");
+    check(said(leaf_ml,"of 90 degrees")>=1 && said(leaf_ml,"step aside, out of its swing")==1,
+          "leaf. no room: how far the leaf came, and that he should step aside");
+    check(said(leaf_ml,"interact: proof: USED, not verified: fixture_leaf (door, reference 99): its leaf is at 13 of 90 "
+                       "degrees, held against the player")==1 && !said(leaf_ml,"proof: VERIFIED"),"leaf. no room: the use is not verified");
+    check(leaf_took<8.0 && aw_interact_frame==NULL,"leaf. no room: the run ends by itself, within 8 s");
+    end_scene();
+
+    leaf_scene("somebody else in its swing",0,1000,17);leaf_other=1;leaf_run(400);
+    check(said(leaf_ml,"interact: done: failed: obstructed: fixture_leaf")==1 && !said(leaf_ml,"done: door opened") &&
+          !said(leaf_ml,"proof: VERIFIED"),"leaf. somebody else: obstructed, never told open");
+    check(!moved && sent(leaf_mc,"+aw_use\n")==1,"leaf. somebody else: he does not move, one use");
+    end_scene();
+
+    leaf_scene("closing, held against the player",1,-15,73);leaf_run(400);
+    check(said(leaf_ml,"interact: done: door closed: fixture_leaf")==1 && leaf_at_end==0 && !leaf_turning && moved>0,
+          "leaf. closing: told closed only once its leaf rests shut, after his step back");
+    end_scene();
+
+    leaf_scene("its turn taken back by another use",0,1000,17);leaf_back=40;leaf_run(400);
+    check(said(leaf_ml,"interact: done: failed: nothing happened: fixture_leaf")==1 && !said(leaf_ml,"done: door") &&
+          leaf_at_end==0,"leaf. taken back: shut again as before, so nothing happened, never told open");
+    end_scene();
+}
+
+int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);   /* every line out before anything goes wrong */
     cl_forwardspeed.value=200;cl_movespeedkey.value=2;   /* the game's defaults (cl_main.c) */
     AW_FightInit();
     AW_InteractInit();
     check(ncommands>=6,"dbg goto, dbg interact, dbg lane and dbg autorest are registered");
+    if(argc>1 && !strcmp(argv[1],"leaf")){
+        leaf_scenes();
+        printf("VERDICT: %d passed, %d failed\n",passed,failed);
+        return failed?1:0;
+    }
     blocked_way("the teleport fallback of a record in another scene",0,"aw_goto ref 4242","aw_tp_id");
     blocked_way("a run to a point in the room",0,"aw_goto point 30 0 0 run","+speed");
     blocked_way("a run to a point of the open world on another map",1,"aw_goto point 90000 0 0 run","+speed");

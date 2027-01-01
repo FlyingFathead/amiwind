@@ -396,7 +396,7 @@ class BlockedLinkLeftOut(unittest.TestCase):
         self.assertNotIn('first[b]', drop)                                      # that way only
         # the search never takes a point back to itself (the done point is skipped)
         self.assertIn('if(!g->ok[v] || g->slot[v]==AW_PF_NONE-1)continue;',
-                      function(rules, 'int AW_RouteSearch(aw_pf_graph_t *g,int start){'))
+                      function(rules, 'int AW_RouteSearchStep(aw_pf_graph_t *g,int *heap_size,int n){'))
 
 
 class HeldLinkNamed(unittest.TestCase):
@@ -514,7 +514,7 @@ class OneLineEachEnd(unittest.TestCase):
                      '"grid, %d of %d points walked, %d seam%s, %d side step%s, %d time%s round"', '"straight%s%s%s"'):
             self.assertIn(kind, words, kind)
         self.assertIn('return ix.teleported?"teleport-assisted":ix.fly_debug?"debug-assisted (dbg levitate)":\n'
-                      '           ix.route==IX_RK_GRID || ix.grid_used?"waypoint-assisted":"full gameplay";', glue)
+                      '           ix.route==IX_RK_GRID || ix.grid_used || ix.roads?"waypoint-assisted":"full gameplay";', glue)
         # the route's own lines name each point and the cell border
         route = function(glue, 'static void route_frame(edict_t *p,usercmd_t *cmd){')
         self.assertIn('"%s: point %d of %d (%s%s) at local %ld %ld %ld"', route)
@@ -642,7 +642,15 @@ class CostsNothingWhileOff(unittest.TestCase):
             # it before it holds a step (DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78, since v0.0.79)
             if re.search(r'\bAW_(Pathfind|Route)[A-Za-z]*\(', re.sub(r'\bAW_Pathfind(BlockerName|Ledge)\(', '', text)):
                 callers[path.name] = 1
-        self.assertEqual(sorted(callers), ['aw_interact.c'])
+        # aw_fightway.c: a fighter's way over its room's grid (ARCHER-WAITS-UNDER-PLAYER-79, since v0.0.79), the table's
+        # and the search's own functions only, none of a path run's; the fight comes to it in one place, behind its switch
+        self.assertEqual(sorted(callers), ['aw_fightway.c', 'aw_interact.c'])
+        way = uncommented(code('aw_fightway.c'))
+        self.assertNotRegex(way, r'\bAW_Pathfind[A-Za-z]*\(')
+        combat = uncommented(code('aw_combat.c'))
+        self.assertEqual(len(re.findall(r'\bAW_FightWay\(', combat)), 1)
+        asks = function(combat, 'static int way_goal(slot_t *s,edict_t *p,float dz,int lost,int goal[3]) {')
+        self.assertLess(asks.index('if(!ways_on || s->ready)return 0;'), asks.index('AW_FightWay('))
         floor = function(uncommented(code('aw_pathfind.c')),
                          'int AW_PathfindLedge(edict_t *p,float x,float y,float *z){')
         for word in ('static', 'lr_who', 'lr->', 'Hunk_', 'Z_Malloc'):

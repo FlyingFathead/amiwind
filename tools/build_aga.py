@@ -443,6 +443,11 @@ def stage_talk_pack(args, id1):
     return {'file': 'id1/' + NAME, 'records': len(records), 'heads': len(heads), 'bytes': len(raw)}
 
 
+# The Duel page of Extras > Vivec Arena (the engine's aw_arena_page.c; MULTIPLAYER-ARENA-DUEL-76): the approved picture,
+# shipped as it is. tools/release.py pins the same file for the source package (tests/test_arena_page.py).
+ARENA_PICTURE_SHA256 = 'e9f3397f5577761ae49460b4cb700ddc17fa6618235bbbace9d9aa47eaf6d9bd'
+
+
 def stage_debug_catalogues(id1, debug_luma=False):
     """Required on-disk metadata: fail the build instead of shipping broken dbg."""
     # camera-marks.txt: the public camera marks of dbg cam recall (docs/CAMERA_MARKS.md), checked as the engine reads them.
@@ -491,6 +496,10 @@ def stage_debug_catalogues(id1, debug_luma=False):
     if hashlib.sha256(preset).hexdigest() != 'df8e92317eecd28b3ea21c91f5fadbf6c1d7e00f7eea6752aed43ad123cf1d38':
         raise ValueError('Unexpected Hors preset. Check the conversion and update the reviewed digest.')
     payloads.append(('hors-super.aws', preset))
+    picture = (ROOT/'config'/'arena-duel.awb').read_bytes()
+    if hashlib.sha256(picture).hexdigest() != ARENA_PICTURE_SHA256:
+        raise ValueError('Unexpected Vivec Arena picture: config/arena-duel.awb is not the approved file.')
+    payloads.append(('arena-duel.awb', picture))
     for name, raw in payloads:
         (Path(id1)/name).write_bytes(raw)
     return {name: {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
@@ -3526,9 +3535,13 @@ def compact_layout(args, boot, out, part, omitted_maps, chim_frames, settings, j
     volume entries, the CHIM world record, drive plans, the boot check, the boot files as written, the layout
     record for build.json). SHRINK: {partition: bytes} the image step removed after the payload preflight planned
     (tools/payload_share.py); the plan is followed with those bytes added back."""
+    import disk_folders
     import layout_plan
     from world_volumes import plan_drives, region_map_paths, write_layout
     id1 = boot/'id1'
+    # the files of the crowded folders go into subfolders on the boot partition (FILE-LOOKUPS-FEWER-SHORTER-79): the list
+    # the engine reads, staged before the plan counts the payload
+    print('Disk folders: %s' % (', '.join(disk_folders.write_list(boot)) or 'none split'), flush=True)
     maps = region_map_paths(id1, omitted_maps) or []
     map_set = set(maps)
     boot_rows = {p.relative_to(boot).as_posix(): p.stat().st_size for p in boot.rglob('*')
@@ -4405,6 +4418,8 @@ def finalize_image(args):
         boot_files=[dict(path=p.relative_to(boot).as_posix(),bytes=p.stat().st_size,sha256=value)
                     for p,value in zip(boot_paths,hash_files(boot_paths,jobs))]
         boot_files.extend(boot_world_files)
+        from disk_folders import on_disk, staged_rows
+        boot_files=on_disk(boot_files,staged_rows(boot))
         # Every planned drive written (rdbtool), read back and gated again as written: require_mountable and
         # require_disk_layout(drive.name, drive.stat().st_size, checked, partitions); the measured layout goes
         # into build.json.

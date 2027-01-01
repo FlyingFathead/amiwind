@@ -47,11 +47,13 @@ int main(void)
     assert(R_ActorLight(&e,0)==0);
     e.origin[0]=8;assert(R_ActorLight(&e,0)==80);
     e.origin[0]=16;assert(R_ActorLight(&e,0)==160);
+    assert(R_PlaceLight(e.origin)==160);  /* MIST-STATIC-WHITE-SCREEN-79: the same light for a place */
     assert(R_ActorLight(&e,1)==180);     /* body centre 8 up: half of +40 */
     e.origin[0]=99;e.origin[1]=-5;e.origin[2]=99;assert(R_ActorLight(&e,0)==200);  /* clamped to the grid */
     r_refdef.ambientlight=190;assert(R_ActorLight(&e,0)==200);e.origin[0]=0;e.origin[2]=0;
     assert(R_ActorLight(&e,0)==190);r_refdef.ambientlight=0;
-    aw_actor_light_grid.value=0;assert(R_ActorLight(&e,0)==255);aw_actor_light_grid.value=1;
+    aw_actor_light_grid.value=0;assert(R_ActorLight(&e,0)==255 && R_PlaceLight(e.origin)==255);
+    aw_actor_light_grid.value=1;
     /* incomplete, malformed or absent grids fall back to the floor light */
     map("{\n\"_aw_lightgrid\" \"16 2 2 2 0 0 0\"\n\"_aw_lightgrid0\" \"00a000a0\"\n}\n");
     assert(R_ActorLight(&e,0)==255);

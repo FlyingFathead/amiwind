@@ -1,7 +1,8 @@
 /* The samples a walk follows along a run of the roads (engine/aga/src/aw_roadplan_rules.c AW_VRLegs, _LegOf, _LegsCut;
  * WALK-STUCK-NEAREST-ROAD-77), one run a line of the file given: "TABLE STRETCHES from to", answered for
  * tests/test_route_road_legs.py by a line for each piece of it, "PIECE why samples legs from dir route stretch swim against", its
- * legs' first samples and its samples, and "END" when the run's last row is reached or a piece is refused. */
+ * legs' first samples, its samples, and of each way from one to the next its marks and its leg's place row, and "END" when
+ * the run's last row is reached or a piece is refused. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,7 +28,7 @@ static void sums(FILE *f,const aw_vr_file_t *t,const aw_vr_legs_t *l){
 }
 /* cut anywhere, what is left is the same samples on the same legs, and it says of itself what it is */
 static void cut_everywhere(FILE *f,const aw_vr_file_t *t,const aw_vr_legs_t *l,float (*out)[3]){
-    float (*o)[3]=malloc((size_t)l->n*sizeof(*o));aw_vr_legs_t c;int k,i;
+    float (*o)[3]=malloc((size_t)l->n*sizeof(*o));aw_vr_legs_t c;int k,i,a,b;
     assert(o);
     sums(f,t,l);
     for(k=0;k<l->n+1;k+=k<4 || l->n-k<5?1:7){
@@ -38,6 +39,10 @@ static void cut_everywhere(FILE *f,const aw_vr_file_t *t,const aw_vr_legs_t *l,f
         for(i=0;i<c.n;i++){
             assert(!memcmp(o[i],out[k+i],sizeof(*o)));
             assert(c.from+c.dir*AW_VRLegOf(&c,i)==l->from+l->dir*AW_VRLegOf(l,k+i));
+            if(i+1<c.n){
+                assert(AW_VRLegsGone(&c,i,&a)==AW_VRLegsGone(l,k+i,&b));
+                assert(c.from+c.dir*a==l->from+l->dir*b);
+            }
         }
         sums(f,t,&c);
         AW_VRLegsCut(&c,o,1);                                               /* and again */
@@ -48,7 +53,8 @@ static void cut_everywhere(FILE *f,const aw_vr_file_t *t,const aw_vr_legs_t *l,f
 }
 
 int main(int argc,char **argv){
-    char table[512],stretches[512];FILE *asks,*f,*s;long size,from,to;int why,i;aw_vs_file_t pair;aw_vr_load_t l;
+    char table[512],stretches[512];FILE *asks,*f,*s;long size,from,to;int why,i,leg,how;aw_vs_file_t pair;aw_vr_load_t l;
+    float spot[3];aw_vr_place_t row;
     aw_vr_legs_t legs;unsigned char *cells=malloc(AW_VS_READ_MAX);float (*out)[3]=malloc(AW_VS_FOLLOW_MAX*sizeof(*out));
     assert(argc==2 && cells && out);
     asks=fopen(argv[1],"r");
@@ -68,9 +74,14 @@ int main(int argc,char **argv){
                    legs.against);
             for(i=0;i<=legs.legs;i++)printf(" %d",legs.begins[i]);
             for(i=0;i<legs.n;i++)printf(" %.0f %.0f %.0f",out[i][0],out[i][1],out[i][2]);
+            for(i=0;i+1<legs.n;i++){how=AW_VRLegsGone(&legs,i,&leg);printf(" %d %d",how,legs.from+leg*legs.dir);}
             printf("\n");
             cut_everywhere(f,&l.t,&legs,out);
+            /* a place row's own sample: where the piece begins, and where it ends */
+            assert(AW_VRPlaceSpot(f,0,&l.t,s,0,&pair,from,cells,spot,&row)==AW_VR_OK && !memcmp(spot,out[0],sizeof(spot)));
             from+=legs.legs*legs.dir;
+            assert(AW_VRPlaceSpot(f,0,&l.t,s,0,&pair,from,cells,spot,&row)==AW_VR_OK);
+            assert(!memcmp(spot,out[legs.n-1],sizeof(spot)));
         }while(from!=to);
         printf("END\n");
         fclose(f);fclose(s);

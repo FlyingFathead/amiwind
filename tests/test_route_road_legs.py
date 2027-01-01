@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The samples a walk follows along the roads (engine/aga/src/aw_roadplan_rules.c AW_VRLegs, WALK-STUCK-NEAREST-ROAD-77),
 run natively (tests/aga_roadplan_legs.c) and held against the stretches table read whole here: every leg's samples are
-those its walk stood on, in the order it is walked now, each once, and every piece of a run goes on where the last ended.
+those its walk stood on, in the order it is walked now, each once, every piece of a run goes on at the sample the last ended
+at, and of every way from one sample to the next it is said whether a walk went it that way.
 The made roads, three times the routes there are, the repository's own roads, and a stretches table that is damaged."""
 import json
 import os
@@ -25,6 +26,7 @@ from test_route_road_plan import Roads, made  # noqa: E402
 
 SRC = ROOT / 'engine' / 'aga' / 'src'
 MOST, LEGS = 256, 48
+SWIM, AGAINST, OFFSET = 1, 2, 4
 
 
 class Legs(unittest.TestCase):
@@ -57,24 +59,27 @@ class Legs(unittest.TestCase):
                 run.append(v[0])
                 continue
             n, legs, first, way, route, stretch, swim, against = v[1:9]
-            begins, flat = v[9:10 + legs], v[10 + legs:]
-            self.assertEqual(len(flat), 3 * n)
+            begins, flat, ways = v[9:10 + legs], v[10 + legs:10 + legs + 3 * n], v[10 + legs + 3 * n:]
+            self.assertEqual((len(flat), len(ways)), (3 * n, 2 * n - 2))
             run.append({'from': first, 'dir': way, 'route': route, 'stretch': stretch, 'swim': swim, 'against': against, 'begins': begins,
-                        'at': [tuple(flat[k:k + 3]) for k in range(0, len(flat), 3)]})
+                        'at': [tuple(flat[k:k + 3]) for k in range(0, len(flat), 3)],
+                        'ways': [tuple(ways[k:k + 2]) for k in range(0, len(ways), 2)]})
         self.assertEqual(len(out), len(asks))
         return out
 
     def judged(self, roads, stretches, a, b, run):
-        """RUN's pieces against the table: leg by leg from the place row A to B"""
-        at, way, last = a, 1 if b > a else -1, None
+        """RUN's pieces against the table: leg by leg from the place row A to B. How many ways between two walks it has"""
+        def spot(k):
+            return stretches[roads.places[k]['stretch']]['samples'][roads.places[k]['sample']]
+        at, way, last, offsets = a, 1 if b > a else -1, None, 0
         for piece in run:
             self.assertIsInstance(piece, dict, (a, b))
             self.assertEqual((piece['from'], piece['dir']), (at, way))
             begins, spots = piece['begins'], piece['at']
             self.assertLessEqual(len(spots), MOST)
             self.assertLessEqual(len(begins) - 1, LEGS)
-            if last is not None:
-                self.assertLessEqual(L_level(last, spots[0]), 64 + 12)       # goes on where the piece before it ended
+            self.assertIn(last, (None, spots[0]))                       # goes on where the piece before it ended
+            want, ways = [spot(at)], []
             for j in range(len(begins) - 1):
                 lo = roads.places[min(at, at + way)]
                 hi = roads.places[max(at, at + way)]
@@ -84,22 +89,30 @@ class Legs(unittest.TestCase):
                     s['samples'][lo['sample']:hi['sample'] + 1 if hi['stretch'] == lo['stretch'] else None]
                 if way < 0:
                     pts = pts[::-1]
-                got = spots[begins[j]:begins[j + 1] + 1]
-                self.assertEqual(got[:len(pts)], pts, (a, b, at))
-                self.assertIn(len(got) - len(pts), (0, 1))
+                how = AGAINST if lo['back'] != (way < 0) else 0
+                if want[-1] != pts[0]:
+                    ways.append((OFFSET, at))
+                    want.append(pts[0])
+                self.assertEqual(begins[j], len(want) - 1)
+                want += pts[1:]
+                ways += [(how | (SWIM if lo['swim'] else 0), at)] * (len(pts) - 1)
+                if want[-1] != spot(at + way):
+                    ways.append((OFFSET, at))
+                    want.append(spot(at + way))
                 if not j:
                     self.assertEqual((piece['stretch'], piece['route']), (lo['stretch'], s['route']))
                 at += way
+            self.assertEqual(spots, want, (a, b))
+            self.assertEqual([(m & ~SWIM if m & OFFSET else m, k) for m, k in piece['ways']], ways, (a, b))
+            offsets += sum(m == OFFSET for m, _ in ways)
+            self.assertEqual(begins[-1], len(want) - 1)
             self.assertEqual(piece['swim'], int(any(roads.places[min(k, k + way)]['swim']
                                                     for k in range(piece['from'], at, way))))
             self.assertEqual(piece['against'], sum(roads.places[min(k, k + way)]['back'] != (way < 0)
                                                    for k in range(piece['from'], at, way)))
-            self.assertFalse(any(p == q for p, q in zip(spots, spots[1:]) if p in (spots[k] for k in begins)))
             last = spots[-1]
         self.assertEqual(at, b)
-        self.assertLessEqual(L_level(last, roads.places[b]['at']), 12)
-        first = run[0]['at'][0]
-        self.assertLessEqual(L_level(first, roads.places[a]['at']), 64 + 12)
+        return offsets
 
     def many(self, roads, count, seed):
         stretches = T.stretches_of(L.read_table(roads.st.read_bytes()))
@@ -122,6 +135,8 @@ class Legs(unittest.TestCase):
     def test_the_header_and_this_page_agree(self):
         text = (SRC / 'aw_roadplan.h').read_text(encoding='latin-1')
         self.assertIn('#define AW_VR_LEGS %d\n' % LEGS, text)
+        for name, value in (('SWIM', SWIM), ('AGAINST', AGAINST), ('OFFSET', OFFSET)):
+            self.assertIn('#define AW_VR_LEG_%s %d ' % (name, value), text)
         self.assertIn('#define AW_VS_FOLLOW_MAX %d ' % MOST, (SRC / 'aw_routenet.h').read_text(encoding='latin-1'))
         for name in ('tests/aga_roadplan_legs.c', 'tests/test_route_road_legs.py'):
             self.assertIn(name, json.loads((ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8')))
@@ -142,6 +157,27 @@ class Legs(unittest.TestCase):
     def test_the_repositorys_roads(self):
         """Every road there and back, whatever walks the digest holds."""
         self.many(Roads(self.tmp.name, 'real', L.table_of_digest((ROOT / 'config' / L.DIGEST).read_bytes())[0]), 300, 4)
+
+    def test_where_one_walk_ends_and_another_goes_on_no_walk_went(self):
+        """Two walks of a road, the second from 40 beside where the first ended: the few units between them are of no walk,
+        neither way, whatever piece they fall in; the places are the walks' own samples, not a place row's rounded ones."""
+        one, two = fr.line(3, 5, 1003, 5, 76, 100), fr.line(1041, 9, 2041, 9, 80, 100)
+        roads = Roads(self.tmp.name, 'between', fr.stretches(['road_a'], [(0, 1, 2, 0, one), (0, 2, 3, 0, two)], [3]))
+        stretches = T.stretches_of(L.read_table(roads.st.read_bytes()))
+        rows = range(len(roads.places))
+        mid = next(k for k in rows if roads.places[k]['stretch'] == 1)
+        for a in rows:
+            for b in rows:
+                if a != b:
+                    (run,) = self.pieces([(roads, a, b)])
+                    self.assertEqual(self.judged(roads, stretches, a, b, run), int(min(a, b) < mid <= max(a, b)))
+        (there,), (back,) = self.pieces([(roads, 0, rows[-1]), (roads, rows[-1], 0)])
+        self.assertEqual((there['at'][0], there['at'][-1], back['at']), (one[0], two[-1], there['at'][::-1]))
+        k = there['at'].index(one[-1])
+        self.assertEqual(there['at'][k + 1], two[0])
+        self.assertEqual([m for m, _ in there['ways']], [0] * k + [OFFSET] + [0] * (len(two) - 1))
+        self.assertEqual([m for m, _ in back['ways']], [AGAINST] * (len(two) - 1) + [OFFSET] + [AGAINST] * k)
+        self.assertEqual((there['ways'][k][1], back['ways'][len(two) - 1][1]), (mid - 1, mid))    # the leg over it
 
     def test_what_a_cut_leaves_says_what_it_is(self):
         """A leg swum and walked back, then one on foot: past the first, nothing of it is left (aga_roadplan_legs.c holds

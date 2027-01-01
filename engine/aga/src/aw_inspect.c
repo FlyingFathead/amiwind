@@ -14,6 +14,8 @@
 #include "aw_inspect.h"
 #include "aw_world.h"
 #include "aw_combat.h"   /* AW_CombatFighter; aw_actorstate.h: the live record and the actor table */
+#include "aw_actor_clip.h"   /* AW_PlayerBlowView: the player's own eye and view */
+#include "aw_move.h"     /* AW_MoveEyeDrop: the eye while he sneaks */
 #define INSPECT_ROWS 10
 #define INSPECT_WIDTH AW_INSPECT_LINE
 #define INSPECT_REACH 2048.0f
@@ -114,21 +116,26 @@ static float model_hit(const float *eye,const float *dir,entity_t *candidate,flo
     }
     return lo;
 }
-/* The thing under the rendered crosshair: an edict (alias model by its drawn frame box, else
- * the collision hit), a client static, or only the world. 0 = no local scene; -1 = the camera
- * is inside collision; 1 = picked (*limit: the distance along the view ray). PASS (NULL: none)
+/* The thing under the rendered crosshair (OWN 0), or under the player's own aim (OWN 1,
+ * DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79: from his eye along his view, as his blow takes them, wherever
+ * the camera stands): an edict (alias model by its drawn frame box, else the collision hit), a
+ * client static, or only the world. 0 = no local scene; -1 = the camera (or his eye) is inside
+ * collision; 1 = picked (*limit: the distance along the ray). PASS (NULL: none)
  * names the edicts the ray goes through (FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74: the automated
  * fight's bodies, AW_InspectTargetPast), asked only of an edict the ray meets nearer than the
  * best so far; the HUD's pin and the orbit pass nothing. */
 static int pick(edict_t **best_out,entity_t **st_out,int *slot_out,int *bounds_out,vec3_t eye,vec3_t dir,float *limit_out,
-                int (*pass)(edict_t *e)) {
+                int own,int (*pass)(edict_t *e)) {
     edict_t *p,*e,*best=NULL;entity_t *st=NULL;model_t *m;trace_t tr;
-    vec3_t right,up,end;float limit,hit;int i,index,slot=-1,bounds=0;
+    vec3_t angles,right,up,end;float limit,hit;int i,index,slot=-1,bounds=0;
     if(!scene_ready())return 0;
     p=svs.clients[0].edict;
-    /* The rendered camera is essential in third person; player eye angles
-     * would select a different actor from the one under the visible crosshair. */
-    VectorCopy(r_refdef.vieworg,eye);AngleVectors(r_refdef.viewangles,dir,right,up);
+    /* The rendered camera is essential in third person for what is shown there (the HUD's pin, the orbit); player
+     * eye angles would select a different actor from the one under the visible crosshair. What the player strikes is
+     * the other question: his blow starts at his eye, never at the camera. */
+    if(own)AW_PlayerBlowView(p,AW_MoveEyeDrop(p),eye,angles);
+    else{VectorCopy(r_refdef.vieworg,eye);VectorCopy(r_refdef.viewangles,angles);}
+    AngleVectors(angles,dir,right,up);
     VectorMA(eye,INSPECT_REACH,dir,end);
     tr=SV_Move(eye,vec3_origin,vec3_origin,end,MOVE_NOMONSTERS,p);
     if(tr.startsolid || tr.allsolid)return -1;
@@ -170,11 +177,10 @@ int AW_InspectFrameCentre(entity_t *candidate,float *out) {
 }
 /* dbg cam orbit (aw_view.c): what the crosshair shows. *edict: its number (0 none), *focal: the
  * centre of its drawn frame box (a static: the same; the world: the point the view ray hits). */
-int AW_InspectTarget(int *edict,float *focal) {return AW_InspectTargetPast(edict,focal,NULL);}
-int AW_InspectTargetPast(int *edict,float *focal,int (*pass)(struct edict_s *e)) {
+static int target(int *edict,float *focal,int own,int (*pass)(edict_t *e)) {
     edict_t *best;entity_t *st;int slot,bounds,r;vec3_t eye,dir;float limit;
     *edict=0;
-    r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,pass);
+    r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,own,pass);
     if(r<=0)return r;
     if(st){if(!AW_InspectFrameCentre(st,focal)){VectorCopy(st->origin,focal);}return 1;}
     if(best && best!=sv.edicts && bounds){
@@ -187,12 +193,15 @@ int AW_InspectTargetPast(int *edict,float *focal,int (*pass)(struct edict_s *e))
     if(limit>=INSPECT_REACH)return 0;
     VectorMA(eye,limit,dir,focal);return 1;
 }
+int AW_InspectTarget(int *edict,float *focal) {return target(edict,focal,0,NULL);}
+/* the automated fight (aw_fight.c): what the player's own aim meets, the bodies PASS names looked through */
+int AW_InspectTargetPast(int *edict,float *focal,int (*pass)(struct edict_s *e)) {return target(edict,focal,1,pass);}
 static void pin_target(void) {
     edict_t *best=NULL;entity_t *st=NULL;model_t *m;
     vec3_t eye,dir,position,global;float limit;int index,slot=-1,bounds=0,r;
     char value[INSPECT_WIDTH];eval_t *ref;const char *id,*from;long number=0;float now,max;
     rows=0;
-    r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,NULL);
+    r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,0,NULL);
     if(!r){text_field("Inspect","no local scene");return;}
     if(r<0){text_field("Inspect","camera inside collision; move the view");return;}
     if(!best && !st){text_field("Inspect","no target within 2048 local units");return;}

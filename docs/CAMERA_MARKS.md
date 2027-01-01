@@ -1,6 +1,6 @@
 # Camera marks
 
-_Last updated with AmiWind v0.0.76 (24 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -252,7 +252,10 @@ quarter of a second, so a hitch never makes the camera jump.
 `dbg cam fight` (v0.0.73) is an observer's camera on a fight: it keeps the player and the enemy he is fighting in the
 picture, follows the fight as it moves, and turns to the next enemy when the fight moves on to it. Unlike the orbit,
 pan and track it detaches nothing: the player plays on with every key and the mouse, and what he hits, what sees him
-and where he aims are the game's as before. The camera only draws the picture from another place.
+and where he aims are the game's as before. The camera only draws the picture from another place. That holds for the
+automated fights too (`dbg fightallhostiles`, `dbg npcattack`): they strike when the enemy is on the line from the
+player's own eye along his view. Up to v0.0.79-dev2 they took that line from the drawn view, and while this camera ran
+the player stood in front of a thin enemy without a blow.
 
 | Command | What it does |
 | --- | --- |

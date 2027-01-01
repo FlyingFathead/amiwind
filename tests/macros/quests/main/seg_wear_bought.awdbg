@@ -1,0 +1,21 @@
+#% macro 1
+#% what: One armour piece put on with the inventory window's own keys when it is carried, passed over when it was not bought (item)
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 60
+#% last-pass: unrecorded
+#% args: ITEM
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_wear_bought ITEM: a piece the purse was too low for is not
+# carried and is passed over; a piece bought is put on with the inventory window's own keys (dbg inventory equip).
+if item "$1" >= 1
+dbg inventory equip "$1"
+waitfor line "inventory: equip: done: 1 $1 " timeout 20
+end

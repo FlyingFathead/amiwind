@@ -604,6 +604,21 @@
     "seen": null
    },
    {
+    "method": "the mist statics drawn as haze: scattered see-through dots in the mist's colour by the light level of the mist's own placement in its room (the light grid's at its place in a room that has one), fewer towards its edges and with the distance",
+    "code": [
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_efx_world.c",
+     "engine/aga/src/aw_efx_draw.c",
+     "engine/aga/src/chim/chim_room.c",
+     "engine/aga/src/r_light.c"
+    ],
+    "needle": "int AW_EfxHazes(",
+    "since": "v0.0.79",
+    "commit": "b4a31ab92",
+    "note": "before it every dot of the plume was drawn in the full bright colour, in the frame's even pattern",
+    "seen": null
+   },
+   {
     "method": "the skeletal actor effects record: the Heart of Lorkhan's ten particle bursts (its own, cloud, mist, spark and bubble textures), two at the start of each strike group and of its death, each thrown every way on the magic effects' particle rule with its own count, speed and life, as much of it out as its emission keys say on the Heart's animation table frame",
     "code": [
      "tools/actor_effects.py",

@@ -32,6 +32,7 @@ int SNDDMA_GetDMAPos(void){return (sample_now*2)&32767;}
 void SNDDMA_Submit(void){}
 void CDAudio_Update(void){refills++;}
 void AW_AudioLate(int n){late+=n;}
+void AW_SpeechShiftVoice(int a,int b,int c){}   /* a late start moves its voice (snd_dma.c S_LateStarts) */
 void AW_SpeechStop(int a,int b){}
 void Q_memset(void *p,int value,int n){memset(p,value,n);}
 int AW_MovieActive(void){return 0;}

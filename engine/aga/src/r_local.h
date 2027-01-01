@@ -315,6 +315,11 @@ int R_LightPoint (vec3_t p);
 /* Static light for an alias entity: the map's actor light grid at the body's
  * centre when the map has one (aw_actor_light_grid), else R_LightPoint. */
 int R_ActorLight (entity_t *e, int centre);
+/* MIST-STATIC-WHITE-SCREEN-79, for what is no entity (aw_efx_world.c: the haze): the same light at a place of the map (full
+ * in a room without a grid and lightmaps, as every CHIM room), and a CHIM placement's own light level under the
+ * brightness setting, as its faces are drawn (r_surf.c R_BuildLightMap). */
+int R_PlaceLight (vec3_t p);
+int R_LevelLight (int level);
 void R_LightGridNewMap (void);
 void R_InteriorLumaInit(void);
 #if defined(AMIWIND_DEBUG_LUMA) && AMIWIND_DEBUG_LUMA

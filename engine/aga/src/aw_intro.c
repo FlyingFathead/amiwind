@@ -11,6 +11,7 @@
 #include "aw_quickchar.h"
 #include "aw_debuguse.h"
 static int active,pending,jiub_state,guard_state,upper_state,prompt,unlocked,failed;
+static int prompt_opened;   /* counts the openings of a window, for the view kept behind it (still_opening) */
 /* AUDIO-03: the opening track starts only after the ship scene has loaded and
  * settled; music started before 'map prison' crackled under the load. */
 #define OPENING_MUSIC_SETTLE_FRAMES 4
@@ -326,7 +327,7 @@ void AW_IntroTick(void) {
     guard_timer+=guard_state!=70 || distance(roles[2],player())<37.5?dt:0;
     upper_timer+=roles[3] && distance(roles[3],player())<45 && AW_SpeechRemaining()<=0?dt:0;
     if(jiub_state==0 && jiub_timer>=1 && AW_IntroSpeak(1,"chargenname1")){jiub_state=10;jiub_timer=0;}
-    else if(jiub_state==10 && AW_SpeechRemaining()<=0){prompt=1;IN_AWClearButtons();}
+    else if(jiub_state==10 && AW_SpeechRemaining()<=0){prompt=1;prompt_opened++;IN_AWClearButtons();}
     else if(jiub_state==20 && jiub_timer>=1 && AW_IntroSpeak(1,"chargenname2")){jiub_state=40;jiub_timer=0;}
     else if(jiub_state==40 && distance(roles[1],roles[2])<=100 && AW_IntroSpeak(1,"chargenname3")){jiub_state=50;jiub_timer=5;}
     else if(jiub_state==50 && jiub_timer>14 && distance(roles[1],player())<37.5 && AW_IntroSpeak(1,"chargenname4"))jiub_timer=0;
@@ -339,7 +340,7 @@ void AW_IntroTick(void) {
             else guard_state=60;}
     }else if(guard_state==20 && AW_IntroSpeak(2,"chargenwalk1"))guard_state=30;   /* arrived: his line (CharGenWalkNPC
                                                                                  * state 20; OPENING-SHIP-GUARD-STEPS-63) */
-    else if(guard_state==30 && AW_SpeechRemaining()<=0){prompt=2;IN_AWClearButtons();}
+    else if(guard_state==30 && AW_SpeechRemaining()<=0){prompt=2;prompt_opened++;IN_AWClearButtons();}
     else if(guard_state==60 && distance(roles[2],player())<=50 && AW_IntroSpeak(2,"chargenwalk2")){guard_state=70;guard_timer=0;}
     else if(guard_state==70 && guard_timer>6 && distance(roles[2],player())<37.5 && AW_IntroSpeak(2,"chargenwalk3"))guard_timer=0;
     if(unlocked && roles[3] && distance(roles[3],player())<45 && (!upper_state || upper_timer>6) &&
@@ -393,6 +394,10 @@ int AW_IntroImpulse(int impulse){
 }
 int AW_IntroUse(void){return (active && !failed && !unlocked) || AW_OpeningLocked() || character_modal() || dead_locked();}
 int AW_IntroPromptActive(void){return prompt!=0;}
+/* aw_ui.c aw_ui_still_opening: which opening of a window is in front while nothing in the view behind it moves. 0 while a
+ * voice line plays: its speaker's mouth goes on in the held world (NPC-TALK-MOUTH-STILL-69). */
+extern int (*aw_ui_still_opening)(void);
+static int still_opening(void){return prompt && AW_SpeechRemaining()<=0?prompt_opened:0;}
 /* The original name entry's editing, shared by the ship's prompt and the quick
  * character screen's name page (aw_quickchar.c): 1 when Enter accepts a name. */
 int AW_NameEdit(char *name,int capacity,int key) {
@@ -417,7 +422,7 @@ int (*aw_cstrip_key)(int key);
 static int name_scripted;
 int AW_IntroNamePrompt(void) {
     if(!active || prompt)return 0;
-    prompt=1;name_scripted=1;IN_AWClearButtons();
+    prompt=1;prompt_opened++;name_scripted=1;IN_AWClearButtons();
     return 1;
 }
 int AW_IntroNamePromptOpen(void) {return prompt==1;}
@@ -495,4 +500,4 @@ static void status(void){
         (long)AW_Papers(),(long)AW_Ring(),(long)AW_Package());
     AW_OpeningDockStatus();}
 void AW_IntroInit(void){AW_MovieInit();Cmd_AddCommand("aw_new_game",new_game);Cmd_AddCommand("aw_intro_status",status);Cmd_AddCommand("aw_tpscene",debug_scene_command);
-    aw_chargen_voice=class_question_voice;aw_chargen_voice_stop=class_question_voice_stop;}
+    aw_chargen_voice=class_question_voice;aw_chargen_voice_stop=class_question_voice_stop;aw_ui_still_opening=still_opening;}

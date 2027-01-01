@@ -6,6 +6,10 @@
  * space (the clipped path; 0 0 0 on the unclipped path), then the projected u v.
  * Usage: aga_rigidhead_test BLOCK TABLE NV PLAN [MOVES BONE UNIT RESULT]
  *   PLAN: lines "pose16 rigid accept frame" (accept 0: the clipped path, 3: the unclipped path)
+ *   accept 8 and 9 (SURFACE-CACHE-CHAIN-BROKEN-79): a picture of the edges AW_TEST_PICTURE names ("left top right bottom"):
+ *   8 asks R_AliasCheckBBox as the renderer does, before every draw; 9 says 3 whatever the box. Printed instead of the
+ *   points, for the pose drawn first and then from the cache: "asked" the box's answer (-1 not drawn), the answer after
+ *   the draw, and how many of the points handed to the rasteriser without clipping lie outside the picture.
  *   MOVES: lines "index ox oy oz", the moves a speaking mouth (BONE 1: the head bone's rest units x UNIT) or a lent face
  *   (BONE 0: the byte grid's steps x UNIT) gives the rigid head at talk level 2; RESULT: "count" (as kept), "lost" (-1:
  *   not kept now), "unsorted" (the list out of order). */
@@ -27,6 +31,10 @@ static byte bank[1<<17],cmap[16384];
 static int nv,captured;
 static float got[MAXALIASVERTS][3];
 static int got_uv[MAXALIASVERTS][2];
+/* the picture of the modes 8 and 9, and the points outside it that reached the rasteriser unclipped */
+static int pictured,left,top,right,bottom,outside;
+float xscale=4000,yscale=4000,xcenter=50000,ycenter=50000,r_aliastransition=1e9,r_resfudge;
+clipplane_t view_clipplanes[4];
 void Con_DPrintf(char *f,...){(void)f;}
 void Con_SafePrintf(char *f,...){(void)f;}
 void Sys_Error(char *fmt,...){(void)fmt;abort();}
@@ -40,6 +48,14 @@ void D_PolysetDrawFinalVerts(finalvert_t *v,int n){(void)v;(void)n;}
 void D_PolysetDraw(void)
 {
     int i;
+    if(pictured && !captured){
+        /* the unclipped way hands over every point; the clipped way only triangles wholly inside, or cut ones */
+        int n=currententity->trivial_accept?nv:3;
+        for(i=0;i<n;i++){
+            finalvert_t *v=&r_affinetridesc.pfinalverts[currententity->trivial_accept?i:r_affinetridesc.ptriangles->vertindex[i]];
+            if(v->v[0]<left || v->v[0]>right || v->v[1]<top || v->v[1]>bottom)outside++;
+        }
+    }
     if(captured)return;
     captured=1;
     for(i=0;i<nv;i++){
@@ -51,6 +67,7 @@ void D_PolysetDraw(void)
 }
 
 extern cvar_t aw_pose16,aw_rigidhead;
+unsigned long R_AliasPoseCacheRelease(void);
 extern int (*R_AliasTalkLevel)(const entity_t *e);
 extern int (*R_AliasTalkApply)(const entity_t *e,const void *hdr,const aw_skel_block_t *block,const float world[][3][4],
                                unsigned char *out);
@@ -130,6 +147,7 @@ int main(int argc,char **argv)
     at=(at+3)&~3;
     h->frames[0].type=ALIAS_SINGLE;h->frames[0].frame=at;rest=(trivertx_t *)(bank+at);at+=nv*sizeof(trivertx_t);
     for(i=0;i<nv;i++)rest[i].lightnormalindex=(byte)(i%162);
+    for(i=0;i<3;i++)h->frames[0].bboxmin.v[i]=0,h->frames[0].bboxmax.v[i]=255;   /* as the builder writes it */
     at=(at+15)&~15;
     assert(at+bsize<(long)sizeof(bank));
     h->aw_skel=at;memcpy(bank+at,block,bsize);
@@ -142,6 +160,25 @@ int main(int argc,char **argv)
         static float first[MAXALIASVERTS][3];static int first_uv[MAXALIASVERTS][2];
         int pass;
         aw_pose16.value=(float)pose16;aw_rigidhead.value=(float)rigid;
+        if(accept==8 || accept==9){
+            const char *p=getenv("AW_TEST_PICTURE");
+            assert(p && sscanf(p,"%d %d %d %d",&left,&top,&right,&bottom)==4);
+            r_refdef.fvrectx=r_refdef.aliasvrect.x=left;r_refdef.fvrecty=r_refdef.aliasvrect.y=top;
+            r_refdef.fvrectright=r_refdef.aliasvrectright=right;r_refdef.fvrectbottom=r_refdef.aliasvrectbottom=bottom;
+            pictured=1;
+            R_AliasPoseCacheRelease();
+            for(pass=0;pass<2;pass++){
+                int asked;
+                currententity=&ent;ent.frame=frame;captured=outside=0;
+                if(accept==8)asked=R_AliasCheckBBox()?ent.trivial_accept:-1;
+                else asked=ent.trivial_accept=3;
+                if(asked>=0)R_AliasDrawModel(&light);
+                printf("asked %d %d %d %d %d: %d %d %d\n",pose16,rigid,accept,frame,pass,asked,ent.trivial_accept,outside);
+            }
+            pictured=0;
+            r_refdef.aliasvrect.x=r_refdef.aliasvrect.y=0;r_refdef.aliasvrectright=r_refdef.aliasvrectbottom=100000;
+            continue;
+        }
         for(pass=0;pass<2;pass++){
             currententity=&ent;ent.frame=frame;ent.trivial_accept=accept;
             captured=0;asked_level=0;

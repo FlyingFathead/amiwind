@@ -2,6 +2,8 @@
 #include "quakedef.h"
 #include "aw_inspect.h"
 #include "aw_combat.h"
+#include "aw_actor_clip.h"
+#include "aw_move.h"
 #include <assert.h>
 client_state_t cl;
 client_static_t cls;
@@ -65,6 +67,13 @@ trace_t SV_Move(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,int type,edict_t
  trace_t tr;memset(&tr,0,sizeof(tr));traces++;assert(type==MOVE_NOMONSTERS && pass==entities+1);
  tr.fraction=wall;tr.ent=wall<1?entities:NULL;tr.allsolid=all!=0;return tr;
 }
+/* DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79: the player's own eye and view as aw_scene.c AW_PlayerBlowView gives them to his blow
+ * (its text is checked in tests/test_melee_reach.py), and how far the eye sinks while he sneaks */
+static float eye_drop;
+float AW_MoveEyeDrop(const edict_t *p){assert(p==entities+1);return eye_drop;}
+void AW_PlayerBlowView(edict_t *p,float drop,float *eye,float *angles){
+ assert(p==entities+1);VectorCopy(cl.viewangles,angles);VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=drop;
+}
 static int chim_hit;static float chim_fraction;
 static int chim_pick(const float *start,const float *end,aw_chim_pick_t *out){
  memset(out,0,sizeof(*out));if(!chim_hit)return 0;
@@ -101,6 +110,33 @@ static const char *fight_mine;
 /* FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74: the automated fight's pass (aw_fight.c body_in_line: a dead actor not its target) */
 static edict_t *body_a,*body_b;static int passes;
 static int pass_bodies(edict_t *e){passes++;return e==body_a || e==body_b;}
+/* DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79: under dbg cam fight the picture is drawn from a place beside the fight, 60 degrees off
+ * the line between the two and 96 from its middle, looking at that middle. The fight's question is answered on the
+ * player's own line: the enemy before him (entity 3, 40 ahead), not the one the camera's crosshair shows (entity 2,
+ * behind the middle as the camera sees it); the HUD's pin and the orbit keep showing what is under the picture's own */
+static void film_camera(void){
+ int n=-1,i;float focal[3];vec3_t right,up,dir;
+ static const float middle[3]={20,0,0};
+ cl_entities[2].origin[0]=34.1f;cl_entities[2].origin[1]=24.4f;cl_entities[2].origin[2]=-10.3f;
+ r_refdef.viewangles[PITCH]=20;r_refdef.viewangles[YAW]=60;
+ AngleVectors(r_refdef.viewangles,dir,right,up);
+ for(i=0;i<3;i++)r_refdef.vieworg[i]=middle[i]-96*dir[i];
+ assert(AW_InspectTarget(&n,focal)==1 && n==2);
+ assert(AW_InspectTargetPast(&n,focal,NULL)==1 && n==3 && focal[0]>39 && focal[0]<41);
+ command("on");aw_inspect_buttons(0);click();assert(strstr(output,"entity 2"));aw_inspect_buttons(0);command("off");
+ aw_inspect_buttons(0);
+ /* the two changed over: the enemy under the camera's crosshair is not on his line, so no blow is his to strike */
+ cl_entities[3].origin[1]=30;assert(AW_InspectTargetPast(&n,focal,NULL)==0 && n==0);
+ /* his own view turned to it: his aim again, the camera as it stands */
+ cl.viewangles[YAW]=36.87f;assert(AW_InspectTargetPast(&n,focal,NULL)==1 && n==3);
+ cl.viewangles[YAW]=0;cl_entities[3].origin[1]=0;
+ /* the eye as high as his blow's: five lower while he sneaks, under a body four high */
+ eye_drop=5;assert(AW_InspectTargetPast(&n,focal,NULL)==0 && n==0);
+ entities[1].v.view_ofs[2]=5;assert(AW_InspectTargetPast(&n,focal,NULL)==1 && n==3);
+ entities[1].v.view_ofs[2]=eye_drop=0;
+ for(i=0;i<3;i++)r_refdef.vieworg[i]=r_refdef.viewangles[i]=0;
+ cl_entities[2].origin[0]=20;cl_entities[2].origin[1]=cl_entities[2].origin[2]=0;
+}
 static void corpse_in_front(void){
  int n=-1;float focal[3];
  /* Vivec, Black Shalk Cornerclub (v0.0.74-dev9 ladder rung 10): the dead Favel Gobor (entity 2 here, 20 ahead) lay in
@@ -115,10 +151,11 @@ static void corpse_in_front(void){
  /* a body behind the target changes nothing; two bodies and no one else: the world, no actor */
  body_a=entities+3;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==1 && n==2);
  body_a=entities+2;body_b=entities+3;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==0 && n==0);
- /* a wall in front still holds the line, body or not; the ray beside both asks the pass nothing */
+ /* a wall in front still holds the line, body or not; the ray beside both asks the pass nothing (his own
+  * ray: he stands 20 to the side) */
  body_b=NULL;wall=10/2048.0f;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==1 && n==0);wall=1;
- r_refdef.vieworg[1]=20;passes=0;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==0 && n==0 && !passes);
- r_refdef.vieworg[1]=0;
+ entities[1].v.origin[1]=20;passes=0;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==0 && n==0 && !passes);
+ entities[1].v.origin[1]=0;
  /* the HUD's own pin still names the body, to search it */
  command("on");aw_inspect_buttons(0);click();assert(strstr(output,"entity 2"));aw_inspect_buttons(0);command("off");
  aw_inspect_buttons(0);
@@ -274,5 +311,6 @@ int main(void){
  AW_InspectAttackSwap(&fight_mine,NULL);aw_inspect_buttons(0);
  ring_strike_under_the_hud();
  corpse_in_front();
+ film_camera();
  return 0;
 }

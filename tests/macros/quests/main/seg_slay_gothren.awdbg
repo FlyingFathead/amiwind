@@ -1,5 +1,5 @@
 #% macro 1
-#% what: Gothren's guard struck first so all three fight; a Lockjaw scroll read at Gothren, who is fought to his death, the guards fought after, his dagger taken
+#% what: Gothren's guard struck first so all three fight; a Lockjaw scroll read at Gothren, who is fought to his death, the guards fought after, his dagger taken, also when a guard lies on him
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MAGIC-SELECT-ITEM-NOT-EQUIPPED-75
@@ -11,7 +11,7 @@
 #% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 99.5 -111.9 19.0 ref 482893 object dremora_gothren_guard1
 #% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 130.2 -135.6 19.7 ref 482894 object dremora_gothren_guard2
 #% expect: dead "gothren"; item "daedric dagger" = 1; bounty = 0; health > 0
-#% budget: 900
+#% budget: 1400
 #% last-pass: unrecorded
 #% end
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63 (the coordinator's D-B of 2026-12-20: the first blow on Dremora 482893,
@@ -36,6 +36,10 @@
 # dagger" (Daedric Dagger, value 10000) is taken from his body (dbg npcloot) for the Living Quarters' sale; the guards'
 # levelled weapons stay on them (the coordinator's decision of 2026-12-20). The bounty is read after the first blow and
 # at the end: a bounty stops the run by name with its figure.
+# Bodies can fall on one another, and the use key finds the upper one only (quests/main/seg_huleeya_gear). So while the
+# dagger is not carried, a guard's body is disposed of (the window's own Dispose of Corpse) and his is searched again:
+# the first guard's, the second's, and in a second try the first's once more, which may have lain under the second's.
+# Only then does that guard's weapon come along: the key takes all that is on a body.
 echo ladder gothren: his guard struck first so all three fight, then Archmagister Gothren silenced and fought to his death, reference 315154
 dbg logtofile r63-gothren
 waitfor alive "gothren" timeout 30
@@ -74,9 +78,24 @@ waitfor line "killed, " timeout 300
 end
 waitfor dead "dremora_gothren_guard1" timeout 30
 waitfor dead "dremora_gothren_guard2" timeout 30
+until item "daedric dagger" >= 1 tries 2
 dbg npcloot 315154 "daedric dagger"
 waitfor line "dbg npcloot: at map" timeout 120
-waitfor line "dbg npcloot: OK" timeout 1
+if item "daedric dagger" < 1
+dbg npcloot 482893 dispose
+waitfor line "dbg npcloot: at map" timeout 120
+sleep 1
+dbg npcloot 315154 "daedric dagger"
+waitfor line "dbg npcloot: at map" timeout 120
+end
+if item "daedric dagger" < 1
+dbg npcloot 482894 dispose
+waitfor line "dbg npcloot: at map" timeout 120
+sleep 1
+dbg npcloot 315154 "daedric dagger"
+waitfor line "dbg npcloot: at map" timeout 120
+end
+end
 assert item "daedric dagger" = 1
 dbg screenshot gothren-looted
 player->gethealth

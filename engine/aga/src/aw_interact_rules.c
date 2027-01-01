@@ -943,6 +943,14 @@ unsigned long AW_InteractHash(const char *text){
     for(;text && *text;text++){h^=(unsigned char)*text;h=(h*16777619ul)&0xFFFFFFFFul;}
     return h;
 }
+int AW_InteractLeaf(float amount,int dir){
+    return dir || (amount>90-AW_IX_WAYDOOR_OPEN && amount<AW_IX_WAYDOOR_OPEN)?AW_IX_LEAF_PART:
+           amount>=AW_IX_WAYDOOR_OPEN?AW_IX_LEAF_OPEN:AW_IX_LEAF_SHUT;
+}
+/* the leaf rests at another end than it stood, or than the part way it was used at */
+static int leaf_moved(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
+    return b->door!=AW_IX_LEAF_NONE && (n->door==AW_IX_LEAF_SHUT || n->door==AW_IX_LEAF_OPEN) && n->door!=b->door;
+}
 unsigned AW_InteractChanges(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
     unsigned bits=0;
     if(!b || !n || n->loading)return 0;
@@ -960,7 +968,7 @@ unsigned AW_InteractChanges(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
     if(b->gym && n->gym && n->gym_opens!=b->gym_opens)bits|=AW_IX_CONTAINER;
     if((b->items>=0 && n->items>b->items) || (n->gone && !b->gone))bits|=AW_IX_ITEM;
     if(n->movers!=b->movers)bits|=AW_IX_LEVER;
-    if(b->door>=0 && n->door>=0 && n->door!=b->door)bits|=n->door?AW_IX_OPENED:AW_IX_CLOSED;
+    if(leaf_moved(b,n))bits|=n->door==AW_IX_LEAF_OPEN?AW_IX_OPENED:AW_IX_CLOSED;
     /* DBG-INTERACT-NOTICE-READS-NOTHING-74: a notice line shown since, a magic effect new on the player */
     if(n->notices!=b->notices)bits|=AW_IX_NOTICE;
     if(AW_InteractNewEffects(b,n,NULL,0))bits|=AW_IX_EFFECT;
@@ -1379,9 +1387,15 @@ int AW_InteractProof(int kind,const aw_ix_seen_t *b,const aw_ix_seen_t *n,char *
             if(n->by_it){snprintf(why,(size_t)size,"the load was its own");return AW_IX_PROOF_VERIFIED;}
             snprintf(why,(size_t)size,"a load came, but not by this door");return AW_IX_PROOF_USED;
         }
-        if(b->door>=0 && n->door>=0 && n->door!=b->door){
-            snprintf(why,(size_t)size,"it stands %s now, was %s",n->door?"open":"closed",n->door?"closed":"open");
+        if(leaf_moved(b,n)){
+            snprintf(why,(size_t)size,"it stands %s now, was %s",n->door==AW_IX_LEAF_OPEN?"open":"closed",
+                     b->door==AW_IX_LEAF_PART?"part way":b->door==AW_IX_LEAF_OPEN?"open":"closed");
             return AW_IX_PROOF_VERIFIED;
+        }
+        if(n->door==AW_IX_LEAF_PART){
+            snprintf(why,(size_t)size,"its leaf is at %d of 90 degrees%s, not at rest open or shut",n->degrees,
+                     n->held?", held against the player":"");
+            return AW_IX_PROOF_USED;
         }
         snprintf(why,(size_t)size,"it did not move and no load came");
         return AW_IX_PROOF_USED;

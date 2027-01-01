@@ -157,6 +157,7 @@ void AW_SpikeFrame (void)
 	char line[512], files[200], waits[64];
 	int i, used, whole = 0, ms = (int)(dt * 1000 + .5);
 
+	AW_KeptDrop ();		/* FILE-LOOKUPS-FEWER-SHORTER-79: no file closed by its reader stays open past its frame */
 	/* ARRIVAL-LONG-FRAME-DEV6-59: the stages are timed always (a clock read per stage), so a "Long frame" line names
 	 * where its time went with spikes off too; the spike lines and totals still only with "chim spikes MS" */
 	aw_spike_on = 1;

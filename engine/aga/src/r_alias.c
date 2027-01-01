@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_skel.h"
 #include "aw_skel16.h"
 #include "aw_rigidhead.h"
+#include "aw_posegrid.h"
 #include "aw_tryalloc.h"
 #include "aw_items.h"
 #include "aw_gallery_view.h"	/* R_AliasEntityBones (NPC-FACE-GALLERY-RANKED-73) */
@@ -43,6 +44,9 @@ trivertx_t		*r_apverts;
 /* ACTOR-POSED-VERTS-16BIT-72: a skeletal frame posed on the 16-bit grid (aw_skel16.h AW_SkelPoseVerts16, the method
  * aw_pose16 1, below) is drawn from here instead of r_apverts; NULL for every other frame (R_AliasSetupFrame) */
 aw_trivertx16_t	*r_apverts16;
+/* DEAD-CREATURES-PRESSED-FLAT-79 (aw_posegrid.h): the grid of the frame drawn now when it has one of its own, its points
+ * and its head's fold being on it; NULL when it is on the model's (R_AliasSetupFrame, R_AliasFrameTransform) */
+static const aw_posegrid_t	*r_apgrid;
 /* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (the method aw_rigidhead 1, aw_rigidhead.h): the frame drawn now has its head drawn
  * as one rigid piece. R_AliasSkelFrame sets these (R_AliasRigidUse), R_AliasSetupFrame clears them. r_aprigid: the head
  * bone's matrix of the pose, folded for the grid of r_apverts or r_apverts16 (AW_RigidHeadFold); NULL when every vertex
@@ -130,7 +134,8 @@ qboolean AW_AliasSphereVisible(vec3_t origin, float radius)
  * stands in, not by its rest frame's box, which holds every pose of the table (a body lying at full length): that
  * box let an actor off screen through the cull (SKEL-RUNTIME-COST-52; 3 alias models drawn against 2 baked at the
  * Balmora pose). */
-static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, int torso, byte box[6]);
+static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, int torso, float box[6]);
+static void R_AliasPoseSwitched (void);
 /* A skeletal entity's pose: its table frame, and while it holds a torch its left arm on the table's torch group
  * (aw_items.c AW_ItemsTorchLayer; SKEL-ITEM-TAGS-52). Returns the pose's key in the pose cache: the frame, or -1 less
  * the frame for the torch pose (a frame poses one way or the other); shielding its eyes in a storm its torso and right
@@ -190,6 +195,14 @@ static int AW_SkelEntityKey (const entity_t *e, const model_t *model, const alia
     return -1 - key;
 }
 
+/* 1 when FRAME is one of the base table's that an appended table plays (aw_skel.h): the model's box was not measured over
+ * it. HDR is a model in memory, or NULL. */
+static int R_AliasBaseFrame (const aliashdr_t *hdr, int frame)
+{
+    const aw_skel_table_t *t = hdr && hdr->aw_skel ? (const aw_skel_table_t *)hdr->aw_skel_table : NULL;
+    return t && t->more && frame >= t->own_frames;
+}
+
 qboolean R_AliasCheckBBox (void)
 {
     int					i, flags, frame, numv;
@@ -208,7 +221,14 @@ qboolean R_AliasCheckBBox (void)
     pmodel = currententity->model;
     /* Reject wholly off-screen aliases before a cache miss can read the model
      * from disk. The exact animated bbox still handles every surviving model. */
-    if(!AW_AliasSphereVisible(currententity->origin,pmodel->radius * R_SpriteEntityScale(currententity)))return false;
+    if(!AW_AliasSphereVisible(currententity->origin,pmodel->radius * R_SpriteEntityScale(currententity)))
+    {
+        /* DEAD-CREATURES-PRESSED-FLAT-79: the radius is the model's own box's, and a pose of an appended table's base can
+         * reach past it: asked again with the reach such a pose may have, for a model already in memory only */
+        if(!R_AliasBaseFrame((const aliashdr_t *)pmodel->cache.data,currententity->frame) ||
+           !AW_AliasSphereVisible(currententity->origin,pmodel->radius * AW_POSE_REACH * R_SpriteEntityScale(currententity)))
+            return false;
+    }
     pahdr = Mod_Extradata (pmodel);
     pmdl = (mdl_t *)((byte *)pahdr + pahdr->model);
 
@@ -227,31 +247,45 @@ qboolean R_AliasCheckBBox (void)
     }
 
     pframedesc = &pahdr->frames[frame];
+    if (pahdr->aw_skel)
+        R_AliasPoseSwitched ();			/* the box below is never one of a pose kept under another setting */
     {
-        byte box[6];
-        const byte *bmin = pframedesc->bboxmin.v, *bmax = pframedesc->bboxmax.v;
+        float box[6];
         int torso = 0, key = pahdr->aw_skel ? AW_SkelEntityKey (currententity, pmodel, pahdr, currententity->frame,
                                                              currententity->angles[YAW], NULL, NULL, &torso) : 0;
-        if (pahdr->aw_skel && AW_PoseBox (pmodel, pahdr, key, torso, box))
-            bmin = box, bmax = box + 3;
+        if (!pahdr->aw_skel || !AW_PoseBox (pmodel, pahdr, key, torso, box))
+            for (i=0 ; i<3 ; i++)
+            {
+                box[i] = (float)pframedesc->bboxmin.v[i], box[3+i] = (float)pframedesc->bboxmax.v[i];
+                if (pmodel->radius > 0 && R_AliasBaseFrame (pahdr, currententity->frame))
+                {
+                    /* DEAD-CREATURES-PRESSED-FLAT-79: not posed yet, and the stored box does not hold it: everything within
+                     * its reach, so that a body in view is drawn once and has its own box from then on */
+                    float reach = pmodel->radius * AW_POSE_REACH;
+                    box[i] = (-reach - pmdl->scale_origin[i]) / pmdl->scale[i];
+                    box[3+i] = (reach - pmdl->scale_origin[i]) / pmdl->scale[i];
+                }
+            }
 
 // x worldspace coordinates
-        basepts[0][0] = basepts[1][0] = basepts[2][0] = basepts[3][0] = (float)bmin[0];
-        basepts[4][0] = basepts[5][0] = basepts[6][0] = basepts[7][0] = (float)bmax[0];
+        basepts[0][0] = basepts[1][0] = basepts[2][0] = basepts[3][0] = box[0];
+        basepts[4][0] = basepts[5][0] = basepts[6][0] = basepts[7][0] = box[3];
 
 // y worldspace coordinates
-        basepts[0][1] = basepts[3][1] = basepts[5][1] = basepts[6][1] = (float)bmin[1];
-        basepts[1][1] = basepts[2][1] = basepts[4][1] = basepts[7][1] = (float)bmax[1];
+        basepts[0][1] = basepts[3][1] = basepts[5][1] = basepts[6][1] = box[1];
+        basepts[1][1] = basepts[2][1] = basepts[4][1] = basepts[7][1] = box[4];
 
 // z worldspace coordinates
-        basepts[0][2] = basepts[1][2] = basepts[4][2] = basepts[5][2] = (float)bmin[2];
-        basepts[2][2] = basepts[3][2] = basepts[6][2] = basepts[7][2] = (float)bmax[2];
+        basepts[0][2] = basepts[1][2] = basepts[4][2] = basepts[5][2] = box[2];
+        basepts[2][2] = basepts[3][2] = basepts[6][2] = basepts[7][2] = box[5];
 
         if (pahdr->aw_skel && aw_rigidhead.value)
         {
             /* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (aw_rigidhead 1): a rigid head's points are not rounded to the grid, so
-             * they lie up to half a step outside the box of the rounded frame: one step more on every side keeps the
-             * trivial accept (drawing without clipping) safe. Each corner's side per axis, as set above. */
+             * they lie up to half a step outside the box of the rounded frame: one step more on every side. Each
+             * corner's side per axis, as set above. A head that lies past the grid itself is in the pose's own box
+             * (AW_PoseBox); a speaking mouth, or a pose not drawn before, can still leave the box: what keeps the trivial
+             * accept (drawing without clipping) safe is R_AliasPointsOutside, on the points as they are drawn. */
             static const signed char side[8][3] = {
                 {-1,-1,-1}, {-1,1,-1}, {-1,1,1}, {-1,-1,1}, {1,1,-1}, {1,-1,-1}, {1,-1,1}, {1,1,1}};
             int k;
@@ -870,6 +904,59 @@ void R_AliasProjectFinalVert (finalvert_t *fv, auxvert_t *av)
 }
 
 
+/* The transform's second part, once the frame is known (R_AliasSetupFrame), after R_AliasSetUpTransform */
+static void R_AliasFrameTransform (void)
+{
+    if (r_apgrid)
+    {
+        /* DEAD-CREATURES-PRESSED-FLAT-79: the frame is on a grid of its own: a place on the model's grid is v x step +
+         * origin, so each column takes its step and the last column the three origins (every scaling R_AliasSetUpTransform
+         * made is per row: they commute). Before the 16-bit factor and the head's matrix, which are both on this grid. */
+        int row, column;
+        for (row = 0; row < 3; row++)
+            for (column = 0; column < 3; column++)
+            {
+                aliastransform[row][3] += aliastransform[row][column] * r_apgrid->origin[column];
+                aliastransform[row][column] *= r_apgrid->step[column];
+            }
+    }
+    if (r_apverts16)
+    {
+        /* ACTOR-POSED-VERTS-16BIT-72: a step of the 16-bit grid is 1/AW_POSE16_STEPS of the byte grid's, so the
+         * transform's x y z columns take that factor (every scaling R_AliasSetUpTransform made is per row: they
+         * commute); the column of the origin is the same */
+        int row, column;
+        for (row = 0; row < 3; row++)
+            for (column = 0; column < 3; column++)
+                aliastransform[row][column] *= 1.0f / AW_POSE16_STEPS;
+    }
+    if (r_aprigid)
+        /* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (aw_rigidhead 1): the head's one matrix, from its stored rest positions to
+         * view space: the transform of the frame's grid (scaled as above) over the head bone's fold for that grid */
+        AW_RigidHeadConcat ((const float (*)[4])aliastransform, r_aprigid, r_rigid_view);
+}
+
+/* SURFACE-CACHE-CHAIN-BROKEN-79: 1 when one of the N projected points FV lies outside the picture. A model drawn
+ * without clipping puts every row of its triangles into the picture and the depth buffer as they fall, with no test: a
+ * point below the last row wrote depths into the surface cache behind the buffer, and when they hit a block's header the
+ * game ended ("D_SCAlloc"). The box decides which models skip the clipping; this is the test of the points themselves,
+ * so that no box, however it was made, can send a point past the picture. Two loads and a few additions a point, no
+ * branch. Unsigned: a point thrown out of the integers' range by the projection counts as outside, too. */
+static int R_AliasPointsOutside (const finalvert_t *fv, int n)
+{
+    unsigned	left = (unsigned)r_refdef.aliasvrect.x, right = (unsigned)r_refdef.aliasvrectright;
+    unsigned	top = (unsigned)r_refdef.aliasvrect.y, bottom = (unsigned)r_refdef.aliasvrectbottom;
+    unsigned	u, v, out = 0;
+    for ( ; n>0 ; n--, fv++)
+    {
+        u = (unsigned)fv->v[0];
+        v = (unsigned)fv->v[1];
+        out |= (u - left) | (right - u) | (v - top) | (bottom - v);
+    }
+    return (out & 0x80000000u) != 0;
+}
+int	aw_alias_accept_undone;		/* models the box let through without clipping and the points did not */
+
 /*
 ================
 R_AliasPrepareUnclippedPoints
@@ -891,6 +978,25 @@ void R_AliasPrepareUnclippedPoints (void)
         R_AliasTransformAndProjectFinalVerts16 (fv, pstverts);
     else
         R_AliasTransformAndProjectFinalVerts (fv, pstverts);
+
+    if (R_AliasPointsOutside (fv, r_anumverts))
+    {
+        /* its box was wrong: drawn the clipped way, from the same frame */
+        static const model_t	*told;
+        aw_alias_accept_undone++;
+        if (told != currententity->model)
+        {
+            told = currententity->model;
+            Con_DPrintf ("R_AliasDrawModel: %s frame %d has a point outside its box: drawn with clipping\n",
+                    told->name, currententity->frame);
+        }
+        currententity->trivial_accept = 0;
+        r_affinetridesc.drawtype = 0;
+        R_AliasSetUpTransform (0);
+        R_AliasFrameTransform ();
+        R_AliasPreparePoints ();
+        return;
+    }
 
     if (r_affinetridesc.drawtype)
         D_PolysetDrawFinalVerts (fv, r_anumverts);
@@ -1092,12 +1198,37 @@ cvar_t	aw_rigidhead = {"aw_rigidhead","1",false,false,0};
 #endif
 static float		aw_posed_head[AW_RIGID_SLOTS][3][4];
 static signed char	aw_posed_head_bone[AW_RIGID_SLOTS];
+/* SURFACE-CACHE-CHAIN-BROKEN-79: the head's box as it is drawn (min x y z, max x y z), in the byte grid's steps. The head's
+ * points are not put on the grid, so the grid's ends do not hold them: in a pose the model's grid does not reach (a body
+ * lying with its head past the last step) the frame's own box ends at the grid, and the head lies outside it. */
+static float		aw_posed_head_box[AW_RIGID_SLOTS][6];
 static int			aw_pose_rigid;		/* aw_rigidhead when the pool was asked: a change asks again */
+/* DEAD-CREATURES-PRESSED-FLAT-79 (aw_posegrid.h): each slot's grid. The slot's vertices, its box, its head's matrix and
+ * its head's box are all on it; AW_PoseBox gives the box back in the model's steps. Written at every posing. */
+static aw_posegrid_t	aw_posed_grid[AW_RIGID_SLOTS];
+int	aw_pose_regridded;				/* frames posed on a grid of their own: for a measurement or a dbg line */
+/* NOT COVERED: a pose whose mouth speaks or whose face is lent stays on the model's grid (R_AliasPoseOnModelGrid) and is
+ * pressed onto its sides when it reaches past them. Counted here, for `dbg speech`: the frames so posed whose points came
+ * to lie on the grid's first or last step, which every pressed one does (one that only just touches it counts as well) */
+int	aw_pose_talk_edge;
+/* the box B of a posed frame lies inside a grid of the steps 0..LAST, on neither end of any axis */
+#define AW_POSE_INSIDE(b, last) ((b)[0] && (b)[1] && (b)[2] && (b)[3] < (last) && (b)[4] < (last) && (b)[5] < (last))
 /* the moves of a speaking mouth or a lent face for the rigid head at TALK, the level that keyed the pose (aw_talkpack.c
  * AW_TalkRigidOf, set in aw_debug.c; NULL in fixtures): their count, 0 none, -1 when they are not kept now (the frame
  * then draws from its grid, which holds them) */
 int (*R_AliasTalkRigid)(const entity_t *e, const void *hdr, const aw_skel_block_t *block, int talk,
                         aw_rigid_moves_t *out);
+
+/* A kept pose is read under the setting it was posed with and no other. The draw gives the pool back when aw_rigidhead or
+ * aw_pose16 was changed (R_AliasPoseGrant, below); the cull runs before it (R_AliasCheckBBox), reads a slot's box and adds
+ * its margin by the setting of now, so it asks the same first. Without this it took, for one frame after a switch, the box
+ * of a pose the draw then made anew, and could call a body inside the picture that was not (DEAD-CREATURES-PRESSED-FLAT-79;
+ * the draw's own check, R_AliasPointsOutside, clipped it after all). */
+static void R_AliasPoseSwitched (void)
+{
+    if (aw_pose_grown && ((aw_rigidhead.value != 0) != aw_pose_rigid || (aw_pose16.value != 0) != aw_pose_method))
+        R_AliasPoseCacheRelease ();
+}
 
 /* The pool for the method aw_pose16 asks now, when none is held for it (above): 16-bit, AW_POSE16_CACHE then
  * AW_POSE16_CACHE_LESS slots; else, or when both are refused, the byte grid's AW_POSE_CACHE_LARGE (refused: the
@@ -1183,7 +1314,80 @@ static void R_AliasRigidKeep (int s, const aw_skel_table_t *table, const aw_skel
     int head = aw_rigidhead.value ? AW_RigidHeadBone (table->parent, table->bones) : -1;
     aw_posed_head_bone[s] = (signed char)head;
     if (head >= 0)
+    {
+        const byte	*v = (const byte *)block->data;
+        float		p[3], *box = aw_posed_head_box[s];
+        int			i, k;
         AW_RigidHeadFold (world[head], block->rest_scale, block->pose_origin, block->pose_step, steps, aw_posed_head[s]);
+        for (k=0 ; k<3 ; k++)
+            box[k] = 255, box[3+k] = 0;
+        for (i=0 ; i<pmdl->numverts ; i++, v += AW_SKEL_VERT_BYTES)
+        {
+            if (!AW_RigidHeadVert (v, head))
+                continue;
+            AW_RigidHeadPoint ((const float (*)[4])aw_posed_head[s], v, NULL, p);
+            for (k=0 ; k<3 ; k++)
+            {
+                float w = p[k] / steps;
+                if (w < box[k])
+                    box[k] = w;
+                if (w > box[3+k])
+                    box[3+k] = w;
+            }
+        }
+    }
+}
+
+/* DEAD-CREATURES-PRESSED-FLAT-79: 1 when a pose of the model's own table stays on the model's grid without being asked: no
+ * layer is played on it (ROOTS, R_AliasSkelBones), or its mouth speaks or its face is lent (TALK: those moves are counted
+ * in the model's own steps, aw_talkpack.c) */
+static int R_AliasPoseOnModelGrid (int talk, const int roots[AW_SKEL_LAYERS])
+{
+    return talk || (roots[0] < 0 && roots[1] < 0 && roots[2] < 0);
+}
+
+/* DEAD-CREATURES-PRESSED-FLAT-79: slot S is about to be posed with WORLD: it gets a grid of its own when the model's does
+ * not hold the pose, and BLOCK (the caller's copy) is set to it; 1 then. A rigid head is drawn from no grid, so a head
+ * alone past the model's grid changes nothing (R_AliasRigidKeep has the head by the same rule). EDGE as in aw_posegrid.h */
+static int R_AliasPoseGrid (int s, const aw_skel_table_t *table, aw_skel_block_t *block, const float world[][3][4],
+                            float edge)
+{
+    int head = aw_rigidhead.value ? AW_RigidHeadBone (table->parent, table->bones) : -1;
+    if (!AW_PoseGridOf (block, pmdl->numverts, world, head, edge, &aw_posed_grid[s]))
+        return 0;
+    aw_pose_regridded++;
+    return 1;
+}
+
+/* slot S's box BOX (the byte grid's steps) made to hold its head as it is drawn */
+static void R_AliasBoxHead (int s, float box[6])
+{
+    int k;
+    /* by what the slot was posed with, not by the setting now: until the next draw gives the frames back, a slot posed
+     * with a rigid head holds that head past its grid (R_AliasPoseGrid leaves it out) */
+    if (aw_posed_head_bone[s] < 0)
+        return;
+    for (k=0 ; k<3 ; k++)
+    {
+        if (aw_posed_head_box[s][k] < box[k])
+            box[k] = aw_posed_head_box[s][k];
+        if (aw_posed_head_box[s][3+k] > box[3+k])
+            box[3+k] = aw_posed_head_box[s][3+k];
+    }
+}
+
+/* slot S's box BOX from the slot's grid into the model's steps (DEAD-CREATURES-PRESSED-FLAT-79) */
+static void R_AliasBoxGrid (int s, float box[6])
+{
+    const aw_posegrid_t *g = &aw_posed_grid[s];
+    int k;
+    if (!g->own)
+        return;
+    for (k=0 ; k<3 ; k++)
+    {
+        box[k] = box[k] * g->step[k] + g->origin[k];
+        box[3+k] = box[3+k] * g->step[k] + g->origin[k];
+    }
 }
 
 /* The frame drawn now is slot S's: its head is drawn rigid when the slot keeps a head matrix. A speaking mouth or a lent
@@ -1227,7 +1431,7 @@ static int R_AliasSkelFrame16 (const aw_skel_table_t *table, int frame, int key,
     aw_skel_block_t		block;
     trivertx_t			*rest;
     aw_posed16_t		*slot = &aw_posed16[0];
-    int					i, k, v;
+    int					i, k, v, s, asked;
     double				t0;
     for (i=0 ; i<aw_pose16_slots ; i++)
     {
@@ -1237,6 +1441,7 @@ static int R_AliasSkelFrame16 (const aw_skel_table_t *table, int frame, int key,
             p->used = ++aw_pose_clock ? aw_pose_clock : ++aw_pose_clock;
             aw_pose_hits++;
             r_apverts16 = p->verts;
+            r_apgrid = aw_posed_grid[i].own ? &aw_posed_grid[i] : NULL;
             if (aw_rigidhead.value)
                 R_AliasRigidUse (i, talk);
             return 1;
@@ -1249,34 +1454,50 @@ static int R_AliasSkelFrame16 (const aw_skel_table_t *table, int frame, int key,
         return 0;
     rest = (trivertx_t *)((byte *)paliashdr + paliashdr->frames[0].frame);
     R_AliasSkelBones (table, frame, bones_key, roots, layers, world);
+    s = (int)(slot - aw_posed16);
     AW_RT_BEGIN(t0);
-    AW_SkelPoseVerts16 (block.data, &rest[0].lightnormalindex, sizeof(trivertx_t), pmdl->numverts, block.rest_scale,
-                        (const float (*)[3][4])world, block.pose_origin, block.pose_step, slot->verts);
-    if (talk && R_AliasTalkApply16)
-        R_AliasTalkApply16 (currententity, paliashdr, &block, (const float (*)[3][4])world, slot->verts);
+    aw_posed_grid[s].own = 0;
+    asked = R_AliasPoseOnModelGrid (talk, roots);	/* as R_AliasSkelFrame below */
+    if (!talk && R_AliasBaseFrame (paliashdr, frame))
+        asked = 1, R_AliasPoseGrid (s, table, &block, (const float (*)[3][4])world, .5f / AW_POSE16_STEPS);
+    for (;;)
+    {
+        AW_SkelPoseVerts16 (block.data, &rest[0].lightnormalindex, sizeof(trivertx_t), pmdl->numverts, block.rest_scale,
+                            (const float (*)[3][4])world, block.pose_origin, block.pose_step, slot->verts);
+        if (talk && R_AliasTalkApply16)
+            R_AliasTalkApply16 (currententity, paliashdr, &block, (const float (*)[3][4])world, slot->verts);
+        for (k=0 ; k<3 ; k++)
+            slot->box[k] = AW_POSE16_MAX, slot->box[3+k] = 0;
+        for (v=0 ; v<pmdl->numverts ; v++)
+            for (k=0 ; k<3 ; k++)
+            {
+                unsigned short w = slot->verts[v].v[k];
+                if (w < slot->box[k])
+                    slot->box[k] = w;
+                if (w > slot->box[3+k])
+                    slot->box[3+k] = w;
+            }
+        if (talk && !AW_POSE_INSIDE (slot->box, AW_POSE16_MAX))
+            aw_pose_talk_edge++;
+        if (asked || AW_POSE_INSIDE (slot->box, AW_POSE16_MAX))
+            break;
+        asked = 1;
+        if (!R_AliasPoseGrid (s, table, &block, (const float (*)[3][4])world, .5f / AW_POSE16_STEPS))
+            break;
+    }
     if (aw_rigidhead.value)
-        R_AliasRigidKeep ((int)(slot - aw_posed16), table, &block, (const float (*)[3][4])world, (float)AW_POSE16_STEPS);
+        R_AliasRigidKeep (s, table, &block, (const float (*)[3][4])world, (float)AW_POSE16_STEPS);
     AW_RT_END(RT_SKELVERTS, t0);
     slot->model = currententity->model;
     slot->hdr = paliashdr;
     slot->frame = key;
     slot->torso = torso;
-    for (k=0 ; k<3 ; k++)
-        slot->box[k] = AW_POSE16_MAX, slot->box[3+k] = 0;
-    for (v=0 ; v<pmdl->numverts ; v++)
-        for (k=0 ; k<3 ; k++)
-        {
-            unsigned short w = slot->verts[v].v[k];
-            if (w < slot->box[k])
-                slot->box[k] = w;
-            if (w > slot->box[3+k])
-                slot->box[3+k] = w;
-        }
     slot->used = ++aw_pose_clock ? aw_pose_clock : ++aw_pose_clock;
     aw_pose_misses++;
     r_apverts16 = slot->verts;
+    r_apgrid = aw_posed_grid[s].own ? &aw_posed_grid[s] : NULL;
     if (aw_rigidhead.value)
-        R_AliasRigidUse ((int)(slot - aw_posed16), talk);
+        R_AliasRigidUse (s, talk);
     return 1;
 }
 
@@ -1309,6 +1530,7 @@ static int R_AliasSkelFrame (void)
     trivertx_t			*rest;
     aw_posed_t			*slot;
     int					i, frame = currententity->frame, key, bones_key, talk, torso, roots[AW_SKEL_LAYERS] = {-1, -1, -1};
+    int					s, asked;
     float				layers[AW_SKEL_LAYERS] = {0, 0, 0};
     if (!table || pmdl->numverts > MAXALIASVERTS || paliashdr->frames[0].type != ALIAS_SINGLE)
         return 0;
@@ -1329,6 +1551,7 @@ static int R_AliasSkelFrame (void)
             p->used = ++aw_pose_clock ? aw_pose_clock : ++aw_pose_clock;
             aw_pose_hits++;
             r_apverts = p->verts;
+            r_apgrid = aw_posed_grid[i].own ? &aw_posed_grid[i] : NULL;
             if (aw_rigidhead.value)
                 R_AliasRigidUse (i, talk);
             return 1;
@@ -1343,39 +1566,59 @@ static int R_AliasSkelFrame (void)
     {
         double t0;				/* the vertices' half of the posing, timed for dbg rcount (its "kp" field) */
         R_AliasSkelBones (table, frame, bones_key, roots, layers, world);
+        s = (int)(slot - aw_posed);
         AW_RT_BEGIN(t0);
-        AW_SkelPoseVerts (block.data, &rest[0].lightnormalindex, sizeof(trivertx_t), pmdl->numverts, block.rest_scale,
-                          (const float (*)[3][4])world, block.pose_origin, block.pose_step, (unsigned char *)slot->verts);
-        if (talk && R_AliasTalkApply)
-            R_AliasTalkApply (currententity, paliashdr, &block, (const float (*)[3][4])world, (unsigned char *)slot->verts);
+        /* DEAD-CREATURES-PRESSED-FLAT-79: a pose the model's grid does not hold is posed on a grid of its own
+         * (aw_posegrid.h). Which poses are measured for it: a frame of an appended table's base, before it is posed (the
+         * model's box was not made over it); another frame with a layer on its arms or torso only when its rounded box
+         * touches the grid's first or last step, as every pressed pose's does; a frame of the model's own table alone
+         * never (the builder made the grid over it). So a pose inside the grid keeps its bytes, and a body that stands
+         * and fights with its own frames costs nothing more. */
+        aw_posed_grid[s].own = 0;
+        asked = R_AliasPoseOnModelGrid (talk, roots);
+        if (!talk && R_AliasBaseFrame (paliashdr, frame))
+            asked = 1, R_AliasPoseGrid (s, table, &block, (const float (*)[3][4])world, .5f);
+        for (;;)
+        {
+            int k, v;
+            AW_SkelPoseVerts (block.data, &rest[0].lightnormalindex, sizeof(trivertx_t), pmdl->numverts, block.rest_scale,
+                              (const float (*)[3][4])world, block.pose_origin, block.pose_step, (unsigned char *)slot->verts);
+            if (talk && R_AliasTalkApply)
+                R_AliasTalkApply (currententity, paliashdr, &block, (const float (*)[3][4])world, (unsigned char *)slot->verts);
+            /* the pose's own box, for the cull of its next draws (AW_PoseBox) */
+            for (k=0 ; k<3 ; k++)
+                slot->box[k] = 255, slot->box[3+k] = 0;
+            for (v=0 ; v<pmdl->numverts ; v++)
+                for (k=0 ; k<3 ; k++)
+                {
+                    byte b = slot->verts[v].v[k];
+                    if (b < slot->box[k])
+                        slot->box[k] = b;
+                    if (b > slot->box[3+k])
+                        slot->box[3+k] = b;
+                }
+            if (talk && !AW_POSE_INSIDE (slot->box, 255))
+                aw_pose_talk_edge++;
+            if (asked || AW_POSE_INSIDE (slot->box, 255))
+                break;
+            asked = 1;
+            if (!R_AliasPoseGrid (s, table, &block, (const float (*)[3][4])world, .5f))
+                break;
+        }
         if (aw_rigidhead.value)
-            R_AliasRigidKeep ((int)(slot - aw_posed), table, &block, (const float (*)[3][4])world, 1.0f);
+            R_AliasRigidKeep (s, table, &block, (const float (*)[3][4])world, 1.0f);
         AW_RT_END(RT_SKELVERTS, t0);
     }
     slot->model = currententity->model;
     slot->hdr = paliashdr;
     slot->frame = key;
     slot->torso = torso;
-    {
-        /* the pose's own box, for the cull of its next draws (AW_PoseBox) */
-        int k, v;
-        for (k=0 ; k<3 ; k++)
-            slot->box[k] = 255, slot->box[3+k] = 0;
-        for (v=0 ; v<pmdl->numverts ; v++)
-            for (k=0 ; k<3 ; k++)
-            {
-                byte b = slot->verts[v].v[k];
-                if (b < slot->box[k])
-                    slot->box[k] = b;
-                if (b > slot->box[3+k])
-                    slot->box[3+k] = b;
-            }
-    }
     slot->used = ++aw_pose_clock ? aw_pose_clock : ++aw_pose_clock;
     aw_pose_misses++;
     r_apverts = slot->verts;
+    r_apgrid = aw_posed_grid[s].own ? &aw_posed_grid[s] : NULL;
     if (aw_rigidhead.value)
-        R_AliasRigidUse ((int)(slot - aw_posed), talk);
+        R_AliasRigidUse (s, talk);
     return 1;
 }
 
@@ -1412,7 +1655,7 @@ void R_AliasPoseTableForget (const void *t)
         posed_table = NULL;
 }
 
-static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, int torso, byte box[6])
+static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, int torso, float box[6])
 {
     int i, k;
     if (aw_posed16)
@@ -1425,9 +1668,11 @@ static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, i
             {
                 for (k=0 ; k<3 ; k++)
                 {
-                    box[k] = (byte)(aw_posed16[i].box[k] / AW_POSE16_STEPS);
-                    box[3+k] = (byte)((aw_posed16[i].box[3+k] + AW_POSE16_STEPS - 1) / AW_POSE16_STEPS);
+                    box[k] = (float)(aw_posed16[i].box[k] / AW_POSE16_STEPS);
+                    box[3+k] = (float)((aw_posed16[i].box[3+k] + AW_POSE16_STEPS - 1) / AW_POSE16_STEPS);
                 }
+                R_AliasBoxHead (i, box);
+                R_AliasBoxGrid (i, box);
                 return 1;
             }
         return 0;
@@ -1436,7 +1681,10 @@ static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, i
         if (aw_posed[i].used && aw_posed[i].model == model && aw_posed[i].hdr == hdr && aw_posed[i].frame == frame &&
             aw_posed[i].torso == torso)
         {
-            memcpy (box, aw_posed[i].box, 6);
+            for (k=0 ; k<6 ; k++)
+                box[k] = (float)aw_posed[i].box[k];
+            R_AliasBoxHead (i, box);
+            R_AliasBoxGrid (i, box);
             return 1;
         }
     return 0;
@@ -1450,8 +1698,7 @@ int R_AliasEntityBox (const entity_t *e, float lo[3], float hi[3])
 {
     aliashdr_t	*hdr;
     mdl_t		*mdl;
-    byte		pose[6];
-    const byte	*bmin, *bmax;
+    float		box[6];
     int			f, k;
     float		s;
     if (!e || !e->model || e->model->type != mod_alias || !(hdr = (aliashdr_t *)e->model->cache.data))
@@ -1462,19 +1709,18 @@ int R_AliasEntityBox (const entity_t *e, float lo[3], float hi[3])
     f = hdr->aw_skel ? 0 : e->frame;
     if (f < 0 || f >= mdl->numframes)
         f = 0;
-    bmin = hdr->frames[f].bboxmin.v;
-    bmax = hdr->frames[f].bboxmax.v;
+    for (k=0 ; k<3 ; k++)
+        box[k] = (float)hdr->frames[f].bboxmin.v[k], box[3+k] = (float)hdr->frames[f].bboxmax.v[k];
     if (hdr->aw_skel)
     {
         int torso = 0, key = AW_SkelEntityKey (e, e->model, hdr, e->frame, e->angles[YAW], NULL, NULL, &torso);
-        if (AW_PoseBox (e->model, hdr, key, torso, pose))
-            bmin = pose, bmax = pose + 3;
+        AW_PoseBox (e->model, hdr, key, torso, box);		/* not posed yet: the stored frame's stays */
     }
     for (k=0 ; k<3 ; k++)
     {
         s = R_AliasAxisScale (e, k);
-        lo[k] = (bmin[k] * mdl->scale[k] + mdl->scale_origin[k]) * s;
-        hi[k] = (bmax[k] * mdl->scale[k] + mdl->scale_origin[k]) * s;
+        lo[k] = (box[k] * mdl->scale[k] + mdl->scale_origin[k]) * s;
+        hi[k] = (box[3+k] * mdl->scale[k] + mdl->scale_origin[k]) * s;
     }
     return 1;
 }
@@ -1488,6 +1734,7 @@ void R_AliasSetupFrame (void)
 
     r_apverts16 = NULL;			/* set by R_AliasSkelFrame16 only */
     r_aprigid = NULL;			/* set by R_AliasRigidUse only (aw_rigidhead 1) */
+    r_apgrid = NULL;			/* set by R_AliasSkelFrame and R_AliasSkelFrame16 only (aw_posegrid.h) */
     if (paliashdr->aw_skel && R_AliasSkelFrame ())
         return;
     frame = currententity->frame;
@@ -1547,20 +1794,7 @@ static void R_AliasDrawPrepared(alight_t *plighting,finalvert_t *finalverts,auxv
     R_AliasSetUpTransform (currententity->trivial_accept);
     R_AliasSetupLighting (plighting);
     R_AliasSetupFrame ();
-    if (r_apverts16)
-    {
-        /* ACTOR-POSED-VERTS-16BIT-72: a step of the 16-bit grid is 1/AW_POSE16_STEPS of the byte grid's, so the
-         * transform's x y z columns take that factor (every scaling R_AliasSetUpTransform made is per row: they
-         * commute); the column of the origin is the same */
-        int row, column;
-        for (row = 0; row < 3; row++)
-            for (column = 0; column < 3; column++)
-                aliastransform[row][column] *= 1.0f / AW_POSE16_STEPS;
-    }
-    if (r_aprigid)
-        /* NPC-FACE-POINTS-WOBBLE-IN-IDLE-72 (aw_rigidhead 1): the head's one matrix, from its stored rest positions to
-         * view space: the transform of the frame's grid (scaled as above) over the head bone's fold for that grid */
-        AW_RigidHeadConcat ((const float (*)[4])aliastransform, r_aprigid, r_rigid_view);
+    R_AliasFrameTransform ();
 
     if (!currententity->colormap)
         Sys_Error ("R_AliasDrawModel: !currententity->colormap");

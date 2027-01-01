@@ -27,7 +27,7 @@ from test_quest_ladder_zainab import (FQ_WEST_OUT, GIDREN_DOOR, INIEL_REF, KIT_L
                                       SHRINE_HALL_DOOR, VMAGES_OUT, WH_GUILD_DOOR)  # noqa: E402
 
 
-YNGLING_STEPS = 505   # tools/macro_library.py expands it to that many steps (each until's body once)
+YNGLING_STEPS = 550   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 67's places (Morrowind.esm; the maps the dev8 build's room table gives, by the index of config/vivec_foreign.json
 # and config/vivec_olms.json): in the Foreign Quarter Plaza the door into the Guild of Fighters (to -62.1 46.7 -41.1 in
 # the guild), the smith Lorbumol gro-Aglakh and the guild's door out (to 291.3 91.8 77.5 in the Plaza); St. Olms
@@ -145,8 +145,7 @@ class YnglingVoteTests(unittest.TestCase):
         self.assertEqual(asked, ['service:travel', 'service:travel', 'goodbye', 'topic:hlaalu_hortator', 'choice:2',
                                  'choice:1', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or '->removeitem'
-                          in t.lower() or 'kill' in t.lower() and not t.startswith(('waitfor line "killed, ',
-                                                                                    'assert journal ')) or
+                          in t.lower() or 'kill' in t.lower() and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or
                           t.startswith(('player->set', 'dbg give', 'aw_inventory', 'dbg persuade', 'dbg disposition',
                                         'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic',
                                         'dbg inventory use'))])
@@ -413,7 +412,7 @@ class YnglingVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/yngling_vote.aws', 'Game restored: Hors.'])
 
 
-DREN_STEPS = 532   # tools/macro_library.py expands it to that many steps (each until's body once)
+DREN_STEPS = 547   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 68's places (Morrowind.esm; the room map the dev9 build's room table gives): Yngling Manor's door to St. Olms
 # Plaza (to -385.4 -79.3 -451.2 in the Plaza), Dren's Villa's front door in cell 2,-7 (the open world's map vf1164, its
 # origin 5120 -13312: the local its global over 4 less the origin; to 897.3 880.0 3941.8 in the villa, by its own front
@@ -569,8 +568,7 @@ class DrenVoteTests(unittest.TestCase):
         self.assertEqual([t for t in texts if 'persuade:' in t], ['dbg autodialogue guided persuade:bribe100 until 70 '
                                                                   'max 20'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or '->removeitem'
-                          in t.lower() or 'kill' in t.lower() and not t.startswith(('waitfor line "killed, ',
-                                                                                    'assert journal ')) or
+                          in t.lower() or 'kill' in t.lower() and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or
                           t.startswith(('player->set', 'dbg give', 'aw_inventory', 'dbg persuade', 'dbg disposition',
                                         'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic',
                                         'dbg inventory use', 'dbg barter', 'dbg travel'))])
@@ -757,7 +755,7 @@ class DrenVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/dren_vote.aws', 'Game restored: Hors.'])
 
 
-OMANI_STEPS = 1091   # tools/macro_library.py expands it to that many steps (each until's body once)
+OMANI_STEPS = 1111   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 69's places (Morrowind.esm; the room maps the builder's room table gives; an exterior local its global over 4
 # less its map's origin): Dren's Villa's front door out (to 22852.0 -55642.6 1068.1, cell 2,-7, facing NW), Ules Manor's
 # door in cell 5,-7 (to -247.9 690.3 -545.8 in the manor, facing N) and its door out (to 45837.7 -49287.0 1040.9, facing
@@ -834,7 +832,7 @@ def shortcuts(texts):
     read-out (ql.SPELL_LIST: it casts nothing) is none, as tools/macro_library.py's force-cast rule leaves it out."""
     return [t for t in texts if t not in ql.SPELL_LIST and (
             '->additem' in t or '->unlock' in t or '->lock' in t or '->removeitem' in t.lower()
-            or 'kill' in t.lower() and not t.startswith(('waitfor line "killed, ', 'assert journal '))
+            or 'kill' in t.lower() and not t.startswith(tql.FIGHT_READS + ('assert journal ',))
             or t.startswith(('player->set', 'dbg give', 'aw_inventory', 'dbg persuade', 'dbg disposition',
                              'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic', 'dbg inventory use',
                              'dbg barter', 'dbg travel', 'journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ', 'dbg wait',
@@ -1042,7 +1040,7 @@ class OmaniVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/omani_vote.aws', 'Game restored: Hors.'])
 
 
-CURIO_STEPS = 830   # tools/macro_library.py expands it to that many steps (each until's body once)
+CURIO_STEPS = 845   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 70's places (Morrowind.esm; the room maps the builder's room table gives; Vivec's exterior local its global over
 # 4 less its map's origin 8192 -23040): Omani Manor's lower door out (to 58689.3 -92574.8 742.1 in cell 7,-12, facing
 # NW), the Hlaalu canton's north door in cell 2,-11 (to -32.2 1896.1 123.9 in the Hlaalu Plaza, facing S), the Plaza's

@@ -49,6 +49,7 @@ ROWS = {
     'cast ready': 'played', 'cast spell': 'force-cast', 'cast start': 'read', 'cast strike': 'force-cast',
     'census legacy': 'setting', 'census type': 'setting', 'characterchange': 'character-preset',
     'choosecompanion': 'state-set', 'combat': 'calm', 'combat hit': 'test', 'combat melee': 'setting',
+    'combat ways': 'setting',
     'combattest': 'teleport', 'companion': 'state-set', 'companiontest': 'state-set', 'completegamerestart': 'newgame',
     'condition': 'state-set', 'consume': 'consume', 'creatures': 'calm', 'cycleitems': 'teleport',
     'daycycle gallery': 'display', 'dbattack': 'state-set', 'dbgtorch': 'give-items', 'debugtorch': 'give-items',
@@ -56,7 +57,7 @@ ROWS = {
     'gallery': 'teleport', 'gear': 'give-items', 'give': 'give-items', 'give coin': 'give-items',
     'give dbgtorch': 'give-items', 'give debugtorch': 'give-items', 'give money': 'give-items',
     'give rich': 'give-items', 'give spell': 'give-items', 'give weapons': 'give-items', 'goto': 'waypoint',
-    'goto waypoint': 'waypoint', 'writemap': 'record',
+    'goto roads': 'setting', 'goto waypoint': 'waypoint', 'writemap': 'record',
     'gym': 'teleport', 'gym cast': 'gym-workout', 'gym fall': 'gym-workout', 'gym jump': 'gym-workout',
     'gym menu': 'gym-workout', 'gym ring': 'gym-workout', 'gym run': 'gym-workout', 'gym shoot': 'gym-workout',
     'gym spar': 'gym-workout', 'gym spawn': 'gym-workout', 'gym stop': 'gym-workout', 'halloween': 'display',
@@ -87,7 +88,8 @@ ROWS = {
     # AUDIO
     'areasounds': 'audio', 'clicksound': 'audio', 'door sounds': 'audio', 'footsteps': 'audio', 'music': 'audio',
     'music custom': 'audio', 'mwscript': 'force-cast', 'mwscript global': 'read', 'mwscript result': 'state-set',
-    'mwscript stats': 'read', 'mwscript status': 'read', 'ost play': 'audio', 'sound': 'audio', 'soundlog': 'record',
+    'mwscript stats': 'read', 'mwscript status': 'read', 'ost play': 'audio', 'prompteffects': 'audio', 'sound': 'audio',
+    'soundlog': 'record',
     # VIDEO
     'ashfall': 'display', 'atmos': 'display', 'atmos status': 'read', 'blizzardlook': 'display',
     'cache peek': 'display', 'cam': 'teleport', 'cam fight': 'display', 'cam pan': 'display', 'cam track': 'display',

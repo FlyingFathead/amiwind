@@ -721,10 +721,26 @@ static int R_LightGridSample (vec3_t p)
 	return (int)(v + 0.5f);
 }
 
+int R_LevelLight (int level)
+{
+	return R_InteriorStaticLight(level);
+}
+
+int R_PlaceLight (vec3_t p)
+{
+	int	r;
+
+	if (!aw_actor_light_grid.value || !light_grid || light_grid_world != cl.worldmodel)
+		return R_LightPoint (p);
+	r = R_LightGridSample (p);
+	if (r < r_refdef.ambientlight*r_daylight>>8)
+		r = r_refdef.ambientlight*r_daylight>>8;
+	return R_InteriorStaticLight(r);
+}
+
 int R_ActorLight (entity_t *e, int centre)
 {
 	vec3_t	p;
-	int	r;
 
 	if (!aw_actor_light_grid.value || !light_grid || light_grid_world != cl.worldmodel)
 		return R_LightPoint (e->origin);
@@ -733,10 +749,7 @@ int R_ActorLight (entity_t *e, int centre)
 	 * whether the model's origin is at its feet or its centre. */
 	if (centre && e->model)
 		p[2] += (e->model->mins[2] + e->model->maxs[2]) * 0.5f;
-	r = R_LightGridSample (p);
-	if (r < r_refdef.ambientlight*r_daylight>>8)
-		r = r_refdef.ambientlight*r_daylight>>8;
-	return R_InteriorStaticLight(r);
+	return R_PlaceLight (p);
 }
 
 /* aw_light_probe: grid and floor light at the player's position. */

@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define DWORD	unsigned long
 #endif
 #include "aw_tryalloc.h"
+#include "snd_prompt.h"
 
 #define	PAINTBUFFER_SIZE	512
 portable_samplepair_t paintbuffer[PAINTBUFFER_SIZE];
@@ -147,6 +148,202 @@ void S_TransferStereo16 (int endtime)
 #endif
 }
 
+/* Samples are put together 128 higher, 0 to 255: one compare finds both ends of an 8-bit sample. SIGNS turns four of them
+ * back. */
+#define SIGNS	0x80808080
+#define CLIPPED(val)                          \
+		if ((unsigned)val > 255)      \
+			val = val < 0 ? 0 : 255
+#define NEXTVAL                               \
+		val = ((*p++ * snd_vol) >> 16) + 128; \
+		CLIPPED(val)
+
+/* The paint buffer into OUT in Paula's format: two halves of signed 8-bit samples, left and right; into COPY as well
+ * when it is not NULL (snd_prompt.h). */
+static void S_TransferPaula (unsigned char *out, unsigned char *copy, int endtime)
+{
+	int	out_idx, count, out_mask, offset, val, snd_vol;
+	int	*p;
+	int	lval1, lval2;
+
+	p = (int *) paintbuffer;
+	count = endtime - paintedtime;
+	offset = shm->samples >> 1;
+	out_mask = offset - 1;
+	out_idx = paintedtime & out_mask;
+	snd_vol = volume.value * 256;
+	while (count > 0)
+	{
+		if ((out_idx & 3) != 0 || count < 4)
+		{
+			NEXTVAL;
+			out[out_idx] = val ^ 128;
+			if (copy)
+				copy[out_idx] = val ^ 128;
+
+			NEXTVAL;
+			out[out_idx + offset] = val ^ 128;
+			if (copy)
+				copy[out_idx + offset] = val ^ 128;
+
+			out_idx = (out_idx + 1) & out_mask;
+			count--;
+			continue;
+		}
+		do
+		{
+			NEXTVAL;
+			lval1 = val;
+			NEXTVAL;
+			lval2 = val;
+			NEXTVAL;
+			lval1 = (lval1 << 8) | val;
+			NEXTVAL;
+			lval2 = (lval2 << 8) | val;
+			NEXTVAL;
+			lval1 = (lval1 << 8) | val;
+			NEXTVAL;
+			lval2 = (lval2 << 8) | val;
+			NEXTVAL;
+			lval1 = ((lval1 << 8) | val) ^ SIGNS;
+			NEXTVAL;
+			lval2 = ((lval2 << 8) | val) ^ SIGNS;
+
+			*(int *)(&out[out_idx]) = lval1;
+			*(int *)(&out[out_idx + offset]) = lval2;
+			if (copy)
+			{
+				*(int *)(&copy[out_idx]) = lval1;
+				*(int *)(&copy[out_idx + offset]) = lval2;
+			}
+
+			out_idx = (out_idx + 4) & out_mask;
+
+			count -= 4;
+		} while (count >= 4);
+	}
+}
+
+/* The bed plus the effects into the ring, sample pairs FROM to END. The effects are in the paint buffer, in 256ths of an
+ * 8-bit step and PROMPT_ZERO higher: 128 steps, and half a step that rounds them to the nearest, for the bed was cut to
+ * whole steps. So the sum is the full mix or one step beside it, and where they are silent it is the bed itself. */
+#define PROMPT_ZERO	0x8080
+static void S_TransferOverBed (int from, int end)
+{
+	unsigned char	*out = shm->buffer;
+	int	*p = (int *) paintbuffer;
+	int	offset = shm->samples >> 1, at = from & (offset - 1), count = end - from;
+	int	val, left, right;
+	const signed char	*bed, *bed2;
+
+#define NEXTOVER(bed)                         \
+		val = (*p++ >> 8) + *bed++;   \
+		CLIPPED(val)
+
+	while (count > 0)
+	{
+		bed = snd_bed + at;
+		bed2 = bed + offset;
+		NEXTOVER(bed);
+		left = val;
+		NEXTOVER(bed2);
+		right = val;
+		if ((at & 3) || count < 4)
+		{
+			out[at] = left ^ 128;
+			out[at + offset] = right ^ 128;
+			at = (at + 1) & (offset - 1);
+			count--;
+			continue;
+		}
+		NEXTOVER(bed);
+		left = (left << 8) | val;
+		NEXTOVER(bed2);
+		right = (right << 8) | val;
+		NEXTOVER(bed);
+		left = (left << 8) | val;
+		NEXTOVER(bed2);
+		right = (right << 8) | val;
+		NEXTOVER(bed);
+		left = ((left << 8) | val) ^ SIGNS;
+		NEXTOVER(bed2);
+		right = ((right << 8) | val) ^ SIGNS;
+		*(int *)(&out[at]) = left;
+		*(int *)(&out[at + offset]) = right;
+		at = (at + 4) & (offset - 1);
+		count -= 4;
+	}
+}
+
+/* The same for one 8-bit sound S alone, by far the most frequent case: LEVELS[0] and [1] hold each of its sample values
+ * in whole steps, 128 higher, left and right. */
+static void S_OneOverBed (const unsigned char *s, int *const *levels, int from, int end)
+{
+	unsigned char	*out = shm->buffer;
+	const int	*lev = levels[0], *lev2 = levels[1];
+	int	offset = shm->samples >> 1, at = from & (offset - 1), count = end - from;
+	int	val, left, right;
+	const signed char	*bed, *bed2;
+
+#define NEXTONE(shift)                        \
+		val = lev[*s] + *bed++;       \
+		CLIPPED(val);                 \
+		left = (left << shift) | val; \
+		val = lev2[*s++] + *bed2++;   \
+		CLIPPED(val);                 \
+		right = (right << shift) | val
+
+	while (count > 0)
+	{
+		bed = snd_bed + at;
+		bed2 = bed + offset;
+		left = right = 0;
+		NEXTONE(0);
+		if ((at & 3) || count < 4)
+		{
+			out[at] = left ^ 128;
+			out[at + offset] = right ^ 128;
+			at = (at + 1) & (offset - 1);
+			count--;
+			continue;
+		}
+		NEXTONE(8);
+		NEXTONE(8);
+		NEXTONE(8);
+		left ^= SIGNS;
+		right ^= SIGNS;
+		*(int *)(&out[at]) = left;
+		*(int *)(&out[at + offset]) = right;
+		at = (at + 4) & (offset - 1);
+		count -= 4;
+	}
+}
+
+/* The bed as it is into the ring, sample pairs FROM to END. */
+static void S_TransferBed (int from, int end)
+{
+	unsigned char	*out = shm->buffer, *bed = (unsigned char *)snd_bed;
+	int	offset = shm->samples >> 1, at = from & (offset - 1), count = end - from, left, right;
+
+	while (count > 0)
+	{
+		if ((at & 3) || count < 4)
+		{
+			out[at] = bed[at];
+			out[at + offset] = bed[at + offset];
+			at = (at + 1) & (offset - 1);
+			count--;
+			continue;
+		}
+		left = *(int *)(&bed[at]);
+		right = *(int *)(&bed[at + offset]);
+		*(int *)(&out[at]) = left;
+		*(int *)(&out[at + offset]) = right;
+		at = (at + 4) & (offset - 1);
+		count -= 4;
+	}
+}
+
 void S_TransferPaintBuffer(int endtime)
 {
 	int	out_idx;
@@ -158,7 +355,6 @@ void S_TransferPaintBuffer(int endtime)
 	int		snd_vol;
 
 #ifdef AMIGA
-	int	offset;
 	extern	int using_ahi;
 
 	if (using_ahi) { /* using AHI, two 16-bit channels */
@@ -194,71 +390,7 @@ void S_TransferPaintBuffer(int endtime)
 
 	} else {	/* using audio.device, two 8-bit channels */
 
-#define NEXTVAL                               \
-		val = (*p++ * snd_vol) >> 16; \
-		if (val > 127)                \
-			val = 127;            \
-		else if (val < -128)          \
-			val = -128
-
-		p = (int *) paintbuffer;
-		count = endtime - paintedtime;
-		offset = shm->samples >> 1;
-		out_mask = offset - 1;
-		out_idx = paintedtime & out_mask;
-		snd_vol = volume.value * 256;
-		{
-			unsigned char *out = (unsigned char *)shm->buffer;
-			int lval1, lval2;
-			while ((out_idx & 3) != 0 && count > 0)
-			{
-				NEXTVAL;
-				out[out_idx] = val;
-
-				NEXTVAL;
-				out[out_idx + offset] = val;
-
-				out_idx = (out_idx + 1) & out_mask;
-				count--;
-			}
-			while (count >= 4)
-			{
-				NEXTVAL;
-				lval1 = val;
-				NEXTVAL;
-				lval2 = val;
-				NEXTVAL;
-				lval1 = (lval1 << 8) | (val & 255);
-				NEXTVAL;
-				lval2 = (lval2 << 8) | (val & 255);
-				NEXTVAL;
-				lval1 = (lval1 << 8) | (val & 255);
-				NEXTVAL;
-				lval2 = (lval2 << 8) | (val & 255);
-				NEXTVAL;
-				lval1 = (lval1 << 8) | (val & 255);
-				NEXTVAL;
-				lval2 = (lval2 << 8) | (val & 255);
-
-				*(int *)(&out[out_idx]) = lval1;
-				*(int *)(&out[out_idx + offset]) = lval2;
-
-				out_idx = (out_idx + 4) & out_mask;
-
-				count -= 4;
-			}
-			while (count > 0)
-			{
-				NEXTVAL;
-				out[out_idx] = val;
-
-				NEXTVAL;
-				out[out_idx + offset] = val;
-
-				out_idx = (out_idx + 1) & out_mask;
-				count--;
-			}
-		}
+		S_TransferPaula (shm->buffer, NULL, endtime);
 	}
 #else
 	DWORD	*pbuf;
@@ -564,11 +696,146 @@ static void S_PaintSceneVoice(int start,int end)
  * tests), when the world's channels paint: not under the debug movie and not while a load plays the music alone */
 void (*S_AreaPaintHook)(int start,int end);
 
+/* A sound that joins what is prepared and can be taken out of it again (snd_prompt.h). */
+qboolean S_IsEffect (const channel_t *ch, const sfxcache_t *sc)
+{
+	return ch >= channels+NUM_AMBIENTS && ch < channels+NUM_AMBIENTS+MAX_DYNAMIC_CHANNELS && sc->loopstart < 0 &&
+		!dialogue_sound (ch->sfx);
+}
+
+/* The volume of V, left and right, 0 to 255, as the mixer makes it out of its own and the Effects volume: 32 steps of it
+ * for an 8-bit sample (snd_scaletable). */
+static void S_PromptVolume (const prompt_voice_t *v, const sfxcache_t *sc, int *vol)
+{
+	float	gain = effectsvolume.value;
+	int		side;
+
+	if (!(gain>=0))
+		gain = 0;
+	if (gain > 1)
+		gain = 1;
+	vol[0] = (int)(v->leftvol*gain);
+	vol[1] = (int)(v->rightvol*gain);
+	for (side=0 ; side<2 && sc->width == 1 ; side++)
+		vol[side] = vol[side] > 255 ? 31*8 : vol[side] & ~7;
+}
+
+/* Each of the 256 values of an 8-bit sample at volume VOL, ZERO higher, SHIFT bits dropped: looked up, not multiplied,
+ * for this runs between two pictures of a slow machine. */
+static void S_PromptLevels (int *level, int vol, int zero, int shift)
+{
+	int	*end = level + 128, *from = level, sum = zero;
+
+	while (1)
+	{
+		do
+		{
+			*level++ = sum >> shift;
+			sum += vol;
+		} while (level != end);
+		if (end != from + 128)
+			break;
+		end += 128;
+		sum = zero - 128 * vol;	/* 128 to 255 are the negative ones */
+	}
+}
+
+/* The ring from FROM to END, out of the bed and the COUNT effects V, all of which cover the whole of it. */
+static void S_PaintPrompt (prompt_voice_t *const *v, int count, int from, int end)
+{
+	int		level[2][256], *levels[2];
+	int		vol[2], i, k, one, snd_vol = volume.value * 256;
+	int		*p, *last = (int *)(paintbuffer + (end-from));
+	sfxcache_t	*sc;
+
+	sc = S_LoadSound ((*v)->sfx);
+	one = count == 1 && sc && sc->width == 1;
+	for (p=(int *)paintbuffer ; !one && p!=last ; p+=2)
+		p[0] = p[1] = PROMPT_ZERO;
+	for (k=0 ; k<count ; k++)
+	{
+		sc = S_LoadSound (v[k]->sfx);
+		if (!sc)
+			continue;
+		S_PromptVolume (v[k], sc, vol);
+		p = (int *)paintbuffer;
+		if (sc->width == 1)
+		{
+			const unsigned char	*s = (const unsigned char *)sc->data + (from - v[k]->start);
+
+			levels[0] = levels[1] = level[0];
+			S_PromptLevels (level[0], vol[0]*snd_vol, one ? PROMPT_ZERO<<8 : 0, one ? 16 : 8);
+			if (vol[1] != vol[0])
+				S_PromptLevels (levels[1] = level[1], vol[1]*snd_vol, one ? PROMPT_ZERO<<8 : 0, one ? 16 : 8);
+			if (one)
+			{
+				S_OneOverBed (s, levels, from, end);
+				return;
+			}
+			for ( ; p!=last ; p+=2, s++)
+			{
+				p[0] += levels[0][*s];
+				p[1] += levels[1][*s];
+			}
+		}
+		else
+		{
+			const signed short	*s = (const signed short *)sc->data + (from - v[k]->start);
+
+			for (i=0 ; p!=last ; p+=2, i++)
+			{
+				p[0] += (((s[i]*vol[0])>>8)*snd_vol)>>8;
+				p[1] += (((s[i]*vol[1])>>8)*snd_vol)>>8;
+			}
+		}
+	}
+	S_TransferOverBed (from, end);
+}
+
+/* The ring from FROM to UNTIL, out of the bed and every effect of the table that lies there. Each pass ends where one of
+ * them begins or ends, so all that are painted cover the whole of it. In a load the bed alone: no sample is read then. */
+void S_PaintAgain (int from, int until)
+{
+	prompt_voice_t	*v, *over[PROMPT_VOICES];
+	sfxcache_t		*sc;
+	int				end, count;
+
+	while (from < until)
+	{
+		end = until-from > PAINTBUFFER_SIZE ? from+PAINTBUFFER_SIZE : until;
+		count = 0;
+		for (v=prompt_voices ; v<prompt_voices+PROMPT_VOICES ; v++)
+		{
+			if (!v->sfx || v->until <= from)
+				continue;
+			if (v->from > from)
+			{
+				if (v->from < end)
+					end = v->from;
+				continue;
+			}
+			if (v->until < end)
+				end = v->until;
+			if (aw_loading_music)
+				continue;
+			sc = S_LoadSound (v->sfx);
+			if (sc && from >= v->start && v->until - v->start <= sc->length)
+				over[count++] = v;
+		}
+		if (count)
+			S_PaintPrompt (over, count, from, end);
+		else
+			S_TransferBed (from, end);
+		from = end;
+	}
+}
+
 void S_PaintChannels(int endtime)
 {
 	int	i;
 	int	end;
     int debug_movie;
+	qboolean	bed, effects;
 	channel_t *ch;
 	sfxcache_t	*sc;
 	int		ltime, count;
@@ -580,6 +847,10 @@ void S_PaintChannels(int endtime)
 		end = endtime;
 		if (endtime - paintedtime > PAINTBUFFER_SIZE)
 			end = paintedtime + PAINTBUFFER_SIZE;
+		bed = paintedtime >= snd_bed_from;	/* only what plays later than a tenth of a second from now */
+		if (!bed && end > snd_bed_from)
+			end = snd_bed_from;
+		effects = false;
 
 	// clear the paint buffer
 		Q_memset(paintbuffer, 0, (end - paintedtime) * sizeof(portable_samplepair_t));
@@ -599,6 +870,12 @@ void S_PaintChannels(int endtime)
 			sc = S_LoadSound (ch->sfx);
 			if (!sc)
 				continue;
+			if (bed && S_IsEffect (ch, sc))
+			{	// over the bed, below
+				if (S_PromptMixed (ch, paintedtime, end))
+					effects = true;
+				continue;
+			}
 
 			ltime = paintedtime;
 
@@ -637,7 +914,15 @@ void S_PaintChannels(int endtime)
 			S_AreaPaintHook (paintedtime, end);
 
 	// transfer out according to DMA format
-		S_TransferPaintBuffer(end);
+		if (!bed)
+			S_TransferPaintBuffer(end);
+		else if (!effects)
+			S_TransferPaula (shm->buffer, (unsigned char *)snd_bed, end);
+		else
+		{
+			S_TransferPaula ((unsigned char *)snd_bed, NULL, end);
+			S_PaintAgain (paintedtime, end);
+		}
 		paintedtime = end;
 	}
 }

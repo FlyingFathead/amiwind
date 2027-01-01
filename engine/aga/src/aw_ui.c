@@ -215,6 +215,52 @@ int (*aw_ui_dialogue_backdrop)(void);
 /* DIALOGUE-MSGBOX-BEHIND-60: screen.c sets it while a world window or the container strip is open and the messages
  * are drawn over it: the notice box then leaves the strip under the view as it is (no black fill beside the box). */
 int aw_ui_over_window;
+/* NAME-ENTRY-KEYS-SLOW-LOW-FPS-79: the ship's two windows (aw_intro.c: the name entry and the guard's movement box) hold
+ * the world and leave it in sight, so the view behind them stays the same while they are open. It was still rendered
+ * for every frame, and a machine that draws one or two frames a second in the ship showed each typed letter most of a
+ * second late. Now the first frame renders the view and keeps a copy of it (one byte a pixel, 48,640 bytes at 320 by
+ * 152, only while the window is open); each later frame puts the copy back. The world is rendered again when the view's
+ * size, place or field of view changes and after the console or a menu was over the window, and for each opening of a
+ * window anew. Without the memory for the copy, while a voice line plays, or with aw_modal_freeze 0 (the world runs on)
+ * the view is rendered every frame as before. */
+int (*aw_ui_still_opening)(void);   /* aw_intro.c: the number of the window's opening, 0 without one; NULL in fixtures */
+static byte *still_view;
+static int still_w,still_h,still_at[4],still_for;
+static float still_fov;
+/* the opening whose view may be kept in this frame, 0 for none */
+static int still_wanted(void) {
+    int opening=aw_ui_still_opening?aw_ui_still_opening():0;
+    return opening && key_dest==key_game && !modal_world_active() && AW_ModalWorldFrozen()?opening:0;
+}
+static int still_kept(void) {
+    return still_view && still_for==still_wanted() && still_w==(int)vid.width && still_h==(int)vid.height &&
+        still_at[0]==r_refdef.vrect.x && still_at[1]==r_refdef.vrect.y && still_at[2]==r_refdef.vrect.width &&
+        still_at[3]==r_refdef.vrect.height && still_fov==r_refdef.fov_x;
+}
+static void still_release(void) {free(still_view);still_view=NULL;still_for=-1;}
+/* screen.c, right after the world was rendered (and the overlay over it), before anything is drawn on it */
+void AW_StillViewKeep(void);
+void AW_StillViewKeep(void) {
+    const vrect_t *v=&r_refdef.vrect;int y;
+    int opening=still_wanted();
+    if(!opening || still_kept() || !vid.buffer)return;
+    still_release();
+    if(v->x<0 || v->y<0 || v->width<1 || v->height<1 || v->x+v->width>(int)vid.width || v->y+v->height>(int)vid.height)return;
+    if(!(still_view=(byte *)AW_TryMalloc((unsigned long)v->width*(unsigned long)v->height)))return;
+    for(y=0;y<v->height;y++)
+        memcpy(still_view+(long)y*v->width,vid.buffer+(long)(v->y+y)*vid.rowbytes+v->x,(size_t)v->width);
+    still_w=(int)vid.width;still_h=(int)vid.height;still_fov=r_refdef.fov_x;still_for=opening;
+    still_at[0]=v->x;still_at[1]=v->y;still_at[2]=v->width;still_at[3]=v->height;
+}
+/* screen.c, in place of rendering the world: 1 when the kept view was put back */
+int AW_StillViewRestore(void);
+int AW_StillViewRestore(void) {
+    int y;
+    if(!still_kept() || !vid.buffer)return 0;
+    for(y=0;y<still_at[3];y++)
+        memcpy(vid.buffer+(long)(still_at[1]+y)*vid.rowbytes+still_at[0],still_view+(long)y*still_at[2],(size_t)still_at[2]);
+    return 1;
+}
 int AW_ModalWorldHidden(void) {
     /* Blackout is independent of simulation pause. An opaque background can
      * skip world drawing without a saved framebuffer; with black disabled,
@@ -231,11 +277,13 @@ int AW_ModalWorldHidden(void) {
         if(box==1)return 0;                    /* render the view once */
         if(box==2)return 1;                    /* its kept copy is put back (screen.c aw_listbox_restore) */
     }
+    if(still_kept())return 1;                  /* the ship's windows: the kept view is put back (AW_StillViewRestore) */
     return (AW_InventoryActive() || AW_ModalBlackBackground()) && modal_world_ready() && !cl.intermission && !death_prompt();
 }
 void AW_ModalFrame(void) {
     static int was_frozen,was_hidden;
     int frozen=AW_ModalWorldFrozen(),hidden=AW_ModalWorldHidden();
+    if(still_view && still_for!=still_wanted())still_release();   /* NAME-ENTRY-KEYS-SLOW-LOW-FPS-79: that window is gone */
     if(frozen || frozen!=was_frozen)IN_AWClearButtons();
     if(frozen!=was_frozen || hidden!=was_hidden)scr_fullupdate=0;
     was_frozen=frozen;was_hidden=hidden;
@@ -977,6 +1025,12 @@ byte *(*aw_journal_palette)(void);
  * bank written in. Up to v0.0.75-dev12 the reader asked for none, so its paper would have shown the bank entries'
  * status-bar colours. Asked after the journal's (both fill the screen; never open together). */
 byte *(*aw_reader_palette)(void);
+/* MULTIPLAYER-ARENA-DUEL-76: a menu page that is a picture with a palette of its own (aw_menu.c sets it at its init to
+ * aw_arena_page.c AW_ArenaPagePalette; it answers NULL while the page is not shown), and black for the frame in which
+ * such a picture comes or goes */
+byte *(*aw_picture_palette)(void);
+byte *AW_UIBlackPalette(void);
+byte *AW_UIBlackPalette(void){return loading_black_palette;}
 byte *AW_UIMenuPalette(void){
     if(AW_LoadingScreen()){
         if(AW_LoadingFrozen())return NULL;
@@ -993,6 +1047,7 @@ byte *AW_UIMenuPalette(void){
     /* DIALOGUE-HOVER-COLOURS-MISSING-73: the dialogue window's own palette while it is open (aw_dialwin.c: the game
      * palette with the topic golds in the window inks, AW_UIInkPalette) */
     if(aw_dialogue_palette){byte *p=aw_dialogue_palette();if(p)return p;}
+    if(aw_picture_palette){byte *p=aw_picture_palette();if(p)return p;}
     return background_state==1 && AW_MenuFrontEnd()?background+8:NULL;
 }
 /* the colours the interface keeps picked: made again when a reading screen's paper bank is shown and when it goes
@@ -1057,8 +1112,20 @@ int AW_UICursorAvailable(void) {
 }
 int AW_UICursorType(void){return cursor_type.value==1?1:2;}
 void AW_UICursorTypeSet(int type){Cvar_SetValue(cursor_type.name,type==1?1:2);scr_copyeverything=1;}
-int AW_UICursor(int x,int y) {
-    int w,h,xx,yy,sx,sy;const byte *src,*remap=paper_remap();byte c;
+/* MULTIPLAYER-ARENA-DUEL-76: a page with a palette of its own (aw_arena_page.c) asks which of the game's colours the
+ * pointer's art uses (USED[colour] set to 1; returns 0 when this image has no art) and draws it through its own table of
+ * them */
+int AW_UICursorColours(byte *used);
+int AW_UICursorColours(byte *used) {
+    int i,n;
+    if(!AW_UICursorAvailable())return 0;
+    n=cursor_art[4]*cursor_art[5];
+    for(i=0;i<n;i++)if(cursor_art[8+i]!=255)used[cursor_art[8+i]]=1;
+    return 1;
+}
+int AW_UICursorMapped(int x,int y,const byte *remap);
+int AW_UICursorMapped(int x,int y,const byte *remap) {
+    int w,h,xx,yy,sx,sy;const byte *src;byte c;
     if(AW_UICursorType()!=2 || !AW_UICursorAvailable() || !vid.buffer)return 0;
     w=cursor_art[4];h=cursor_art[5];x-=cursor_art[6];y-=cursor_art[7];src=cursor_art+8;
     for(yy=0;yy<h;yy++){
@@ -1070,6 +1137,7 @@ int AW_UICursor(int x,int y) {
     }
     return 1;
 }
+int AW_UICursor(int x,int y){return AW_UICursorMapped(x,y,paper_remap());}
 /* READING-PAPER-BACKGROUNDS-75: THE READING SCREENS' PAPER (docs/PAPER_FONT_OPTIONS.md "The reading screens' paper").
  * tools/prepare_reading.py writes the original's open book, its index bookmark and its scroll (reading/spread.awi,
  * index.awi and scroll.awi, AWI1), its word pictures (reading/btn_WORD.awi: idle, over and pressed stacked, the window
@@ -2363,12 +2431,13 @@ void AW_UIDraw(void) {
 static void preview(void){AW_UISubtitle("AmiWind","Proportional text, original borders and three ink shades. The console keeps its own font.",12);}
 /* MENU-PALETTE-RED-CAST-68: aw_ui_palette (dbg ui palette), the palette the screen is drawn through now, as
  * AW_UIMenuPalette picks it for view.c V_UpdatePalette: the game's (with its colour shifts), the game's unshifted (the
- * death prompt, a region's loading), the title art's own (gfx/menu.awb: the title menu only), a loading art's own, or
- * black (a blank loading); and the screen it is read on (the open window as the remote state file names it, else menu,
+ * death prompt, a region's loading), the title art's own (gfx/menu.awb: the title menu only), the Duel page's own
+ * (arena-duel.awb), a loading art's own, or black (a blank loading); and the screen it is read on (the open window as the remote state file names it, else menu,
  * game or console). The look book's MENU-COLOURS-GAME-PALETTE page reads it with each menu of a game open. */
 static void palette_command(void){
     byte *p=AW_UIMenuPalette(),*dialogue=aw_dialogue_palette?aw_dialogue_palette():NULL,
-         *journal=aw_journal_palette?aw_journal_palette():NULL,*reader=aw_reader_palette?aw_reader_palette():NULL;
+         *journal=aw_journal_palette?aw_journal_palette():NULL,*reader=aw_reader_palette?aw_reader_palette():NULL,
+         *picture=aw_picture_palette?aw_picture_palette():NULL;
     char with_paper[200];
     /* READING-PAPER-BACKGROUNDS-75 (D2): the journal with its paper shown says so (the look book's
      * MENU-COLOURS-GAME-PALETTE journal step reads it) */
@@ -2380,7 +2449,8 @@ static void palette_command(void){
         p==reader?"game palette (unshifted) with the reading paper's entries (225-253): a book or scroll":
         p==dialogue?"game palette (unshifted) with the dialogue's three golds (window inks 240, 236 and 253)":
         p==held_palette?"game palette (unshifted) with the loading bar's six colours (a region crossing's black)":
-        p==background+8?"title art palette (gfx/menu.awb)":p==loading_background+8?"loading art palette":"black palette (blank loading)",
+        p==background+8?"title art palette (gfx/menu.awb)":p==picture && p!=loading_black_palette?"Duel page palette (arena-duel.awb)":
+        p==loading_background+8?"loading art palette":"black palette (blank loading)",
         AW_WorldUIActive()?AW_WorldUIName():key_dest==key_menu?"menu":key_dest==key_game?"game":"console");
     /* READING-PAPER-BACKGROUNDS-75: a reading screen's paper, with what it holds */
     if(paper_bank_mask()){

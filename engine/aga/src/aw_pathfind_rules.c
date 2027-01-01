@@ -218,12 +218,16 @@ static void heap_down(aw_pf_graph_t *g,int at,int size){
     }
     g->heap[at]=v;g->slot[v]=(unsigned short)at;
 }
-int AW_RouteSearch(aw_pf_graph_t *g,int start){
-    int i,size=0,reached=0;
+int AW_RouteSearchBegin(aw_pf_graph_t *g,int start){
+    int i;
     for(i=0;i<g->points;i++){g->cost[i]=-1;g->from[i]=AW_PF_NONE;g->slot[i]=AW_PF_NONE;}
     if(start<0 || start>=g->points || !g->ok[start])return 0;
-    g->cost[start]=0;g->heap[size]=(unsigned short)start;g->slot[start]=0;size++;
-    while(size>0){
+    g->cost[start]=0;g->heap[0]=(unsigned short)start;g->slot[start]=0;
+    return 1;
+}
+int AW_RouteSearchStep(aw_pf_graph_t *g,int *heap_size,int n){
+    int size=*heap_size,reached=0;
+    while(size>0 && reached<n){
         int u=g->heap[0],e;
         g->slot[u]=AW_PF_NONE-1;                       /* done */
         if(--size>0){g->heap[0]=g->heap[size];g->slot[g->heap[0]]=0;heap_down(g,0,size);}
@@ -238,7 +242,12 @@ int AW_RouteSearch(aw_pf_graph_t *g,int start){
             heap_up(g,g->slot[v]);
         }
     }
+    *heap_size=size;
     return reached;
+}
+int AW_RouteSearch(aw_pf_graph_t *g,int start){
+    int size=AW_RouteSearchBegin(g,start);
+    return AW_RouteSearchStep(g,&size,g->points);
 }
 int AW_RouteNearestReached(const aw_pf_graph_t *g,const float at[3]){
     int i,best=-1;float bd=0,d;

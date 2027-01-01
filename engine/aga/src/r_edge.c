@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "r_local.h"
 #include "aw_rcount.h"
+#include "aw_faceuse.h"
 
 #if 0
 // FIXME
@@ -168,6 +169,7 @@ void R_BeginEdgeFrame (void)
 		surfaces[1].key = 0x7FFFFFFF;
 		r_currentkey = 0;
 	}
+	AW_FACE_ROWS (pdrawfunc);	// dbg rcount 5: this view's faces are counted
 
 // FIXME: set with memset
 	for (v=r_refdef.vrect.y ; v<r_refdef.vrectbottom ; v++)

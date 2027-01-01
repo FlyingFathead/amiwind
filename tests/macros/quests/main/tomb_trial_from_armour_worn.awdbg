@@ -1,0 +1,274 @@
+#% macro 1
+#% what: Trial: Andrano Ancestral Tomb in armour from the save armour_worn, its undead fought one at a time, out to rest until his health is full before the first and after each, then the skull
+#% title: Tomb trial in armour
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save armour_worn from quests/main/from_tax_gold_to_armour
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331479 object ex_nord_door_01
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12400 -70288 332
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12272 -70416 332
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11760 -70416 346
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11728 -70384 321
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11696 -70352 289
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11664 -70320 257
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11632 -70288 230
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11504 -70064 235
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11472 -70000 230
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11408 -69744 217
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11376 -68720 217
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11344 -68624 217
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11120 -68528 215
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -10928 -68528 178
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -10768 -68560 140
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -10512 -68560 100
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9264 -68976 400
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9072 -69040 486
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8848 -69040 551
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8624 -69072 583
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8464 -69040 592
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8336 -69168 591
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8272 -69232 586
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -8112 -69264 575
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -8016 -69232 558
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7952 -69168 562
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7792 -69168 540
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7728 -69232 504
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7696 -69264 478
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7664 -69296 455
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7632 -69328 429
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -5360 -69328 169
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -4720 -69168 323
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -4624 -69232 345
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -4016 -69552 443
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3888 -69680 450
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3824 -69744 456
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3664 -69968 479
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3632 -70000 484
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3120 -70128 623
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3056 -70192 630
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3024 -70224 628
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -2800 -70352 646
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -2064 -70352 749
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -1904 -70320 777
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -1872 -70288 789
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -784 -69200 1227
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -464 -68976 1272
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -400 -68912 1265
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -272 -68784 1251
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1712 -67184 650
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1808 -67184 640
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 784 -65872 460
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 752 -65840 457
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 336 -65712 458
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -112 -65712 494
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -752 -66160 650
+#% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2591.6 1342.0 176.3 global -897.6 -66312.1 705.4 ref 148757 object ex_velothi_loaddoor_01
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 322676 object "in_velothismall_ndoor_01"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 792.4 1791.8 3510.6 ref 441377 object ancestor_ghost
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 103.2 1426.4 3440.1 ref 441380 object "skeleton archer"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 162.2 1401.3 3443.7 ref 452515 object skeleton_weak
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 828.9 1249.2 3316.3 ref 452516 object skeleton_weak
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 645.8 1125.5 3314.4 ref 331123 object bonewalker
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 640.0 1100.3 3315.5 ref 376620 object misc_skull_llevule
+#% expect: loaded; map ri8c361151ce; journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a trial of the tomb of the skull of Llevule Andrano, from the save the armour entry
+# leaves; no rung of the chain, and quests/main/tomb_walk_to_llevule_skull stays as it is until this has been run. In play the
+# tomb killed him without armour. Here he wears what Arrille sold him, takes its undead one at a time and goes out to rest
+# after each, as a player does who has met them. The stages:
+#   trialway     three legs on foot: out of the tradehouse by its upper street door, through Seyda Neen and east over the low
+#                ground (tools/walk_route.py on the v0.0.79-dev1 build's standing hull), then the road of
+#                quests/main/from_sharn_errand_to_tax_gold the other way round and the last points of the tomb walk's road.
+#   readyfirst   quests/main/seg_tomb_trial_ready: rested by the tomb's door until his health is its maximum, before the
+#                first foe; the same after every fight (readyghost, readyone, readytwo, readythree, readyfour).
+#   ghost        in, the ancestor ghost, out.
+#   stairsone    in, one of the two skeletons at the foot of the stairs drawn up to the corner, out; stairstwo the other.
+#                When someone fights him and does not come within reach of the corner, he goes down after it with more than half
+#                his own maximum, else on his way out (quests/main/seg_tomb_trial_down).
+#   hall         in, the first hinged door, the second weak skeleton, out.
+#   bonewalker   in, both doors, the bonewalker by the skull, out.
+#   tombroad     in and down to the skull, as the tomb walk has it, each hinged door used from the place outside its swing
+#                (quests/main/seg_tomb_trial_door), and the first doorway gone through by the forward key
+#                (quests/main/seg_tomb_trial_through): the walk to the second door waits 30 seconds by its place and stops the
+#                run when he is still behind the first one. Then skull and skullkept as there.
+# AFTER EACH REST the foe of the leg before is read (quests/main/seg_tomb_trial_resolved): dead, or the run stops there, outside
+# and rested, for a check. Who could not be reached is alive, and no later leg goes in past him.
+# Nothing is healed by a command, no scroll is read, no gold is spent, and nobody is loaded back to life: a death stops the
+# run. dbg autoheal drinks a potion he carries, as in the other rungs. tools/quest_ladder.py judges it (QUESTS).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+on levelup call quests/main/seg_levelup_due
+call quests/main/seg_from_armour_worn
+call quests/main/seg_door_leg trialway 1 3 331479 seyda "out of the tradehouse by its upper street door, reference 331479"
+echo ladder trialway: leg 2 of 3, through Seyda Neen and east to the low ground, global -4720 -69168 323, cell -1,-9
+call quests/main/seg_road_point -12400 -70288 332
+call quests/main/seg_road_point -12272 -70416 332
+call quests/main/seg_road_point -11760 -70416 346
+call quests/main/seg_road_point -11728 -70384 321
+call quests/main/seg_road_point -11696 -70352 289
+call quests/main/seg_road_point -11664 -70320 257
+call quests/main/seg_road_point -11632 -70288 230
+call quests/main/seg_road_point -11504 -70064 235
+call quests/main/seg_road_point -11472 -70000 230
+call quests/main/seg_road_point -11408 -69744 217
+call quests/main/seg_road_point -11376 -68720 217
+call quests/main/seg_road_point -11344 -68624 217
+call quests/main/seg_road_point -11120 -68528 215
+call quests/main/seg_road_point -10928 -68528 178
+call quests/main/seg_road_point -10768 -68560 140
+call quests/main/seg_road_point -10512 -68560 100
+call quests/main/seg_road_point -9264 -68976 400
+call quests/main/seg_road_point -9072 -69040 486
+call quests/main/seg_road_point -8848 -69040 551
+call quests/main/seg_road_point -8624 -69072 583
+call quests/main/seg_road_point -8464 -69040 592
+call quests/main/seg_road_point -8336 -69168 591
+call quests/main/seg_road_point -8272 -69232 586
+call quests/main/seg_road_point -8112 -69264 575
+call quests/main/seg_road_point -8016 -69232 558
+call quests/main/seg_road_point -7952 -69168 562
+call quests/main/seg_road_point -7792 -69168 540
+call quests/main/seg_road_point -7728 -69232 504
+call quests/main/seg_road_point -7696 -69264 478
+call quests/main/seg_road_point -7664 -69296 455
+call quests/main/seg_road_point -7632 -69328 429
+call quests/main/seg_road_point -5360 -69328 169
+call quests/main/seg_road_point -4720 -69168 323
+waitfor loaded timeout 300
+echo ladder trialway: leg 3 of 3, over the hill to the crossroads and to the door of the tomb, reference 148757, cell -1,-9
+call quests/main/seg_road_point -4624 -69232 345
+call quests/main/seg_road_point -4016 -69552 443
+call quests/main/seg_road_point -3888 -69680 450
+call quests/main/seg_road_point -3824 -69744 456
+call quests/main/seg_road_point -3664 -69968 479
+call quests/main/seg_road_point -3632 -70000 484
+call quests/main/seg_road_point -3120 -70128 623
+call quests/main/seg_road_point -3056 -70192 630
+call quests/main/seg_road_point -3024 -70224 628
+call quests/main/seg_road_point -2800 -70352 646
+call quests/main/seg_road_point -2064 -70352 749
+call quests/main/seg_road_point -1904 -70320 777
+call quests/main/seg_road_point -1872 -70288 789
+call quests/main/seg_road_point -784 -69200 1227
+call quests/main/seg_road_point -464 -68976 1272
+call quests/main/seg_road_point -400 -68912 1265
+call quests/main/seg_road_point -272 -68784 1251
+call quests/main/seg_road_point 1712 -67184 650
+call quests/main/seg_road_point 1808 -67184 640
+call quests/main/seg_road_point 784 -65872 460
+call quests/main/seg_road_point 752 -65840 457
+call quests/main/seg_road_point 336 -65712 458
+call quests/main/seg_road_point -112 -65712 494
+call quests/main/seg_road_point -752 -66160 650
+call quests/main/seg_tomb_trial_foot
+call quests/main/seg_tomb_trial_ready readyfirst
+call quests/main/seg_door_leg ghost 1 2 148757 ri8c361151ce "into Andrano Ancestral Tomb, the ancestor ghost"
+assert health > 0
+call quests/main/seg_tomb_trial_ghost
+call quests/main/seg_tomb_trial_read 441377
+call quests/main/seg_tomb_trial_out ghost 2 2 322676 seyda "the tomb's way out, reference 322676" trial_out_ghost
+call quests/main/seg_tomb_trial_ready readyghost
+call quests/main/seg_tomb_trial_resolved 441377 441377
+call quests/main/seg_door_leg stairsone 1 2 148757 ri8c361151ce "into Andrano Ancestral Tomb, the first of the two by the stairs"
+assert health > 0
+call quests/main/seg_tomb_trial_pass 804 1841
+call quests/main/seg_tomb_trial_pass 826 1986
+call quests/main/seg_tomb_trial_pass 706 2019
+call quests/main/seg_tomb_trial_pass 582 1985
+call quests/main/seg_tomb_trial_pass 522 1873
+call quests/main/seg_tomb_trial_pass 514 1745
+call quests/main/seg_tomb_trial_pass 513 1616
+call quests/main/seg_tomb_trial_piece 513 1577 513 1577 513 1577
+call quests/main/seg_tomb_trial_piece 470 1573 513 1577 513 1577
+call quests/main/seg_tomb_trial_piece 396 1566 513 1577 513 1577
+call quests/main/seg_tomb_trial_piece 330 1568 396 1566 513 1577
+call quests/main/seg_tomb_trial_piece 264 1570 396 1566 513 1577
+call quests/main/seg_tomb_trial_piece 240 1571 396 1566 513 1577
+call quests/main/seg_tomb_trial_piece 230 1569 248 1571 396 1566
+call quests/main/seg_tomb_trial_piece 220 1566 248 1571 396 1566
+call quests/main/seg_tomb_trial_piece 208 1562 248 1571 396 1566
+call quests/main/seg_tomb_trial_stairs
+call quests/main/seg_tomb_trial_corner
+call quests/main/seg_tomb_trial_down
+call quests/main/seg_tomb_trial_below
+call quests/main/seg_tomb_trial_below
+call quests/main/seg_tomb_trial_pass 513 1616
+call quests/main/seg_tomb_trial_pass 514 1745
+call quests/main/seg_tomb_trial_pass 522 1873
+call quests/main/seg_tomb_trial_pass 582 1985
+call quests/main/seg_tomb_trial_pass 706 2019
+call quests/main/seg_tomb_trial_pass 826 1986
+call quests/main/seg_tomb_trial_pass 804 1841
+call quests/main/seg_tomb_trial_out stairsone 2 2 322676 seyda "the tomb's way out, reference 322676" trial_out_one
+call quests/main/seg_tomb_trial_ready readyone
+call quests/main/seg_tomb_trial_resolved 441380 452515
+call quests/main/seg_door_leg stairstwo 1 2 148757 ri8c361151ce "into Andrano Ancestral Tomb, the other of the two by the stairs"
+assert health > 0
+call quests/main/seg_tomb_trial_pass 804 1841
+call quests/main/seg_tomb_trial_pass 826 1986
+call quests/main/seg_tomb_trial_pass 706 2019
+call quests/main/seg_tomb_trial_pass 582 1985
+call quests/main/seg_tomb_trial_pass 522 1873
+call quests/main/seg_tomb_trial_pass 514 1745
+call quests/main/seg_tomb_trial_pass 513 1616
+call quests/main/seg_tomb_trial_piece 513 1577 513 1577 513 1577
+call quests/main/seg_tomb_trial_piece 470 1573 513 1577 513 1577
+call quests/main/seg_tomb_trial_piece 396 1566 513 1577 513 1577
+call quests/main/seg_tomb_trial_piece 330 1568 396 1566 513 1577
+call quests/main/seg_tomb_trial_piece 264 1570 396 1566 513 1577
+call quests/main/seg_tomb_trial_piece 240 1571 396 1566 513 1577
+call quests/main/seg_tomb_trial_piece 230 1569 248 1571 396 1566
+call quests/main/seg_tomb_trial_piece 220 1566 248 1571 396 1566
+call quests/main/seg_tomb_trial_piece 208 1562 248 1571 396 1566
+call quests/main/seg_tomb_trial_stairs
+call quests/main/seg_tomb_trial_corner
+call quests/main/seg_tomb_trial_down
+call quests/main/seg_tomb_trial_below
+call quests/main/seg_tomb_trial_below
+call quests/main/seg_tomb_trial_pass 513 1616
+call quests/main/seg_tomb_trial_pass 514 1745
+call quests/main/seg_tomb_trial_pass 522 1873
+call quests/main/seg_tomb_trial_pass 582 1985
+call quests/main/seg_tomb_trial_pass 706 2019
+call quests/main/seg_tomb_trial_pass 826 1986
+call quests/main/seg_tomb_trial_pass 804 1841
+call quests/main/seg_tomb_trial_out stairstwo 2 2 322676 seyda "the tomb's way out, reference 322676" trial_out_two
+call quests/main/seg_tomb_trial_ready readytwo
+call quests/main/seg_tomb_trial_resolved 441380 441380
+call quests/main/seg_tomb_trial_resolved 452515 452515
+call quests/main/seg_door_leg hall 1 2 148757 ri8c361151ce "into Andrano Ancestral Tomb, the second weak skeleton"
+assert health > 0
+call quests/main/seg_tomb_trial_door 332331 222 1433 3456 272 1409 3440
+call quests/main/seg_tomb_trial_through 332331 258 1437 257 1376
+call quests/main/seg_tomb_trial_foe 332329 452516
+call quests/main/seg_tomb_trial_read 452516
+call quests/main/seg_tomb_trial_out hall 2 2 322676 seyda "the tomb's way out, reference 322676" trial_out_hall
+call quests/main/seg_tomb_trial_ready readythree
+call quests/main/seg_tomb_trial_resolved 452516 452516
+call quests/main/seg_door_leg bonewalker 1 2 148757 ri8c361151ce "into Andrano Ancestral Tomb, the bonewalker by the skull"
+assert health > 0
+call quests/main/seg_tomb_trial_door 332331 222 1433 3456 272 1409 3440
+call quests/main/seg_tomb_trial_regroup
+call quests/main/seg_tomb_trial_door 332331 222 1433 3456 272 1409 3440
+call quests/main/seg_tomb_trial_through 332331 258 1437 257 1376
+call quests/main/seg_tomb_trial_door 332329 604 1241 3336 656 1217 3312
+call quests/main/seg_tomb_trial_through 332329 642 1245 641 1184
+call quests/main/seg_tomb_trial_foe 376620 331123
+call quests/main/seg_tomb_trial_read 331123
+call quests/main/seg_tomb_trial_out bonewalker 2 2 322676 seyda "the tomb's way out, reference 322676" trial_out_bone
+call quests/main/seg_tomb_trial_ready readyfour
+call quests/main/seg_tomb_trial_resolved 331123 331123
+call quests/main/seg_door_leg tombroad 2 5 148757 ri8c361151ce "into Andrano Ancestral Tomb for the skull, reference 148757"
+call quests/main/seg_tomb_door 3 332331 "the first hinged door on the route down, reference 332331" 222 1433 "272 1409 3440" 201 1440
+call quests/main/seg_tomb_trial_through 332331 258 1437 257 1376
+call quests/main/seg_tomb_door 4 332329 "the door of the skull's room, reference 332329" 604 1241 "656 1217 3312" 560 1253
+call quests/main/seg_tomb_skull
+call quests/main/seg_kept_skull
+call quests/main/seg_end

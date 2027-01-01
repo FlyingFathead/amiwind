@@ -1,6 +1,6 @@
 # Waypoint paths
 
-_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -533,8 +533,9 @@ A **chain** is a run of one route's legs whose walked samples follow each other.
 can begin or end: every point a validated walk counted, and one at least every 1024 units. A **junction** is a place
 where a plan can turn: a chain's end, a join, or an end of a way that goes one way only. A chain may be taken both ways,
 except where the walk fell further than it could climb back (more than a step, and steeper than 46.4 degrees). Only the
-way the walk went has been seen; that a road goes back as well is concluded from its slopes, so a plan counts what of it
-goes against the walks and its line says so. A **join**
+way the walk went has been seen; that a road goes back as well is concluded from its slopes, so a plan that takes the roads
+counts how much of its own way goes against the walks, and its line says so. Of a way over the roads that was found and not
+taken this is not counted, and its line says nothing of it. A **join**
 leads from a point of one route to the nearest spot of another by the rules of [the road network](#the-road-network):
 within 256 units, over a rise of at most a step or a slope of at most 30 degrees. A slope is no join where one of the two
 roads lies over the other: where they come within 128 units of each other, up to 512 units along both from the join, more
@@ -577,11 +578,155 @@ at the first plan, when the target is in the open world and more than 2048 units
 waypoint file, `dbg goto route`) does not ask, nor one that may teleport. The other way in the comparison is the path
 grid's route from here to the target. The player stands with the keys let go while the plan is searched, a few frames to a
 few dozen, and the run's clocks do not count them. The block is asked for in one piece and given back before the walk goes
-on. A fight takes it from a plan, which is made anew from where the player stands afterwards, at most 6 plans a run.
+on. Both tables are opened and checked once, in the frame the run asks in, and stay open for the plans and ground checks
+that follow each other; what a plan or a check reads of them is checked again as it is read.
+
+A fight, a window, the player's death and any load throw a plan or a ground check away at once: its block, the search's and
+both files are given back, and the log counts what is still held (`goto: roads: a fight: the ground check is thrown away, 0
+blocks and 0 files of it still held: ...`). A load counts too when it ends in the same scene while the player lay knocked
+down or a message box was up. After a fight or such a load it is made anew from where the player stands then, at most 6 plans
+a run; a window, his death and another scene are the walk's own to answer, as without the roads.
 
 Whatever says no leaves the run as it was without the roads, and the log says which it was: a table that is missing,
 older, newer or damaged (once a session), no free block of that size, no plan within 600 frames, no road that leads there,
-or a way that is not the cheaper. A plan that finds the roads cheaper is only said so far; the walk does not take them yet.
+or a way that is not the cheaper.
+
+**The ground check.** Of a way over the roads only what a walk went in that direction is known to be open. All the rest is
+looked at on the collision loaded now, before anyone walks there, in the direction it will be gone: the way to the road, a
+road against its walk, the few units where one walk of a road ended and another goes on, a join, and the way from the road
+to the target. It goes from sample to sample as the walks stood there, not from the place rows' rounded spots. The player's
+own box is taken along the line in steps of 32 units by the rules of the local route (its step, its slopes, its ledges), and
+at each place it must stand on that place's floor, so the street under a bridge does not lead onto it. Where the straight
+line is shut, the local route's search looks for a way round that is no longer than what the plan paid for the piece.
+That search ends up to 24 units beside the place it was asked for, which can be the wrong side of a wall, so its end is not
+taken for the place: what is left is judged like the rest of the line and counts for the length. Where that is shut, the same
+search goes on to another end. The whole way round is looked at for ledges.
+
+- **Open:** the next piece is looked at.
+- **Shut:** that piece is refused in that direction alone, and the way is planned again without it, at most 6 plans a run.
+  After the last one the run goes on as without the roads.
+- **Neither:** the check ends where it cannot tell. The ground is not loaded yet, under a step or where a ledge is looked for;
+  the end is further than one search reaches; or the search used all its probes before it had been everywhere it could go,
+  which is the rule for a target that is walled in on open ground. The log says which it was and how far the way is open.
+  What lies past it is not taken for open, and it is not refused.
+
+The check begins no step after its 16th probe in a frame. A step begun before that is judged whole, so a frame takes 41 at
+most; 27 was the most on 772 ways through Balmora. The player stands with the keys let go meanwhile, and all the checks of
+one run together take at most 1800 frames: the last of them ends the check it falls in, and no plan is begun after it. When a
+check ends the log says how many bytes it held and exec's largest free block before it, at the least and now (`goto: roads:
+the check held ...`); all it held is given back before the walk goes on.
+
+**The routes by name.** With `dbg goto roads names on` a plan that takes the roads also says which of the drawn routes it
+put together, before its ground is checked:
+
+```text
+goto: roads: the routes of that way, in order: 8 to the first road; balmora_to_suran_walk 1 to 27, as walked, 32821 long;
+a join, 187 long; seyda_neen_to_caius_co 114 to 64, against its walk, 36506 long; a join, 57 long;
+seyda_neen_to_pelagi_2 58 to 62, as walked, 3818 long; 8 from there to the target (the points of each route's file; the
+original's units)
+```
+
+Each part is one route in one direction: the points of its file it runs between, and whether its walk went that way or the
+other. The points name whole legs; the way may begin or end between two of them. A line that holds no more ends in `it goes
+on`, and the next one takes it up. The names are read a piece a frame while the player stands (25 frames at most on 190
+ways over the roads of this version), in the ground check's own block, and count for none of its frames. It is off by
+default and never saved; `dbg goto roads` says how it is set.
+
+**The tables.** `dbg goto roads` also opens both tables while no run is on and holds them against each other: `goto: roads: the
+tables belong together: ...`, with what they hold, or why there is none to plan over (one is missing, older, newer, damaged, or the
+roads were made from another stretches table). A run that finds none asks no more until the game is started again; asked by hand,
+the new answer counts for the runs after it.
+
+**A checked way is not a walked one.** The walk does not take the way over the roads by itself yet: a run goes on as without
+them, unless it is stuck (below). So the check's lines speak of the ground alone, `goto: roads: checked on the ground, not walked: all of it, ...`, and only
+the run's done line says whether the player arrived.
+
+**From nearer by.** The ground is loaded only round the player, and one search reaches about 480 of this map's units, so a
+long way cannot be checked whole from its start. The engine can go on with the check where the walk comes to the end of what
+was found open (`RD_FOLLOW` in `aw_interact.c`). That is switched off until the walk goes over the roads, and costs nothing
+meanwhile. Switched on, it goes on with the piece it ended in, a search from where the player stands over the widest lattice:
+
+- A road, from the last place before the ground was not loaded.
+- A join, or the way from the road to the target, from where it begins.
+- A way to a road or to the target that is further than a search reaches, in parts: as far as the straight line is open on
+  the ground loaded, or as far as a search over the widest lattice comes nearer to it. Every step of a part is judged like
+  all others. All the parts together may be no longer than the plan paid for that way. Only the last part to the target may
+  be longer, when it begins so near that no roads would be asked for from there.
+
+It goes on only where the player stands at that place, on its floor, in the same scene, with the keys his. A check that ends
+where he stands already is the last one, and the 1800 frames count all the checks of the run. Too long a way made of parts
+is not known to be shut, so it is not refused.
+
+On the ground of a built release, with the player set down at the end of each part, 772 ways through Balmora were checked
+like this with the ground loaded 400 units round him: 579 were open to the target, 60 took all the frames, 56 ended at
+ground that was not loaded from there either, 53 were cheaper without the roads, 12 were refused on every plan, and at 12
+the start was not free. The player stood 254 frames a run in the median and about 1000 at one place at the most.
+
+**A stuck walk.** With `dbg goto roads stuck on` a walk with the word `path` that would end outdoors `blocked`, or
+`not reached` because of a ledge on the straight way to its point or because its point is on another floor, goes to the
+nearest road first, and on over the roads (THE STUCK WALK in `aw_interact.c`). It is off by default and never saved. A run
+that has its points given (a waypoint file has its own way back onto its route), one that may teleport, one whose target is
+in a room and one that ends for any other reason end as before.
+
+1. The plan begins at the nearest place from which the roads lead on, not at the one that makes the whole way cheapest, and
+   it weighs no other way: that is the one he is stuck on. The roads lead on when they can be left 128 units nearer to the
+   target, or more, than where he stands. That is measured on the level: from right over or right under the target no road
+   leads on. Places within 2048 units come first.
+2. Its ground is checked as above: first the way to the road, over all three lattices of a local route and however long the
+   way round is. A road that cannot be reached is left out, and the next nearest place is tried, those beside it last. So one
+   search of a local route (about 480 of this map's units) is as far as a road may be. The stalls remembered from before he
+   was stuck shut the steps from where he stands for every search, so they are put aside until he is no longer stuck. A
+   stall on the way to a road counts.
+3. The player walks what is open with his own keys: to the road, along the walks' own samples, over the joins, over map
+   borders too. Where the ground was not loaded the check goes on from there, and the walk after it. A road that is not gone
+   as its walk went can be open by a way round only. There he looks 24 of this map's units ahead, and where that is shut he
+   takes a local route to the road's next place, and goes on along the road from there.
+4. What stops him on a road is left out from that leg on, in that direction, and the way is planned again from where he
+   stands. A fight is waited for as on a validated stretch.
+5. At the end of the last road the way to the target is planned as for every walk. Stuck again, that end is left out.
+
+```text
+goto: roads: stuck (time 1 of 6 a run): no way to the target from -15277 -12839: to the nearest road that passed in play and
+leads to the target; at -3819 -3210
+goto: roads: stuck: from the nearest road that leads there: 7931 long over them, 1758 of it where no walk passed, 6173 along
+roads against their walks, 0 joins, 55 to the first and 1703 from the last (the original's units, 17 frames)
+goto: roads: stuck: to the road balmora_centre_to_caiu, 62 from him, at local -3819 -3194 127 (the way there checked on the
+ground, not walked yet), then 1223 along it against its walk (checked on the ground, not walked that way yet) (the original's
+units)
+goto: roads: stuck no more: the last road's end, 6173 gone over them so far (the original's units): the way to the target
+planned from here; at -5047 -3444
+```
+
+It is bounded for the whole run: 6 times stuck, 12 plans (6 of them at most with no leg walked between), 3600 frames of
+checks, 16 pieces left out and 12 ways round along the roads. Nothing he walks gives any of it back. After that, or where no
+road can be reached, the run ends once, as it would have ended without the roads: `blocked` or `not reached`, with its own
+words first, then `roads: none that he can reach leads there` and what was used up. Where he does not stand free himself no
+way can be checked, and it ends at once. The done line names the times he was stuck and how far he went over the roads, and
+calls such a run waypoint-assisted. While he walks, no plan, no check and no open file is kept.
+
+When the map is loaded anew while a fight or the rest after it holds him, he no longer stands where he walked. The way he was
+on is dropped before he takes a step of it, nothing more of it is counted, and once he is let go the way is planned again from
+where he stands. Over a map border the same way goes on in the next map.
+
+Measured on the host, on the ground of a built release, the ground loaded 350 units round him: 57 walks from places taken at
+random, 150 to 1800 units beside a road, where he stands free, each with a target 3500 to 15,000 units off. None of them was
+stuck in the game: each was told at its start that it is stuck. So the numbers say how often the nearest road is found and
+followed to its end, not how often a stuck walk is helped. 47 came to the end of the last road. Of the other 10, 8 found no
+way to any of the six places they tried, for 1 no road leads to the target, and 1 was stopped on every road it came to. The
+47 stood 694 frames in the median while they planned and checked, 1518 at the most; one that reached no road stood 3467.
+That is the engine's own plan, check, search and follow, with a stand-in for the player's movement that slides along what it
+meets; the way from the last road to the target was not walked in it.
+
+What a check on the built ground leaves out: people, creatures, doors and fights, and the changing length of the game's
+frames; where every frame is given the same length, a step that failed once fails the same way for ever, so such a check
+calls walks blocked that the game walks. Eight starts near Molag Mar it had called blocked were all walked to their target
+in the game with the switch off. No walk that was blocked in the game has been shown to be helped by the roads yet.
+
+**The line at the run's end.** A run that planned over the roads says, before its done line, what was planned beside what was
+walked: `goto: roads: at the run's end: 2 plans, 1 piece refused, 1 of them join; the last plan: over the roads, 4772 long
+over them, 792 of it where no walk passed, ...; walked since, not over the roads: 4210`. The length walked is counted from
+the last plan on, on the level as the plan's lengths are, over map borders too; a teleport is left out. It is the measure
+the weight of ground no walk passed (2.5 for now) is to be judged by, and it changes nothing of the run.
 
 ## Trying a route in a playtest
 

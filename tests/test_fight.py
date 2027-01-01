@@ -315,10 +315,10 @@ class NoSwingsAimAndStance(unittest.TestCase):
         # ever blocked; the fight held its blow for it all the same, whenever a target wound up and a shield was worn
         # (tests/aga_fight_test.c decides the cases)
         step = function(uncommented(code('aw_fight.c')), 'fight_step')
-        self.assertIn('v.shield=fight.shield && Cvar_VariableValue("aw_combat_block")!=0;', step)
+        self.assertIn('v.shield=v.enemy_winding && AW_CombatGuardReady();', step)   # tests/test_fight_guard.py
         combat = code('aw_combat.c')
         self.assertIn('static cvar_t block_cvar={"aw_combat_block","0",true};', combat)
-        self.assertIn('return guard_key && block_cvar.value &&', combat)
+        self.assertIn('return block_cvar.value && combat_on.value &&', function(uncommented(combat), 'AW_CombatGuardReady'))
         self.assertIn('victim->block_off=1;          /* a shot is never blocked */', combat)
 
     def test_a_body_in_front_of_the_target_never_holds_the_crosshair(self):
@@ -335,11 +335,14 @@ class NoSwingsAimAndStance(unittest.TestCase):
         self.assertIn('static int body_in_line(edict_t *e){return e!=fight.target && dead(e);}', fight)
         self.assertIn('static int dead(edict_t *e){return AW_ActorIsDead(e);}', fight)
         inspect = uncommented(code('aw_inspect.c'))
-        self.assertIn('int AW_InspectTarget(int *edict,float *focal) {return AW_InspectTargetPast(edict,focal,NULL);}',
-                      inspect)
+        # the HUD's questions take the drawn view and pass no one; the fight's takes the player's own eye
+        # (DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79, tests/test_fight_camera_aim.py)
+        self.assertIn('int AW_InspectTarget(int *edict,float *focal) {return target(edict,focal,0,NULL);}', inspect)
+        self.assertIn('int AW_InspectTargetPast(int *edict,float *focal,int (*pass)(struct edict_s *e)) '
+                      '{return target(edict,focal,1,pass);}', inspect)
         # the pass is asked only of an actor the ray meets nearer than the best so far: no cost per actor per frame
         self.assertIn('if(hit>=0 && hit<limit && !(pass && pass(e))){limit=hit;best=e;bounds=1;}', inspect)
-        self.assertIn('r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,NULL);', function(inspect, 'pin_target'))
+        self.assertIn('r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,0,NULL);', function(inspect, 'pin_target'))
         for name in ('aw_cam.c', 'aw_view.c'):     # the orbit's pick is the HUD's: bodies too
             self.assertNotIn('AW_InspectTargetPast', code(name))
 
@@ -489,7 +492,8 @@ class NoSwingsAimAndStance(unittest.TestCase):
         # who counts: alive, not the player, not the target, not fighting the player; her speed measured, the margin hers
         self.assertIn('if(!AW_ActorIsAlive(e) || line_kind(e)!=AW_FIGHT_HOLDS_OTHER)continue;', near)
         self.assertIn('if(e==p || e==fight.target || e->free)continue;', near)
-        self.assertIn('AW_FightAllyNear(to,fw,radius,half,fight.reach,speed*(left>0?left:0))', near)
+        self.assertIn('if(!(left>0))left=0;', near)
+        self.assertIn('AW_FightAllyNear(to,fw,radius,half,fight.reach,speed*left)', near)
         self.assertIn('AW_HandDuration(AW_HAND_PUNCH,.9f)', function(fight, 'hit_time'))
         self.assertIn('Cvar_VariableValue("aw_combat_punch_hit")', function(fight, 'hit_time'))
         # (3) the start: held while she is near, the time to the hit key whole; the line held by her
@@ -500,12 +504,14 @@ class NoSwingsAimAndStance(unittest.TestCase):
         self.assertIn('if(ally)holder=ally;\n            else if(blow && blow!=t)holder=blow;', step)
         self.assertIn('whom the fight never strikes, is near the blow\'s way (gap', step)
         # (1) during the swing: the time left, latched once a swing, the view turned off where she will be at the hit
-        self.assertIn('float left=(float)(field(p,"aw_hand_started",-1)+hit_time()-sv.time);', step)
-        self.assertIn('fight.turn_swing=fight.swings;fight.turn_e=NUM_FOR_EDICT(ally);', step)
-        self.assertIn('cl.viewangles[YAW]=AW_FightTurn(yaw0,AW_FightTurnOff(ahead,yaw0,', step)
+        turn = function(fight, 'swing_off')
+        self.assertIn('float left=(float)(field(p,"aw_hand_started",-1)+hit_time()-sv.time)', turn)
+        self.assertIn('fight.turn_swing=fight.swings;fight.turn_e=NUM_FOR_EDICT(e);', turn)
+        self.assertIn('cl.viewangles[YAW]=AW_FightTurn(yaw0,AW_FightTurnOff(ahead,yaw0,', turn)
+        now = 'if(v.hands==3)swing_off(p,aim_yaw,yaw0);'
         # after the decide (a swing's button is held to its hit whatever the view), after the swings' count
-        self.assertLess(step.index('AW_FightDecide(&v,&m);'), step.index('fight.turn_swing=fight.swings;'))
-        self.assertLess(step.index('if(v.hands==3 && !fight.swinging){'), step.index('fight.turn_swing=fight.swings;'))
+        self.assertLess(step.index('AW_FightDecide(&v,&m);'), step.index(now))
+        self.assertLess(step.index('if(v.hands==3 && !fight.swinging){'), step.index(now))
         self.assertIn('fight.ally_said=fight.turn_swing=fight.turn_e=0;', function(fight, 'target_set'))
         # the game's own blow, the hands and their clip are left as they are
         combat = code('aw_combat.c')

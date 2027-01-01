@@ -1,0 +1,33 @@
+#% macro 1
+#% what: Attacked on a walk in the tomb: the walk stopped, the attackers fought, the walk to WHERE taken up again; when nobody could be brought down, walked to its end before the next look
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332331 object "in_velothismall_ndoor_01"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332329 object "in_velothismall_ndoor_01"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: WHERE
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_fight_on WHERE, inside the loop of a walk, when someone fights
+# him. WHERE is the walk's own target, in quotes ("ref 332329", "point 222 1433 3456").
+# WHY NOT ALWAYS STOP AND FIGHT: who fights him need not be within reach. The automated fight goes straight at a foe and gives
+# up after ten seconds without coming nearer; behind a shut door, a wall or a floor it can only give up. A loop that stops the
+# walk every two or three seconds for such a fight never arrives. So the fight's own end line decides: with "0 killed" the walk
+# is sent and waited for to its end. dbg goto ... walk path itself fights whoever attacks it once on the way, sets aside the
+# one it could not bring down, and goes on.
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+if line ", 0 killed, "
+echo tomb: someone fights the player and was not brought down, he walks on and fights who comes to him
+dbg goto $1 walk path
+waitfor line "goto: done" timeout 600
+else
+dbg goto $1 walk path
+end

@@ -44,9 +44,10 @@ def function(text, head):
     return text[at:end + 2]
 
 
-def native_run(changed=None):
+def native_run(changed=None, case=()):
     """Build tests/aga_localroute_test.c with aw_localroute.c (the own warnings as errors, the undefined behaviour
-    checker on) and run it: (return code, its output). CHANGED: the text of an aw_localroute.c to run instead"""
+    checker on) and run it: (return code, its output). CHANGED: the text of an aw_localroute.c to run instead; CASE: its
+    one case, not all of them"""
     with tempfile.TemporaryDirectory() as tmp:
         exe, source = Path(tmp) / 'check', SRC / 'aw_localroute.c'
         if changed is not None:
@@ -57,8 +58,49 @@ def native_run(changed=None):
         built = subprocess.run(cmd, capture_output=True, text=True)
         if built.returncode:
             return built.returncode, built.stdout + built.stderr
-        ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=600)
+        ran = subprocess.run([str(exe), *case], capture_output=True, text=True, timeout=600)
         return ran.returncode, ran.stdout + ran.stderr
+
+
+class Line(unittest.TestCase):
+    """A line of places judged in the direction it is gone, before anyone walks there (aw_localroute.h A LINE,
+    WALK-STUCK-NEAREST-ROAD-77; natively line_of_places in tests/aga_localroute_test.c)."""
+    def test_every_rule_of_it_decides(self):
+        self.assertEqual(native_run(case=['line'])[0], 0)
+        text = code('aw_localroute.c')
+        for old, new in (
+                # under a bridge counted as on it
+                ('    if(!(last && l->level<0) && fabs(off)>l->level+left*AW_LR_SLOPE_RISE){', '    if(0){'),
+                # a ledge between two steps not looked at
+                ('    if(l->round || !(AW_LocalLineMarks(l)&AW_LR_LINE_WALKED)){   /* a look', '    if(0){   /* a look'),
+                # ... nor on the way from where a way round ended
+                ('    if(l->round || !(AW_LocalLineMarks(l)', '    if(!(AW_LocalLineMarks(l)'),
+                # ground not loaded there taken for none: at the place, beside it, along a search's own route
+                ('            if(kind<0){line_closed(l,AW_LR_UNLOADED);return;}', '            if(0){'),
+                ('        if(kind==AW_LR_UNLOADED)known=0;\n', ''),
+                ('        if(off<0)s->unlooked++;\n', ''),
+                # he sets out from a floor he slides on
+                ('    if(kind==AW_LR_OPEN && nz<AW_LR_WALKABLE_Z){kind=AW_LR_STEEP;blocker=-1;}   /* no one', '    /* no one'),
+                # the end that led nowhere found again
+                ('    for(k=0;k<s->not_ends;k++)if(s->not_end[k]==n)return 0;', '    (void)k;'),
+                # where a walk went this way looked at all the same, or the marks of the first way for all of them
+                ('    if(AW_LocalLineMarks(l)&AW_LR_LINE_OPEN){AW_LocalLineFrom(l,l->k+1);return;}\n', ''),
+                ('l->k+1<l->points?l->marks[l->k]:0;}', 'l->k+1<l->points?l->marks[0]:0;}'),
+                # the way up the dock taken because the way down was open
+                ('    if(h>l->at[2]+AW_LR_STEP_HEIGHT || !swims_at(', '    if(!swims_at('),
+                # swum with his middle in the water and his feet out of it: at a step, and where he sets out
+                ('!swims_at(l->io,x,y,h))return 0;', '!l->io->water(l->io->context,x,y,h))return 0;'),
+                ('swims_at(l->io,a[0],a[1],a[2])){', 'l->io->water(l->io->context,a[0],a[1],a[2])){'),
+                ('    if(line_swims(l) && (kind==AW_LR_WATER || kind==AW_LR_DROP)){\n        dx=',
+                 '    if(kind!=AW_LR_OPEN){\n        dx='),
+                # what a step closed is walked through
+                ('    if(kind!=AW_LR_OPEN){l->blocker=blocker;line_closed(l,kind);return;}\n    memcpy(l->at,end',
+                 '    if(kind!=AW_LR_OPEN){end[0]=x;end[1]=y;end[2]=l->at[2];}\n    memcpy(l->at,end'),
+                # a place in a wall stood on
+                ('    if(kind!=AW_LR_OPEN){l->blocker=blocker;line_closed(l,kind);return;}\n    l->at[0]=a[0]',
+                 '    if(kind!=AW_LR_OPEN)z=a[2];\n    l->at[0]=a[0]')):
+            self.assertEqual(text.count(old), 1, old)
+            self.assertNotEqual(native_run(text.replace(old, new), ['line'])[0], 0, old)
 
 
 class Search(unittest.TestCase):
@@ -583,15 +625,17 @@ LATTICES = r"""
 enum {LR_END_TARGET,LR_END_LEG,LR_END_RV};enum {IX_RK_GRID,IX_RK_STRAIGHT};enum {IX_FAR,IX_WALK};enum {IX_DROP_NONE};
 static struct {int spot,ground,far,window,cross,lr_traces,lr_plans,lr_level,lr_searching,lr_drop,route,grid_used,all_legs,
     all_seams,legs,leg,prev_ok,lr_ahead,lr_seg,lr_partial,lr_drop_route,lr_falling,lr_at_top,lr_used,lr_stalls,lr_k,lr_end,
-    lr_undo_legs,lr_undo_seams,lr_undo_used,lr_regrids,lr_regrid,lr_open,lr_floor,lr_goal_set,nearest_before,crossings;
+    lr_undo_legs,lr_undo_seams,lr_undo_used,lr_regrids,lr_regrid,lr_open,lr_floor,lr_goal_set,nearest_before,crossings,
+    lr_replans;
     char lr_why[96],lr_drop_said[96];double lr_best_at;
     float aim[3],lr_goal[3],lr_plan_goal[3],lr_reach,lr_grid_estimate,lr_best_along,lr_drop_from[3],lr_drop_to[3],
           lr_drop_most,lr_land_lo,lr_land_hi;} ix;
 double realtime=1;
 static aw_lr_search_t s;static edict_t p;
 static struct {int edge,spent,unloaded;} left[AW_LR_SIZES];   /* what each lattice's search leaves */
-static int planned,down,blocked;
+static int planned,down,blocked,stops,forgot;   /* STOPS: an earlier walk's, in the store */
 static const aw_lr_search_t *AW_PathfindLocal(void){return &s;}
+static int AW_PathfindFailsForget(void){int n=stops;stops=0;forgot+=n>0;return n;}
 /* the next search begun: nothing of the last one stays in S (AW_LocalSearchBegin), then it runs and finds no way */
 static void lr_plan(edict_t *e){
     (void)e;planned++;memset(&s,0,sizeof(s));
@@ -610,11 +654,16 @@ static int chooses_grid(int st,int spent,int reaches,int crossed,float estimate)
     if(!grid_calls)assert(ix.lr_grid_estimate==0 && ix.lr_partial);
     return grid_calls;
 }
+static int left_once;
 static void path(int first,int edge,int spent,int unloaded){
     memset(left,0,sizeof(left));left[first].edge=edge;left[first].spent=spent;left[first].unloaded=unloaded;
     ix.lr_floor=0;planned=down=blocked=0;
     lr_start(&p,ix.aim,0,12,LR_END_TARGET,"to the point");
-    while(!down && !blocked){assert(planned<=AW_LR_SIZES);lr_planned(&p,AW_LR_NONE);}
+    while(!down && !blocked){
+        int had=stops;
+        assert(planned<=2*AW_LR_SIZES);lr_planned(&p,AW_LR_NONE);
+        if(had && !stops && left_once){memset(left,0,sizeof(left));s.edge=0;}
+    }
     assert(planned>=2 && ix.lr_k==AW_LR_SIZES-1);   /* the widest lattice was the last */
 }
 int main(void){
@@ -627,6 +676,22 @@ int main(void){
         path(k,1,0,0);assert(!down && blocked==1);                     /* a way led off it */
     }
     path(0,0,0,0);assert(down==1 && !blocked);                         /* a new plan begins clean */
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: an earlier walk's stops are forgotten after the last lattice, once, and the plan
+     * made again from the first; only then is it given up */
+    k=planned;stops=3;ix.lr_replans=0;path(0,0,0,0);
+    assert(forgot==1 && !stops && ix.lr_replans==1 && planned==2*k && down==1 && !blocked);
+    path(0,0,0,0);assert(forgot==1 && ix.lr_replans==1 && planned==k);   /* none left */
+    stops=1;left_once=1;path(0,1,0,0);left_once=0;                     /* an edge before they went says nothing now */
+    assert(forgot==2 && down==1 && !blocked);
+    /* part of the way: taken, unless the goal lies within the lattice and a step was closed for an earlier walk's stop */
+    for(k=0;k<4;k++){
+        int had=planned,gone=forgot;
+        memset(&s,0,sizeof(s));ix.lr_partial=0;stops=k!=3;s.closest=-1;s.goal_inside=k!=1;s.closed[AW_LR_FAILED]=k==2?0:2;
+        lr_planned(&p,AW_LR_PARTIAL);
+        if(k)assert(ix.lr_partial && planned==had && forgot==gone && stops==(k!=3));
+        else assert(!ix.lr_partial && planned==had+1 && forgot==gone+1 && !stops);
+    }
+    stops=0;
     assert(!grid_calls);
     assert( chooses_grid(AW_LR_PARTIAL,1,1,0,2415));
     assert(!chooses_grid(AW_LR_PARTIAL,1,0,0,2415));
@@ -712,14 +777,168 @@ class PocketBesideTheRamp(unittest.TestCase):
                                     'const char *why){')
         down = function(self.glue, 'static int pocket_down(edict_t *p,const aw_lr_search_t *s){')
         planned = function(self.glue, 'static void lr_planned(edict_t *p,int st){')
-        whole = '\n'.join((function(self.glue, LATTICE_OPEN), down, LATTICES_BETWEEN, start, planned))
+        stops = function(self.glue, 'static int earlier_stops(edict_t *p){')
+        whole = '\n'.join((function(self.glue, LATTICE_OPEN), down, LATTICES_BETWEEN, stops, start, planned))
         done = self.compiled(whole, LATTICES)
         self.assertEqual(done.returncode, 0, done.stderr)
         for old, new in (('s->spent || ', ''), (' || s->closed[AW_LR_UNLOADED]>0', ''), ('s->edge || ', ''),
                          ('if(lattice_open(s))ix.lr_open=1;', 'if(s->edge)ix.lr_open=1;'),   # up to 4b1b14438b
-                         ('ix.lr_open ||', ''), ('ix.lr_k=ix.lr_open=0;', 'ix.lr_k=0;')):
+                         ('ix.lr_open ||', ''), ('ix.lr_k=ix.lr_open=0;', 'ix.lr_k=0;'),
+                         ('if(earlier_stops(p))return;', ''), ('st==AW_LR_PARTIAL && s->goal_inside && ', 'st==AW_LR_PARTIAL && '),
+                         (' && s->closed[AW_LR_FAILED]>0 && earlier_stops(p)', ' && earlier_stops(p)'),
+                         (' && earlier_stops(p))return;', ' && 0)return;'), ('ix.lr_open=ix.lr_k=0;', 'ix.lr_k=0;'),
+                         ('ix.lr_open=ix.lr_k=0;', 'ix.lr_open=0;')):
             self.assertEqual(whole.count(old), 1, old)
             self.assertNotEqual(self.compiled(whole.replace(old, new), LATTICES).returncode, 0, old)
+
+
+# the walk's commands over the real store of stops (aw_localroute.c): a stand-in walk goes to each point through the doorway,
+# the one way there, and stops in it while LEAF is shut
+AGES = r"""
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "aw_localroute.h"
+#include "aw_interact.h"
+#define say(...) ((void)0)
+#define Q_snprintf snprintf
+#define VectorCopy(a,b) ((b)[0]=(a)[0],(b)[1]=(a)[1],(b)[2]=(a)[2])
+#define Q_strcasecmp strcasecmp
+typedef struct {int dummy;} edict_t;
+static struct {int stage,lr_open,lr_k,lr_replans;} ix;
+static struct {aw_ix_route_t r;int point,teleported,next;} rt;
+static struct {int on,find,find_ref,finding,find_said,swim,step,last,interior,leg_from_ok,leg_to_ok;
+    char name[8];float leg_from[3],leg_to[3];} wp;
+static struct {char name[8];int point,step,last,find;} wp_failed;
+static int wp_find_starting,uses;static edict_t body;
+static char words[32][16];static int argc;
+static aw_lr_fails_t store;
+static float mouth[3]={258,1407,3456},in[3]={258,1399,3456},down[2]={0,-1};
+static int leaf,tries,forgot,walks;
+static int AW_PathfindFailsForget(void){int n=AW_LocalFailsForget(&store,0);forgot+=n>0;return n;}
+static int ages;
+static void rv_reset(void){}
+static void rd_reset(void){}
+static void AW_PathfindFailsAge(void){ages++;AW_LocalFailsAge(&store);}
+static int Cmd_Argc(void){return argc;}
+static char *Cmd_Argv(int k){return words[k];}
+static void Cmd_TokenizeString(char *line){
+    char *t,copy[160];strcpy(copy,line);
+    for(argc=0,t=strtok(copy," ");t;t=strtok(NULL," "))strcpy(words[argc++],t);
+}
+static edict_t *player(void){return &body;}
+static const char *verb(void){return "goto";}
+static void usage(int use){(void)use;assert(0);}
+static void fail(const char *a,const char *b,...){(void)a;(void)b;ix.stage=0;}
+static void done_said(const char *a){(void)a;}
+static int wp_more(void){return 0;}
+static int wp_leg(int a,char *b,int c){(void)a;(void)b;(void)c;return 1;}
+static int wp_number(int k){return k;}
+static const char *wp_route(void){return "";}
+static int waypoint_surface(float *z){(void)z;return 0;}
+static int lr_plan(edict_t *p);
+#define earlier_stops_plan lr_plan
+%(stops)s
+static int lr_plan(edict_t *p){
+    if(AW_LocalFailHit(&store,mouth,in,0))return ix.lr_k<9 && earlier_stops(p);   /* no way: an earlier walk's may go */
+    tries++;
+    if(!leaf)return 1;
+    AW_LocalFailAdd(&store,mouth,down,0,0);   /* a stall in the doorway: planned again from there */
+    return lr_plan(p);
+}
+/* ROUTE-SWITCH-PRESS-77: a USE before the point, a run of the same walk */
+static void command(int use);
+static int wp_use_go(void){
+    if(!uses)return 0;
+    uses--;rt.next=1;command(1);return 0;
+}
+static void route_command(void);
+static void waypoint_command(void);
+static void roads_command(void){}   /* no road is asked for here */
+static void command(int use){
+    int next=rt.next;
+    %(head)s
+    walks++;ix.stage=0;
+    %(age)s
+    ix.lr_replans=0;ix.stage=1;(void)lr_plan(&body);
+}
+static void route_next(void);
+%(route)s
+%(next)s
+/* the waypoint walk from where it is taken */
+static void waypoint_command(void){
+    %(taken)s
+    route_next();
+}
+static void typed(const char *line){char copy[160];strcpy(copy,line);Cmd_TokenizeString(copy);command(0);}
+int main(void){
+    int k;
+    /* A: a goto stops in the doorway; its own stop stays: no second try */
+    leaf=1;typed("aw_goto point 1 2 3 walk path");
+    assert(tries==1 && !forgot && walks==1);
+    /* B: a route typed next, through the same doorway: one try more, for A's stop is an earlier walk's; stopped again, its
+     * own stop stays over all its points */
+    typed("aw_goto route walk path 1 2 3 4 5 6 7 8 9");
+    assert(rt.r.points==3 && ages==2 && forgot==1 && tries==2);
+    while(rt.r.points && rt.point<rt.r.points)route_next();
+    assert(walks==4 && ages==2 && forgot==1 && tries==2);
+    /* the same of a waypoint walk, its USE and its FIND runs of the walk too */
+    rt.point=0;uses=2;typed("aw_goto waypoint x");
+    assert(ages==3 && forgot==2 && tries==3);
+    while(rt.r.points && rt.point<rt.r.points)route_next();
+    rt.next=1;strcpy(words[1],"ref");command(0);                     /* wp_find_go's */
+    assert(ages==3 && forgot==2 && tries==3 && walks==10);
+    /* the leaf open: the next route goes through, and nothing is remembered after it */
+    leaf=0;typed("aw_goto route walk path 1 2 3 4 5 6");
+    while(rt.r.points && rt.point<rt.r.points)route_next();
+    assert(ages==4 && forgot==3 && tries==5);
+    for(k=0;k<AW_LR_FAILS;k++)assert(!store.f[k].used);
+    return 0;
+}
+"""
+
+
+@unittest.skipIf(os.name == 'nt' or not shutil.which('cc'), 'a Linux C compiler')
+class EarlierWalksStops(unittest.TestCase):
+    """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: an earlier walk's stop in the only doorway is forgotten once by the next walk. A route
+    and a waypoint walk are one walk each: they age the stops when they are taken, not at a point, a USE or a FIND (until
+    then a route typed after a blocked goto aged none, and its first point found the doorway closed)."""
+
+    def setUp(self):
+        self.glue = code('aw_interact.c')
+
+    def compiled(self, glue):
+        command = function(glue, 'static void command(int use){')
+        head = command[command.index('    rt.next=0;'):command.index('    for(k=0;k+1<Cmd_Argc()')]
+        age = command[command.index('    rv_reset();'):command.index('    ix.lr_drop_route=-1;')]
+        taken = function(glue, 'static void waypoint_command(void){')
+        taken = taken[taken.index('    wp.on=1;\n'):taken.index('    /* the start line: the route by its title')]
+        text = AGES
+        for name, part in (('stops', function(glue, 'static int earlier_stops(edict_t *p){')), ('head', head), ('age', age),
+                           ('route', function(glue, 'static void route_command(void){')),
+                           ('next', function(glue, 'static void route_next(void){')), ('taken', taken)):
+            text = text.replace('%(' + name + ')s', part, 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            source, exe = Path(tmp) / 'ages.c', Path(tmp) / 'ages'
+            source.write_text(text, encoding='latin-1')
+            built = subprocess.run(['cc', '-std=gnu89', '-O1', '-w', *UBSAN, '-ffunction-sections', '-Wl,--gc-sections',
+                                    '-I' + str(SRC), str(source), str(SRC / 'aw_localroute.c'),
+                                    str(SRC / 'aw_interact_rules.c'), '-lm', '-o', str(exe)], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            return subprocess.run([str(exe)], capture_output=True, text=True, timeout=60)
+
+    def test_a_route_ages_them_once_when_it_is_taken(self):
+        done = self.compiled(self.glue)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        typed = '    rt.r=r;rt.point=0;rt.teleported=0;wp.on=0;\n'
+        for old, new in ((typed + '    AW_PathfindFailsAge();', typed),                      # up to 1255e3622e
+                         ('    wp.on=1;\n    AW_PathfindFailsAge();', '    wp.on=1;\n'),
+                         ('if(!next)AW_PathfindFailsAge();', 'AW_PathfindFailsAge();'),     # at every point
+                         ('if(!next)AW_PathfindFailsAge();', '')):
+            self.assertEqual(self.glue.count(old), 1, old)
+            self.assertNotEqual(self.compiled(self.glue.replace(old, new)).returncode, 0, old)
+        # nothing else ages them: no point, no FIND, no USE
+        self.assertEqual(uncommented(self.glue).count('AW_PathfindFailsAge();'), 3)
 
 
 @unittest.skipIf(os.name == 'nt' or not shutil.which('cc'), 'a Linux C compiler')
@@ -982,7 +1201,10 @@ class UseBoxBehindItsDoorway(unittest.TestCase):
         rule = 'AW_InteractLocalReach(ix.aim[2]-eye[2],use_reach(),stop_distance()),stop_distance());'
         self.assertIn(rule, reach)
         self.assertLess(reach.index(kept), reach.index(rule))
-        self.assertEqual(self.glue.count('lr_target_reach(p,goal)'), 1)
+        # measured in two places: the local route to the target, and the ground check of the way from a road to it
+        # (aw_interact.c THE ROADS), which ends where that route would
+        self.assertEqual(self.glue.count('lr_target_reach(p,goal)'), 2)
+        self.assertIn('rd.reach=lr_target_reach(p,goal);', function(self.glue, 'static int rd_asks(edict_t *p,'))
         # the stall's way round is planned from the WALK stage (the local route's and the grid route's have their own)
         local = function(self.glue, 'static int local_stall(edict_t *p,const float *to,const char *what,int being){')
         self.assertLess(local.index('if(ix.stage==IX_ROUTE){lr_leg(p,'), local.index('lr_target(p,"a stalled walk");'))

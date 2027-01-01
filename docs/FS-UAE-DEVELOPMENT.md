@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -203,7 +203,8 @@ step is a console line as typed, or one of two words of the game's own:
     are printed, against the texts the batch's line conditions name; no copy of the console is kept.
   - `clock HH:MM` holds once the game's clock has reached that time.
   - The game's state, only what a player can see or learn in the game: `health OP N`, `magicka OP N` and `fatigue OP N`
-    (the character's current bars), `bounty OP N`, `item ID OP N` (how many the player carries), `journal QUEST OP N`
+    (the character's current bars; with `N%`, as in `health >= 100%`, in percent of the character's own maximum at that
+    moment, 100 exactly when the bar is full), `bounty OP N`, `item ID OP N` (how many the player carries), `journal QUEST OP N`
     (the quest's stage), `skill NAME OP N` and `attribute NAME OP N` (the character's, by the stats window's name, its
     words as written, letter case, spaces, `-` and `_` not counted: `skill light armor >= 30`, `attribute strength > 50`),
     with OP one of `<`, `<=`, `=`, `!=`, `>=`, `>`; `dead ID` and `alive ID` (an actor by its
@@ -1186,7 +1187,11 @@ v0.0.76-dev4; up to v0.0.74-dev5 the walk
 kept to 70 down and 60 up, and stepped back from a shelf over the head that a player looks up at). A target low on the
 floor is thus used from beside it, never from on top of
 it: the eye stands some 32 units over the floor, as far as such an object's stop. When the player already stands at
-such a place with a clear line, nothing is walked (`reached ...: (in reach where the player stands: no walk)`). Over
+such a place with a clear line, nothing is walked (`reached ...: (in reach where the player stands: no walk)`). Nor is
+anything walked or searched, since v0.0.79, when `dbg interact` starts within the use reach and the use key's focus is
+the target from there, asked once as the stall below asks it, whatever stands in the line to its aim point (a doorway's
+frame before a load door): `reached ...: (in reach where the player stands, D from it, and the use key's focus is it from
+here: no walk)`. A person or creature, who may walk on, is still walked to when farther than the walk's own stop. Over
 the target or right under it, where the view would tilt further, he takes a step back with the back key until the
 place is good (`a step back from ...`; a wall behind ends the run with `blocked`). When no place on the player's level
 is within the reach (the target more than about the reach below or above the eye), the run ends with `out of reach`
@@ -1473,7 +1478,11 @@ the corner, and he walked to it and was held there until the stall); 24 units of
 stall on it (no way made along it for 1.5 seconds) is remembered as a failed approach, the place and the way the
 player faced (a person's or creature's for 8 seconds, the map's while the scene lasts): no later plan takes that
 step in that heading again, while the same place from another side stays open; then the way is planned again
-from where he stands, 8 times at most. A grid route is weighed against the local route over the whole way left:
+from where he stands, 8 times at most. What stopped an earlier walk may be gone when the next one starts: a walk that
+finds no way to its goal forgets the stops of the walks before it, its own not, and plans once more (since v0.0.79; a
+route of points or a waypoint file is one walk, with its FIND and USE lines;
+before, one stop in a narrow doorway closed it for the rest of the visit; the line says `an earlier walk here stopped
+at N places: no longer left out, planned again`). A grid route is weighed against the local route over the whole way left:
 the grid's length with the ways to its first point and from its last one, against the length the local route
 checked and its estimate of the rest; never against the straight line. A local route to a person or creature that
 ends where a floor or a wall hides it gives way to the grid route when that one ends better: in its sight, or on its
@@ -1706,6 +1715,7 @@ interact: use on ID: the focus is it (KIND), D from the eye, aimed at its near c
 interact: use on ID: the focus is it (a person or creature), D from the eye, looked at 0.83 of its height; the use key's command
 interact: use on ID: the focus is it (a hinged door), D from the eye, the crosshair on the door at position N of 12; the use key's command
 interact: reached KIND ID: (in reach where the player stands: no walk); D from the eye (use reach R), aimed at its measured middle; PLACE
+interact: reached KIND ID: (in reach where the player stands, D from it, and the use key's focus is it from here: no walk); D from the eye (use reach R), aimed at its box's point nearest the eye, ...; PLACE
 interact: orbit: the focus where the face stands is nothing, not it; round it on 2 rings (31, 22 from its middle; its use reach on this level 4 to 34), a stand every 30 degrees, the left first (from its first stand there the focus is not it), the crosshair on 9 positions at each, standing and crouched (it lies lower than the eye)
 interact: orbit stand 1 of ring 1 (where the ring starts, 31 from its middle) reached, at PLACE
 interact: orbit stand 1 of ring 1 (where the ring starts, 31 from its middle), standing, the crosshair on its top, facing NE 067 P:35: the focus is nothing, the line meets the map (a wall, a floor or a fixed shape) 11 short of it
@@ -1785,8 +1795,10 @@ The proof of a use. Since v0.0.75 every `dbg interact` prints one more line just
 
 The target's own result is, for a person or a creature, the dialogue window of that very person, or the strip of its
 own things; for a container, its own strip; for a book, scroll or note read where it lies, the reader open on that very
-placement; for anything taken, its placement gone and the carried count up, both; for a hinged door, that it stands the
-other way than before; for a load door, a load that this door started. An activator (a lever, a shrine, a sign) has no
+placement; for anything taken, its placement gone and the carried count up, both; for a hinged door, that its leaf rests
+the other way than before, open at 90 degrees or shut (since v0.0.79; before, its use counted as soon as the leaf began to
+turn, so a leaf stopped by the player read `door opened` and `VERIFIED`); for a load door, a load that this door started. An
+activator (a lever, a shrine, a sign) has no
 result of its own that could be expected of all of them, so it is never `VERIFIED`: the done line says what changed.
 The done line's words stay as they are, since the quest ladder reads them, and they name only what changed. One case is
 no longer an outcome at all: when another person's dialogue window, or another's strip, comes up while a talk or a
@@ -1825,7 +1837,10 @@ grid, a grid whose points the player does not reach, or the table is missing), `
 round once, or the line from the eye meets something; all name what is in the way), `out of reach`,
 `refused` (the focus is something else, or a locked door stayed shut; after the orbit the reason names how far it
 went), `interrupted` (a window other than a script's message box, a message box left up 60 seconds, the console, a scene change that is not the map border's handoff or the player's
-death during the walk, a stop, or a new run), and `nothing happened` (the use changed none of
+death during the walk, a stop, or a new run), `obstructed` (since v0.0.79: a hinged door's leaf turned part way and is
+held there, 6 seconds after the use, by the player or by somebody else in its swing; the line says how far it is open.
+While the leaf is held against him the player first steps back by his back key, once, unless an edge lies behind him; the
+leaf then turns on by itself, and a second use would turn it back), and `nothing happened` (the use changed none of
 the watched things within 4 seconds of the game's time after it; the line says how many frames that took and the
 seconds by the clock). The watch counts each frame as at most a tenth of a second, the game's own longest step, so a
 long frame (a script that runs for seconds in the frame of the use) does not end the watch before a door's load has
@@ -2733,18 +2748,20 @@ row, its question and the intro video.
   (Prefs)`, `a video plays`, `play has the keys`, or the window of the game that is open. Then the rows of the title or
   pause menu (`Menu row N: X Y W H enabled selected "New game"`; a title row scrolled out of the list is `not
   shown`) and the title list's scroll (`Menu scroll: rows A to B of N shown, bar X Y 10 H`), a question's buttons
-  (`Menu button N: ...`), the credits pages' or Options' tabs (`Menu tab N: ...`) and their Back button. On the
+  (`Menu button N: ...`), the four buttons of the Duel page and its greyed TCP/IP (`Menu button N: ...`), the credits
+  pages' or Options' tabs (`Menu tab N: ...`) and their Back button. On the
   title menu two more lines give the box as drawn and the title menu's style (`Menu box: X Y W H, style 3`, or
   `custom`) and the version line (`Menu version: X Y W H console font "AmiWind v..."`, or `hidden`;
   [the title menu's style](KEYMAPS.md#the-title-menus-style)).
-- `dbg menu pick LABEL` picks a row of the title or pause menu, a question's button or a credits page by its label,
+- `dbg menu pick LABEL` picks a row of the title or pause menu or of the Extras pages, a question's button or a credits page by its label,
   in any case, `_` or quotes for a space (on a question also `yes` and `no`). It presses Up or Down the shorter way
   round to the row, the title list scrolling as the keys scroll it, then Enter; on a question or the credits choice
-  Right to the button, then Enter; on the credits pages Right to the page named, or Enter for `Back`. Its last line
+  Right to the button, then Enter; on the Duel page Tab to the button, then Enter; on the credits pages Right to the
+  page named, or Enter for `Back`. Its last line
   names what is open then: `menu pick: done: Options: Options (Prefs)`, `menu pick: done: New game: the question
   "Start a new game?" (Cancel / New game)`; after a question's New game or Yes it ends `(the new game starts)`,
   after Leave `(the game ends for the title menu)`, after Exit `(the game quits)`. Refused with nothing pressed: a
-  greyed row (`menu pick: REFUSED: Extras: not available yet`; New game when the disk has no opening; Save Game where
+  greyed row (the Arena setup's speed during a duel: `menu pick: REFUSED: Serial speed: greyed (the speed cannot change during a duel)`; New game when the disk has no opening; Save Game where
   saving is not allowed), a label the screen does not have (`dbg menurows` names them), a video, Options, the save
   or load window or a window of the game. FAILED: the console has the keys, a key changed nothing, or 16 keys did not
   get there.

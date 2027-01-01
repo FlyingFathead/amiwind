@@ -15,8 +15,9 @@
  * R_RenderView, and the host frame (wall clock between frames, unclamped).
  * aw_rcount 2 keeps the line for the state file without printing it (no
  * console notify text over the measured view); 3 adds the brush-model profile
- * line "rprof" (below), also for the state file only; 4 prints both. Integer
- * output only.
+ * line "rprof" (below), also for the state file only; 4 prints both. 5 stops
+ * the line and every timer and prints instead where the faces sent to be drawn
+ * end (aw_faceuse.c "rface" lines). Integer output only.
  *
  * Line fields (averages per frame; times in microseconds):
  *   bm  passes/visible/inview/clipped/oneleaf   brush model passes
@@ -39,6 +40,7 @@
 #include "quakedef.h"
 #include "aw_links.h"
 #include "aw_rcount.h"
+#include "aw_faceuse.h"
 #include <devices/timer.h>
 #include <proto/timer.h>
 
@@ -214,7 +216,8 @@ static void rprof_frame(double now)
     unsigned long t, u;
     double r, emit, walk, oneleaf, clip, pass, nested;
     long cal, v, mean, vis;
-    int on = aw_rcount_cvar.value >= 3 && cls.state == ca_connected && TimerBase && eclocks_per_second;
+    int on = aw_rcount_cvar.value >= 3 && cls.state == ca_connected && TimerBase && eclocks_per_second
+        && aw_rcount_cvar.value != 5;
 
     if (!on || !aw_rprof_on || !rp_start) {   /* off, or the first frame on: start clean */
         memset(aw_rprof_ticks, 0, sizeof aw_rprof_ticks);
@@ -287,12 +290,16 @@ static void rprof_frame(double now)
 void AW_RCountFrame(void)
 {
     int i;
-    double now, dt;
+    double now = Sys_FloatTime(), dt;       /* the one clock read of a frame that counts nothing */
     /* A timedemo counts on its own (dbg rcount off too) and keeps one window for the whole
      * demo: CL_FinishTimeDemo hands it to timedemo_done (below). */
     int on = (aw_rcount_cvar.value > 0 || cls.timedemo) && cls.state == ca_connected;
+    const int ends = on && aw_rcount_cvar.value == 5 && !cls.timedemo;   /* where the faces end: no timer, no line here */
 
-    rprof_frame(Sys_FloatTime());
+    rprof_frame(now);
+    AW_FaceUseFrame(ends, now);
+    if (ends)
+        on = 0;
 
     if (!on) {
         memset(aw_rcount, 0, sizeof aw_rcount);

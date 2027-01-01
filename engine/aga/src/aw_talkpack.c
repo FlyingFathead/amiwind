@@ -360,6 +360,9 @@ int AW_TalkRigidOf(const entity_t *e,const void *hdr,const aw_skel_block_t *bloc
     out->index=m->index;out->off=&m->off[0][talk-1][0];
     return out->n;
 }
+/* DEAD-CREATURES-PRESSED-FLAT-79: r_alias.c's count of the speaking poses at the edge of their model's grid (aw_debug.c sets
+ * it; NULL in the fixtures) */
+const int *aw_talk_edge;
 /* dbg speech: the pack's state, its counts and the memory it holds */
 void AW_TalkStatus(void) {
     int i,held=0;
@@ -372,4 +375,7 @@ void AW_TalkStatus(void) {
                (long)sizeof(region));
     Con_Printf("Faces of character-creation people drawn from parts: %lu lent to a body, %lu poses; %d kept (%ld bytes)\n",
                face_transfers,face_poses,held,(long)held*(long)sizeof(aw_face_t));
+    if(aw_talk_edge)
+        Con_Printf("Speaking or lent faces posed at the edge of their model's grid: %d (such a pose gets no grid of its own)\n",
+                   *aw_talk_edge);
 }

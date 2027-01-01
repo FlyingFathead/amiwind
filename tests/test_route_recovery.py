@@ -137,6 +137,21 @@ def body(text, head):
 def recovery_block(text):
     """the recovery's own functions in aw_interact.c (between its heading and the next unit's comment)"""
     start = text.index('/* ---- THE RECOVERY OVER THE VALIDATED STRETCHES')
+    return text[start:text.index('/* ---- THE ROADS THAT PASSED IN PLAY', start)]
+
+
+STUCK = '/* ---- THE STUCK WALK'
+
+
+def roads_block(text):
+    """the roads' own functions (WALK-STUCK-NEAREST-ROAD-77), which follow the recovery's"""
+    start = text.index('/* ---- THE ROADS THAT PASSED IN PLAY')
+    return text[start:text.index(STUCK, start)]
+
+
+def stuck_block(text):
+    """the walk that is stuck and goes to a road, which follows them"""
+    start = text.index(STUCK)
     return text[start:text.index('/* OPENING-HATCH-OUT-OF-REACH-DEV1-76:', start)]
 
 
@@ -152,6 +167,8 @@ class Controller(unittest.TestCase):
     def setUp(self):
         self.text = code('aw_interact.c')
         self.rv = uncommented(recovery_block(self.text))
+        self.rd = uncommented(roads_block(self.text))
+        self.rs = uncommented(stuck_block(self.text))
 
     def test_the_three_blocked_ends_offer_the_recovery_first_with_their_own_words(self):
         """no way on the local route's widest lattice, its stalls spent, the walk to the point stalled: each formats
@@ -191,8 +208,12 @@ class Controller(unittest.TestCase):
                        'AW_LR_FRAME_TRACES', 'AW_LR_PLAN_TRACES', 'AW_LR_GAIN', 'lr_reach=', 'AW_PathfindLocalBegin(',
                        'wp.leg_first', 'ix.leg=', 'ix.legs='):
             self.assertNotIn(banned, self.rv, banned)
+            # the roads' ground check has a search of its own, one, while the player stands; the rest holds for it too
+            self.assertEqual(self.rd.count(banned), 1 if banned == 'AW_PathfindLocalBegin(' else 0, banned)
+            self.assertNotIn(banned, self.rs, banned)      # nor the walk that is stuck: it follows by the recovery's frame
         # the forced-position forms: nothing is copied or written into the player's origin
-        self.assertNotRegex(self.rv, r'VectorCopy\([^;]*,\s*p->v\.origin\)')
+        for block in (self.rv, self.rd, self.rs):
+            self.assertNotRegex(block, r'VectorCopy\([^;]*,\s*p->v\.origin\)')
         # the entry is approached and the point owed walked by the walk's own local route (its search, its budgets)
         approach = body(self.text, 'static void rv_approach(edict_t *p){')
         self.assertIn('lr_start(p,rv->w.u.follow[0],1,reach,LR_END_RV,', approach)
@@ -200,9 +221,14 @@ class Controller(unittest.TestCase):
         self.assertIn('lr_target(p,"from a validated stretch\'s exit");', rejoin)
         self.assertIn('rv_free();', rejoin)
         # the only ends it makes itself: its tries spent (blocked, the walk's own words first) and the interruptions
+        self.assertNotIn('fail(', self.rd)    # the roads end no walk
+        # one that is stuck ends as it would have before the roads were asked, blocked or not reached, never as reached
+        self.assertEqual(re.findall(r'\bfail\(.*', self.rs), ['fail(rvs.how,"%s; roads: %s",rvs.end,why);'])
         fails = re.findall(r'\bfail\("([^"]*)"', self.rv)
-        self.assertEqual(sorted(set(fails)), ['blocked', 'interrupted', 'missing reference'])
-        self.assertIn('fail("blocked","%s; recovery: %s",rvs.end,', self.rv)
+        self.assertEqual(sorted(set(fails)), ['interrupted', 'missing reference'])      # and the one it stands for, below
+        self.assertIn('fail(how,"%s; recovery: %s",rvs.end,', self.rv)
+        self.assertIn('const char *how=rd.stuck?rvs.how:"blocked";', self.rv)
+        self.assertEqual(len(re.findall(r'\brvs\.how=', self.text)), 1)    # set for a stuck walk alone
         # the join is the walk's own reach on the level, never wider
         joined = body(self.text, 'static void rv_arrived(edict_t *p){')
         self.assertIn('reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);', joined)
@@ -240,7 +266,13 @@ class Controller(unittest.TestCase):
 
     def test_its_block_is_allocated_at_a_consult_and_freed_with_every_end(self):
         text = uncommented(self.text)
-        self.assertEqual(len(re.findall(r'\bAW_TryMalloc\(sizeof\(\*rv\)\)', text)), 1)
+        # the recovery's, and the one of a walk that is stuck, which takes it when there is none and frees it as it does
+        allocated = r'\bAW_TryMalloc\(sizeof\(\*rv\)\)'
+        self.assertEqual([len(re.findall(allocated, t)) for t in (self.rv, self.rd, self.rs, text)], [1, 0, 1, 2])
+        self.assertIn('!rv && !(rv=(rv_t *)AW_TryMalloc(sizeof(*rv)))', self.rs)
+        for end in ('static void rs_end(const char *why){', 'static void rs_followed(edict_t *p){',
+                    'static void rs_retry(edict_t *p,const char *what,const char *why){'):
+            self.assertIn('rv_free();', body(self.text, end), end)
         self.assertIn('typedef char rv_block_within_its_bound[(long)sizeof(rv_t)+AW_VS_FILE_BUFFER<=AW_VS_WORK_MOST?'
                       '1:-1];', text)
         ended = text[text.index('ended:\n'):]
@@ -283,7 +315,8 @@ class Controller(unittest.TestCase):
         self.assertRegex(cross, r'if\(rv_crossed\(p\)\)return;\s*stage\(IX_KEYS\);')
         crossed = body(self.text, 'static int rv_crossed(edict_t *p){')
         self.assertIn('AW_SourceToWorld(sv.name,rv->w.s.global[i],rv->w.u.follow[i])', crossed)
-        self.assertIn('if(!here(local)){', crossed)
+        # a stuck walk's road is walked for its own sake: the map its target is in does not matter to it
+        self.assertIn('if(!rd.stuck && !here(local)){', crossed)
 
     def test_a_walks_file_names_its_route_by_its_points(self):
         read = body(self.text, 'static int wp_read(')

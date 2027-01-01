@@ -120,6 +120,19 @@ class DialogueHoverGold(unittest.TestCase):
         self.assertIn('byte *p=AW_UIMenuPalette();', report)
         self.assertIn('Dial ink %s: entry %d shows %d %d %d, gold %d %d %d', report)
 
+    def test_goodbye_lights_up_with_its_whole_row(self):
+        """Seen on a slow machine on 1 January 2027: the topics lit up under the pointer, Goodbye stayed as it was."""
+        src = source()
+        find = body(src, 'static void hover_find(void){')
+        self.assertIn('if(on_goodbye(mx,my)){if(!choice_count)hover_kind=HOVER_GOODBYE;return;}', find)
+        self.assertLess(find.index('on_goodbye(mx,my)'), find.index('bar_at(mx,my)'))    # as a click: the button first
+        draw = body(src, 'static void draw(void){')
+        row = draw[draw.index('list_x(),button_y()-1,LIST_W,row_h()'):]
+        self.assertIn('hover_kind==HOVER_GOODBYE?AW_UIColor(104,86,50):dark', row.split('\n')[0])
+        self.assertLess(row.index('if(choice_count)for('), row.index('else if(hover_kind==HOVER_GOODBYE)for('))  # greyed stays greyed
+        self.assertIn('hover_colour(0)', row[row.index('else if(hover_kind==HOVER_GOODBYE)'):].split('\n')[0])
+        self.assertIn('Dial hover: goodbye (%s)', body(src, 'static void hover_report(void){'))
+
     def test_pane_frame_is_one_colour(self):
         src = source()
         start = src.index('DIALOGUE-ARROWS-MOVE-POINTER-60: the pane the keys work in, framed')

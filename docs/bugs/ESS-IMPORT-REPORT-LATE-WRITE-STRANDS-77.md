@@ -44,6 +44,7 @@ Family: Morrowind editions, archives and inputs (`game-data-editions`). The buil
 - [MWAD-DELETED-RECORD-35](MWAD-DELETED-RECORD-35.md): Readers disagree on what a deleted record is
 - [MWAD-READER-CHECKS-35](MWAD-READER-CHECKS-35.md): Data readers: missing length checks, duplicate FRMR, diverging master lists, lock key
 - [MWAD-STRING-DECODE-35](MWAD-STRING-DECODE-35.md): Data readers decode record strings four different ways
+- [SEYDA-AUTHORED-COLLISION-BASE-ARCHIVE-79](SEYDA-AUTHORED-COLLISION-BASE-ARCHIVE-79.md): Seyda Neen's original collision meshes are looked up in the base game's archive only
 
 Related bugs in other categories:
 

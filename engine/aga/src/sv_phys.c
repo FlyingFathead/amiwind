@@ -237,6 +237,8 @@ If steptrace is not NULL, the trace of any vertical wall hit will be stored
 ============
 */
 #define	MAX_CLIP_PLANES	5
+/* One plane met twice: its normal is the same but for rounding. A floor of a tenth of a degree is .0018 from a level one. */
+#define	SAME_PLANE	.0001f
 /* SV_WalkMove sets it for the move it runs: the walker stood on the ground before it (the step rules' "seen ground"). */
 static int sv_step_ground;
 int SV_FlyMove (edict_t *ent, float time, trace_t *steptrace)
@@ -253,6 +255,9 @@ int SV_FlyMove (edict_t *ent, float time, trace_t *steptrace)
 	float		time_left;
 	int			blocked;
 	int			steep = 0;
+	int			firm[MAX_CLIP_PLANES];		/* the plane is the map's or a brush model's */
+	/* he walks: asked before the first contact below sets FL_ONGROUND (SV_WalkMove takes the flag off him and keeps it) */
+	int			walks = ent->v.movetype == MOVETYPE_WALK && (sv_step_ground || ((int)ent->v.flags & FL_ONGROUND));
 
 	numbumps = 4;
 
@@ -326,7 +331,32 @@ int SV_FlyMove (edict_t *ent, float time, trace_t *steptrace)
 			return 3;
 		}
 
+		/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the floor he walks on met twice with no way covered between. On a floor
+		 * tilted a tenth of a degree the up speed along it is under STOP_EPSILON, so ClipVelocity takes it away and the
+		 * level move runs into the floor; a body that stands closer to it than the contact margin was then stopped by
+		 * every frame's move, for good (docs/PHYSICS.md, tests/aga_gentle_floor_test.c). A unit a second off the floor
+		 * frees it. Only for a walker who stood on the ground, only on the map or a brush model, only when the plane is the
+		 * very one met before and what is left of the speed into it is no more than ClipVelocity's rounding leaves: another
+		 * floor, however alike, is clipped below like any second plane. */
+		if (walks && numplanes && trace.ent->v.solid == SOLID_BSP && AW_WALKABLE(trace.plane.normal[2]) &&
+		    DotProduct (ent->v.velocity, trace.plane.normal) > -2*STOP_EPSILON)
+		{
+			for (i=0 ; i<numplanes ; i++)
+			{
+				for (j=0 ; j<3 && fabs (trace.plane.normal[j] - planes[i][j]) < SAME_PLANE ; j++)
+					;
+				if (j == 3 && firm[i])
+					break;
+			}
+			if (i < numplanes)
+			{
+				VectorAdd (ent->v.velocity, trace.plane.normal, ent->v.velocity);
+				continue;
+			}
+		}
+
 		VectorCopy (trace.plane.normal, planes[numplanes]);
+		firm[numplanes] = trace.ent->v.solid == SOLID_BSP;
 		/* Step rules (aw_step_rules 1, OpenMW movementsolver.cpp): a slope too steep to stand on is a wall to a
 		 * walker that stood on the ground (its normal laid flat), so it cannot crawl up it; in the air it may slide
 		 * along it but not gain height from it. */

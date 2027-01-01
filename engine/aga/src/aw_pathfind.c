@@ -573,7 +573,19 @@ const float (*AW_PathfindLocalRoute(int *points))[3]{
     if(!lr)return NULL;
     return (const float (*)[3])lr->follow;
 }
+void AW_PathfindLocalLooks(int most){if(lr)AW_LocalSearchLooks(&lr->s,most);}
+int AW_PathfindLocalNotThere(void){return lr?AW_LocalSearchNotThere(&lr->s):0;}
 void AW_PathfindLocalFree(void){if(lr)free(lr);lr=NULL;}
+/* WALK-STUCK-NEAREST-ROAD-77 (aw_localroute.h A LINE) */
+void AW_PathfindLineBegin(edict_t *p,aw_lr_line_t *l,const float (*way)[3],const unsigned char *marks,int points,
+                          float reach,float level){
+    lr_probes(p,MOVE_NOMONSTERS);   /* the map and the brush models, as the plans' */
+    AW_LocalLineBegin(l,&lr_io,way,marks,points,reach,level);
+}
+int AW_PathfindLineRun(edict_t *p,aw_lr_line_t *l){
+    lr_probes(p,MOVE_NOMONSTERS);
+    return AW_LocalLineRun(l,AW_LR_FRAME_TRACES);
+}
 void AW_PathfindFailAdd(const float at[3],const float dir[2],int being){
     lr_scene_now();
     AW_LocalFailAdd(&lr_fails,at,dir,being,realtime);
@@ -581,10 +593,14 @@ void AW_PathfindFailAdd(const float at[3],const float dir[2],int being){
 int AW_PathfindFails(void){
     int i,n=0;
     lr_scene_now();
-    for(i=0;i<AW_LR_FAILS;i++)if(lr_fails.f[i].used && (lr_fails.f[i].until==0 || lr_fails.f[i].until>realtime))n++;
+    for(i=0;i<AW_LR_FAILS;i++)if(lr_fails.f[i].used && !(lr_fails.f[i].used&AW_LR_FAIL_ASIDE) &&
+        (lr_fails.f[i].until==0 || lr_fails.f[i].until>realtime))n++;
     return n;
 }
 void AW_PathfindFailsClear(void){AW_LocalFailsClear(&lr_fails);lr_scene=0;}
+void AW_PathfindFailsAge(void){lr_scene_now();AW_LocalFailsAge(&lr_fails);}
+int AW_PathfindFailsForget(void){lr_scene_now();return AW_LocalFailsForget(&lr_fails,realtime);}
+void AW_PathfindFailsAside(int on){AW_LocalFailsAside(&lr_fails,on);}
 int AW_PathfindTrailAdd(edict_t *p){
     lr_scene_now();
     if(!((int)p->v.flags&FL_ONGROUND) || p->v.waterlevel>=2)return 0;   /* in the air, swimming: no place stood on */

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 10 December 2026, in v0.0.73-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev2 (5 releases); the last look: first noticed, 10 December 2026. |
+| Status | Open, since 10 December 2026, in v0.0.73-dev2 |
+| Last checked | 1 January 2027 07:49 UTC, in v0.0.79-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 1 January 2027, in v0.0.79-dev2. |
 | Filed | By a worker, on 10 December 2026 at 21:44 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
 | Where | every short sound; seen on the inventory's Weapons tab, the session's first menu click, whose frame also read the click's sound file and the item icons |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE, JIT, 2 MB Chip and 32 MB Fast (the test session harness) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-10 | v0.0.73-dev2 | noticed | v0.0.73-dev2 | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -10198 -71534 221; local 266 36 55; facing NE 045, tilt P:0; cell Seyda Neen; Bitter Coast Region; from a picture's debug HUD | - | test | - |
+| 2026-12-10T21:44Z | v0.0.73-dev2 | filed | - | - | - | - | a worker | - |
+| 2027-01-01 09:49 +0200 | v0.0.79-dev2 | seen again | - | - | - | - | session | Looked at with the sound repairs for slow machines: when a frame runs longer than the sound prepared ahead, old sound is played again and a sound started in that frame comes after it. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-10: reported in v0.0.73-dev2
+- 2027-01-01 09:49 +0200: seen again in v0.0.79-dev2: Looked at with the sound repairs for slow machines: when a frame runs longer than the sound prepared ahead, old sound is played again and a sound started in that frame comes after it.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

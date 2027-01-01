@@ -19,7 +19,16 @@
  * of AW_EFX_LEVELS screen doors its share fits, so a kind near the view is drawn whole, its large near sprites with
  * fewer, wider-spaced pixels, instead of one drawn and the rest left out. The game places them (aw_efx_world.c): the
  * rooms' effect rows (aw_efx entities of the room maps) and the outdoor table (world/efx.awe). No library maths (68040:
- * no sin, cos, sqrt). */
+ * no sin, cos, sqrt).
+ * THE HAZE (MIST-STATIC-WHITE-SCREEN-79, v0.0.79): the mist statics of tombs and caves (the mist's variants, AW_EfxHazes)
+ * are the one plume not drawn in its frame's own colours. A frame is the mist's cover dithered with a 4 x 4 ordered
+ * matrix, drawn full bright: in a dark tomb an upright screen of white squares in a checker, as bright far as near. The
+ * original shows many faint layers (its particle texture's most opaque texel is 51 of 255) in the room's light. So the
+ * haze's frames are turned back from the dither into the cover (AW_EfxHazeFrames, once at load, in place), falling to
+ * nothing over their outer quarter, and drawn as scattered single pixels that stand still on the screen, as many as the
+ * cover says, fewer with distance (AW_EfxHazeShare), each tinting what is behind it part of the way to the mist's
+ * colour in the room's light at its place (AW_EfxHazeShade, AW_EfxSeeThrough). It visits at most half the pixels the
+ * same sprite visits drawn as a plume, and writes fewer. */
 #ifndef AW_EFX_H
 #define AW_EFX_H
 
@@ -89,6 +98,10 @@
                                          square under 1.5) */
 #define AW_EFX_PIXELS 6000            /* the pixels visited a frame (9.4 % of a 320 x 200 view): the plan's budget */
 #define AW_EFX_Z_CLIP 8.0f            /* d_iface.h PARTICLE_Z_CLIP */
+/* MIST-STATIC-WHITE-SCREEN-79: the haze (the module text) */
+#define AW_EFX_HAZE_COVER 64          /* a haze texel's full cover, and its full share near by */
+#define AW_EFX_HAZE_NEAR 256.0f       /* local units: the haze is full up to here, past it as 1 / its depth (an eighth
+                                         at aw_efx_range's 2048) */
 /* AW_EfxDrawKinds: the screen doors (a sprite's level: 0 every pixel, 1 a checker of half, 2 every other row's half, 3
  * an eighth, 4 a sixteenth, 5 a thirty-second, 6 one in 64, each row's start staggered), a level's cost the sprite's
  * area shifted right by it; and each kind's budget of pixels visited a frame, from DemoWind's costs (sessions s4 and
@@ -170,7 +183,11 @@ typedef struct {
     const unsigned char *blend;
     /* filled by AW_EfxDraw and AW_EfxDrawKinds */
     float zi;
-    int x0,y0,x1,y1,thin;
+    int x0,y0,x1,y1;
+    short thin;
+    /* MIST-STATIC-WHITE-SCREEN-79: 0 (AW_EfxEmit sets it so): the frame's texels are colours; 1: its texels are the cover
+     * (AW_EfxHazeFrames), drawn as scattered pixels through BLEND (none without one) */
+    short haze;
     long area;
 } aw_efx_sprite_t;
 
@@ -265,6 +282,19 @@ int AW_EfxChoose(const float *d2,const unsigned char *thrown,int count,int apart
  * nothing on such a square (DOT). 0 when there is no such depth (a design that does not move, or whose frames show a
  * texel at a pixel or two). */
 float AW_EfxDotDepth(const aw_efx_design_t *d,float scale,float xscale,float yscale);
+/* MIST-STATIC-WHITE-SCREEN-79: the haze (the module text). AW_EfxHazes: the design D is drawn as haze: a plume of the
+ * mist with a variant of its own, the mist statics' two (tools/effect_kinds.py VARIANTS); a waterfall's mist (variant 0)
+ * and every other kind are not. AW_EfxHazeFrames: the frames of T's haze designs, in the writable frames SPR that
+ * AW_EfxParse read T from, once: each texel the share of the 4 x 4 texels round it that are not holes (the dither's
+ * cover), times a fall to nothing over the outer quarter of each side, 1 to AW_EFX_HAZE_COVER, or AW_EFX_HOLE for none.
+ * AW_EfxHazeShare: how much of the cover is drawn at the depth 1 / ZI, 1 to AW_EFX_HAZE_COVER. AW_EfxHazeShade: the
+ * colour RGB in the light LIGHT (0 to 255, a room's static light) into OUT, in four steps, so a room's mists share the
+ * see-through colours (AW_EFX_SEE_COLOURS); the darkest a quarter, so the few dots still show faintly over a floor at
+ * the light tables' darkest row (0.15: tools/prepare_quake.py colormap_bytes). */
+int AW_EfxHazes(const aw_efx_design_t *d);
+void AW_EfxHazeFrames(aw_efx_table_t *t,unsigned char *spr);
+int AW_EfxHazeShare(float zi);
+void AW_EfxHazeShade(const unsigned char rgb[3],int light,unsigned char out[3]);
 
 /* ---- the drawing (aw_efx_draw.c) ---- */
 /* N sprites of T over the view V, the budget of PIXELS visited (0: AW_EFX_PIXELS) to the nearest first, drawn far to

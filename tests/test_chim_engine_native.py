@@ -428,10 +428,11 @@ def write_test_room(root, sight=False, stream=False):
     placement 4 a solid sprite tree's collision (reference 1005, model 3 at 40 60) and placement 5 a collision-only wall
     tile (reference 1006, model 4 at -30 -20). stream (ROOM-FIRST-LOAD-SLOW-67): two more placements, model 2 (larger
     than the loading buffer, so it streams; reference 1007 at 100 -60) and model 0 (reference 1008 at 140 -100), the
-    record listing models 0, 1, 2 in that order. Returns the record's references."""
+    record listing models 0, 1, 2 in that order. Placements 1 and 2 carry a light level of their own, 25 and 76
+    (MIST-STATIC-WHITE-SCREEN-79). Returns the record's references."""
     import math
     from chim import placed as P
-    from chim.interior import read_room_record, room_record
+    from chim.interior import read_room_record, room_record, with_light
     records, refs = [], []
     boxes_of = MODEL_BOXES + SIGHT_BOXES
     rows = [(0, 1001, 1, (124.0, 64.0, 0.0)), (1, 1002, 0, (-100.0, -100.0, 0.0)),
@@ -445,7 +446,8 @@ def write_test_room(root, sight=False, stream=False):
         angles = (0.0, 0.0, 0.0)
         lo, hi = P.placed_box(origin, angles, *boxes_of[model][0])
         box = ([math.floor(v - 1) for v in lo], [math.ceil(v + 1) for v in hi])
-        records.append(P.placement(pid, ref, model, origin, angles, 0, 0, 0, box, 1))
+        records.append(with_light(P.placement(pid, ref, model, origin, angles, 0, 0, 0, box, 1),
+                                  {1: 25, 2: 76}.get(pid, 0)))
         refs.append(ref)
     data = room_record(((-140.0, -140.0, -1.0), (180.0, 120.0, 70.0)),
                        [0, 1] + ([3, 4] if sight else []) + ([2] if stream else []), records)
@@ -961,7 +963,7 @@ class ChimWorldTests(unittest.TestCase):
         common = (SRC / 'common.c').read_text(encoding='latin-1')
         amiga = common[common.index('if (file && !com_cachedir[0])'):]
         amiga = amiga[:amiga.index('return com_filesize;')]
-        self.assertIn('if (com_filesize > com_fopen_expect || com_filesize == 0)', amiga)
+        self.assertIn('if (com_filesize == 0 || (com_fopen_expect >= 0 && com_filesize > com_fopen_expect))', amiga)
         self.assertLess(amiga.index('com_filesize = (int)Sys_FileSize (netpath);'),
                         amiga.index('com_filesize = filelength (*file);'))
         files = (SRC / 'sys_file_amiga.c').read_text(encoding='latin-1')

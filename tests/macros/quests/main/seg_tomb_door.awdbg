@@ -1,5 +1,5 @@
 #% macro 1
-#% what: A leg of the tomb walk inside Andrano Ancestral Tomb: on foot to a hinged door on the route, attackers fought, the door opened facing its leaf, then the player out of its swing
+#% what: A leg of the tomb walk inside Andrano Ancestral Tomb: on foot to a hinged door on the route, attackers fought, the door opened facing its leaf unless it stands open, then the player out of its swing
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -12,31 +12,35 @@
 #% expect: in-play
 #% budget: 900
 #% last-pass: unrecorded
-#% args: N REF WHAT X Y YAW CX CY
+#% args: N REF WHAT X Y HINGE CX CY
 #% end
-# DBG-PLAYTHROUGH-73: call quests/main/seg_tomb_door N REF WHAT X Y YAW CX CY, a leg of
+# DBG-PLAYTHROUGH-73: call quests/main/seg_tomb_door N REF WHAT X Y HINGE CX CY, a leg of
 # quests/main/tomb_walk_to_llevule_skull. The tomb's path grid (Morrowind.esm, PGRD "Andrano Ancestral Tomb") runs from
 # the arrival down to the skull's room through two hinged doors, 332331 and 332329 (in_velothismall_ndoor_01, closed as
 # the master places them). The walk fights back while it goes (v0.0.74-dev5: an ancestor ghost attacked on sight at
 # 751 units and a skeleton archer blocked the route, and a walk of 42 s answered neither): the walk on the grid is
 # started, and every 2 s, while someone fights the player, it is stopped, the attackers are fought, and the walk starts
-# again; the loop ends when dbg goto status says nothing runs (the walk reached the door or gave up).
+# again; the loop ends when dbg goto status says nothing runs (the walk reached the door or gave up). Who fights him from
+# where he cannot get at it does not hold the walk up (quests/main/seg_tomb_fight_on, since v0.0.79).
 # Then the player walks in front of the door's leaf and faces it. A hinged door turns about its hinge, and its room
 # keeps a square round the hinge that holds every pose; dbg goto and dbg interact measure the door by that square
 # (DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74). On v0.0.74-dev5 (r5) leg 4's walk ended inside the square but beside the
 # doorway (map local 678 1243 3328, 22 units east of the hinge at 656 1217 3312), so the use did not walk, and its five
 # aim points, all over the square, missed the leaf: the focus met the wall six times. So the player walks to X Y (map
 # local units, the master's placement divided by four: a point about 20 units in front of the leaf's middle, on the
-# side the route comes from; the walk stops within 12 of it) with the forward key (dbg view walk, ordinary input),
-# and turns level to YAW (dbg aim, the engine's yaw: 270 faces -Y). In r6 the use from there (map local 247 1430
-# 3456) opened 332331 on its first try, its fourth aim point (the square's top, over the hinge) meeting the leaf 35
-# from the eye. The leaves, read from the door model and placed by the master: 332331 X 240..272, Y 1407..1409;
-# 332329 X 624..656, Y 1215..1217. The door is opened as the player opens it (dbg interact: "door opened"); a door
-# already open closes on the use, so the loop asks for "door opened" and uses it again then, anyone fighting the
-# player fought first. MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the use walks (dbg interact ... walk path: the
-# use key on the game's own focus, never the auto way's teleport) and turns the view to the leaf itself, as the mouse
-# does; the walk to X Y ends facing the way it came, toward the door. Up to v0.0.74 a console facing to YAW (dbg aim, a
-# forced target) came before the use; YAW stays in the call as the leaf's facing, read from the master, for the reader.
+# side the route comes from; the walk stops within 12 of it) with the forward key (dbg view walk, ordinary input).
+# In r6 the use from there (map local 247 1430 3456) opened 332331 on its first try, its fourth aim point (the
+# square's top, over the hinge) meeting the leaf 35 from the eye. The leaves, read from the door model and placed by
+# the master: 332331 X 240..272, Y 1407..1409; 332329 X 624..656, Y 1215..1217. The door is opened as the player opens
+# it (dbg interact: "door opened"), anyone fighting the player fought first. A DOOR THAT STANDS OPEN IS LEFT ALONE:
+# the use would close it. dbg door list (read only) gives each leaf's angle and its hinge, and "90/90 deg lock 0 at
+# HINGE" is a leaf at rest, open; HINGE is one word of the call, in quotes, the map local X Y Z as the list prints
+# them (332331 "272 1409 3440", 332329 "656 1217 3312"). Up to v0.0.79-dev2 the loop closed it and opened it again: in
+# the trial of the tomb the player opened 332331 on an earlier visit and shut it in his own way on the last.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the use walks (dbg interact ... walk path: the use key on the
+# game's own focus, never the auto way's teleport) and turns the view to the leaf itself, as the mouse does; the walk
+# to X Y ends facing the way it came, toward the door. Up to v0.0.74 a console facing (dbg aim, a forced target) came
+# before the use.
 # Then the player steps out of the leaf's swing. The leaf turns a quarter turn clockwise seen from above, into the
 # side the route comes from: it sweeps the quarter circle of radius 32 north of the doorway, from 32 west of the hinge
 # to the hinge. It stops while its next step would meet the player and turns on once he is out of the way
@@ -51,13 +55,14 @@ dbg goto ref $2 walk path
 until line ": nothing runs" tries 90
 sleep 2
 if hostile
-dbg goto stop
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-dbg goto ref $2 walk path
+call quests/main/seg_tomb_fight_on "ref $2"
 end
 dbg goto status
 end
+dbg door list
+if line "90/90 deg lock 0 at $6"
+echo tomb: the door $2 stands open already
+else
 until line "interact: done: door opened" tries 6
 if hostile
 dbg fightallhostiles once
@@ -67,6 +72,7 @@ dbg view walk $4 $5
 waitfor line "Walk to: reached." timeout 30
 dbg interact ref $2 walk path
 waitfor line "interact: done" timeout 600
+end
 end
 dbg view walk $7 $8
 waitfor line "Walk to: reached." timeout 30

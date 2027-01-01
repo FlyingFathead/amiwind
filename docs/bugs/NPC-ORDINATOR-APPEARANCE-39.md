@@ -205,6 +205,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ANIMKIT-GROUND-CHECK-LAYOUT-35](ANIMKIT-GROUND-CHECK-LAYOUT-35.md): With the animation kit on, every image step stopped: the actor ground check refused resident models with more than 8 frames
 - [ANIMKIT-IMAGE-FORMATS-35](ANIMKIT-IMAGE-FORMATS-35.md): With the animation kit on, the image step stopped late on the kit's layout files: their format was unknown to the palette overlay
 - [ANIMKIT-ITEM-TAG-FRAMES-35](ANIMKIT-ITEM-TAG-FRAMES-35.md): With the animation kit on, residents fought without their weapon and shield: the item tag tables had one row per kit sample, not per model frame, and the mover model had none
+- [ARCHER-WAITS-UNDER-PLAYER-79](ARCHER-WAITS-UNDER-PLAYER-79.md): A skeleton archer that has no way to the player runs to the spot under him and stays, so the fight never ends
 - [ARENA-RANGED-NO-AMMO-69](ARENA-RANGED-NO-AMMO-69.md): The combat playground's bow, crossbow and thrown fighters are out of ammunition at their first shot, though their records carry rounds
 - [AW-20260928-05](AW-20260928-05.md): Dock guard misses approach interception
 - [AW-20260929-01](AW-20260929-01.md): Player passes through town NPCs
@@ -278,6 +279,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75](DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75.md): In Akulakhan's Chamber Dagoth Ur does not attack the player and does not follow the player onto the bridge to the Heart
 - DANCER-OWN-ANIM-IGNORED-53 (no report page): The Suran dancers only idle: an NPC's own animation file (anim_dancingGirl.nif) was ignored by the skeletal actors
 - [DEAD-BODY-NO-SLOT-READS-ALIVE-74](DEAD-BODY-NO-SLOT-READS-ALIVE-74.md): A dead character can be treated as alive once its fight has ended
+- [DEAD-CREATURES-PRESSED-FLAT-79](DEAD-CREATURES-PRESSED-FLAT-79.md): Dead humanoid creatures are drawn squashed: a skeleton lying dead is a thin sheet with only its skull in the right place
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has

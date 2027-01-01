@@ -1,0 +1,79 @@
+#% macro 1
+#% what: The fight at the corner above the tomb's stairs: who comes within 85 units fought, the archer first when it shoots, until no one fights the player or six looks in a row bring nobody down
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 513.0 1616.0 3504.0
+#% expect: in-play
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: after quests/main/seg_tomb_trial_stairs. Whoever is within 85 units is fought, 20
+# seconds a turn; the archer by name when it shoots there. It stands and shoots from the place it first sees him from, 20 to 25
+# units off in play, an arrow every five seconds or so, 11 of his 55 health each on average: he has to strike at once.
+# THE FILM: the fight is drawn from outside (dbg cam fight, docs/CAMERA_MARKS.md), and the automated fight aims from his own eye
+# whatever camera draws the picture, since v0.0.79-dev2. Up to v0.0.79-dev1 it read its crosshair from the drawn view. The camera
+# looks through the middle between the two, 60 degrees off their line, and from a gap of 14 units on that ray passes a skeleton
+# by: 16 swings in 86 seconds here under the camera (three runs, he died in the third) against 13 in 22 seconds without it (two
+# runs). An engine of before plays this part without its two camera lines.
+# TWO WAYS OUT OF THE WAIT. No one fights him; or someone does and six looks in a row brought nobody down. A look counts so when
+# it found no one within reach (six of them, some 18 seconds) and when it found one and could not get at it or not kill it in
+# its 20 seconds ("1 enemy, 0 killed, 1 failed"): a loop that counted only the first went on for its 60 turns, over ten
+# minutes, with a foe pressed against the other side of the wall. In five played runs whoever came up the stairs was there after 2 to 16 seconds. In the sixth the archer ran to the
+# place nearest to him in a straight line, the corridor under the corner (399 1590, its floor 112 below his), and stood there
+# before a shut door: two minutes of looks found no one, and the loop ran out of its 60 turns. Who gives up waiting has won
+# nothing: the line says "brought nobody down", and quests/main/seg_tomb_trial_down is next.
+# 85 UNITS, MEASURED BETWEEN THE TWO BODIES ON THE LEVEL: whoever sees the corner is at most 91 from it, less the 15 of the two
+# half bodies; the corridor below begins at 88. With 90 he could have pressed against the wall over the archer's head.
+dbg cam fight
+until line "at the corner" tries 60
+sleep 1
+if line "keleton archer shoots"
+dbg npcattack 441380 noloot limit 30
+waitfor line "dbg npcattack: " timeout 45
+if line "REFUSED"
+else
+waitfor line " swings, " timeout 45
+end
+end
+if hostile
+dbg fightallhostiles once 85 20
+waitfor line "killed, " timeout 60
+if line ", 0 killed, "
+sleep 3
+dbg fightallhostiles once 85 20
+waitfor line "killed, " timeout 60
+if line ", 0 killed, "
+sleep 3
+dbg fightallhostiles once 85 20
+waitfor line "killed, " timeout 60
+if line ", 0 killed, "
+sleep 3
+dbg fightallhostiles once 85 20
+waitfor line "killed, " timeout 60
+if line ", 0 killed, "
+sleep 3
+dbg fightallhostiles once 85 20
+waitfor line "killed, " timeout 60
+if line ", 0 killed, "
+sleep 3
+dbg fightallhostiles once 85 20
+waitfor line "killed, " timeout 60
+if line ", 0 killed, "
+echo tomb trial: no one is within reach or falls at the corner, six looks in a row brought nobody down
+end
+end
+end
+end
+end
+end
+else
+echo tomb trial: no one fights at the corner
+end
+end
+dbg cam fight off
+assert health > 0

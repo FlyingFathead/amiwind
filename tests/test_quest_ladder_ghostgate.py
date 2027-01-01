@@ -32,7 +32,7 @@ from test_quest_ladder_hlaalu import shortcuts  # noqa: E402
 from quest_ladder_data import died  # noqa: E402
 
 
-GHOSTGATE_STEPS = 683   # tools/macro_library.py expands rung 73 to that many steps (each until's body once)
+GHOSTGATE_STEPS = 728   # tools/macro_library.py expands rung 73 to that many steps (each until's body once)
 # faneroad's leg 2 down the palace's centre stair and over its bridge (global X Y Z, the ground): the original's path
 # grid has two points by the palace door that join no other and none on the stair or the bridge, and on the dev11
 # world's standing hull the straight line from the door toward the Fane meets the bridge's side (reference 82700)
@@ -568,7 +568,7 @@ GATEROAD_LEGS = 9
 GATEROAD_POINTS = (17, 13, 14, 16, 11, 8, 5)   # legs 2 to 8: their road points (tools/walk_route.py on the dev11 hull)
 GATEROAD_ENDS = ((-19472, -9232, 183), (-9360, 1008, 902), (-2576, 8080, 2288), (3728, 15760, 1593),
                  (9456, 23536, 722), (13424, 30064, 1086), (21776, 38768, 1224))
-GHOSTGATE_ROAD_STEPS = 1166
+GHOSTGATE_ROAD_STEPS = 1176
 
 
 class GhostgateRoadRun(GhostgateKitRun):
@@ -797,7 +797,7 @@ ARMIGER_TALKS = (('inside the Ghostfence', 7501, ['Event: Item added (id: bk_red
 # the boxes of a pillar's script as the model lays them out (engine/aga/src/aw_msgbox_rules.c: the first box's two
 # buttons in one row centred on the screen, the second's one under another, centred): (label, x, y, w, h)
 DONATE_BUTTONS = (('Yes', 108, 120, 48, 22), ('No', 164, 120, 48, 22))
-BLESSED_STEPS = 389
+BLESSED_STEPS = 414
 
 
 def bless_buttons(label, veloth=False):
@@ -1129,7 +1129,7 @@ LEG4_END_MAP, LEG4_END_ORIGIN = 'vf1185', (5120, 11264, 0)   # cell 2,5's centre
 SHRINEROAD_POINTS = ((20752, 41424, 1414), (20976, 42160, 1776), (21008, 42544, 2010), (21456, 43024, 2468),
                      (21456, 43440, 2709), (21488, 43472, 2742), (22448, 43472, 3261), (23920, 44784, 4376),
                      (24304, 45168, 4573))
-FENCE_STEPS = 386   # tools/macro_library.py expands rung 76 to that many steps (each until's body once)
+FENCE_STEPS = 396   # tools/macro_library.py expands rung 76 to that many steps (each until's body once)
 GRACE = ('The Grace of Pride: Thank you for your pride, Lord Vivec. I shall not doubt myself, or my people, or my gods, '
          'and shall insist upon them, and my ancient rights.')
 GEM_TEXT = 'Would you like to donate a Soul Gem and ask for a blessing?'
@@ -1518,7 +1518,7 @@ CITADELROAD_MAPS = ('vf1186', 'vf1186', 'vf1112', 'vf1041', 'vf1041', 'vf0966', 
 DESCENTS = ((6, 35, (-496, 71664, 7679), (-560, 71728, 7644)), (8, 282, (-2896, 74416, 6899), (-3120, 74416, 6617)),
             (8, 218, (-3216, 74640, 6602), (-3376, 74800, 6384)))
 FALL_DAMAGE_MIN = 400   # Morrowind.esm GMST fFallDamageDistanceMin: a drop under it does not hurt
-SUNDER_STEPS = 2560     # tools/macro_library.py expands rung 77 to that many steps (each until's body once)
+SUNDER_STEPS = 2580     # tools/macro_library.py expands rung 77 to that many steps (each until's body once)
 HALL_GUARD = 383961     # Dagoth Felmis, one of the four in the Hall of Torque who attack on sight
 SUNDER_WEIGHTS = {'sunder': 40, 'wraithguard': 15, 'amulet of 6th house': 1, 'artifact_amulet of heartheal': 5}
 
@@ -1919,7 +1919,7 @@ GATEROAD_78_POINTS = (18, 19, 15, 19, 8)
 # the one slide (walk_route --descend 300): (leg, units down, the point above, the point below), in cell 2,9 on the
 # crater's north rim
 KEENING_DESCENTS = ((5, 284, (18064, 79760, 14923), (18064, 79920, 14638)),)
-KEENING_STEPS = 2913    # tools/macro_library.py expands rung 78 to that many steps (each until's body once)
+KEENING_STEPS = 2928    # tools/macro_library.py expands rung 78 to that many steps (each until's body once)
 
 KEENING_WEIGHTS = {'keening': 9, 'dwemer_cuirass': 30}
 
@@ -2273,7 +2273,7 @@ TRADES_79 = (('amuletsale', 'faras thirano', (('amulet of 6th house', 1),)),
              ('qualitybuy', 'nilvyn drothan', (('p_restore_health_q', 2),)),
              ('sujammabuy', 'galore salvi', (('potion_local_liquor_01', 2),)),
              ('armoursale', 'dronos llervu', (('dwemer_cuirass', 1),)))
-KEENING_SOLD_STEPS, ON_FOOT_STEPS = 424, 1489   # tools/macro_library.py expands them to that many steps
+KEENING_SOLD_STEPS, ON_FOOT_STEPS = 454, 1524   # tools/macro_library.py expands them to that many steps
 
 
 class KeeningSoldTests(unittest.TestCase):
@@ -2557,7 +2557,7 @@ CRATER_DESCENTS = ((5, 343, (22864, 69424, 13400), (22544, 69744, 13058)),
                    (5, 213, (22224, 69904, 12827), (21968, 70160, 12614)),
                    (6, 60, (19824, 69968, 11651), (19824, 69872, 11591)))
 GATE_RUN = ((19504, 69872, 11711), (19440, 70352, 11775))   # from the crank to the gates, 1093 units
-FACILITY_STEPS = 4845   # tools/macro_library.py expands rung 80 to that many steps (each until's body once)
+FACILITY_STEPS = 4865   # tools/macro_library.py expands rung 80 to that many steps (each until's body once)
 
 
 class FacilityRun(KeeningRun):
@@ -2878,7 +2878,7 @@ UR_TALKS = (
     ('final questions', 2571748642982115907, a2_4('C3_DestroyDagoth', 5, 'I found Dagoth Ur, and spoke with him.')),
     (None, -1, []),
 )
-DAGOTH_STEPS = 342   # tools/macro_library.py expands rung 81 to that many steps (each until's body once)
+DAGOTH_STEPS = 357   # tools/macro_library.py expands rung 81 to that many steps (each until's body once)
 
 
 class DagothRun(FacilityRun):
@@ -3242,7 +3242,7 @@ BEHIND[ql.CHAMBER_DOOR] = (CHAMBER, 'map %s, Interior, cell "Akulakhan\'s Chambe
                            % CHAMBER)
 PLACES[HEART] = ('creature', 'heart_akulakhan', CHAMBER, None, None, '-3 968 -67', None)
 LEDGE = (-104, 255, -3)
-HEART_STEPS = 202   # tools/macro_library.py expands rung 82 to that many steps (each until's body once)
+HEART_STEPS = 207   # tools/macro_library.py expands rung 82 to that many steps (each until's body once)
 
 
 class HeartRun(DagothRun):
@@ -3570,7 +3570,7 @@ USES[RING] = ['Event: Item added (id: ring of azura, count 1, now 1)']
 AZURA_POINT = (1017, 1296, 3552)     # 30 of the cavern's units before her, toward the door the player came by
 SPIRIT_LOCAL = (1009.35, 1325.375, 3552.0)
 RING_AT = (4039.3, 5281.6, 14279.2)
-AZURA_STEPS = 219   # tools/macro_library.py expands rung 83 to that many steps (each until's body once; the save
+AZURA_STEPS = 224   # tools/macro_library.py expands rung 83 to that many steps (each until's body once; the save
 #                     and load equivalence point and end of SAVE-LOAD-EQUIVALENCE-REGRESSION-76 one echo line each)
 
 

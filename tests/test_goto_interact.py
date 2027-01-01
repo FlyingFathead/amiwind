@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'engine' / 'aga' / 'src'
 UBSAN = ['-fsanitize=undefined', '-fno-sanitize-recover=all']
 REASONS = ('missing reference', 'not reached', 'no route', 'blocked', 'out of reach', 'refused', 'interrupted',
-           'nothing happened')
+           'nothing happened', 'obstructed')
 
 
 def code(name):
@@ -87,7 +87,7 @@ class PlayersOwnWay(unittest.TestCase):
         self.assertEqual(glue.count('ix.teleported=1;'), 2)
         self.assertEqual(tp.count('ix.teleported=1;'), 2)
         self.assertIn('return ix.teleported?"teleport-assisted":ix.fly_debug?"debug-assisted (dbg levitate)":\n'
-                      '           ix.route==IX_RK_GRID || ix.grid_used?"waypoint-assisted":"full gameplay";', glue)
+                      '           ix.route==IX_RK_GRID || ix.grid_used || ix.roads?"waypoint-assisted":"full gameplay";', glue)
         # dbg tp id counts every run before anything else, and is on its way only while its arrival is wanted
         tpid = uncommented(code('aw_tpplaces.c'))
         command = function(tpid, 'static void tp_id_command(void){')
@@ -195,7 +195,7 @@ class PlayersOwnWay(unittest.TestCase):
         # the door's load started, and the run said nothing happened; the watch now adds each frame's time, at most
         # AW_IX_FRAME_CAP, from the use on, and starts again over a load
         glue = uncommented(code('aw_interact.c'))
-        used = function(glue, 'static void used_frame(edict_t *p){')
+        used = function(glue, 'static void used_frame(edict_t *p,usercmd_t *cmd){')
         count = used.index('ix.watched+=AW_InteractWatchStep(realtime-ix.watch_last);ix.watch_last=realtime;'
                            'ix.frames++;')
         self.assertLess(count, used.index('if(host_framecount<ix.used_frame+2)return;'))
@@ -207,6 +207,26 @@ class PlayersOwnWay(unittest.TestCase):
         self.assertIn('#define AW_IX_FRAME_CAP 0.1\n', code('aw_interact.h'))
         # the host's own longest step is the same tenth of a second
         self.assertIn('if (host_frametime > 0.1)\n            host_frametime = 0.1;', code('host.c'))
+
+    def test_a_used_hinged_door_is_read_by_its_leaf_and_never_by_its_open_flag(self):
+        # DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: the open flag is up from the press on (aw_hinged_door.c use_door), so a leaf
+        # held against the player was told "door opened" and VERIFIED. The behaviour runs on the real glue:
+        # tests/test_fightback_glue.py; the rule: tests/aga_goto_test.c
+        glue = uncommented(code('aw_interact.c'))
+        look = function(glue, 'static void look(aw_ix_seen_t *s){')
+        self.assertIn('AW_HingedDoorPose((unsigned)ix.reference,&amount,&dir,&s->held)', look)
+        self.assertIn('s->door=AW_InteractLeaf(amount,dir);', look)
+        self.assertNotIn('aw_door_open(', glue)
+        used = function(glue, 'static void used_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertLess(used.index('ix.bits|=AW_InteractChanges('), used.index('if(leaf_wait(p,cmd,&now))return;'))
+        self.assertLess(used.index('if(leaf_wait(p,cmd,&now))return;'), used.index('ix.first_change=ix.leaf_at?'))
+        self.assertIn('fail("obstructed","turned to %d of 90 degrees and is held there by %s', used)
+        wait = function(glue, 'static int leaf_wait(edict_t *p,usercmd_t *cmd,const aw_ix_seen_t *now){')
+        self.assertIn('cmd->forwardmove=-walk_speed();', wait)     # the player's own back key, as door_frame's
+        self.assertIn('!AW_FightEdgeAhead(p,-Q_CosRad(yaw),-Q_SinRad(yaw),AW_IX_LEAF_REACH)', wait)
+        self.assertNotIn('press_use', wait)                       # a second use would turn the leaf back
+        face = function(glue, 'static void face_frame(edict_t *p){')
+        self.assertLess(face.index('ix.leaf_at=0;ix.leaf_backed=0;'), face.index('stage(IX_USED);'))
 
     def test_an_object_measured_by_the_focuss_own_box_first(self):
         """INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74: an object is measured by the box the use
@@ -671,8 +691,8 @@ class NoticeAndEffect(unittest.TestCase):
 
     def test_quiet_changes_never_end_or_shorten_the_watch(self):
         glue = uncommented(code('aw_interact.c'))
-        used = function(glue, 'static void used_frame(edict_t *p){')
-        self.assertIn('if((ix.bits&~AW_IX_QUIET) && !ix.first_change)ix.first_change=realtime;', used)
+        used = function(glue, 'static void used_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('if((ix.bits&~AW_IX_QUIET) && !ix.first_change)ix.first_change=ix.leaf_at?ix.leaf_at:realtime;', used)
         self.assertNotIn('if(ix.bits && !ix.first_change)', used)
         self.assertIn('#define AW_IX_QUIET (AW_IX_NOTICE|AW_IX_EFFECT)', code('aw_interact.h'))
         rules = uncommented(code('aw_interact_rules.c'))
@@ -690,7 +710,7 @@ class NoticeAndEffect(unittest.TestCase):
 
     def test_the_done_line_carries_the_notice_and_the_effects_words(self):
         glue = uncommented(code('aw_interact.c'))
-        used = function(glue, 'static void used_frame(edict_t *p){')
+        used = function(glue, 'static void used_frame(edict_t *p,usercmd_t *cmd){')
         self.assertLess(used.index('ix.bits|=AW_InteractChanges(&ix.before,&now);'), used.index('quiet_words(&now);'))
         self.assertIn('Q_snprintf(outcome,sizeof(outcome),"%s%s%s",AW_InteractOutcome(main),*words?": ":"",words);\n'
                       '    finish(outcome,detail);', used)
@@ -1203,7 +1223,7 @@ class DoorIntoItsOwnMap(unittest.TestCase):
 
     def test_the_watch_keeps_the_load_it_saw_and_judges_with_it(self):
         glue = uncommented(code('aw_interact.c'))
-        used = function(glue, 'static void used_frame(edict_t *p){')
+        used = function(glue, 'static void used_frame(edict_t *p,usercmd_t *cmd){')
         keep, watch = 'if(now.loading)ix.loaded=1;', 'if(now.loading){ix.stage_at=realtime;ix.watched=0;ix.frames=0;return;}'
         self.assertLess(used.index('look(&now);'), used.index(keep))
         self.assertLess(used.index(keep), used.index(watch))

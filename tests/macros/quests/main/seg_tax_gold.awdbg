@@ -1,0 +1,38 @@
+#% macro 1
+#% what: The dead tax collector's body near Seyda Neen searched: his 200 gold and the tax record taken, the purse read before and after, his script's journal line read apart
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map seyda exterior base cell "-3,-9" region "Bitter Coast Region" local -2063.2 1037.4 45.5 global -19516.9 -67530.4 181.9 ref 288981 object "processus vitellius"
+#% expect: map seyda; item gold_001 >= 200; item bk_seydaneentaxrecord = 1; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage taxgold of quests/main/from_sharn_errand_to_tax_gold: from a stand by the
+# body (NPC "processus vitellius", reference 288981, placed dead), searched as a player searches it: dbg npcloot walks
+# to it, presses the use key with the body in its focus, takes the two stacks named in the body's own window (gold_001
+# x200, bk_seydaneentaxrecord x1) and closes the window. His clothes stay on him.
+# What decides: player->getitemcount gold_001 before and after, its two console lines 200 apart, not more and not less
+# (tools/quest_ladder.py, spec purse_rise). The journal line is another matter and is read apart: his record's script
+# (processusScript) takes the use, writes MV_DeadTaxman 10 while it is lower and opens the body with Activate, so the
+# line comes with the use, whether or not any gold is taken. The gold and the record have no owner (no bounty).
+echo ladder taxgold: the body of Processus Vitellius searched, reference 288981, for his 200 gold and the tax record
+assert map seyda
+assert item bk_seydaneentaxrecord = 0
+player->getitemcount gold_001
+waitfor line "getitemcount gold_001 -> " timeout 10
+dbg npcloot 288981 gold_001 bk_seydaneentaxrecord
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg screenshot taxgold-searched
+player->getitemcount gold_001
+waitfor line "getitemcount gold_001 -> " timeout 10
+assert screen game
+assert item bk_seydaneentaxrecord = 1
+waitfor journal MV_DeadTaxman = 10 timeout 30
+assert bounty = 0
+assert health > 0

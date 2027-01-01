@@ -71,7 +71,8 @@ typedef char lt_header_is_24_bytes[sizeof (lt_ring_t) == 24 + 64 * LT_ENTRIES ? 
 int aw_loadtrace_on;
 /* ROOM-FIRST-LOAD-SLOW-67 (fix 3): aw_spike.h AW_DiskFseek's switch and counts. 1 (the default, console aw_seek_same,
  * read at every load phase): a seek to the place a read-only stream already stands at is not passed on to the C
- * library, which would drop its buffer and ask AmigaDOS; 0: every seek is passed on (the method up to v0.0.72-dev9).
+ * library, which would drop its buffer and ask AmigaDOS, and one elsewhere fills the buffer from the start of a sector
+ * (FILE-LOOKUPS-FEWER-SHORTER-79); 0: every seek is passed on (the method up to v0.0.72-dev9).
  * The seeks passed on and kept since the last scene are printed when a scene is ready. */
 int aw_seek_same = 1;
 unsigned long aw_seeks_asked, aw_seeks_kept;
@@ -184,6 +185,17 @@ void AW_LoadTraceStage (const char *phase, int cvar_on)
 		Con_Printf ("Seeks since the last scene: %lu passed to the file system, %lu kept (the stream stood there)\n",
 			aw_seeks_asked, aw_seeks_kept);
 		aw_seeks_asked = aw_seeks_kept = 0;
+#ifndef AW_LOADTRACE_HOST_TEST
+		/* FILE-LOOKUPS-FEWER-SHORTER-79: the files' names searched on the disk, and the searches saved */
+		{
+			extern unsigned long aw_files_kept;		/* aw_fopenbuf.c */
+			static unsigned long finds;
+			Con_Printf ("Files since the last scene: %lu looked up by name, %lu handed on (the file closed last, asked again)\n",
+				aw_file_finds - finds, aw_files_kept);
+			finds = aw_file_finds;
+			aw_files_kept = 0;
+		}
+#endif
 	}
 	copy_tail (stage, sizeof (stage), phase);
 	if (!strcmp (phase, "outgoing") || !strcmp (phase, "before-bsp"))

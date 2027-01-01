@@ -1,0 +1,23 @@
+#% macro 1
+#% what: One piece of the way round the inner wall of the tomb's upper level, to X Y (map local units), walked on the path grid
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 513.0 1616.0 3504.0
+#% expect: in-play
+#% budget: 150
+#% last-pass: unrecorded
+#% args: X Y
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_pass X Y. The way in (344 1888) and the corner above the
+# stairs (513 1616) are 320 units apart in a straight line and 1400 on foot, round the inner wall. A walk that is given the
+# one from the other tries the short way first, into a dead end by 632 1753, and backs out of it three times, its limit
+# (100 s on the engine). In pieces of at most 200 units, along the way the path grid gives, there is no short way to try.
+# A piece that ends short is no stop here: the next one starts from where he stands, and the plain walk after the last
+# (quests/main/seg_tomb_trial_piece) or the door's leg fails when he is not there.
+dbg goto point $1 $2 3520 walk path
+waitfor line "goto: done" timeout 120

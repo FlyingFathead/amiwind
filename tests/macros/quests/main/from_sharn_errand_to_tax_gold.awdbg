@@ -1,0 +1,402 @@
+#% macro 1
+#% what: From the save sharn_errand: the road to Pelagiad and its silver axe, the crossroads east of Seyda Neen, then the walk to the dead tax collector and his 200 gold, kept over the save tax_gold
+#% title: Tax collector's gold
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save sharn_errand from quests/main/from_sharn_orders_to_sharn_errand
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -128.0 -96.0 -32.0 ref 41910 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
+#% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2571.3 -1635.2 210.9 global -10194.8 -18828.8 843.7 ref 323901 object active_sign_balmora_01
+#% place: map vf0940 exterior base cell "-1,-3" region "West Gash Region" local -760.5 376.8 242.9 global -7137.9 -18972.9 971.7 ref 363253 object active_sign_balmora_01
+#% place: map vf0939 exterior base cell "-1,-4" region "Ascadian Isles Region" local -431.7 649.9 159.2 global -5822.9 -26072.5 636.7 ref 341563 object active_sign_balmora_02
+#% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local -139.2 232.1 242.6 global -4652.8 -52319.5 970.3 ref 363568 object active_sign_balmora_02
+#% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local 588.8 -990.0 324.2 global -1740.8 -57208.0 1297.0 ref 6130 object active_sign_balmora_01
+#% place: map vf1017 exterior base cell "0,-7" region "Ascadian Isles Region" local -316.7 -928.0 411.0 global 2829.2 -56960.0 1644.0 ref 3376 object ex_common_door_01
+#% place: map ri17582fcd43 interior base cell "Pelagiad, Mebestien Ence: Trader" local 129.5 -82.9 191.2 ref 368078 object "mebestian ence"
+#% place: map ri17582fcd43 interior base cell "Pelagiad, Mebestien Ence: Trader" local 218.6 -40.8 189.1 ref 368294 object in_c_door_wood_square
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3282.8 1084.2 184.3 global 1867.1 -67343.4 737.3 ref 341492 object active_sign_balmora_02
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7024 -19120 855
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7024 -19280 837
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -5072 -21552 1079
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -5008 -22128 1014
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4112 -23312 732
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4080 -23536 725
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4048 -23760 723
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5840 -25904 478
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5680 -25968 553
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5616 -25936 566
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5392 -26064 616
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5008 -26384 866
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4912 -26480 905
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4848 -26640 950
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4880 -26672 977
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4848 -26704 1007
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4944 -26800 1088
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4880 -26864 1147
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27120 1364
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27152 1396
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27184 1427
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27216 1459
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27248 1490
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27280 1522
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27312 1553
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27344 1585
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27376 1616
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27408 1648
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27440 1679
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27472 1711
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27504 1742
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27536 1774
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27568 1805
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27600 1837
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5296 -28720 2040
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5360 -30000 1672
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5360 -30672 1354
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5328 -31792 896
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5296 -32976 548
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5584 -33296 563
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5680 -33520 515
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5808 -33968 512
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5840 -34000 518
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5904 -35408 689
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -6576 -39440 279
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -6576 -42032 360
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -6128 -42736 406
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -6032 -42832 421
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -5648 -46896 387
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5520 -50672 1098
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5328 -51664 991
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5296 -51728 992
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4816 -52304 873
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22256 -14064 504
+#% place: exterior base cell "-3,-3" region "West Gash Region" global -18896 -19856 213
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10480 -18832 611
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10032 -18736 783
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7472 -18736 758
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7312 -18896 763
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4592 -52496 809
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3824 -54224 813
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3184 -55120 795
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1520 -57200 1154
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -432 -57136 1245
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 592 -57072 1319
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2608 -56880 1522
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2800 -56848 1529
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2640 -56880 1523
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2576 -56944 1519
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2576 -57072 1515
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2608 -57104 1515
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 2608 -57392 1503
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 2640 -57456 1491
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 2576 -58352 1309
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 2512 -58704 1237
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 1424 -60560 795
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 1456 -64624 537
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1680 -66864 606
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1776 -67184 643
+#% place: map seyda exterior base cell "-3,-9" region "Bitter Coast Region" local -2063.2 1037.4 45.5 global -19516.9 -67530.4 181.9 ref 288981 object "processus vitellius"
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -272 -68784 1251
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -400 -68912 1265
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -464 -68976 1272
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -784 -69200 1227
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -1872 -70288 789
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -1904 -70320 777
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -2064 -70352 749
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -2800 -70352 646
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3024 -70224 628
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3056 -70192 630
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3120 -70128 623
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3632 -70000 484
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3664 -69968 479
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3824 -69744 456
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -3888 -69680 450
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -4016 -69552 443
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -4624 -69232 345
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -4816 -69168 293
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -6192 -69328 77
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -6544 -69264 76
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -6576 -69232 71
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -6704 -69104 71
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -6832 -68976 102
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7120 -67472 191
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7408 -67312 225
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7440 -67280 223
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7632 -67248 224
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7728 -67216 236
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -7856 -67120 233
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -8144 -67024 268
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8272 -66960 299
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8400 -66832 341
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8528 -66704 395
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8720 -66576 453
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8752 -66544 467
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8944 -66416 466
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -8976 -66384 475
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9104 -66256 452
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9232 -66128 408
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9360 -66000 377
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9488 -65872 339
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9616 -65744 307
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9744 -65616 277
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -9808 -65584 275
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -10800 -65552 249
+#% place: exterior base cell "-2,-8" region "Bitter Coast Region" global -11792 -65520 271
+#% place: exterior base cell "-2,-8" region "Bitter Coast Region" global -13744 -65488 237
+#% place: exterior base cell "-2,-8" region "Bitter Coast Region" global -14224 -65488 271
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -17584 -66672 354
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -18064 -66768 277
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -18320 -66896 219
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -18768 -66864 165
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -18896 -66992 143
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -19344 -67408 173
+#% expect: map seyda; journal A1_4_MuzgobInformant = 12; item gold_001 >= 200; item bk_seydaneentaxrecord = 1; health > 0
+#% budget: 6000
+#% last-pass: unrecorded
+#% saves: tax_gold
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the gold for the armour the character needs in Andrano Ancestral Tomb, fetched as a
+# player fetches it. The played rung 5 (quests/main/tomb_walk_to_llevule_skull) comes to the tomb with no armour and
+# about 33 gold. Processus Vitellius, the tax collector killed near Seyda Neen (NPC "processus vitellius", reference
+# 288981, cell -3,-9, placed dead), carries 200 gold and his tax record (bk_seydaneentaxrecord, value 0).
+# The start and the road up to the crossroads are that rung's own, step for step: the stages start, tombway, shoproad,
+# axebuy, tombkit and crossroads (its header says where each comes from); the silver war axe stays bought before the
+# body, so the purse the body adds to is the one that purchase left. Then:
+#   taxroad   three legs from the crossroads' signpost (341492) to the shore by the body, every leg on foot by the run
+#             key: over the hill to the low ground of cell -1,-9, north round Seyda Neen, and west to 210 units from the
+#             body. No road of the waypoint library leads to the body: the nearest, seyda_neen_to_hla_oad, passes 5789 units
+#             from it, and the roads about Seyda Neen are drawn, none verified. tools/walk_route.py planned the walk on
+#             the v0.0.79-dev1 build's standing hull: 54 points, 25125 units, the steepest stretch 35 degrees, no
+#             stretch without a floor, every stretch judged by the engine's own route rules.
+#   taxgold   quests/main/seg_tax_gold: the body searched, the 200 gold and the tax record taken, the purse read before
+#             and after. Its script writes MV_DeadTaxman 10 on the use, the entry of another quest (Death of a Taxman),
+#             which is left there: nothing of it is asked of the main quest, and its ring is not looked for.
+#   goldkept  quests/main/seg_kept_tax_gold: the state over the waypoint save tax_gold.
+# tools/quest_ladder.py judges it (QUESTS): the walk's legs and the gold apart, a pass of one never standing for the
+# other.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sharn_errand
+call quests/main/seg_walked_door_leg tombway 1 7 41910 balmora "the Mages Guild's door to the street, reference 41910" tomb_guild_out
+echo ladder tombway: leg 2 of 7, the bridge over the Odai south of Balmora by the library's road, cell -3,-3
+call quests/main/seg_waypoint guild_to_arkngthand "run path to 38"
+echo ladder tombway: leg 3 of 7, the Balmora signpost east of Balmora, reference 323901, cell -2,-3
+call quests/main/seg_waypoint guild_to_arkngthand "run path from 39 to 63"
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 323901 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder tombway: leg 4 of 7, the Balmora signpost of Fort Moonmoth, reference 363253, cell -1,-3
+call quests/main/seg_road_point -10032 -18736 783
+call quests/main/seg_road_point -7472 -18736 758
+call quests/main/seg_road_point -7312 -18896 763
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 363253 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder tombway: leg 5 of 7, the Balmora signpost south of Fort Moonmoth, reference 341563, cell -1,-4
+call quests/main/seg_road_point -7024 -19120 855
+call quests/main/seg_road_point -7024 -19280 837
+call quests/main/seg_road_point -5072 -21552 1079
+call quests/main/seg_road_point -5008 -22128 1014
+call quests/main/seg_road_point -4112 -23312 732
+call quests/main/seg_road_point -4080 -23536 725
+call quests/main/seg_road_point -4048 -23760 723
+call quests/main/seg_road_point -5840 -25904 478
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 341563 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder tombway: leg 6 of 7, the Balmora signpost north-west of Pelagiad, reference 363568, cell -1,-7
+call quests/main/seg_road_point -5680 -25968 553
+call quests/main/seg_road_point -5616 -25936 566
+call quests/main/seg_road_point -5392 -26064 616
+call quests/main/seg_road_point -5008 -26384 866
+call quests/main/seg_road_point -4912 -26480 905
+call quests/main/seg_road_point -4848 -26640 950
+call quests/main/seg_road_point -4880 -26672 977
+call quests/main/seg_road_point -4848 -26704 1007
+call quests/main/seg_road_point -4944 -26800 1088
+call quests/main/seg_road_point -4880 -26864 1147
+call quests/main/seg_road_point -5136 -27120 1364
+call quests/main/seg_road_point -5104 -27152 1396
+call quests/main/seg_road_point -5136 -27184 1427
+call quests/main/seg_road_point -5104 -27216 1459
+call quests/main/seg_road_point -5136 -27248 1490
+call quests/main/seg_road_point -5104 -27280 1522
+call quests/main/seg_road_point -5136 -27312 1553
+call quests/main/seg_road_point -5104 -27344 1585
+call quests/main/seg_road_point -5136 -27376 1616
+call quests/main/seg_road_point -5104 -27408 1648
+call quests/main/seg_road_point -5136 -27440 1679
+call quests/main/seg_road_point -5104 -27472 1711
+call quests/main/seg_road_point -5136 -27504 1742
+call quests/main/seg_road_point -5104 -27536 1774
+call quests/main/seg_road_point -5136 -27568 1805
+call quests/main/seg_road_point -5104 -27600 1837
+call quests/main/seg_road_point -5296 -28720 2040
+call quests/main/seg_road_point -5360 -30000 1672
+call quests/main/seg_road_point -5360 -30672 1354
+call quests/main/seg_road_point -5328 -31792 896
+call quests/main/seg_road_point -5296 -32976 548
+call quests/main/seg_road_point -5584 -33296 563
+call quests/main/seg_road_point -5680 -33520 515
+call quests/main/seg_road_point -5808 -33968 512
+call quests/main/seg_road_point -5840 -34000 518
+call quests/main/seg_road_point -5904 -35408 689
+call quests/main/seg_road_point -6576 -39440 279
+call quests/main/seg_road_point -6576 -42032 360
+call quests/main/seg_road_point -6128 -42736 406
+call quests/main/seg_road_point -6032 -42832 421
+call quests/main/seg_road_point -5648 -46896 387
+call quests/main/seg_road_point -5520 -50672 1098
+call quests/main/seg_road_point -5328 -51664 991
+call quests/main/seg_road_point -5296 -51728 992
+call quests/main/seg_road_point -4816 -52304 873
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 363568 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder tombway: leg 7 of 7, the Balmora signpost west of Pelagiad, reference 6130, cell -1,-7
+call quests/main/seg_road_point -4592 -52496 809
+call quests/main/seg_road_point -3824 -54224 813
+call quests/main/seg_road_point -3184 -55120 795
+call quests/main/seg_road_point -1520 -57200 1154
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 6130 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder shoproad: leg 1 of 2, the street door of Mebestien Ence: Trader in Pelagiad, reference 3376, cell 0,-7
+call quests/main/seg_road_point -432 -57136 1245
+call quests/main/seg_road_point 592 -57072 1319
+call quests/main/seg_road_point 2608 -56880 1522
+call quests/main/seg_road_point 2800 -56848 1529
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 3376 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+call quests/main/seg_door_leg shoproad 2 2 3376 ri17582fcd43 "into Mebestien Ence: Trader through its door, reference 3376"
+call quests/main/seg_buy_silver_axe
+call quests/main/seg_tomb_kit
+call quests/main/seg_walked_door_leg crossroads 1 2 368294 vf1017 "the door out of Mebestien Ence: Trader, reference 368294" r7-shop-out
+echo ladder crossroads: leg 2 of 2, the Balmora signpost at the crossroads, reference 341492, cell 0,-9
+call quests/main/seg_road_point 2640 -56880 1523
+call quests/main/seg_road_point 2576 -56944 1519
+call quests/main/seg_road_point 2576 -57072 1515
+call quests/main/seg_road_point 2608 -57104 1515
+call quests/main/seg_road_point 2608 -57392 1503
+call quests/main/seg_road_point 2640 -57456 1491
+call quests/main/seg_road_point 2576 -58352 1309
+call quests/main/seg_road_point 2512 -58704 1237
+call quests/main/seg_road_point 1424 -60560 795
+call quests/main/seg_road_point 1456 -64624 537
+call quests/main/seg_road_point 1680 -66864 606
+call quests/main/seg_road_point 1776 -67184 643
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 341492 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder taxroad: leg 1 of 3, over the hill west of the crossroads to the low ground, global -6192 -69328 77, cell -1,-9
+call quests/main/seg_road_point -272 -68784 1251
+call quests/main/seg_road_point -400 -68912 1265
+call quests/main/seg_road_point -464 -68976 1272
+call quests/main/seg_road_point -784 -69200 1227
+call quests/main/seg_road_point -1872 -70288 789
+call quests/main/seg_road_point -1904 -70320 777
+call quests/main/seg_road_point -2064 -70352 749
+call quests/main/seg_road_point -2800 -70352 646
+call quests/main/seg_road_point -3024 -70224 628
+call quests/main/seg_road_point -3056 -70192 630
+call quests/main/seg_road_point -3120 -70128 623
+call quests/main/seg_road_point -3632 -70000 484
+call quests/main/seg_road_point -3664 -69968 479
+call quests/main/seg_road_point -3824 -69744 456
+call quests/main/seg_road_point -3888 -69680 450
+call quests/main/seg_road_point -4016 -69552 443
+call quests/main/seg_road_point -4624 -69232 345
+call quests/main/seg_road_point -4816 -69168 293
+call quests/main/seg_road_point -6192 -69328 77
+waitfor loaded timeout 300
+echo ladder taxroad: leg 2 of 3, north round Seyda Neen, global -14224 -65488 271, cell -2,-8
+call quests/main/seg_road_point -6544 -69264 76
+call quests/main/seg_road_point -6576 -69232 71
+call quests/main/seg_road_point -6704 -69104 71
+call quests/main/seg_road_point -6832 -68976 102
+call quests/main/seg_road_point -7120 -67472 191
+call quests/main/seg_road_point -7408 -67312 225
+call quests/main/seg_road_point -7440 -67280 223
+call quests/main/seg_road_point -7632 -67248 224
+call quests/main/seg_road_point -7728 -67216 236
+call quests/main/seg_road_point -7856 -67120 233
+call quests/main/seg_road_point -8144 -67024 268
+call quests/main/seg_road_point -8272 -66960 299
+call quests/main/seg_road_point -8400 -66832 341
+call quests/main/seg_road_point -8528 -66704 395
+call quests/main/seg_road_point -8720 -66576 453
+call quests/main/seg_road_point -8752 -66544 467
+call quests/main/seg_road_point -8944 -66416 466
+call quests/main/seg_road_point -8976 -66384 475
+call quests/main/seg_road_point -9104 -66256 452
+call quests/main/seg_road_point -9232 -66128 408
+call quests/main/seg_road_point -9360 -66000 377
+call quests/main/seg_road_point -9488 -65872 339
+call quests/main/seg_road_point -9616 -65744 307
+call quests/main/seg_road_point -9744 -65616 277
+call quests/main/seg_road_point -9808 -65584 275
+call quests/main/seg_road_point -10800 -65552 249
+call quests/main/seg_road_point -11792 -65520 271
+call quests/main/seg_road_point -13744 -65488 237
+call quests/main/seg_road_point -14224 -65488 271
+waitfor loaded timeout 300
+echo ladder taxroad: leg 3 of 3, west to the shore by the body of Processus Vitellius, global -19344 -67408 173, cell -3,-9
+call quests/main/seg_road_point -17584 -66672 354
+call quests/main/seg_road_point -18064 -66768 277
+call quests/main/seg_road_point -18320 -66896 219
+call quests/main/seg_road_point -18768 -66864 165
+call quests/main/seg_road_point -18896 -66992 143
+call quests/main/seg_road_point -19344 -67408 173
+waitfor loaded timeout 300
+call quests/main/seg_tax_gold
+call quests/main/seg_kept_tax_gold
+call quests/main/seg_end

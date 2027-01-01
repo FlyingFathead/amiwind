@@ -285,7 +285,8 @@ class EngineWiringTests(unittest.TestCase):
         self.assertLess(box.index('keep();'), box.index('AW_UIBox(BOX_X,BOX_Y,BOX_W,BOX_H);'))
         self.assertIn('free(backdrop);backdrop=NULL;', box)
         screen = code('screen.c')
-        self.assertIn('if(!(aw_listbox_restore && aw_listbox_restore ()))\n'
+        # the list box's copy first, then that of the ship's windows (NAME-ENTRY-KEYS-SLOW-LOW-FPS-79), black last
+        self.assertIn('if(!(aw_listbox_restore && aw_listbox_restore ()) && !AW_StillViewRestore ())\n'
                       '            AW_UIFill(0,0,vid.width,vid.height,AW_UIColor(0,0,0));', screen)
 
     def test_built_into_the_engine_and_the_image(self):

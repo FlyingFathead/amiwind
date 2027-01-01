@@ -3,6 +3,7 @@
 #include "aw_menudelay.h"
 #include "amiwind_version.h"
 #include "aw_miniwind.h"
+#include "aw_arena_menu.h"
 #include <assert.h>
 keydest_t key_dest;qboolean keydown[256];viddef_t vid;server_t sv;int scr_copyeverything;
 char *keybindings[256];
@@ -37,7 +38,7 @@ static void (*title_cmd)(void);static int test_argc=1;static const char *test_ar
 static char title_label[64];
 /* MENU-TEXT-LEFT-OF-TRIANGLE-77: where the labels of the title menu (the first 6) and of the pause menu (the last 6) were
  * last drawn: their text box's x and width (-1: not drawn since the test cleared it) */
-#define WATCHED 12
+#define WATCHED 12   /* (the pause menu's own Extras has the title row's name: check_extras) */
 static const char *const watched_names[WATCHED]={"New game","Load game","Options","Credits","Exit game","Extras",
     "Return To Game","New Game","Save Game","Load Game","Options Menu","Exit Game"};
 static int watched_x[WATCHED],watched_w[WATCHED];
@@ -73,13 +74,28 @@ static float click_sound=1;
 /* Prefs > Always use best attack (aw_combat_best_attack, BEST-ATTACK-OPTION-62: off by default, the original's). */
 static float best_attack=0;
 static int best_writes;
+/* Extras > Vivec Arena (MULTIPLAYER-ARENA-DUEL-76): the Arena's reasons as aw_arena.c words them (no game, a duel open,
+ * or the one the test gives), how often it was asked and for what */
+static const char *arena_why;static int arena_asks,arena_duel;
+static const char arena_no_game[]="The Arena needs a game in progress. Start or load one first, then open Extras from the menu in play.";
 #ifdef AW_PIT_LINK
+/* the saved serial speed (aw_pit_game.inc) */
+static cvar_t arena_baud={AW_PIT_BAUD_NAME,"38400",true,false,38400};
+int AW_PitBaud(void){int v=(int)arena_baud.value;return v==19200 || v==9600?v:38400;}
 static int pit_owns,best_y,reason_y;
 int AW_PitOwnsInput(void){return pit_owns;}
 static int pit_playing,pit_left;
 int AW_PitPlaying(void){return pit_playing;}
 void AW_GalleryArenaLeave(void){assert(key_dest==key_game && pit_owns);pit_left++;pit_owns=pit_playing=0;}
 #endif
+const char *AW_ArenaRefusal(int duel){
+    arena_asks++;arena_duel=duel;
+    if(!sv.active)return arena_no_game;
+#ifdef AW_PIT_LINK
+    if(pit_owns)return "A cable duel is already open. Leave it first.";
+#endif
+    return arena_why;
+}
 /* Prefs > Plant and mushroom picking (aw_plant_pick, PLANT-PICK-DIRECT-DEFAULT-69: 1 AmiWind by default, 0 Original). */
 static float plant_pick=1;
 /* Prefs > Alchemy window (aw_alchemy_layout, aw_alchemy.c, ALCHEMY-WINDOW-V2-ICONS-74: 0 Text by default, 1 Pictures). */
@@ -125,6 +141,9 @@ float Cvar_VariableValue(char *name){
 void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&effectsvolume,&dialoguevolume};int i;
     if(!strncmp(name,"aw_title_",9)){cvar_t *v;for(v=cvar_vars;v && strcmp(v->name,name);v=v->next){}assert(v);v->value=value;return;}
     if(!strcmp(name,"aw_stolenhint")){assert(value==0 || value==1);stolenhint.value=value;return;}
+#ifdef AW_PIT_LINK
+    if(!strcmp(name,AW_PIT_BAUD_NAME)){assert(value==19200 || value==38400);arena_baud.value=value;return;}
+#endif
     if(!strcmp(name,"aw_cull")){assert(value==1 || value==3 || value==4 || value==6);far_detail=value;far_sets++;return;}
     if(!strcmp(name,"aw_tree_crowns")){assert(value==0 || value==1 || value==2);tree_crowns=value;return;}
     if(!strcmp(name,"m_pitch")){pitch_value=value;return;}
@@ -170,7 +189,19 @@ void Con_Printf(char *fmt,...){
 /* AMIWIND-CREDITS-PAGE-77: the credits file is the one the run names (argv), opened as the engine opens a game file;
  * every opening counted (the engine reads it once a session) */
 static const char *credits_path;static int credits_opens;
+/* MULTIPLAYER-ARENA-DUEL-76: the Duel page's picture, the file config/arena-duel.awb while picture_path names it and an
+ * image without it while it is NULL (every check but check_duel_page's); the interface's palette hook, its black palette
+ * and the pointer drawn through the picture's colours (aw_ui.c) */
+static const char *picture_path;static int picture_opens;
+int host_framecount;byte *host_basepal;byte *(*aw_picture_palette)(void);static byte black_colours[768];
+byte *AW_UIBlackPalette(void);byte *AW_UIBlackPalette(void){return black_colours;}
+int AW_UICursorColours(byte *used);int AW_UICursorColours(byte *used){used[7]=1;return 1;}
 int COM_FOpenFile(char *name,FILE **f){
+ if(!strcmp(name,"arena-duel.awb")){
+  long n;picture_opens++;*f=picture_path?fopen(picture_path,"rb"):NULL;
+  if(!*f)return -1;
+  fseek(*f,0,SEEK_END);n=ftell(*f);fseek(*f,0,SEEK_SET);return (int)n;
+ }
  if(!strcmp(name,"amiwind-credits.txt")){
   long n;credits_opens++;*f=credits_path?fopen(credits_path,"rb"):NULL;
   if(!*f)return -1;
@@ -195,8 +226,16 @@ void Cbuf_AddText(char *s){if(!strcmp(s,"quit\n"))quit++;else{strcpy(queued,s);c
  * wrapped questions (the box pipeline) and the Paused caption's switch (aw_ui.c aw_menu_paused_caption) */
 static char drawn[4096];static int logos,paused_caption=1;
 static void note(const char *s){size_t d=strlen(drawn),n=strlen(s);if(d+n+2<sizeof(drawn)){memcpy(drawn+d,s,n);drawn[d+n]='|';drawn[d+n+1]=0;}}
+static int lines_fit;   /* the Extras checks: a text's lines are counted as aw_ui.c wraps them */
+int AW_UIWidth(const char *s);
 void AW_UICenteredLinesUpTo(int x,int y,int w,int h,const char *s,int most){
- assert(x>=0 && y>=0 && x+w<=320 && y+h<=200 && most>=1);note(s);}
+ assert(x>=0 && y>=0 && x+w<=320 && y+h<=200 && most>=1);note(s);
+ if(lines_fit){
+  char line[256];const char *p=s;int n=0;
+  while(*p){p=AW_UILine(p,w-16,line,sizeof(line));assert(AW_UIWidth(line)<=w-16);n++;}
+  assert(n<=most && n*(ui_font_size?ui_font_size+2:10)<=h);
+ }
+}
 int AW_UIPausedCaption(void){return paused_caption;}
 int AW_UIBackground(void){return 1;}int AW_UILogo(int x,int y){assert(x==60 && y==10);logos++;return 1;}
 /* AMIWIND-CREDITS-PAGE-77: the UI font's advance at each size, one width for every letter (14 px: 7, as every other
@@ -261,8 +300,13 @@ int AW_UICursorType(void){return cursor_kind;}
 void AW_UICursorTypeSet(int type){assert(type==1 || type==2);cursor_kind=type;}
 static int cursor_x,cursor_y;   /* where the pointer was last drawn */
 int AW_UICursor(int x,int y){assert(x>=0 && x<320 && y>=0 && y<200);cursor_calls++;cursor_x=x;cursor_y=y;return cursor_kind==2 && cursor_art;}
+static int picture_cursors;   /* ... and in the Duel page's colours */
+int AW_UICursorMapped(int x,int y,const byte *colours);
+int AW_UICursorMapped(int x,int y,const byte *colours){assert(colours);picture_cursors++;cursor_x=x;cursor_y=y;return 1;}
 static char sens_value[16],help[64];static int photo_colour,tabs_drawn,audio_draws,boxes,full_box,preview_x,previews;
 static int extras_colour=-1;   /* EXTRAS-MENU-54: the ink of the Extras row's label as drawn */
+/* the rows of the pause menu and of the Extras pages as drawn (x 44, 232 wide), and the caption's lines above them */
+static struct{char text[64];int y,h,c;} menu_drawn[16];static int menu_drawn_n;
 /* AMIWIND-CREDITS-PAGE-77: the credits pages' rows drawn (at x 16, 276 wide: the group's text column), each fitting */
 static struct{char text[128];int y,h;} credit_rows[64];static int credit_count;
 void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+h<=200 && x>=0 && x+w<=320);note(s);
@@ -270,6 +314,9 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  /* (kept from the last reset: draw_credits and seen() reset it before the draw they read, at most 8 rows a draw) */
  if(x==16 && w==276){assert(AW_UIWidth(s)<=w && strlen(s)<128);
   if(credit_count<64){strcpy(credit_rows[credit_count].text,s);credit_rows[credit_count].y=y;credit_rows[credit_count].h=h;credit_count++;}}
+ if(x==44 && w==232){assert(AW_UIWidth(s)<=w-4);
+  if(menu_drawn_n<16){strcpy(menu_drawn[menu_drawn_n].text,s);menu_drawn[menu_drawn_n].y=y;menu_drawn[menu_drawn_n].h=h;
+   menu_drawn[menu_drawn_n].c=c;menu_drawn_n++;}}
  if(!strcmp(s,"Prefs") || !strcmp(s,"Controls") || !strcmp(s,"Video"))tabs_drawn++;
  if(!strcmp(s,"Audio")){tabs_drawn++;audio_draws++;}
  if(!strncmp(s,"Show crosshairs",15))strcpy(crosshair_label,s);
@@ -332,10 +379,11 @@ void AW_UIBox(int x,int y,int w,int h){assert(x>=0 && y>=0 && x+w<=320 && y+h<=2
 void AW_MusicTitle(void){}
 void AW_MusicTitleAfter(double seconds){(void)seconds;}
 void AW_MenuMouse(int,int);
+#define PAUSE_H 17   /* the pause menu's rows (seven since Extras: EXTRAS-MENU-54) */
 static void open_pause(void){M_Menu_Main_f();mx=160;my=63;}
 static void click(int x,int y){AW_MenuMouse(x-mx,y-my);mx=x;my=y;M_Keydown(K_MOUSE1);}
 /* Options opens on the tab row of the page last shown; a click picks a page. */
-static void open_options(void){open_pause();click(100,54+4*19+18);mx=160;my=100;M_Draw();}
+static void open_options(void){open_pause();click(100,54+4*PAUSE_H+PAUSE_H-1);mx=160;my=100;M_Draw();}
 static void page(int n){click(8+n*76+10,6+5);M_Draw();assert(highlight_y==9 && highlight_w==66);}   /* the tab is highlighted */
 static void wiggle(void){AW_MenuMouse(1,0);mx++;}
 static void down(int n){while(n--)M_Keydown(K_DOWNARROW);M_Draw();}
@@ -636,9 +684,9 @@ static void check_title_options(void){
  * arrows, its rail, its thumb held and dragged) move the window and never wrap, the selection kept in view (the row
  * under a shown pointer); a click on a row picks the row shown there; Options closed comes back to Options in view.
  * Fails on the code before (44aeb136ad): a box of five rows, 16 or 18 lines taller, its top at 108 or 98, no bar.
- * EXTRAS-MENU-54: the sixth row, Extras, greyed: shown by the wheel and the bar (the last window), drawn in
- * the disabled ink, and never selected by the keys, the wheel, the bar, the pointer or a click, which does nothing.
- * Fails on the code before (582e577df1): five rows, no Extras. */
+ * EXTRAS-MENU-54: the fifth row of six, Extras, is a row like the others since it opens the Vivec Arena's pages
+ * (MULTIPLAYER-ARENA-DUEL-76): the keys, the wheel, the bar, the pointer and a click reach it. Fails on the code before
+ * (e5f6f2aeae): greyed, never selected. */
 static void check_title_scroll(void){
  static const int sizes[]={0,12,14,16};
  int s,h,top,bar,before,opens,row;
@@ -652,10 +700,11 @@ static void check_title_scroll(void){
   assert(scroll_draws==1 && scroll_x==bar && scroll_y==top && scroll_h==4*h && scroll_total==6 && scroll_visible==4);
   assert(scroll_top==0 && scroll_x+10+4==8+title_box_w);   /* inside the frame: 4 lines from its right, as the rows from its left */
   assert(highlight_y==top);   /* New game */
-  /* the keys: Down to Credits, the window stays; Down past the greyed Extras to Exit game, the bottom row
-   * (TITLE-MENU-EXIT-LAST-78), the window scrolls to the last; Down wraps to New game and the window with it; Up wraps
-   * back to Exit game; Tab moves as Down */
+  /* the keys: Down to Credits, the window stays; Down to Extras, the window follows it; Down to Exit game, the bottom
+   * row (TITLE-MENU-EXIT-LAST-78), the window scrolls to the last; Down wraps to New game and the window with it; Up
+   * wraps back to Exit game; Tab moves as Down */
   down(3);assert(highlight_y==top+3*h && scroll_top==0);
+  extras_colour=-1;down(1);assert(highlight_y==top+3*h && scroll_top==1 && extras_colour==210);
   drawn[0]=0;down(1);assert(highlight_y==top+3*h && scroll_top==2);
   assert(strstr(drawn,"Options|Credits|Extras|Exit game|") && !strstr(drawn,"Load game"));
   down(1);assert(highlight_y==top && scroll_top==0);
@@ -663,13 +712,13 @@ static void check_title_scroll(void){
   M_Keydown(K_TAB);M_Draw();assert(highlight_y==top && scroll_top==0);
   /* the wheel, the pointer hidden (a key hides it): one row at a time, the selection kept in view, no wrap */
   up(1);
-  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* Credits: Exit game left the view */
-  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* Credits still */
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1 && highlight_y==top+3*h);   /* Extras: Exit game left the view */
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* Credits: so did Extras */
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* the first window: no wrap */
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* Credits stays selected */
   drawn[0]=0;extras_colour=-1;
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==2 && highlight_y==top+h);   /* Credits still */
-  assert(strstr(drawn,"Options|Credits|Extras|Exit game|") && extras_colour==114);   /* Extras seen, greyed */
+  assert(strstr(drawn,"Options|Credits|Extras|Exit game|") && extras_colour==210);   /* Extras seen, in the active ink */
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==2 && highlight_y==top+h);   /* the last window: no wrap */
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);
   /* the pointer shown over the first row shown: after the wheel the row under it is the selected one */
@@ -677,56 +726,55 @@ static void check_title_scroll(void){
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top);   /* New game under it now */
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top);   /* Load game again */
   /* the bar: its upper arrow steps up one row, its lower arrow down one; the rail below the thumb puts the thumb there
-   * (the last window, Extras in it, never selected) */
+   * (the last window: New game left the view, its first row, Options, is the nearest) */
   click(bar+5,top+4);M_Draw();assert(scroll_top==0);
   click(bar+5,top+4*h-4);M_Draw();assert(scroll_top==1);
   click(bar+5,top+4);M_Draw();assert(scroll_top==0);
   row=AW_UIScrollHit(bar+5,top+4*h-12,bar,top,4*h,6,4,0);assert(row==2);
-  click(bar+5,top+4*h-12);M_Draw();assert(scroll_top==2 && highlight_y!=top+2*h);
+  click(bar+5,top+4*h-12);M_Draw();assert(scroll_top==2 && highlight_y==top);
   click(bar+5,top+4);M_Draw();assert(scroll_top==1);
   /* the thumb held (a press on it does not move it) and dragged up past the bar's top: the first window; down past its
    * bottom: the last; released, a move scrolls nothing */
   click(bar+5,top+2*h);M_Draw();assert(scroll_top==1);
   keydown[K_MOUSE1]=true;
   AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==0);
-  AW_MenuMouse(0,400);my=199;M_Draw();assert(scroll_top==2 && highlight_y!=top+2*h);
+  AW_MenuMouse(0,400);my=199;M_Draw();assert(scroll_top==2 && highlight_y==top);   /* Options, in view all along */
   keydown[K_MOUSE1]=false;
   AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==2);
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1);
   /* a click on a row picks the row shown there (the window at 1): the first, Load game, its browser; the third,
    * Credits, the choice of credits (AMIWIND-CREDITS-PAGE-77), which Escape leaves for Credits still in view; the last,
-   * the greyed Extras, nothing (Credits kept); the second, Options, whose Escape comes back to Options in view. Exit
-   * game, the bottom row (TITLE-MENU-EXIT-LAST-78), is clicked in the last window below */
+   * Extras, its page, which Escape leaves for Extras still in view; the second, Options, whose Escape comes back to
+   * Options in view. Exit game, the bottom row (TITLE-MENU-EXIT-LAST-78), is clicked in the last window below */
   before=save_opens;click(40,top+1);assert(save_opens==before+1 && AW_MenuFrontEnd());
   before=changes;click(40,top+2*h+h/2);mx=100;my=144;   /* the choice puts the pointer on Morrowind */
   drawn[0]=0;M_Draw();assert(changes==before && strstr(drawn,"View credits for|") && !AW_MenuFrontEnd());
   M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+2*h);
-  before=changes;opens=save_opens;click(40,top+4*h-1);drawn[0]=0;highlight_y=-1;M_Draw();
-  assert(changes==before && save_opens==opens && !strstr(drawn,"Exit the game?") && AW_MenuFrontEnd());
-  assert(scroll_top==1 && highlight_y==top+2*h);   /* Extras: nothing, Credits still lit */
+  before=changes;opens=save_opens;click(40,top+4*h-1);mx=160;my=54+9;drawn[0]=0;M_Draw();   /* its page: the pointer on its row */
+  assert(changes==before && save_opens==opens && !strncmp(drawn,"Extras|Vivec Arena|Back|",24) && !AW_MenuFrontEnd());
+  M_Keydown(K_ESCAPE);highlight_y=-1;M_Draw();
+  assert(AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+3*h);   /* Extras lit */
   click(40,top+h+2);assert(aw_menu_fullscreen());mx=160;my=100;   /* Options puts the pointer at 160,100 */
   M_Keydown(K_ESCAPE);M_Draw();assert(!aw_menu_fullscreen() && AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+h);
-  /* EXTRAS-MENU-54: the wheel to the last window, Options kept; the pointer over Extras lights nothing (Options
-   * still lit) and a click on it does nothing; the wheel under a pointer on a row that can be picked selects it, and
-   * on Extras keeps the nearest one that can; Exit game, the bottom row, clicked: its question, which Escape leaves for
-   * Exit game still in view; the keys from there wrap both ways */
+  /* EXTRAS-MENU-54: the wheel to the last window, Options kept; the pointer over Extras lights it and a click opens its
+   * page; the wheel under the pointer selects the row that comes under it; Exit game, the bottom row, clicked: its
+   * question, which Escape leaves for Exit game still in view; the keys from there wrap both ways */
   drawn[0]=0;extras_colour=-1;M_Keydown(K_MWHEELDOWN);M_Draw();
-  assert(scroll_top==2 && highlight_y==top && strstr(drawn,"Options|Credits|Extras|Exit game|") && extras_colour==114);
-  /* (each draw read from a highlight cleared first: a greyed row selected draws none of its own) */
+  assert(scroll_top==2 && highlight_y==top && strstr(drawn,"Options|Credits|Extras|Exit game|") && extras_colour==210);
   AW_MenuMouse(40-mx,top+2*h+h/2-my);mx=40;my=top+2*h+h/2;highlight_y=-1;M_Draw();   /* over Extras */
-  assert(highlight_y==top && extras_colour==114);
-  before=changes;opens=save_opens;M_Keydown(K_MOUSE1);highlight_y=-1;M_Draw();
-  assert(changes==before && save_opens==opens && AW_MenuFrontEnd() && !aw_menu_fullscreen());
-  assert(scroll_top==2 && highlight_y==top);
+  assert(highlight_y==top+2*h && extras_colour==210);
+  before=changes;opens=save_opens;M_Keydown(K_MOUSE1);mx=160;my=54+9;drawn[0]=0;M_Draw();
+  assert(changes==before && save_opens==opens && !AW_MenuFrontEnd() && !strncmp(drawn,"Extras|",7));
+  M_Keydown(K_ESCAPE);highlight_y=-1;M_Draw();assert(AW_MenuFrontEnd() && scroll_top==2 && highlight_y==top+2*h);
+  AW_MenuMouse(40-mx,top+2*h+h/2-my);mx=40;my=top+2*h+h/2;
   M_Keydown(K_MWHEELUP);highlight_y=-1;M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* Credits under it */
-  M_Keydown(K_MWHEELDOWN);highlight_y=-1;M_Draw();assert(scroll_top==2 && highlight_y==top+h);   /* Extras: Credits kept */
+  M_Keydown(K_MWHEELDOWN);highlight_y=-1;M_Draw();assert(scroll_top==2 && highlight_y==top+2*h);   /* Extras again */
   click(40,top+3*h+h/2);mx=100;my=144;   /* Exit game; the question puts the pointer on its Cancel */
   drawn[0]=0;M_Draw();assert(strstr(drawn,"Exit the game?") && !AW_MenuFrontEnd());
   M_Keydown(K_ESCAPE);highlight_y=-1;M_Draw();assert(AW_MenuFrontEnd() && scroll_top==2 && highlight_y==top+3*h);
-  /* the pointer on Exit game: the wheel up puts Extras under it, so the nearest row that can be picked, Credits; the
-   * wheel down puts Exit game under it again, selected */
+  /* the pointer on Exit game: the wheel up puts Extras under it, the wheel down Exit game again */
   AW_MenuMouse(40-mx,top+3*h+h/2-my);mx=40;my=top+3*h+h/2;
-  M_Keydown(K_MWHEELUP);highlight_y=-1;M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);
+  M_Keydown(K_MWHEELUP);highlight_y=-1;M_Draw();assert(scroll_top==1 && highlight_y==top+3*h);   /* Extras under it */
   M_Keydown(K_MWHEELDOWN);highlight_y=-1;M_Draw();assert(scroll_top==2 && highlight_y==top+3*h);   /* Exit game under it */
   highlight_y=-1;down(1);assert(scroll_top==0 && highlight_y==top);   /* New game */
   highlight_y=-1;up(1);assert(scroll_top==2 && highlight_y==top+3*h);   /* Exit game */
@@ -735,9 +783,9 @@ static void check_title_scroll(void){
   intro_missing=0;
  }
  ui_font_size=14;
- /* the pause menu is not this list: its six rows and no bar; the wheel there moves the selection as Down */
+ /* the pause menu is not this list: its seven rows and no bar; the wheel there moves the selection as Down */
  key_dest=key_game;sv.active=true;M_ToggleMenu_f();scroll_draws=0;M_Draw();assert(!AW_MenuFrontEnd() && !scroll_draws);
- assert(highlight_y==54);M_Keydown(K_MWHEELDOWN);M_Draw();assert(highlight_y==54+19 && !scroll_draws);
+ assert(highlight_y==54);M_Keydown(K_MWHEELDOWN);M_Draw();assert(highlight_y==54+PAUSE_H && !scroll_draws);
  M_Keydown(K_ESCAPE);assert(key_dest==key_game);sv.active=false;
 }
 /* AMIWIND-CREDITS-PAGE-77: the pages of the credits file as this test reads it on its own (its "== Title" lines and the
@@ -925,8 +973,8 @@ static int said_rect(const char *kind,int n,int r[4]){
 /* DBG-NEWGAME-MAINMENU-ALIASES-77: dbg menurows names the open screen and each row, tab or button with the rectangle it
  * is drawn in (the pointer over each shown title row lights that row at that rectangle, at every UI font size; the bar
  * where it is drawn), enabled or greyed and the selected one. dbg menu pick LABEL presses the menu's own keys, the
- * shorter way round to the row (the wrap as the keys go, past the greyed Extras), then Enter, and says what is open
- * then; a greyed row, Extras, a row the screen does not have, Options and a video are refused with nothing pressed;
+ * shorter way round to the row (the wrap as the keys go), then Enter, and says what is open
+ * then; a greyed row, a row the screen does not have, Options and a video are refused with nothing pressed;
  * the console with the keys fails. dbg exitmenu presses Escape until play has the keys (a video skipped, Options, the
  * pause menu, a world window closed), stops on the title menu with no game (refused when there was nothing to close),
  * and fails when Escape changes nothing. Held keys (dbg menudelay) go on from the done function, one at a time; a second
@@ -944,7 +992,7 @@ static void check_menu_script(void){
   sprintf(drawn,"Menu box: 8 %d 108 %d, style 2\n",top-4,4*h+8);assert(said(drawn));   /* (main sets style 2) */
   assert(said("menu font \"AmiWind v" AMIWIND_VERSION "\"\n"));
   assert(said("\"New game\"\n") && strstr(printed,"Menu row 1: 12 ") && said("enabled selected \"New game\"\n"));
-  assert(said("Menu row 5: not shown greyed \"Extras\"\n") && said("Menu row 6: not shown enabled \"Exit game\"\n"));
+  assert(said("Menu row 5: not shown enabled \"Extras\"\n") && said("Menu row 6: not shown enabled \"Exit game\"\n"));
   for(i=1;i<=4;i++){
    assert(said_rect("row",i,r) && r[0]==12 && r[1]==top+(i-1)*h && r[2]==88 && r[3]==h);
    AW_MenuMouse(r[0]+r[2]/2-mx,r[1]+r[3]/2-my);mx=r[0]+r[2]/2;my=r[1]+r[3]/2;highlight_y=-1;M_Draw();
@@ -955,9 +1003,8 @@ static void check_menu_script(void){
   drawn[0]=0;
  }
  ui_font_size=14;h=16;top=128;
- /* refused on the title, nothing pressed: Extras, a row it does not have, exitmenu with nothing to close */
+ /* refused on the title, nothing pressed: a row it does not have, exitmenu with nothing to close */
  front();mx=160;my=63;
- words("pick","Extras");assert(said("menu pick: REFUSED: Extras: not available yet\n") && lines_said()==1 && !key_presses);
  words("pick","Nothing");assert(said("menu pick: REFUSED: Nothing: no such row on the title menu (dbg menurows names them)\n") && !key_presses);
  words("exitmenu","");assert(said("exitmenu: REFUSED: the title menu: no game: use dbg newgame\n") && !key_presses);
  intro_missing=1;front();
@@ -970,9 +1017,9 @@ static void check_menu_script(void){
  assert(said("Menu button 1: 48 132 106 25 enabled selected \"Cancel\"\n") && said("Menu button 2: 166 132 106 25 enabled \"Exit\"\n"));
  before=quit;words("pick","Cancel");assert(key_presses==1 && said("menu pick: done: Cancel: the title menu\n") && quit==before);
  words("menurows","");assert(said("Menu row 6: 12 176 88 16 enabled selected \"Exit game\"\n") && said("rows 3 to 6 of 6"));
- /* Options from Exit game: Up (past the greyed Extras to Credits), Up, Enter; Options refuses a pick; exitmenu:
-  * Escape, the title menu */
- words("pick","Options");assert(key_presses==3 && said("menu pick: done: Options: Options (") && aw_menu_fullscreen());
+ /* Options from Exit game: three rows either way, so Down (New game, Load game, Options), Enter; Options refuses a
+  * pick; exitmenu: Escape, the title menu */
+ words("pick","Options");assert(key_presses==4 && said("menu pick: done: Options: Options (") && aw_menu_fullscreen());
  words("menurows","");assert(said("Menu rows: Options (") && said("Menu tab 1: 8 6 72 22 enabled") && said("\"Prefs\"\n"));
  assert(said("Menu tab 4: 236 6 72 22 enabled") && said("Menu button 1: 232 176 80 20 enabled"));
  words("pick","Back");assert(said("menu pick: REFUSED: Back: Options (") && said("dbg exitmenu closes it") && !key_presses);
@@ -1005,13 +1052,14 @@ static void check_menu_script(void){
  sv.active=true;
  words("exitmenu","");assert(!key_presses && said("exitmenu: done: play has the keys (nothing was open: no key pressed)\n"));
  words("pick","Options");assert(!key_presses && said("menu pick: REFUSED: Options: no menu is open (play has the keys)\n"));
- /* the pause menu: its rows, Save Game greyed (refused), Options Menu the shorter way (Up, Up: Save Game skipped the
-  * other way), exitmenu through Options and the pause menu to play */
+ /* the pause menu: its rows, Save Game greyed (refused), Options Menu three rows either way (Save Game skipped), so
+  * Down, exitmenu through Options and the pause menu to play */
  M_ToggleMenu_f();words("menurows","");
- assert(said("Menu rows: the pause menu, keys menu\n") && said("Menu row 1: 44 54 232 19 enabled selected \"Return To Game\"\n"));
- assert(said("Menu row 3: 44 92 232 19 greyed \"Save Game\"\n") && said("Menu row 6: 44 149 232 19 enabled \"Exit Game\"\n"));
+ assert(said("Menu rows: the pause menu, keys menu\n") && said("Menu row 1: 44 54 232 17 enabled selected \"Return To Game\"\n"));
+ assert(said("Menu row 3: 44 88 232 17 greyed \"Save Game\"\n") && said("Menu row 6: 44 139 232 17 enabled \"Extras\"\n") &&
+        said("Menu row 7: 44 156 232 17 enabled \"Exit Game\"\n"));
  words("pick","Save Game");assert(!key_presses && said("menu pick: REFUSED: Save Game: greyed (saving is not allowed now)\n"));
- words("pick","options menu");assert(key_presses==3 && said("menu pick: done: Options Menu: Options ("));
+ words("pick","options menu");assert(key_presses==4 && said("menu pick: done: Options Menu: Options ("));
  words("exitmenu","");assert(key_presses==2 && key_dest==key_game && said("exitmenu: done: play has the keys (Escape pressed 2 times)\n"));
  /* the pause menu's New Game: Down, Enter; the game's question; Yes by the word */
  M_ToggleMenu_f();before=changes;
@@ -1047,9 +1095,9 @@ static void check_menu_script(void){
  assert(give_held() && !held_key && said("menu pick: done: Options: Options (") && lines_said()==1 && aw_menu_fullscreen());
  assert(!give_held());
  /* a goal whose key was dropped (a load or New Game empties the scripted input) is replaced by the next word */
- front();words("pick","Credits");assert(held_key==K_UPARROW);
+ front();words("pick","Credits");assert(held_key==K_DOWNARROW);   /* three rows either way since Extras is one: Down */
  held_key=0;hold_keys=0;
- words("pick","Credits");assert(key_presses==3 && said("menu pick: done: Credits: the credits choice"));
+ words("pick","Credits");assert(key_presses==4 && said("menu pick: done: Credits: the credits choice"));
  words("exitmenu","");assert(said("exitmenu: done: the title menu, no game") && AW_MenuFrontEnd());
  /* the words' own refusals */
  words("pick","");assert(said("menu pick: REFUSED: no label: dbg menu pick LABEL (dbg menurows names the rows)\n"));
@@ -1061,10 +1109,10 @@ cvar_t aw_drawdistance={"aw_drawdistance","540",true,false,540};
  * engine's presets to each other) and says the style; with no argument it lists every flag; a flag set by hand is
  * custom. In each style at each UI font size: the box inside the screen where dbg menurows says it is drawn (style 3
  * centred, 1 and 2 at the left, the rows ending at 192), each shown row lit by the pointer at the rectangle menurows
- * gives it (Extras never), the bar only in a style that has one, 4 lines inside the box's right edge, the version line's
+ * gives it, the bar only in a style that has one, 4 lines inside the box's right edge, the version line's
  * dark rectangle inside the screen and clear of the box, its text inside it in the style's font (style 3's rectangle the
- * smaller); Extras refused by dbg menu pick, the keys reaching Exit game and Options, dbg exitmenu leaving Options, the
- * wheel and the bar scrolling to Extras. Custom flags, out of range or against each other, are clamped: the box keeps
+ * smaller); dbg menu pick, the keys and a click reaching Extras, whose page Escape and Back leave for its row, Exit game
+ * and Options, dbg exitmenu leaving Options, the wheel and the bar scrolling to Extras. Custom flags, out of range or against each other, are clamped: the box keeps
  * clear of the version line and of the MiniWind header in every corner and place, rows never past six, the bottom
  * line never past 196; a hidden version line draws nothing; with the bar off the wheel still scrolls. The Prefs row's
  * change is saved when Options closes. Fails on the code before (b4394e7): no flags, no styles, no aw_title_menu. */
@@ -1100,14 +1148,13 @@ static void title_drawn(int rows,int bar,int small,int v[4]){
   n++;
   assert(r[0]==b[0]+4 && r[1]>=b[1]+4 && r[1]+r[3]<=b[1]+b[3]-4 && r[0]+r[2]<=b[0]+b[2]-4 && r[3]==line_h);
   highlight_y=-1;AW_MenuMouse(r[0]+r[2]/2-mx,r[1]+r[3]/2-my);mx=r[0]+r[2]/2;my=r[1]+r[3]/2;M_Draw();
-  if(i==5)assert(highlight_y!=r[1]);   /* Extras: the pointer lights nothing */
-  else assert(highlight_x==r[0] && highlight_y==r[1] && highlight_w==r[2]);
+  assert(highlight_x==r[0] && highlight_y==r[1] && highlight_w==r[2]);
  }
  assert(n==rows);
 }
 static void check_title_styles(void){
  static const int sizes[]={0,12,14,16};
- int s,f,i,v[4],area[3]={0,0,0},writes,top;char arg[2]={0,0};
+ int s,f,i,v[4],extras[4],area[3]={0,0,0},writes,top;char arg[2]={0,0};
  sv.active=false;intro_missing=0;miniwind_lines=0;
  /* the presets: exactly the documented flags, the style said; no argument lists every flag */
  for(s=1;s<=3;s++){
@@ -1127,18 +1174,26 @@ static void check_title_styles(void){
   assert(s==3?box_x==(320-box_w)/2 && box_w==108:box_x==8 && box_w==(s==1?96:108));
   assert(box_y+box_h==196);   /* the rows end at 192 */
   sprintf(drawn,"Menu box: %d %d %d %d, style %d\n",box_x,box_y,box_w,box_h,s);assert(said(drawn));
-  words("pick","Extras");assert(said("menu pick: REFUSED: Extras: not available yet\n") && !key_presses);
+  /* Extras: by the script's pick, by the keys (Up twice from New game) and by a click, back by Escape and by Back */
+  words("pick","Extras");assert(said("menu pick: done: Extras: the Extras page\n") && !AW_MenuFrontEnd());
+  words("exitmenu","");assert(said("exitmenu: done: the title menu, no game") && AW_MenuFrontEnd());
+  front();mx=160;my=63;up(2);highlight_y=-1;M_Draw();words("menurows","");
+  assert(said("enabled selected \"Extras\"\n") && said_rect("row",5,extras) && highlight_y==extras[1] && highlight_x==extras[0]);
+  M_Keydown(K_ENTER);drawn[0]=0;M_Draw();assert(!strncmp(drawn,"Extras|Vivec Arena|Back|",24));
+  down(1);M_Keydown(K_ENTER);highlight_y=-1;M_Draw();assert(AW_MenuFrontEnd() && highlight_y==extras[1]);
+  mx=160;my=54+9;click(extras[0]+3,extras[1]+3);mx=160;my=54+9;assert(!AW_MenuFrontEnd());
+  click(50,54+19+3);highlight_y=-1;M_Draw();assert(AW_MenuFrontEnd() && highlight_y==extras[1]);
   words("pick","Exit game");assert(said("menu pick: done: Exit game: the question \"Exit the game?\" (Cancel / Exit)\n"));
   words("pick","Cancel");assert(said("menu pick: done: Cancel: the title menu\n"));
   words("pick","Options");assert(said("menu pick: done: Options: Options (") && aw_menu_fullscreen());
   words("exitmenu","");assert(said("exitmenu: done: the title menu, no game") && AW_MenuFrontEnd() && !aw_menu_fullscreen());
  }
  assert(area[2]<area[1] && area[1]==area[0]);   /* style 3's dark rectangle fits the console glyphs */
- /* style 3: the wheel and the bar's lower arrow scroll it to Extras, shown greyed */
+ /* style 3: the wheel and the bar's lower arrow scroll it to Extras */
  title_set("3");ui_font_size=14;title_drawn(4,1,1,v);
  M_Keydown(K_MWHEELDOWN);M_Draw();words("menurows","");assert(said("Menu scroll: rows 2 to 5 of 6 shown, bar "));
  click(scroll_x+5,scroll_y+scroll_h-4);extras_colour=-1;M_Draw();words("menurows","");
- assert(said("Menu scroll: rows 3 to 6 of 6 shown, bar ") && said("Menu row 6: ") && extras_colour==114);
+ assert(said("Menu scroll: rows 3 to 6 of 6 shown, bar ") && said("Menu row 6: ") && extras_colour==210);
  /* custom: the box at the right meets the version line's columns and keeps above it, in either font */
  title_set("3");Cvar_SetValue("aw_title_box_place",2);
  for(f=0;f<4;f++){
@@ -1239,7 +1294,309 @@ static void check_title_centred(void){
  }
  M_Keydown(K_ESCAPE);assert(key_dest==key_game);sv.active=false;
 }
+/* EXTRAS-MENU-54, MULTIPLAYER-ARENA-DUEL-76: Extras > Vivec Arena > Setup, from the title menu and from a running game's
+ * menu, at every UI font size. Each row by the keys and by the pointer, down each page and back up with the row that
+ * opened the page selected; TCP/IP greyed and never taken by the keys, the wheel, the pointer or a click; every text and
+ * note inside its place. A row gives exactly the console's command and only when the Arena has no reason against it;
+ * else the reason, whose Back is the page again. With no game nothing is started, loaded or saved. The speed is one of
+ * two, written to the configuration once when Setup is left, however it is left, and not when nothing changed; it cannot
+ * be changed in a duel. Fails on the code before (e5f6f2aeae): Extras greyed, no pages. */
+static void show_extras(void){drawn[0]=0;menu_drawn_n=0;highlight_y=-1;lines_fit=1;M_Draw();lines_fit=0;}
+/* the page NAME is shown, its row at Y lit (-1: none) and TEXT drawn on it in the active ink */
+static void on_page(const char *name,int y,const char *text){
+ int i,found=0;
+ show_extras();
+ if(!menu_drawn_n || strcmp(menu_drawn[0].text,name) || highlight_y!=y)
+  fprintf(stderr,"%s: row at %d expected, at %d drawn; font %d, drawn %s\n",name,y,highlight_y,ui_font_size,drawn);
+ assert(menu_drawn_n && !strcmp(menu_drawn[0].text,name) && highlight_y==y);
+ for(i=1;i<menu_drawn_n;i++)if(menu_drawn[i].y==y && !strcmp(menu_drawn[i].text,text) && menu_drawn[i].c==210)found++;
+ assert(found==1);
+}
+static int greyed(const char *text){int i;for(i=1;i<menu_drawn_n;i++)if(!strcmp(menu_drawn[i].text,text))return menu_drawn[i].c==114;return 0;}
+static void press(int key){M_Keydown(key);}
+static void point(int x,int y){AW_MenuPointerPlace(x,y);AW_MenuMouse(0,1);mx=x;my=y+1;}
+static void click_at(int y){point(100,y);M_Keydown(K_MOUSE1);}
+static void to_extras(int game){
+ if(game){sv.active=true;key_dest=key_game;M_ToggleMenu_f();press(K_UPARROW);press(K_UPARROW);}   /* past Exit Game */
+ else{sv.active=false;front();press(K_UPARROW);press(K_UPARROW);}                                   /* past Exit game */
+ press(K_ENTER);
+}
+static void check_extras(void){
+ static const int sizes[]={0,12,14,16};
+ static const char *const arena_rows[]={"Practice fight","Host duel","Join duel","TCP/IP duel (planned)","Setup","Back"};
+ static const char *const orders[]={"aw_arenapit\n","aw_pit host\n","aw_pit join\n"};
+ static const char reason[]="The serial port could not be opened (serial.device, unit 0). The duel needs it. Your game is unchanged.";
+ int s,game,i,x,y,before,writes,asked,opens=save_opens;
+ for(s=0;s<4;s++)for(game=0;game<2;game++){
+  ui_font_size=sizes[s];to_extras(game);assert(key_dest==key_menu && !AW_MenuFrontEnd() && !aw_menu_fullscreen());
+  on_page("Extras",54,"Vivec Arena");
+  /* the page's two rows: the keys round both ways; Back by Enter, by a click and by Escape is the menu it came from */
+  press(K_DOWNARROW);on_page("Extras",73,"Back");press(K_TAB);on_page("Extras",54,"Vivec Arena");press(K_MWHEELUP);on_page("Extras",73,"Back");
+  for(i=0;i<3;i++){
+   if(i==0)press(K_ENTER);else if(i==1)click_at(75);else press(K_ESCAPE);
+   show_extras();
+   if(game){assert(!strncmp(drawn,"Paused|",7) && highlight_y==54+5*PAUSE_H);AW_MenuPointer(&x,&y);}
+   else assert(AW_MenuFrontEnd() && scroll_top==2 && highlight_y>=0);
+   mx=160;my=100;AW_MenuPointerPlace(320,0);press(K_UPARROW);press(K_DOWNARROW);press(K_ENTER);   /* Extras still the row */
+   on_page("Extras",54,"Vivec Arena");
+  }
+  click_at(60);on_page("Vivec Arena",54,"Practice fight");
+  assert(strstr(drawn,game?"Vivec Arena|Cable duels are experimental|":"Vivec Arena|Needs a game in progress|"));
+  /* every row in order by the keys, TCP/IP passed both ways, by the wheel too */
+  for(i=0;i<12;i++){
+   int row=i%5;row+=row>=3;
+   on_page("Vivec Arena",54+19*row,arena_rows[row]);assert(greyed("TCP/IP duel (planned)"));press(i&1?K_DOWNARROW:K_MWHEELDOWN);
+  }
+  for(i=11;i>=0;i--){
+   int row;press(i&1?K_UPARROW:K_MWHEELUP);row=i%5;row+=row>=3;on_page("Vivec Arena",54+19*row,arena_rows[row]);
+  }
+  /* the pointer lights each row but TCP/IP, where the row before stays; a click there does nothing */
+  for(i=0;i<6;i++){
+   point(100,54+19*i+4);on_page("Vivec Arena",54+19*(i==3?2:i),arena_rows[i==3?2:i]);
+  }
+  point(100,54+19*2+4);before=changes;asked=arena_asks;click_at(54+19*3+4);
+  on_page("Vivec Arena",54+19*2,"Join duel");assert(changes==before && arena_asks==asked);
+  point(20,80);press(K_MOUSE1);on_page("Vivec Arena",54+19*2,"Join duel");   /* beside the rows: nothing */
+  assert(changes==before && arena_asks==asked);
+  /* the three that start something. No game: the reason, in its box, nothing given; Back, Escape or a click on Back is
+   * the page on the same row. In a game: exactly the console's command, the menu closed */
+  for(i=0;i<3;i++){
+   while(show_extras(),highlight_y!=54+19*i)press(K_DOWNARROW);
+   before=changes;press(K_ENTER);assert(arena_duel==(i>0));
+   if(!game){
+    show_extras();assert(changes==before && strstr(drawn,arena_no_game) && strstr(drawn,"Back|") && !menu_drawn_n);
+    press(K_DOWNARROW);press('x');click_at(60);show_extras();assert(strstr(drawn,arena_no_game));   /* only Back closes it */
+    if(i==0)press(K_ENTER);else if(i==1)press(K_ESCAPE);else{point(150,140);press(K_MOUSE1);}
+    on_page("Vivec Arena",54+19*i,arena_rows[i]);assert(!sv.active && key_dest==key_menu && !AW_MenuArenaAsked());
+    continue;
+   }
+   assert(changes==before+1 && !strcmp(queued,orders[i]) && key_dest==key_game && !AW_MenuFrontEnd());
+   assert(AW_MenuArenaAsked()==1 && !AW_MenuArenaAsked());   /* once: the next one typed is the console's */
+   /* the warning's Cancel: the page again on that row; a port that does not open: the page with the reason over it */
+   AW_MenuArenaReturn(NULL);on_page("Vivec Arena",54+19*i,arena_rows[i]);
+   press(K_ENTER);assert(changes==before+2 && AW_MenuArenaAsked());AW_MenuArenaReturn(reason);
+   show_extras();assert(strstr(drawn,reason) && !menu_drawn_n);press(K_ENTER);on_page("Vivec Arena",54+19*i,arena_rows[i]);
+   /* another reason of the Arena's: the same box, nothing given */
+   arena_why="You are dead. Load a game first.";before=changes;press(K_ENTER);show_extras();
+   assert(changes==before && strstr(drawn,arena_why));press(K_BACKSPACE);arena_why=NULL;on_page("Vivec Arena",54+19*i,arena_rows[i]);
+  }
+  /* the answer never opens a menu over something else */
+  if(game){
+   press(K_ESCAPE);press(K_ESCAPE);press(K_ESCAPE);assert(key_dest==key_game);
+   key_dest=key_console;AW_MenuArenaReturn(reason);assert(key_dest==key_console);key_dest=key_game;
+   to_extras(1);press(K_ENTER);
+  }
+  /* Setup and back: its row selected */
+  click_at(54+19*4+3);assert(!greyed("Setup"));show_extras();
+  assert(!strcmp(menu_drawn[0].text,"Arena setup") && greyed("TCP/IP (planned)"));
+  assert(strstr(drawn,"8 data bits, no parity, 1 stop bit|") && strstr(drawn,"Both players must select the same speed.|"));
+  press(K_ESCAPE);on_page("Vivec Arena",54+19*4,"Setup");
+  press(K_ESCAPE);on_page("Extras",54,"Vivec Arena");press(K_ESCAPE);
+  if(game){press(K_ESCAPE);assert(key_dest==key_game);}else assert(AW_MenuFrontEnd());
+ }
+ ui_font_size=14;assert(save_opens==opens);
+#ifdef AW_PIT_LINK
+ /* the speed: 38400 at first; Left, Right and Enter step between the two; greyed TCP/IP passed; Back */
+ arena_baud.next=cvar_vars;cvar_vars=&arena_baud;arena_baud.value=38400;
+ for(game=0;game<2;game++){
+  writes=config_writes;to_extras(game);press(K_ENTER);press(K_UPARROW);press(K_UPARROW);press(K_ENTER);
+  on_page("Arena setup",34,"Serial speed: < 38400 baud >");assert(strstr(drawn,"Left/Right: speed|"));
+  press(K_LEFTARROW);on_page("Arena setup",34,"Serial speed: < 19200 baud >");assert(arena_baud.value==19200);
+  press(K_RIGHTARROW);assert(arena_baud.value==38400);press(K_ENTER);assert(arena_baud.value==19200);
+  click_at(40);assert(arena_baud.value==38400);
+  press(K_DOWNARROW);on_page("Arena setup",147,"Back");press(K_LEFTARROW);assert(arena_baud.value==38400);   /* only on its row */
+  press(K_DOWNARROW);on_page("Arena setup",34,"Serial speed: < 38400 baud >");
+  point(100,130);on_page("Arena setup",34,"Serial speed: < 38400 baud >");press(K_MOUSE1);   /* TCP/IP */
+  on_page("Arena setup",34,"Serial speed: < 38400 baud >");
+  press(K_ESCAPE);assert(config_writes==writes);                                     /* changed and changed back */
+  press(K_ENTER);press(K_LEFTARROW);assert(config_writes==writes);press(K_ESCAPE);assert(config_writes==writes+1);   /* once, on leaving */
+  press(K_ENTER);press(K_ESCAPE);assert(config_writes==writes+1);
+  press(K_ENTER);press(K_LEFTARROW);press(K_UPARROW);press(K_ENTER);on_page("Vivec Arena",54+19*4,"Setup");   /* by its Back */
+  assert(config_writes==writes+2 && arena_baud.value==38400);
+  press(K_ESCAPE);press(K_ESCAPE);if(game){press(K_ESCAPE);assert(key_dest==key_game);}
+ }
+ /* the menu closed over Setup by something else (a new menu opened): saved as well */
+ to_extras(1);press(K_ENTER);press(K_UPARROW);press(K_UPARROW);press(K_ENTER);press(K_LEFTARROW);writes=config_writes;
+ M_Menu_Main_f();assert(config_writes==writes+1);show_extras();assert(!strncmp(drawn,"Paused|",7));press(K_ESCAPE);
+ /* 9600, typed in the console for debugging: shown as such, and a step goes to a speed for play */
+ arena_baud.value=9600;to_extras(1);press(K_ENTER);press(K_UPARROW);press(K_UPARROW);press(K_ENTER);
+ on_page("Arena setup",34,"Serial speed: < 9600 debug >");press(K_LEFTARROW);on_page("Arena setup",34,"Serial speed: < 38400 baud >");
+ press(K_ESCAPE);press(K_ESCAPE);press(K_ESCAPE);press(K_ESCAPE);assert(key_dest==key_game);
+ /* in a duel, waiting or paired: the page says so, the speed is shown greyed and no key, click or pointer changes it;
+  * nothing is started from the page */
+ pit_owns=pit_playing=1;arena_baud.value=19200;writes=config_writes;before=changes;
+ to_extras(1);press(K_ENTER);on_page("Vivec Arena",54,"Practice fight");assert(strstr(drawn,"Vivec Arena|A cable duel is open|"));
+ for(i=0;i<3;i++){
+  press(K_ENTER);show_extras();assert(changes==before && strstr(drawn,"A cable duel is already open. Leave it first.|"));
+  press(K_ESCAPE);press(K_DOWNARROW);
+ }
+ press(K_ENTER);on_page("Arena setup",147,"Back");assert(greyed("Serial speed: 19200 baud") && greyed("TCP/IP (planned)"));
+ assert(strstr(drawn,"The speed cannot change while a duel is open.|") && !strstr(drawn,"Left/Right"));
+ press(K_LEFTARROW);press(K_RIGHTARROW);press(K_UPARROW);on_page("Arena setup",147,"Back");click_at(40);
+ assert(arena_baud.value==19200);press(K_ESCAPE);press(K_ESCAPE);press(K_ESCAPE);press(K_ESCAPE);
+ assert(key_dest==key_game && config_writes==writes && changes==before && !pit_left);pit_owns=pit_playing=0;
+ cvar_vars=arena_baud.next;arena_baud.value=38400;
+#endif
+ /* the script's words: each page's rows where they are drawn, a pick by the menu's own keys, a greyed row refused, the
+  * reason's box, exitmenu back to play */
+ sv.active=true;key_dest=key_game;M_ToggleMenu_f();
+ words("pick","Extras");assert(key_presses==3 && said("menu pick: done: Extras: the Extras page\n"));
+ words("pick","Vivec Arena");assert(key_presses==1 && said("menu pick: done: Vivec Arena: the Vivec Arena page\n"));
+ words("menurows","");
+ assert(said("Menu rows: the Vivec Arena page, keys menu\n") && said("Menu row 1: 44 54 232 19 enabled selected \"Practice fight\"\n") &&
+        said("Menu row 4: 44 111 232 19 greyed \"TCP/IP duel (planned)\"\n") && said("Menu row 6: 44 149 232 19 enabled \"Back\"\n"));
+ words("pick","TCP/IP duel (planned)");assert(!key_presses && said("menu pick: REFUSED: TCP/IP duel (planned): greyed (not available yet)\n"));
+ words("pick","Setup");assert(key_presses==3 && said("menu pick: done: Setup: the Arena setup page\n"));
+ words("menurows","");assert(said("Menu row 1: 44 34 232 19 enabled selected \"Serial speed: < 38400 baud >\"\n") &&
+        said("Menu row 2: 44 128 232 19 greyed \"TCP/IP (planned)\"\n") && said("Menu row 3: 44 147 232 19 enabled \"Back\"\n"));
+#ifdef AW_PIT_LINK
+ words("pick","Serial speed");assert(key_presses==1 && said("menu pick: done: Serial speed: the Arena setup page\n") && arena_baud.value==19200);
+ words("pick","Serial speed");assert(arena_baud.value==38400);
+#endif
+ words("pick","Back");assert(key_presses==2 && said("menu pick: done: Back: the Vivec Arena page\n"));
+ arena_why=reason;words("pick","Host duel");assert(said("menu pick: done: Host duel: The serial port could not be opened"));
+ words("menurows","");assert(said("Menu button 1: 120 132 80 24 enabled selected \"Back\"\n"));
+ words("pick","Back");assert(key_presses==1 && said("menu pick: done: Back: the Vivec Arena page\n"));arena_why=NULL;
+ before=changes;words("pick","Practice fight");assert(changes==before+1 && key_dest==key_game && AW_MenuArenaAsked());
+ AW_MenuArenaReturn(NULL);words("exitmenu","");
+ assert(key_presses==3 && key_dest==key_game && said("exitmenu: done: play has the keys (Escape pressed 3 times)\n"));
+}
+/* The Duel page (MULTIPLAYER-ARENA-DUEL-76): Host duel and Join duel on the Vivec Arena page open the approved picture with
+ * that button lit, and only the picture is drawn: no text, box or row of the menu, in the picture's own palette, over the
+ * whole screen. Its buttons by the keys, the wheel, the pointer and clicks; the grey TCP/IP never. Host Duel and Join
+ * Duel do there what the rows do without the picture; a refusal's Back, the warning's Cancel and Setup's Back come back
+ * to the picture, on the same button; its Back is the row that opened it. On every way out the game's palette is back
+ * after one black frame and the picture's memory is given back. An image without the picture has the rows alone (that is
+ * all of check_extras). tests/test_arena_page.py compares the four screens with the approved module's. Fails on the
+ * slice before it (ace0fe531f): no picture, the rows act at once. */
+static byte picture_file[64776];
+static byte *one_frame(void){   /* the menu drawn, then the palette asked, as screen.c does */
+ host_framecount++;memset(pixels,0xee,sizeof(pixels));drawn[0]=0;menu_drawn_n=0;highlight_y=-1;picture_cursors=0;
+ lines_fit=1;M_Draw();lines_fit=0;return aw_picture_palette();
+}
+/* the picture is shown with BUTTON lit; CAME: this is the frame that brought it; POINTER: the pointer is drawn */
+static void on_duel(int button,int came,int pointer){
+ static byte want[64000];byte *p;int fill=boxes,calls=cursor_calls;
+ assert(key_dest==key_menu && aw_menu_fullscreen() && AW_ArenaPageHeld() && !AW_MenuFrontEnd());
+ if(came)assert(one_frame()==black_colours);
+ p=one_frame();assert(p && !memcmp(p,picture_file+8,768));
+ assert(!drawn[0] && !menu_drawn_n && highlight_y==-1 && boxes==fill && cursor_calls==calls && picture_cursors==pointer);
+ vid.buffer=want;AW_ArenaPageDraw(button);vid.buffer=pixels;
+ assert(!memcmp(want,pixels,64000) && !memcmp(want,picture_file+776,64000)==(button==0));
+}
+/* the picture is gone: its memory at once, its palette after one black frame */
+static void off_duel(void){
+ assert(!AW_ArenaPageHeld() && one_frame()==black_colours && !one_frame() && !aw_menu_fullscreen());
+}
+static void to_duel(int game,int join){   /* by the rows, from the title menu or from play */
+ to_extras(game);press(K_ENTER);press(K_DOWNARROW);if(join)press(K_DOWNARROW);press(K_ENTER);on_duel(join,1,0);
+}
+static void check_duel_page(const char *file){
+ static const char *const orders[]={"aw_pit host\n","aw_pit join\n"},*const rows[]={"Host duel","Join duel"};
+ static const char reason[]="The serial port could not be opened (serial.device, unit 0). The duel needs it. Your game is unchanged.";
+ static const short middle[5][2]={{80,163},{240,163},{229,187},{288,187},{157,187}};   /* the four buttons, TCP/IP */
+ static byte colours_now[768];int game,i,k,before,asked,opened,writes;FILE *f=fopen(file,"rb");
+ assert(f && fread(picture_file,1,sizeof(picture_file),f)==sizeof(picture_file));fclose(f);
+ host_basepal=colours_now;picture_path=file;ui_font_size=14;arena_why=NULL;
+ key_dest=key_game;one_frame();assert(!one_frame());
+ for(game=0;game<2;game++)for(i=0;i<2;i++){
+  opened=picture_opens;to_duel(game,i);assert(picture_opens==opened+1);before=changes;asked=arena_asks;
+  /* the keys: Tab in turn, Left and Right on a line, Up, Down and the wheel to the other line and back */
+  for(k=1;k<=4;k++){press(K_TAB);on_duel((i+k)%4,0,0);}
+  press(K_DOWNARROW);on_duel(2,0,0);press(K_RIGHTARROW);on_duel(3,0,0);press('w');on_duel(i,0,0);
+  press(K_MWHEELDOWN);on_duel(2,0,0);press(K_MWHEELUP);on_duel(i,0,0);press('d');on_duel(1-i,0,0);press(K_LEFTARROW);on_duel(i,0,0);
+  press('x');press(K_SPACE);on_duel(i,0,0);
+  /* the pointer lights the button under it, drawn in the picture's colours; over TCP/IP and beside the buttons the last
+   * one stays and a click is nothing */
+  for(k=0;k<4;k++){
+   point(middle[k][0],middle[k][1]);on_duel(k,0,1);assert(cursor_x==middle[k][0]);
+   point(middle[4][0],middle[4][1]);press(K_MOUSE1);on_duel(k,0,1);point(160,100);press(K_MOUSE1);on_duel(k,0,1);
+  }
+  assert(picture_opens==opened+1 && changes==before && arena_asks==asked);
+  /* Back by its button, by a click and by Escape: the row that opened it */
+  for(k=0;k<3;k++){
+   if(k==0){while(one_frame(),AW_ArenaPageHeld() && AW_ArenaPageHit(mx,my)!=3){point(middle[3][0],middle[3][1]);my--;}press(K_ENTER);}
+   else if(k==1){point(middle[3][0],middle[3][1]);press(K_MOUSE1);}else press(K_ESCAPE);
+   off_duel();on_page("Vivec Arena",54+19*(1+i),rows[i]);
+   if(k==1)click_at(54+19*(1+i)+4);else press(K_ENTER);   /* and again */
+   on_duel(i,1,0);
+  }
+  /* Setup: its page, the picture's memory given back meanwhile; back to the picture, on Setup */
+  press(K_DOWNARROW);press(K_ENTER);off_duel();show_extras();assert(!strcmp(menu_drawn[0].text,"Arena setup"));
+  press(K_ESCAPE);on_duel(2,1,0);press(K_UPARROW);on_duel(i,0,0);
+  /* the other upper button and this one */
+  for(k=0;k<2;k++){
+   int b=k?i:1-i;
+   press(K_LEFTARROW);on_duel(b,0,0);before=changes;press(K_ENTER);assert(arena_duel==1);
+   if(!game){   /* no game: the reason in its box over the menu's own ground, then the picture again; nothing given */
+    assert(!aw_menu_fullscreen() && one_frame()==black_colours && !one_frame() && strstr(drawn,arena_no_game) && !AW_MenuArenaAsked());
+    press(K_DOWNARROW);press(K_TAB);assert(!one_frame() && strstr(drawn,arena_no_game));
+    press(k?K_ESCAPE:K_ENTER);on_duel(b,1,0);assert(changes==before && !sv.active);continue;
+   }
+   assert(changes==before+1 && !strcmp(queued,orders[b]) && key_dest==key_game && !AW_ArenaPageHeld() && AW_MenuArenaAsked());
+   assert(one_frame()==black_colours && !one_frame());   /* the warning and the duel in the game's palette */
+   AW_MenuArenaReturn(NULL);on_duel(b,1,0);              /* the warning's Cancel */
+   press(K_ENTER);assert(changes==before+2 && AW_MenuArenaAsked());one_frame();one_frame();AW_MenuArenaReturn(reason);
+   assert(!one_frame() && strstr(drawn,reason));press(K_ENTER);on_duel(b,1,0);
+   press(K_ESCAPE);off_duel();on_page("Vivec Arena",54+19*(1+i),rows[i]);press(K_ENTER);on_duel(i,1,0);   /* the row it came from */
+   if(b!=i){press(K_LEFTARROW);on_duel(b,0,0);}
+  }
+  press(K_ESCAPE);off_duel();press(K_ESCAPE);press(K_ESCAPE);
+  if(game){press(K_ESCAPE);assert(key_dest==key_game);}else assert(AW_MenuFrontEnd());
+ }
+ /* every other way out of it: the menu's key, the menu opened anew, the quit question, the scene list, the keys taken by
+  * play; the console over it shows the game's palette and leaves the page */
+ for(k=0;k<5;k++){
+  to_duel(1,0);
+  if(k==0){M_ToggleMenu_f();assert(key_dest==key_game);}
+  else if(k==1){M_Menu_Main_f();show_extras();assert(!strncmp(drawn,"Paused|",7));}
+  else if(k==2)M_Menu_Quit_f();
+  else if(k==3)picker();
+  else{key_dest=key_game;assert(one_frame()==black_colours && !AW_ArenaPageHeld() && !one_frame());continue;}
+  assert(!AW_ArenaPageHeld() && !aw_menu_fullscreen());one_frame();assert(!one_frame());
+  if(key_dest==key_menu)press(K_ESCAPE);
+  key_dest=key_game;one_frame();
+ }
+ to_duel(1,1);key_dest=key_console;assert(one_frame()==black_colours && !one_frame());key_dest=key_menu;on_duel(1,1,0);
+ /* the picture lost while Setup is open (no memory for it, or a disk error): Setup's Back is the Vivec Arena page, whose
+  * rows start the duel at once */
+ press(K_DOWNARROW);press(K_ENTER);picture_path=NULL;press(K_ESCAPE);on_page("Vivec Arena",54+19*4,"Setup");
+ press(K_UPARROW);before=changes;opened=picture_opens;press(K_ENTER);
+ assert(changes==before+1 && !strcmp(queued,orders[1]) && picture_opens==opened+1 && AW_MenuArenaAsked() && key_dest==key_game);
+ picture_path=file;AW_MenuArenaReturn(NULL);on_page("Vivec Arena",54+19*2,"Join duel");   /* where the order was given */
+ press(K_ESCAPE);press(K_ESCAPE);press(K_ESCAPE);assert(key_dest==key_game);
+#ifdef AW_PIT_LINK
+ /* a speed changed on Setup under the picture is saved once, as from the rows */
+ arena_baud.next=cvar_vars;cvar_vars=&arena_baud;arena_baud.value=38400;writes=config_writes;
+ to_duel(1,0);press(K_DOWNARROW);press(K_ENTER);off_duel();press(K_LEFTARROW);assert(arena_baud.value==19200 && config_writes==writes);
+ press(K_ESCAPE);assert(config_writes==writes+1);on_duel(2,1,0);press(K_ENTER);off_duel();press(K_LEFTARROW);press(K_ESCAPE);
+ assert(config_writes==writes+2 && arena_baud.value==38400);on_duel(2,1,0);M_ToggleMenu_f();off_duel();cvar_vars=arena_baud.next;
+ /* while a duel is open the picture is not: the rows say why at once */
+ pit_owns=pit_playing=1;opened=picture_opens;before=changes;to_extras(1);press(K_ENTER);press(K_DOWNARROW);press(K_ENTER);
+ assert(!one_frame() && strstr(drawn,"A cable duel is already open. Leave it first.|") && picture_opens==opened && changes==before);
+ press(K_ESCAPE);press(K_ESCAPE);press(K_ESCAPE);press(K_ESCAPE);assert(key_dest==key_game);pit_owns=pit_playing=0;
+#else
+ (void)writes;
+#endif
+ /* the script's words: the four buttons where the picture has them and the greyed one, a pick by Tab and Enter */
+ to_extras(1);words("pick","Vivec Arena");words("pick","Join duel");
+ assert(key_presses==3 && said("menu pick: done: Join duel: the Duel page\n"));on_duel(1,1,0);
+ words("menurows","");
+ assert(said("Menu rows: the Duel page, keys menu\n") && said("Menu button 1: 4 152 155 22 enabled \"Host duel\"\n") &&
+        said("Menu button 2: 161 152 155 22 enabled selected \"Join duel\"\n") && said("Menu button 3: 203 179 53 16 enabled \"Setup\"\n") &&
+        said("Menu button 4: 261 179 54 16 enabled \"Back\"\n") && said("Menu button 5: 127 180 61 14 greyed \"TCP/IP duel (planned)\"\n"));
+ words("pick","TCP/IP duel (planned)");assert(!key_presses && said("menu pick: REFUSED: TCP/IP duel (planned): greyed (not available yet)\n"));
+ words("pick","Setup");assert(key_presses==2 && said("menu pick: done: Setup: the Arena setup page\n"));
+ words("pick","Back");assert(said("menu pick: done: Back: the Duel page\n"));
+ words("pick","Back");assert(key_presses==2 && said("menu pick: done: Back: the Vivec Arena page\n"));
+ words("pick","Host duel");before=changes;words("pick","Host duel");
+ assert(key_presses==1 && changes==before+1 && !strcmp(queued,orders[0]) && AW_MenuArenaAsked());
+ assert(one_frame()==black_colours && !one_frame());AW_MenuArenaReturn(NULL);on_duel(0,1,0);words("exitmenu","");
+ assert(key_presses==4 && key_dest==key_game && said("exitmenu: done: play has the keys (Escape pressed 4 times)\n"));
+ one_frame();assert(!one_frame() && !AW_ArenaPageHeld());picture_path=NULL;
+}
 int main(int argc,char **argv){
+ const char *picture=NULL;
  vid.width=320;vid.height=200;vid.rowbytes=320;vid.buffer=pixels;
  M_Init();assert(picker && front && aw_menu_fullscreen && !aw_menu_fullscreen());
  /* TITLE-MENU-STYLE-SETTING-77: seven saved flags, at style 3's preset by default; the checks below that were written
@@ -1250,7 +1607,7 @@ int main(int argc,char **argv){
  title_set("2");assert(said("Title menu: style 2, four rows at the left with the scrollbar\n"));
  /* AMIWIND-CREDITS-PAGE-77: "missing": no credits file; "case FILE refuse" or "case FILE accept TITLES ROW": the engine's
   * reader on one case of tests/test_credits_text.py CASES (the verdict tools/credits_text.py gives it); otherwise
-  * argv[1] is config/amiwind-credits.txt and the whole menu runs */
+  * argv[1] is config/amiwind-credits.txt, argv[2] config/arena-duel.awb, and the whole menu runs */
  if(argc==2 && !strcmp(argv[1],"missing")){check_credits_absent("The AmiWind credits are","AmiWind|");return 0;}
  if(argc>=4 && !strcmp(argv[1],"case")){
   credits_path=argv[2];
@@ -1258,12 +1615,12 @@ int main(int argc,char **argv){
   else{assert(argc==6 && !strcmp(argv[3],"accept"));check_credits_absent(argv[5],argv[4]);}
   return 0;
  }
- assert(argc==2);credits_path=argv[1];sv.active=true;
+ assert(argc==3);credits_path=argv[1];picture=argv[2];sv.active=true;
  key_dest=key_game;open_pause();M_Draw();assert(scr_copyeverything && !aw_menu_fullscreen());M_Keydown(K_ESCAPE);assert(key_dest==key_game);
  /* Exact row boundaries are also the click boundaries; unavailable rows do nothing. */
- open_pause();click(100,54+2*19+18);assert(key_dest==key_menu && !changes);
- click(100,54+3*19);assert(key_dest==key_menu && !changes);
- click(100,54+1*19);M_Draw();assert(!changes && key_dest==key_menu);
+ open_pause();click(100,54+2*PAUSE_H+PAUSE_H-1);assert(key_dest==key_menu && !changes);
+ click(100,54+3*PAUSE_H);assert(key_dest==key_menu && !changes);
+ click(100,54+1*PAUSE_H);M_Draw();assert(!changes && key_dest==key_menu);
  /* New Game defaults to acceptance; Esc and explicit Cancel still return. */
  M_Keydown(K_ESCAPE);assert(!changes);M_Keydown(K_ENTER);M_Keydown(K_LEFTARROW);M_Keydown(K_ENTER);assert(!changes);
  M_Keydown(K_ENTER);M_Keydown(K_ENTER);
@@ -1318,11 +1675,11 @@ int main(int argc,char **argv){
   drawn[0]=0;logos=0;M_Draw();
   assert(!strncmp(drawn,"Paused|",7) && !logos);   /* the first text drawn, in the logo's band */
   assert(strstr(drawn,"Return To Game|") && strstr(drawn,"|New Game|") && strstr(drawn,"|Save Game|") &&
-         strstr(drawn,"|Load Game|") && strstr(drawn,"|Options Menu|") && strstr(drawn,"|Exit Game|"));
+         strstr(drawn,"|Load Game|") && strstr(drawn,"|Options Menu|Extras|Exit Game|"));
   assert(!strstr(drawn,"Main menu") && !strstr(drawn,"Return to game"));
   paused_caption=0;drawn[0]=0;M_Draw();assert(!strstr(drawn,"Paused") && logos==1);paused_caption=1;
   before=changes;
-  down(4);M_Keydown(K_ENTER);                       /* Return To Game, New Game, (Save Game greyed), Load Game, Options Menu, Exit Game */
+  down(5);M_Keydown(K_ENTER);                       /* Return To Game, New Game, (Save Game greyed), Load Game, Options Menu, Extras, Exit Game */
   drawn[0]=0;M_Draw();
   assert(strstr(drawn,"Do you wish to quit your current game?\nAll unsaved progress will be lost.|") &&
          strstr(drawn,"|No|") && strstr(drawn,"|Yes|") && !strstr(drawn,"Return to main menu?"));
@@ -1351,7 +1708,7 @@ int main(int argc,char **argv){
   M_Keydown(K_ENTER);assert(changes==before+1 && !strcmp(queued,"aw_title_credits\n"));
   assert(key_dest==key_menu && !AW_MenuFrontEnd());   /* the choice, under the video */
   M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && highlight_y==128+3*16);
-  drawn[0]=0;down(1);assert(highlight_y==128+3*16 && scroll_top==2);   /* Exit game, the bottom row: the list scrolled */
+  drawn[0]=0;down(2);assert(highlight_y==128+3*16 && scroll_top==2);   /* past Extras, Exit game, the bottom row: scrolled */
   assert(strstr(drawn,"Options|Credits|Extras|Exit game|") && !strstr(drawn,"Load game"));
   click(40,128+16+8);mx=100;my=144;M_Keydown(K_ENTER);   /* now the second row shown, then Morrowind */
   assert(changes==before+2 && !strcmp(queued,"aw_title_credits\n") && !AW_MenuFrontEnd());
@@ -1382,6 +1739,8 @@ int main(int argc,char **argv){
  check_menu_script();
  check_title_styles();
  check_title_centred();
+ check_extras();
+ assert(picture_opens>0 && !AW_ArenaPageHeld());check_duel_page(picture);
 #ifdef AW_PIT_LINK
  {
   static const char *const blocked[]={"Starting a new game","Saving","Loading"};
@@ -1392,17 +1751,17 @@ int main(int argc,char **argv){
   assert(key_dest==key_menu && clears>old_clears && !strstr(drawn,"Paused|"));
   assert(strstr(drawn,"Duel continues|") && strstr(drawn,"Leave Arena|"));
   for(i=0;i<3;i++){
-   click(100,54+(i+1)*19+3);drawn[0]=0;M_Draw();
+   click(100,54+(i+1)*PAUSE_H+3);drawn[0]=0;M_Draw();
    sprintf(msg,"%s is disabled in the Vivec Arena mode.",blocked[i]);
    assert(strstr(drawn,msg) && strstr(drawn,"OK|"));
-   click(90,54+4*19+2);drawn[0]=0;M_Draw();assert(strstr(drawn,msg) && !aw_menu_fullscreen());
+   click(90,54+4*PAUSE_H+2);drawn[0]=0;M_Draw();assert(strstr(drawn,msg) && !aw_menu_fullscreen());
    if(!i)click(145,129);else M_Keydown(i==1?K_ESCAPE:K_ENTER);
    drawn[0]=0;M_Draw();assert(!strstr(drawn,msg) && save_opens==opens && changes==old_changes);
   }
   M_Keydown(K_DOWNARROW);M_Keydown(K_ENTER);assert(aw_menu_fullscreen());
   mx=160;my=100;page(0);down(16);assert(strstr(help,"settings"));
   M_Keydown(K_ESCAPE);assert(!aw_menu_fullscreen() && config_writes==writes);
-  M_Keydown(K_DOWNARROW);M_Keydown(K_ENTER);drawn[0]=0;M_Draw();assert(strstr(drawn,"Leave Vivec Arena?|"));
+  M_Keydown(K_DOWNARROW);M_Keydown(K_DOWNARROW);M_Keydown(K_ENTER);drawn[0]=0;M_Draw();assert(strstr(drawn,"Leave Vivec Arena?|"));
   M_Keydown(K_ENTER);assert(!pit_left && key_dest==key_menu);
   M_Keydown(K_ENTER);pit_playing=0;drawn[0]=0;M_Draw();assert(!strstr(drawn,"Paused|"));
   old_clears=clears;M_Keydown(K_RIGHTARROW);M_Keydown(K_ENTER);

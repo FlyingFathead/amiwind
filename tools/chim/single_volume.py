@@ -6,6 +6,7 @@ from pathlib import Path
 from threading import Lock
 import zlib
 
+import disk_folders
 import layout_plan as L
 from chim import disk, filepack, pack_cache
 from world_volumes import RDB_BYTES, ide_cylinder_bytes
@@ -52,7 +53,7 @@ def plan(files, maps, world, config, planned=None, shrink=None):
     reserve = config['boot_headroom_mib']
     if reserve * L.MIB < MIN_SAVES:
         raise ValueError('DH0 requires 100 MiB for saves')
-    probe = L.Part('DH0', 'AMIWIND', 'boot', reserve)
+    probe = L.Part('DH0', 'AMIWIND', 'boot', reserve, disk_folders.rows_for(list(boot) + [p for p, _ in maps]))
     probe.add([(p, n) for p, n in boot.items() if p != L.VOLUMES_FILE] + list(maps))
     size = probe.mib_with() * L.MIB
     padded = ide_cylinder_bytes(size + RDB_BYTES)
@@ -166,7 +167,7 @@ def _budget(rows, pending, reserve_mib):
         mib -= 1
     # A nonempty file needs at least one data block. This deliberately assumes
     # nothing about its compression ratio, extension blocks or SFB1 headers.
-    probe = L.Part('DH0', 'AMIWIND', 'boot', reserve_mib)
+    probe = L.Part('DH0', 'AMIWIND', 'boot', reserve_mib, disk_folders.rows_for(rows))
     probe.add([(name, min(n, 1) if name in pending else n)
                for name, n in rows.items() if name != L.VOLUMES_FILE])
     return L.free_bytes(mib, probe.blocks) - probe.headroom

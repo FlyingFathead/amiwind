@@ -38,8 +38,8 @@ enum {AW_EXEC_CMD,AW_EXEC_SLEEP,AW_EXEC_WAITFOR,AW_EXEC_ASSERT,AW_EXEC_IF,AW_EXE
 #define AW_EXEC_TRIES_MAX 99
 #define AW_EXEC_TRIES_DEFAULT 10
 /* THE GAME'S STATE (the coordinator 2026-12-11; only what a player can see or learn): "health OP N", "magicka OP N",
- * "fatigue OP N" (the player's current), "bounty OP N", "item ID OP N" (the player's count), "journal QUEST OP N" (the
- * quest's stage), "skill NAME OP N" and "attribute NAME OP N" (the player's, as the stats window shows them: the
+ * "fatigue OP N" (the player's current; "N%" compares it in percent of the player's own maximum), "bounty OP N",
+ * "item ID OP N" (the player's count), "journal QUEST OP N" (the quest's stage), "skill NAME OP N" and "attribute NAME OP N" (the player's, as the stats window shows them: the
  * macro recorder's repeat until a target, GAME-RECORDER-61; NAME as the window writes it, case, spaces, '-' and '_'
  * not counted: "skill light armor >= 30", "attribute strength > 50"), OP one of < <= = != >= >; "dead ID" and "alive
  * ID" (an actor by its record id), "hostile" (someone fights the player), "target NAME" (the actor under the
@@ -74,7 +74,8 @@ int AW_ExecEventFind(const char *name);   /* the event's number; -1 when NAME is
 typedef struct {
     unsigned char kind,cond,state;
     unsigned short text;               /* the step's whole text in the pool */
-    unsigned short arg;                /* waitfor map, screen, line: the condition's word or text in the pool */
+    unsigned short arg;                /* waitfor map, screen, line: the condition's word or text in the pool ("%" for a
+                                        * bar read in percent) */
     int minute;                        /* waitfor clock: the minute of the day */
     double seconds;                    /* sleep: its length; waitfor: its timeout */
     double started,took;               /* emulated time (the host's realtime) at its start, and its length */

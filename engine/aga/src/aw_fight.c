@@ -51,6 +51,7 @@
 /* declared where they are used, not in aw_combat.h (the CHIM world stage keys that header) */
 int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
 int AW_CombatActorFromAfar(edict_t *e);
+int AW_CombatGuardReady(void);
 
 #define KEYS_WAIT 60.0          /* seconds a run waits for the game to have the keys (the console, a window) */
 #define NOT_REACHED 10.0f       /* seconds the walk may fail to close in before "not reached" */
@@ -75,7 +76,7 @@ static const char *const command_words[4]={"","npcattack","npcloot","fightallhos
 static const char *const command_names[4]={"dbg","dbg npcattack","dbg npcloot","dbg fightallhostiles"};
 
 static struct {
-    int on,stage,phase,held,swinging,open_tries,take_step,missing,shield;
+    int on,stage,phase,held,swinging,open_tries,take_step,missing;
     int sub;char typed[8];   /* npcloot's count N ITEM: 1 after its Enter, 2 + the digits typed so far; N's digits */
     aw_fight_args_t a;
     edict_t *target;unsigned long ref;char name[48];
@@ -93,6 +94,7 @@ static struct {
     aw_fight_line_t line;   /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line to the target, its clock in real time */
     int line_by;            /* what held it last: an edict, 0 the world or nothing read, -1 the blow finding no one */
     int blow,blow_said;   /* the blow's rule this frame (0 the target, an edict, -1 no one) and the last one said */
+    int first;            /* the foe the blow takes this frame (the target, or another on the way), 0 none or not read */
     /* FIGHTALL-SWINGS-THROUGH-ALLY-74: the actors near the fight that it never strikes, each one's velocity measured over
      * at least 0.1 s of play (TRACK of them, the oldest replaced); the one last said near the blow's way; the swing
      * whose view is turned off one, and who */
@@ -311,7 +313,6 @@ static void read_reach(void){
     const aw_fighter_t *f=AW_CombatPlayer();aw_fighter_t sheet;
     if(!f){AW_CombatPlayerSheet(&sheet);f=&sheet;}
     fight.reach=AW_CombatReach(&aw_combat_settings,f)*MAP_UNITS;
-    fight.shield=f->shield!=0;
     fight.reach_at=realtime;
 }
 
@@ -745,6 +746,11 @@ static void no_swing_reason(edict_t *p){
     Con_Printf("dbg %s: %d presses of the attack button in %.1f s and no swing: %s\n",command_words[fight.a.command],
                fight.unanswered,realtime-fight.unanswered_from,why);
 }
+/* the name of the actor that holds the line, NULL none */
+static const char *held_by(void){
+    edict_t *e=fight.line_by>0 && fight.line_by<sv.num_edicts?EDICT_NUM(fight.line_by):NULL;
+    return e && !e->free && e->v.netname?pr_strings+e->v.netname:NULL;
+}
 /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line that stayed blocked, said with what held it last, the walk round the target
  * (its last way, its turns back, its seconds of play) and the place (the debug HUD's words for the facing) */
 static void line_end(edict_t *p,edict_t *t,float seconds){
@@ -818,10 +824,18 @@ static void velocity_of(edict_t *e,float *vel){
 /* FIGHTALL-SWINGS-THROUGH-ALLY-74: the nearest living actor the fight never strikes (not the player, not the target, not
  * fighting the player: line_kind's other) that could be in the blow's way at its hit, LEFT seconds of play from now, by
  * aw_fight_rules.c AW_FightAllyNear along the heading YAW to the target; NULL none. *AHEAD: where she will be at the
- * hit from the player (flat), by her velocity; *GAP her gap now. */
+ * hit from the player (flat), by her velocity; *GAP her gap now. One who stands behind the foe the blow takes and cannot
+ * come nearer than that foe before the hit is passed over (AW_FightBehindFoe) */
 static edict_t *ally_near(edict_t *p,float yaw,float left,float *ahead,float *gap_out){
-    int i;edict_t *e,*best=NULL;float fw[2],to[2],vel[2],speed,gap,best_gap=0,half=p->v.maxs[0]>8?p->v.maxs[0]:7.32f,
-                                       radius,far=fight.reach+AW_FIGHT_ALLY_MARGIN+64;
+    int i;edict_t *e,*foe=NULL,*best=NULL;float fw[2],to[2],vel[2],speed,gap,best_gap=0,d,foe_gap=0,foe_back=0,radius,
+        half=p->v.maxs[0]>8?p->v.maxs[0]:7.32f,far=fight.reach+AW_FIGHT_ALLY_MARGIN+64;
+    if(!(left>0))left=0;
+    if(fight.first>0 && fight.first<sv.num_edicts && !EDICT_NUM(fight.first)->free){
+        foe=EDICT_NUM(fight.first);foe_gap=gap_between(p,foe);velocity_of(foe,vel);
+        to[0]=foe->v.origin[0]-p->v.origin[0];to[1]=foe->v.origin[1]-p->v.origin[1];
+        d=(float)sqrt(to[0]*to[0]+to[1]*to[1]);
+        if(d>0)foe_back=(vel[0]*to[0]+vel[1]*to[1])/d*left;   /* his way back from the player before the hit */
+    }
     Q_SinCosDeg(yaw,&fw[1],&fw[0]);   /* mathlib.c's FPU-safe form: the libm sin reached __ieee754_rem_pio2 (gate 18121) */
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);
@@ -831,23 +845,51 @@ static edict_t *ally_near(edict_t *p,float yaw,float left,float *ahead,float *ga
         if(!AW_ActorIsAlive(e) || line_kind(e)!=AW_FIGHT_HOLDS_OTHER)continue;
         velocity_of(e,vel);speed=(float)sqrt(vel[0]*vel[0]+vel[1]*vel[1]);
         radius=e->v.maxs[0]>8?e->v.maxs[0]:7.32f;
-        if(!AW_FightAllyNear(to,fw,radius,half,fight.reach,speed*(left>0?left:0)))continue;
+        if(!AW_FightAllyNear(to,fw,radius,half,fight.reach,speed*left))continue;
         gap=gap_between(p,e);
+        if(foe && AW_FightBehindFoe(gap,speed*left,foe_gap,foe_back))continue;
         if(best && gap>=best_gap)continue;
         best=e;best_gap=gap;
-        if(ahead){ahead[0]=to[0]+vel[0]*(left>0?left:0);ahead[1]=to[1]+vel[1]*(left>0?left:0);}
+        if(ahead){ahead[0]=to[0]+vel[0]*left;ahead[1]=to[1]+vel[1]*left;}
     }
     if(gap_out)*gap_out=best_gap;
     return best;
 }
+/* FIGHTALL-SWINGS-THROUGH-ALLY-74: during a swing, one the fight never strikes who comes near the blow's way after all
+ * (the time left to the hit key) along the heading YAW: the view turned off where she will be at the hit, out of the hit
+ * cone (aw_fight_rules.c AW_FightTurnOff), from YAW0, until the hit; the blow then finds no one rather than her. The
+ * game's hit rule, the hands and their clip are as they are. 1 while the view is turned off one */
+static int swing_off(edict_t *p,float yaw,float yaw0){
+    float left=(float)(field(p,"aw_hand_started",-1)+hit_time()-sv.time),gap,vel[2],ahead[2],c,cone;edict_t *e;
+    if(!(left>0))return 0;
+    if((fight.turn_swing!=fight.swings || !fight.turn_e) && (e=ally_near(p,yaw,left,NULL,&gap))!=NULL){
+        fight.turn_swing=fight.swings;fight.turn_e=NUM_FOR_EDICT(e);
+        Con_Printf("dbg %s: %s (entity %d), whom the fight never strikes, comes near the blow's way %.2f s before its "
+                   "hit (gap %.0f): the view turned off her\n",command_words[fight.a.command],
+                   e->v.netname?pr_strings+e->v.netname:"an actor",fight.turn_e,left,gap);
+    }
+    if(fight.turn_swing!=fight.swings || fight.turn_e<=0 || fight.turn_e>=sv.num_edicts || EDICT_NUM(fight.turn_e)->free)
+        return 0;
+    e=EDICT_NUM(fight.turn_e);c=aw_combat_settings.fCombatAngleXY/90.0f;
+    cone=c>=1?90:c<=0?0:AW_FightAsinDeg(c);
+    velocity_of(e,vel);
+    ahead[0]=e->v.origin[0]-p->v.origin[0]+vel[0]*left;ahead[1]=e->v.origin[1]-p->v.origin[1]+vel[1]*left;
+    cl.viewangles[YAW]=AW_FightTurn(yaw0,AW_FightTurnOff(ahead,yaw0,e->v.maxs[0]>8?e->v.maxs[0]:7.32f,cone),
+                                    turn_step());
+    return 1;
+}
 static void fight_step(edict_t *p){
     edict_t *t=fight.target;aw_fight_view_t v;aw_fight_move_t m;vec3_t mid,eye;float seconds,hit,progress,gap,health=0;
     int want=0,clock,s,looked,blocked,verdict;aw_fight_counts_t now;aw_aimpoint_t aimed;edict_t *holder,*foe,*ally;
-    float yaw0=cl.viewangles[YAW],aim_yaw,ahead[2],ally_gap;
+    float yaw0=cl.viewangles[YAW],aim_yaw,ally_gap;
     if(!t || t->free || ref_of(t)!=fight.ref){stop(AW_FIGHT_GONE);return;}
     counts_now(&now);
     AW_FightCountsAdd(&fight.target_sum,&fight.target_last,&now);
     if(dead(t)){
+        /* FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79: another's blow felled him while the player's own swing is on its way: the
+         * blow passes the body by and would take the one behind it. The view off that one until the hit, then the end */
+        fight.first=0;
+        if(field(p,"aw_hand_state",0)==3 && swing_off(p,yaw0,yaw0))return;
         Con_Printf("dbg %s: %s (reference %lu) is dead after %.1f s\n",command_words[fight.a.command],fight.name,fight.ref,
                    realtime-fight.target_from);
         if(fight.a.command==AW_FIGHT_CMD_ALL){enemy_done(AW_FIGHT_KILLED);return;}
@@ -873,10 +915,11 @@ static void fight_step(edict_t *p){
     VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];aim_yaw=AW_TpFacingYaw(eye,mid);   /* the column to the target */
     v.gap=gap;v.reach=fight.reach;
     v.hands=(int)field(p,"aw_hand_state",0);v.hands_up=field(p,"aw_hand_goal",0)!=0;v.magic_ready=AW_CastReady();
-    v.attack_held=(fight.held&HOLD_ATTACK)!=0;v.shield=fight.shield && Cvar_VariableValue("aw_combat_block")!=0;v.swings=fight.swings;
+    v.attack_held=(fight.held&HOLD_ATTACK)!=0;v.swings=fight.swings;
     v.since_swing=(float)(realtime-fight.swing_end);v.stalled=fight.stalled;v.from_afar=AW_CombatActorFromAfar(t);
     clock=AW_CombatSwingClock(t,&seconds,&hit,&progress);
     v.enemy_winding=clock && progress>=0 && progress<(hit>0 && hit<1?hit:.5f);
+    v.shield=v.enemy_winding && AW_CombatGuardReady();     /* the combat code's own answer, asked only under a blow */
     /* knocked down or paralysed (the combat layer's input lock): the decide waits with nothing held (aw_fight.h down),
      * the presses toward a swing count again from nothing once he is up, and the line is not read from the floor.
      * Before, the presses while he lay knocked down ended the foe after 2 s, "the attack button gave no swing"
@@ -919,11 +962,13 @@ static void fight_step(edict_t *p){
     if((s==AW_STANCE_NONE || s==AW_STANCE_MAGIC) && !stance.on){
         stance_ask(AW_STANCE_WEAPON,command_names[fight.a.command]);fight.asked_stance=1;
     }
-    /* the crosshair: turned to the aim point in reach, the pick the inspect HUD uses (aw_inspect.c AW_InspectTarget: the
-     * rendered view's ray against the drawn frames, walls and brushes in front) must hold the target before a strike;
-     * another live actor, a static, the world, nothing within its reach or a view in collision is no confirmation; a
-     * body is looked through (body_in_line, FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74) */
-    fight.pick=-1;fight.blow=0;looked=blocked=0;holder=foe=ally=NULL;verdict=AW_FIGHT_LINE_CLEAR;
+    /* the crosshair: turned to the aim point in reach, the pick the inspect HUD uses (aw_inspect.c: a ray against the
+     * drawn frames, walls and brushes in front) must hold the target before a strike. The ray is the player's own, from
+     * his eye along his view as his blow takes them, never the camera's that draws the picture
+     * (DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79: under dbg cam fight that one met a thin enemy only by chance, and the fight
+     * stood). Another live actor, a static, the world, nothing within its reach or an eye in collision is no
+     * confirmation; a body is looked through (body_in_line, FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74) */
+    fight.pick=-1;fight.blow=fight.first=0;looked=blocked=0;holder=foe=ally=NULL;verdict=AW_FIGHT_LINE_CLEAR;
     if(!v.down && v.gap<=v.reach*AW_FIGHT_IN_REACH && fabs(v.yaw_error)<=AW_FIGHT_FACE_STRIKE &&
        fabs(v.pitch_error)<=2*AW_FIGHT_FACE_STRIKE){
         int n=0;float focal[3],blow_gap;const char *way;edict_t *blow,*picked;
@@ -933,6 +978,7 @@ static void fight_step(edict_t *p){
          * the aim's sidestep for a clear line, said once per actor in the way */
         blow=AW_CombatBlowTarget(p,&blow_gap,&way);
         fight.blow=blow==t?0:blow?NUM_FOR_EDICT(blow):-1;
+        fight.first=blow && line_kind(blow)!=AW_FIGHT_HOLDS_OTHER?NUM_FOR_EDICT(blow):0;
         /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line's verdict from what each holds (aw_fight_rules.c AW_FightLineVerdict): an
          * enemy of the player in front of the target is fought, never walked round */
         picked=fight.pick>0 && fight.pick<sv.num_edicts?EDICT_NUM(fight.pick):NULL;
@@ -968,7 +1014,8 @@ static void fight_step(edict_t *p){
         /* FIGHTALL-SWINGS-THROUGH-ALLY-74: no swing starts while one the fight never strikes could be in the blow's way
          * at its hit key (her speed times the time to it, aw_fight_rules.c AW_FightAllyNear): the line held by her, the
          * step aside and the walk round as for her in the line. Before, a swing started on the one frame whose blow read
-         * clear, and she stepped into it */
+         * clear, and she stepped into it. One behind the foe the blow takes does not hold it
+         * (FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79, AW_FightBehindFoe) */
         if(v.hands!=3 && (verdict==AW_FIGHT_LINE_CLEAR || (verdict==AW_FIGHT_LINE_FOE && fight.a.command!=AW_FIGHT_CMD_ALL)) &&
            (ally=ally_near(p,aim_yaw,hit_time(),NULL,&ally_gap))!=NULL){
             verdict=AW_FIGHT_LINE_BLOCKED;foe=NULL;
@@ -1023,28 +1070,9 @@ static void fight_step(edict_t *p){
     if(v.hands==3 && !fight.swinging){fight.swinging=1;fight.swings++;fight.unanswered=0;}
     else if(v.hands!=3 && fight.swinging){fight.swinging=0;fight.swing_end=realtime;v.since_swing=0;}
     AW_FightDecide(&v,&m);
-    /* FIGHTALL-SWINGS-THROUGH-ALLY-74: during a swing (the decide holds the button to its hit), one the fight never
-     * strikes who comes near the blow's way after all (the time left to the hit key): the view turned off where she will
-     * be at the hit, out of the hit cone (aw_fight_rules.c AW_FightTurnOff), until the hit; the blow then finds no one
-     * rather than her. The game's hit rule, the hands and their clip are as they are */
-    if(v.hands==3){
-        float left=(float)(field(p,"aw_hand_started",-1)+hit_time()-sv.time);
-        if(left>0 && fight.turn_swing!=fight.swings && (ally=ally_near(p,aim_yaw,left,NULL,&ally_gap))!=NULL){
-            fight.turn_swing=fight.swings;fight.turn_e=NUM_FOR_EDICT(ally);
-            Con_Printf("dbg %s: %s (entity %d), whom the fight never strikes, comes near the blow's way %.2f s before its "
-                       "hit (gap %.0f): the view turned off her\n",command_words[fight.a.command],
-                       ally->v.netname?pr_strings+ally->v.netname:"an actor",fight.turn_e,left,ally_gap);
-        }
-        if(left>0 && fight.turn_swing==fight.swings && fight.turn_e>0 && fight.turn_e<sv.num_edicts &&
-           !EDICT_NUM(fight.turn_e)->free){
-            edict_t *e=EDICT_NUM(fight.turn_e);float vel[2],c=aw_combat_settings.fCombatAngleXY/90.0f,cone;
-            cone=c>=1?90:c<=0?0:AW_FightAsinDeg(c);
-            velocity_of(e,vel);
-            ahead[0]=e->v.origin[0]-p->v.origin[0]+vel[0]*left;ahead[1]=e->v.origin[1]-p->v.origin[1]+vel[1]*left;
-            cl.viewangles[YAW]=AW_FightTurn(yaw0,AW_FightTurnOff(ahead,yaw0,e->v.maxs[0]>8?e->v.maxs[0]:7.32f,cone),
-                                            turn_step());
-        }
-    }
+    /* FIGHTALL-SWINGS-THROUGH-ALLY-74: the swing under way (the decide holds its button to the hit) never lands on one the
+     * fight never strikes */
+    if(v.hands==3)swing_off(p,aim_yaw,yaw0);
     keep_off(p,&m);
     /* the walk that does not close in: a sidestep, then "not reached"; each walk is judged from where it began. At an edge
      * (DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78) the target is waited for, a shorter while */
@@ -1088,7 +1116,7 @@ static void fight_step(edict_t *p){
         AW_AimPointWords(&aimed,aim_words,sizeof(aim_words));
         VectorCopy(t->v.origin,tr.target);VectorCopy(mid,tr.aim);tr.aim_kind=aim_words;
         tr.pick=fight.pick;tr.target_edict=NUM_FOR_EDICT(t);held_words(want,held,sizeof(held));tr.held=held;
-        tr.presses=fight.unanswered;tr.blow=fight.blow;
+        tr.presses=fight.unanswered;tr.blow=fight.blow;tr.by=fight.line_by;tr.by_name=held_by();
         AW_FightTraceLine(line,sizeof(line),command_words[fight.a.command],(float)(realtime-fight.target_from),m.phase,&v,&tr);
         Con_Printf("%s\n",line);
     }
@@ -1848,13 +1876,14 @@ static int words(char **argv,int max){
     return n;
 }
 static void status(const char *word){
-    edict_t *p=player();
+    edict_t *p=player();char doing[112];
     if(!fight.on){Con_Printf("dbg %s: off (no fight running)\n",word);return;}
     count();
     Con_Printf("dbg %s: running dbg %s for %.1f s (limit %.0f s, 0 none); %s%s%s, %s, %.0f units, reach %.0f; stance %s; "
                "%d enemies, %d killed, %d failed; %d swings, %d hits, %d misses, %.0f dealt, %.0f taken\n",word,
                command_words[fight.a.command],realtime-fight.started,fight.a.limit,fight.target?"target ":"no target",
-               fight.target?fight.name:"",fight.stage==ST_IDLE?" (looking for hostiles)":"",AW_FightPhaseWord(fight.phase),
+               fight.target?fight.name:"",fight.stage==ST_IDLE?" (looking for hostiles)":"",
+               AW_FightPhaseText(doing,sizeof(doing),fight.phase,fight.line_by,held_by()),
                p && fight.target && !fight.target->free?gap_between(p,fight.target):0,fight.reach,
                AW_StanceWord(p?stance_now(p):AW_STANCE_MOVING),fight.enemies,fight.kills,fight.fails,fight.sum.swings,
                fight.sum.hits,fight.sum.misses,fight.sum.dealt,fight.sum.taken);

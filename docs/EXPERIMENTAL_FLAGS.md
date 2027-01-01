@@ -1,6 +1,6 @@
 # Experimental flags
 
-_Last updated with AmiWind v0.0.78 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 Work that is in the source but not finished, or not yet the default, ships behind a switch that is
 off by default. A default build is unchanged by everything on this page; each switch has a test that
@@ -10,7 +10,8 @@ and closed (its row below).
 | Switch | Where | Default | What it does | State |
 | --- | --- | --- | --- | --- |
 | `--skip-census` / `aw_skip_census 1` | builder / engine cvar | off | Quick test builds: New Game skips the Census and Excise Office and opens a quick character screen instead | experimental, unfinished (the screen, its console command and its docs are in progress) |
-| `aw_pit host` / `aw_pit join` | engine console | off: nothing runs until the player types it | A two-player Arena Pit duel over a null-modem serial cable, in any local single-player game (serial debug, remote control and the recorder off). The serial cable warning comes first with Cancel selected; only Cable connected changes the scene, takes the duel's memory and opens the serial port, and Esc leaves the duel. A PC test guest for it: `tools/pit_client.py` | experimental: two copies of the game are tested against each other in a fixture; not yet played on two real Amigas |
+| `aw_pit host` / `aw_pit join` | engine console | off: nothing runs until the player types it | A two-player Arena Pit duel over a null-modem serial cable, in any local single-player game (serial debug, remote control and the recorder off). The serial cable warning comes first with Cancel selected; only Cable connected changes the scene, takes the duel's memory and opens the serial port, and Esc leaves the duel. Since v0.0.79 also on the menu's Extras > Vivec Arena page. A PC test guest for it: `tools/pit_client.py` | experimental: two copies of the game are tested against each other in a fixture; not yet played on two real Amigas |
+| `aw_arena_baud` 38400 or 19200 | engine cvar (saved) | 38400 | The serial speed of the cable duel, chosen on Extras > Vivec Arena > Setup; both players must select the same one. 9600, only typed in the console, is for debugging: too slow for the duel. Any other value counts as 38400. An open duel keeps the speed it began with | experimental: 38400 fought on two emulated Amigas; 19200 checked only in fixtures; no real cable yet |
 | `--chim-lighting-type hybrid` | builder | hybrid | CHIM lighting: light styles and the night lamp table widened to every class | partial: terrain lightmaps and plant glow not yet; model light levels from the fires on by default (`--chim-fire-light`), from every light experimental (`--chim-placement-light sources`) |
 
 | `--npc-lod on` (config `npc_lod`) | builder | off | Near and far NPC models chosen by distance (engine `dbg npclod`) | experimental: to be compared in game before it becomes the default |

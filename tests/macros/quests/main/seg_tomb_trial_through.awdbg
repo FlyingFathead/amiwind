@@ -1,0 +1,74 @@
+#% macro 1
+#% what: Through the open doorway of the hinged door REF by the forward key: from X Y before it to TX TY past it, twice at most, whoever attacks fought (REF X Y TX TY)
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332331 object "in_velothismall_ndoor_01"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332329 object "in_velothismall_ndoor_01"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: REF X Y TX TY
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_through REF X Y TX TY, right after
+# quests/main/seg_tomb_trial_door, from the place that door is used from.
+# WHY NOT THE WALK ON THE PATH GRID: in two played runs of the trial (v0.0.79-dev1) the first walk on the grid through the
+# doorway of 332331, just opened, stood still in it, at 255 1411 and at 256 1406, with the leaf at rest at 90 degrees the
+# second time; the six later walks south through it in those runs went through. The walker keeps an approach that failed for
+# as long as he is in the room, the doorway is 14 units wide for his box, and so no plan after that led through it: "the
+# link from the room's point 50 to the room's point 23 is blocked", after 45 seconds. Both are repaired in the engine since:
+# the floor he stood on rises there by a tenth of a degree and held him (docs/PHYSICS.md), and a later walk that finds no way
+# forgets where an earlier one stopped. The forward key (dbg view walk: held toward the point, over within 12 units of it)
+# stays until a run has gone through on the grid. If it is held there as well, he goes back before the doorway and tries it
+# once more, and the walk on the grid after this is a third try. Nothing here stops the run but his death or another room.
+# X Y AND TX TY LIE IN LINE WITH THE DOORWAY: his box fits from 24 to 10 units west of the hinge (measured in the build's
+# room with the leaf at 90 degrees). 258 1437 to 257 1376 for 332331, 642 1245 to 641 1184 for 332329.
+# THE PLACE IS PRINTED (dbg pos, "position X Y Z", read only) before the doorway and past it, or where he stands still: for
+# 332331 the floor that held him lies at Y 1413 to 1401, between the two.
+# Each walk takes about a second; the two seconds after it are the time in which its "Walk to: reached." is looked for.
+# The fight is drawn from outside for the film of the run (dbg cam fight, docs/CAMERA_MARKS.md): it moves only the picture;
+# what he hits, where he aims and what sees him stay the game's (quests/main/seg_tomb_trial_corner).
+dbg view walk $2 $3
+sleep 2
+dbg pos
+dbg view walk $4 $5
+sleep 2
+if line "Walk to: reached."
+echo tomb trial: through the doorway of $1
+dbg pos
+else
+dbg pos
+dbg view walk off
+if hostile
+dbg cam fight
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg cam fight off
+end
+echo tomb trial: not through the doorway of $1 yet, once more from before it
+dbg view walk $2 $3
+sleep 2
+dbg pos
+dbg view walk $4 $5
+sleep 2
+if line "Walk to: reached."
+echo tomb trial: through the doorway of $1 on the second try
+dbg pos
+else
+dbg pos
+dbg view walk off
+echo tomb trial: held in the doorway of $1 twice, the walk on the path grid is next
+end
+end
+if hostile
+dbg cam fight
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg cam fight off
+end
+assert map ri8c361151ce
+assert health > 0

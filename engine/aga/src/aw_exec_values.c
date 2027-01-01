@@ -70,6 +70,10 @@ static int game_value(int cond,const char *arg,double *value,char *seen,int size
         *value=aw_character.current[row];
         snprintf(seen,size,"%s %s of %s",bar[row],number_text(a,sizeof(a),*value),
                  number_text(b,sizeof(b),aw_character.maximum[row]));
+        if(*arg=='%'){   /* health OP N%: in percent of the player's own maximum, as it is now; 100 exactly when full */
+            if(!(aw_character.maximum[row]>0))return 0;
+            *value=*value/aw_character.maximum[row]*100.0;
+        }
         return 1;
     case AW_EXEC_W_BOUNTY:
         *value=AW_StandingCrime();

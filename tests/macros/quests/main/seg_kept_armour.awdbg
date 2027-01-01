@@ -1,0 +1,35 @@
+#% macro 1
+#% what: The state after the armour over a quicksave and its load in Arrille's Tradehouse: the main quest's stages, the axe, the purse and the cuirass worn; the waypoint save armour_worn
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% expect: loaded; map tradehouse; journal A1_4_MuzgobInformant = 12; item imperial_chain_cuirass = 1; item "silver war axe" >= 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the waypoint save armour_worn (slot 0 of the run's character), written in Arrille's
+# Tradehouse. Read back after the load: the main quest's stages (A1_1_FindSpymaster 18, A1_2_AntabolisInformant 20,
+# A1_4_MuzgobInformant 12), the silver war axe, Fireblade, the cuirass worn (dbg condition: the pieces worn). The purse is
+# printed again, so the log holds what the save carries into the tomb.
+echo ladder armourkept: the state over a quicksave and its load in Arrille's Tradehouse, the waypoint save armour_worn
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map tradehouse
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 12
+assert item "silver war axe" >= 1
+assert item fireblade = 1
+player->getitemcount gold_001
+waitfor line "getitemcount gold_001 -> " timeout 10
+dbg condition
+waitfor line "Condition: cuirass imperial_chain_cuirass " timeout 10
+dbg quest A1_4_MuzgobInformant
+waitfor line "stage 12 now, active" timeout 10
+assert health > 0

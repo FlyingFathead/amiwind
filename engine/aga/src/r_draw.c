@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "r_local.h"
 #include "d_local.h"	// FIXME: shouldn't need to include this
 #include "aw_rcount.h"
+#include "aw_faceuse.h"
 
 #define MAXLEFTCLIPEDGES		100
 
@@ -70,7 +71,8 @@ typedef struct
 	int		ceilv;
 } evert_t;
 
-int				r_emitted;
+int				r_emitted;		// an edge of the face is left after the clipping
+static int		r_edgemade;		// and crosses a line of the picture: an edge record names the face
 float			r_nearzi;
 float			r_u1, r_v1, r_lzi1;
 int				r_ceilv1;
@@ -188,6 +190,8 @@ void R_EmitEdge (mvertex_t *pv0, mvertex_t *pv1)
 
 		return;		// horizontal edge
 	}
+
+	r_edgemade = 1;
 
 	side = ceilv0 > r_ceilv1;
 
@@ -434,7 +438,7 @@ void R_EmitCachedEdge (unsigned int cached_offset)
 	if (pedge_t->nearzi > r_nearzi)	// for mipmap finding
 		r_nearzi = pedge_t->nearzi;
 
-	r_emitted = 1;
+	r_emitted = r_edgemade = 1;
 }
 
 
@@ -489,7 +493,7 @@ void R_RenderFace (msurface_t *fa, int clipflags)
 	}
 
 // push the edges through
-	r_emitted = 0;
+	r_emitted = r_edgemade = 0;
 	r_nearzi = 0;
 	r_nearzionly = false;
 	makeleftedge = makerightedge = false;
@@ -619,9 +623,14 @@ void R_RenderFace (msurface_t *fa, int clipflags)
 		R_ClipEdge (&r_rightexit, &r_rightenter, view_clipplanes[1].next);
 	}
 
-// if no edges made it out, return without posting the surface
-	if (!r_emitted)
+// if no edge record names the face, return without posting the surface: it covers no place of the picture
+	if (!r_edgemade)
+	{
+		if (r_emitted)
+			r_currentkey++;		// as when it was posted: the faces after it keep their keys
+		AW_FACE_OFF (r_emitted);
 		return;
+	}
 
 	r_polycount++;
 
@@ -703,7 +712,7 @@ void R_RenderBmodelFace (bedge_t *pedges, msurface_t *psurf)
 	}
 
 // push the edges through
-	r_emitted = 0;
+	r_emitted = r_edgemade = 0;
 	r_nearzi = 0;
 	r_nearzionly = false;
 	makeleftedge = makerightedge = false;
@@ -739,9 +748,12 @@ void R_RenderBmodelFace (bedge_t *pedges, msurface_t *psurf)
 		R_ClipEdge (&r_rightexit, &r_rightenter, view_clipplanes[1].next);
 	}
 
-// if no edges made it out, return without posting the surface
-	if (!r_emitted)
+// if no edge record names the face, return without posting the surface: it covers no place of the picture
+	if (!r_edgemade)
+	{
+		AW_FACE_OFF (r_emitted);
 		return;
+	}
 
 	r_polycount++;
 

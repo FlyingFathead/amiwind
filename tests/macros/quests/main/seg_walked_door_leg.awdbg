@@ -23,6 +23,16 @@
 # runs (the walk reached the door or gave up). It looks every 3 s and its tries are 99, the most an until takes (about
 # 300 s of walking, a fight's own time apart): the longest leg of Ilunibi is 14267 units of path grid (Marowak's Spine,
 # Morrowind.esm PGRD), about 60 s at the tomb walk's pace of about 240 units a second (v0.0.74-dev5 r7, its leg 3).
+# WHO FIGHTS HIM FROM WHERE HE CANNOT GET AT IT does not hold the walk up (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since
+# v0.0.79): a creature on another floor, or behind a wall or a shut door, keeps "someone fights the player" true while the
+# fight brings nobody down ("1 enemy, 0 killed, 1 failed", ten seconds), and the loop then stopped the walk again every
+# 3 s until its tries ran out. So one fight that brings nobody down is the last of this loop, whether it found no one or
+# could not get at the one it found: the walk is sent once more and waited for to its end, which ends the loop. dbg goto
+# fights back once a walk itself and walks on. A fight that brought someone down is followed by the walk as before. It
+# calls nobody dead: a stage that wants a kill reads the kill.
+# THE WALK'S END IS NO ARRIVAL: "goto: done" stands before "reached", "failed" and "interrupted" alike, and a person who
+# stops him to talk ends it too. What counts is the map behind the door (until map, four uses of it, each walked to from
+# where he stands), a Goodbye first when a window is open. A walk that never ends stops the run after its 600 seconds.
 # Then the door is used as seg_door_leg uses it: walked to over the path grid from where the player stands and used
 # with the player's use key (dbg interact ... walk path). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the walk
 # never takes the teleport; where it cannot go on, the leg fails by name after its tries (a leg that still needs the
@@ -42,7 +52,12 @@ if hostile
 dbg goto stop
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
+if line ", 0 killed, "
 dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 600
+else
+dbg goto ref $4 walk path
+end
 end
 dbg goto status
 end

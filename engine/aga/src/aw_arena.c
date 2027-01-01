@@ -30,14 +30,20 @@
 #include "aw_actors.h"
 #include "aw_items.h"
 #include "aw_glut.h"
+#include "aw_hand_models.h"
 #include "aw_msgbox.h"
 #include "aw_view.h"
+#include "aw_arena_menu.h"
 
 #ifdef AW_PIT_LINK
 static int pit_pending(void);
 static int pit_taunt_ready(void);
 static void pit_taunt_send(const unsigned short voice[2]);
 static void pit_command(void);
+static const char *pit_refusal(void);
+/* The speed both ends of the cable are set to (MULTIPLAYER-ARENA-DUEL-76): saved, chosen on Extras > Vivec Arena > Setup
+ * (19200 or 38400); read through AW_PitBaud (aw_pit_game.inc). */
+static cvar_t arena_baud={"aw_arena_baud","38400",true};
 static void pit_spawn(edict_t *p,int placed);
 static void pit_draw(void);
 static void pit_stop(void);
@@ -673,10 +679,13 @@ void AW_ArenaCommand(int argc,char **argv) {
     if(!AW_GalleryArenaEnter(map_name()))return;
 }
 static void command(void) {
-    char *argv[16];int argc=Cmd_Argc(),i;
+    char *argv[16];int argc=Cmd_Argc(),i,asked=AW_MenuArenaAsked();vec3_t at,angles;
     if(argc>16)argc=16;
     for(i=0;i<argc;i++)argv[i]=Cmd_Argv(i);
     AW_ArenaCommand(argc,argv);
+    /* chosen on the menu's page and not started (no opponent in the image, no memory for the capture) */
+    if(asked && !AW_GalleryArenaBack(at,angles))
+        AW_MenuArenaReturn("The practice fight could not start. The console says why.");
 }
 /* dbgmode <mode> [args]: the debug test modes by name. */
 static void dbgmode(void) {
@@ -708,6 +717,7 @@ void AW_ArenaInit(void) {
     Cvar_RegisterVariable(&arena_taunt_seconds);
     Cvar_RegisterVariable(&arena_player);
 #ifdef AW_PIT_LINK
+    Cvar_RegisterVariable(&arena_baud);
     Cmd_AddCommand("aw_pit",pit_command);    /* every game; it asks first (aw_pit_game.inc pit_command) */
 #endif
     Cmd_AddCommand("aw_arenapit",command);
@@ -890,3 +900,32 @@ void AW_ArenaDraw(void) {
 #ifdef AW_PIT_LINK
 #include "aw_pit_game.inc"
 #endif
+
+/* ---- Extras > Vivec Arena (aw_arena_menu.h): the reasons a fight cannot start, for the menu's page ----
+ * The practice fight's are those AW_GalleryArenaEnter refuses on, the duel's those and pit_ready's and the Pit's own
+ * files, asked before the menu closes, so the player reads them on the page and not in the console. */
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
+const char *AW_ArenaRefusal(int duel) {
+    edict_t *p;
+    if(!sv.active || !sv.edicts || !svs.clients || cls.signon!=SIGNONS || !(p=svs.clients[0].edict))
+        return "The Arena needs a game in progress. Start or load one first, then open Extras from the menu in play.";
+    if(svs.maxclients!=1)return "The Arena opens only from a single player game.";
+#ifdef AW_PIT_LINK
+    if(pit_pending())return "A cable duel is already open. Leave it first.";
+#endif
+    if(phase!=PHASE_NONE || AW_GalleryActive())return "Leave the Arena or the test room you are in first.";
+    if(AW_ActorIsDead(p))return "You are dead. Load a game first.";
+    if(!AW_HandTableReady())return "The Arena needs your hands, and this game has none ready.";
+    if(!duel)return NULL;
+#ifdef AW_PIT_LINK
+    {
+        const char *why=pit_refusal();char path[AW_MAP_PATH_SIZE];
+        if(why)return why;
+        AW_MapPath(MAP_PIT,path,sizeof(path));
+        if(file_size(path)<124 || fighter_count()<1)return "This build of the game has no Arena Pit, and a cable duel is fought there.";
+    }
+    return NULL;
+#else
+    return "This build of the game has no cable duel.";
+#endif
+}

@@ -4250,6 +4250,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 331123,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    2583.0,
+    4502.2,
+    13257.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 331473,
    "cell": "Seyda Neen, Arrille's Tradehouse",
    "position": [
@@ -5411,6 +5422,50 @@
     135.4,
     92.0,
     -244.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 441377,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    3169.7,
+    7167.4,
+    14042.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 441380,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    412.8,
+    5705.6,
+    13760.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 452515,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    648.6,
+    5605.1,
+    13774.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 452516,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    3315.5,
+    4996.6,
+    13265.1
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -7823,6 +7878,18 @@
     158038.4,
     -31560.9,
     1717.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 288981,
+   "object": "processus vitellius",
+   "master": "Morrowind.esm",
+   "cell": "-3,-9",
+   "position": [
+    -19516.9,
+    -67530.4,
+    181.9
    ],
    "from": "placed"
   },

@@ -257,6 +257,7 @@
    "evidence": "docs/chim/CELL_TRACKER.md (1,390 of 1,390 cells converted and audited); tests/aga_chim_world_test.c, tests/test_world_survey.py.",
    "missing": "Distant buildings and the Ashlands horizon pop or break up against the sky, bridges and star trees pop into view piece by piece, and the distant bridges between the Vivec cantons are not drawn. Seams and gaps remain: a pale gap where a dock meets the ground, jagged inland shores, shoreline objects with open sections and a wedge of pavement in Suran. Some sprite trees float or grow striped pillars, roads look blocky, the terrain's lighting is nearly uniform, and a placement a script switches off outdoors stays drawn and solid. The streamed world still costs more than it should: visibility culls little in Balmora, large models collide through long chains of pieces, and only one world store streams at a time.",
    "bugs": [
+    "ACTOR-KEEPS-OLD-DAYLIGHT-STANDING-79",
     "BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75",
     "BMODEL-EDGES-OUT-SEYDA-72",
     "CHIM-BRIDGE-POP-PIECES-44",
@@ -281,11 +282,15 @@
     "CHIM-ZONE-UNSATISFIABLE-EVICT-35",
     "CHUNK-DETAIL-CULLED-BEFORE-ITS-BUILDING-77",
     "DAEDRIC-RUINS-FRAME-RATE-78",
+    "DOOR-ARRIVAL-CLOSED-CORNER-EIGHT-PLATES-79",
+    "GHOSTFENCE-PANEL-SEALS-GATE-PASSAGE-79",
     "HARVEST-WORLD-29",
     "HORIZON-HOLES-31",
     "HORIZON-POP-29",
     "INLAND-SHORE-29",
+    "OBJECT-SOLID-PAST-FIRST-LOOK-79",
     "OUTDOOR-DISABLE-NOT-HIDDEN-68",
+    "SEYDA-AUTHORED-COLLISION-BASE-ARCHIVE-79",
     "SEYDA-WORLD-VANISH-FALL-33",
     "SHELL-TEXTURE-VOTE-32",
     "TERRAIN-LIGHT-UNIFORM-32",
@@ -368,12 +373,16 @@
     "ROOM-X-MESH-ROOF-SURVEY-48",
     "ROOMS-SET-ASIDE-NOT-BUILT-67",
     "SEYDA-FRAME-DEFERRED-REFS-69",
+    "SHIP-HULL-STRIPS-WRONG-PLANE-79",
     "STORE-MODELS-VIS-PLANES-BLOAT-64",
+    "SURFACE-CACHE-CHAIN-BROKEN-79",
     "TOWN-INTERIOR-SAVEID-ORDER-33",
     "TOWN-VIS-OCCLUSION-31",
     "VISUAL-EVERYWHERE-ROOMS-67",
     "VIVEC-ROOM-PRECACHE-LIMIT-42",
-    "VIVEC-ROOMS-UNREACHABLE-32"
+    "VIVEC-ROOMS-UNREACHABLE-32",
+    "WALK-HELD-BY-ALMOST-FLAT-FLOOR-79",
+    "WALK-PLAN-STEPS-INTO-HOLLOW-79"
    ],
    "measured": {},
    "todo": {
@@ -474,7 +483,8 @@
     "ROOM-ARRIVAL-FLOODED-ON-ROOF-67",
     "ROOM-ARRIVAL-STAND-NO-SPOT-67",
     "SERVER-FRAME-ARRIVAL-33",
-    "SWEEP-DOORS-UNLINKED-MINIWIND-UNIT-72"
+    "SWEEP-DOORS-UNLINKED-MINIWIND-UNIT-72",
+    "WALK-PLAN-DROPS-CELL-BEHIND-BORDER-79"
    ],
    "measured": {},
    "todo": {
@@ -821,6 +831,7 @@
     "AIWANDER-DURATION-COUNTED-FROM-SLOT-76",
     "AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74",
     "AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75",
+    "ARCHER-WAITS-UNDER-PLAYER-79",
     "BALMORA-PEOPLE-FLOATING-65",
     "CLIP-CAPTION-WALKING-WHILE-IDLE-73",
     "COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75",
@@ -1432,6 +1443,7 @@
     "COMBAT-WEAPON-CHOICE-SKILL-66",
     "FABRICANTS-STAY-DRAWN-IN-FIGHT-67",
     "FIGHT-RELEASE-LOSES-LAST-BLOW-74",
+    "FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79",
     "FIGHT-START-HEALS-HURT-RESIDENT-74",
     "FIRST-PERSON-WEAPON-SETS-MISSING-54",
     "GODMODE-COMBAT-DAMAGE-61",
@@ -1488,6 +1500,7 @@
     "CORPSE-NEEDS-FIGHT-SLOT-68",
     "CORPSE-SINKS-INTO-GROUND-70",
     "CORPSE-WEAPON-GONE-AFTER-FIGHT-69",
+    "DEAD-CREATURES-PRESSED-FLAT-79",
     "DEBUG-KILL-DEATH-LATE-TO-RECORD-73",
     "ESSENTIAL-DEATH-MESSAGE-66",
     "LOOT-WINDOW-LAYOUT-60",
@@ -1949,6 +1962,7 @@
    "missing": "The rows of docs/DIALOGUE_FEATURES.md that are not done.",
    "bugs": [
     "BRIBE-GOLD-NOT-GIVEN-TO-NPC-75",
+    "CAPTION-ENDS-BEFORE-LATE-VOICE-79",
     "DIALOGUE-ACCENTS-DROPPED-CONSOLE-FONT-73",
     "DIALOGUE-ADDON-TOPICS-NOT-PLAYABLE-67",
     "DIALOGUE-AGGRO-62",
@@ -2227,7 +2241,7 @@
     "ref": "menus-options"
    },
    "evidence": "tests/aga_menu_test.c, tests/aga_keymap_test.c, tests/aga_console_test.c, docs/CONSOLE_COMMANDS_MORROWIND.md (every command and its reason when it is not carried out).",
-   "missing": "A performance and quality preset and a screen-mode choice; new defaults do not reach existing settings files; the console's earlier-command keys are not yet checked in play. Since v0.0.70-dev7 Options > Prefs has the original's Difficulty, one saved value shared with the console, checked by tests, not yet seen in play.",
+   "missing": "A performance and quality preset and a screen-mode choice; new defaults do not reach existing settings files; the console's earlier-command keys are not yet checked in play. Since v0.0.70-dev7 Options > Prefs has the original's Difficulty, one saved value shared with the console, checked by tests, not yet seen in play. The Extras pages are checked by tests, not yet seen in play; the duel over TCP/IP is planned.",
    "bugs": [
     "AW25-05",
     "CONSOLE-HELP-HINT-LINE-JOINED-73",
@@ -2316,6 +2330,7 @@
     "LIGHT-FALLOFF-31",
     "LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72",
     "LIGHT-STYLES-UNDEFINED-33",
+    "MIST-STATIC-WHITE-SCREEN-79",
     "OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72",
     "PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72",
     "SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72",

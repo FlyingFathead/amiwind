@@ -190,13 +190,21 @@ static int waitfor_step(aw_exec_batch_t *b,aw_exec_step_t *s,const char *text,ch
     }
     for(c=AW_EXEC_W_HEALTH;c<=AW_EXEC_W_ATTRIBUTE;c++)if(!strcmp(word[1],cond_names[c]))break;
     if(c<=AW_EXEC_W_ATTRIBUTE){   /* a number: health OP N (magicka, fatigue, bounty); item ID OP N, journal QUEST OP N,
-                                   * skill NAME OP N, attribute NAME OP N (a name of more words kept as written) */
-        int named=c>=AW_EXEC_W_ITEM;
+                                   * skill NAME OP N, attribute NAME OP N (a name of more words kept as written). A
+                                   * bar's number may end in '%': of the player's own maximum, its argument "%" then */
+        int named=c>=AW_EXEC_W_ITEM,share=0;
+        if(c<=AW_EXEC_W_FATIGUE && (share=(int)strlen(word[n-1]))>1 && word[n-1][share-1]=='%')word[n-1][share-1]=0;
+        else share=0;
         if(n<(named?5:4) || (!named && n!=4) || !(s->op=(unsigned char)op_word(word[n-2])) || !AW_ExecNumber(word[n-1],&t)){
             says(why,size,verb,named?" item and journal take an id (skill and attribute a name), then <, <=, =, !=, >= "
                  "or >, then a number":
-                 " health, magicka, fatigue and bounty take <, <=, =, !=, >= or >, then a number");return 0;}
+                 " health, magicka, fatigue and bounty take <, <=, =, !=, >= or >, then a number (the bars also N%, of "
+                 "their own maximum)");return 0;}
         s->cond=(unsigned char)c;s->number=(float)t;
+        if(share){
+            if(!(arg=pool_add(b,"%",1))){say(why,size,"the steps' text is over 4096 bytes");return 0;}
+            s->arg=(unsigned short)arg;
+        }
         if(!named)return 1;
         last=n-3;
     }

@@ -52,6 +52,9 @@ static void carry_key(int on){AW_StateSet(&aw_state,AW_ITEM,"key_Private Quarter
 int AW_InventoryRead(const char *id,aw_inventory_item_t *out){
     if(strcmp(id,"key_Private Quarters"))return 0;strcpy(out->name,"Private Quarters Key");return 1;
 }
+/* a door's open flag as the engine keeps it (aw_state.c in the engine: aw_door_open, set by use_door at the press) */
+static int leaf_flag;
+static int flag_door(unsigned reference,int set){(void)reference;if(set>=0)leaf_flag=set;return leaf_flag;}
 /* a script's lock on one reference (aw_mwhost.c AW_ObjectLockLevel in the engine) */
 static unsigned script_ref;static int script_level;
 static int script_lock(unsigned reference,int original){return reference==script_ref?script_level:original;}
@@ -1281,10 +1284,14 @@ static void way_mode(void){
     assert(!AW_HingedDoorPose(999,&amount,&dir,&held));
     /* the player in its swing: it holds against him (HELD) till he steps back */
     AW_HingedDoorMapBegin();edicts[1].v.angles[1]=0;SV_LinkEdict(&edicts[1],false);AW_HingedDoorSpawn();
-    place_player(20,16,180);assert(AW_HingedDoorUse());tick(.1,10);
-    assert(AW_HingedDoorPose(100,&amount,&dir,&held) && held && dir==1 && amount>0 && amount<90);
-    place_player(60,16,180);tick(.1,12);
-    assert(AW_HingedDoorPose(100,&amount,&dir,&held) && amount==90 && !held && !dir);
+    {int (*kept)(unsigned,int)=aw_door_open;
+     leaf_flag=0;aw_door_open=flag_door;
+     place_player(20,16,180);assert(AW_HingedDoorUse());tick(.1,10);
+     assert(AW_HingedDoorPose(100,&amount,&dir,&held) && held && dir==1 && amount>0 && amount<90);
+     assert(leaf_flag==1);   /* the open flag is up since the press: no sign that the door stands open */
+     place_player(60,16,180);tick(.1,12);   /* out of its swing it turns on by itself, with no second use */
+     assert(AW_HingedDoorPose(100,&amount,&dir,&held) && amount==90 && !held && !dir);
+     aw_door_open=kept;}
     /* a CHIM placement, a room's door with no entity: the map's own trace meets the world; asked, the door is named */
     chim_door=&edicts[5];memset(chim_door,0,sizeof(*chim_door));chim_door->v.modelindex=2;
     chim_door->v.solid=SOLID_BSP;chim_door->v.movetype=MOVETYPE_PUSH;

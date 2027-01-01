@@ -63,11 +63,13 @@ void (*S_StartedHook)(const char *name);     /* snd_dma.c */
 int Q_atoi(char *s){return atoi(s);}
 /* aw_exec_values.c in the engine: the game's state the conditions read, here the fixture's own numbers; magicka,
  * fatigue and target have no reader here (a build that cannot read a state) */
-static int test_health=40,test_gold=25,test_stage=10,test_dead=0,test_fight=0,test_skill=35;
+static int test_health=40,test_most=100,test_gold=25,test_stage=10,test_dead=0,test_fight=0,test_skill=35;
 static int test_value(int cond,const char *arg,double *value,char *seen,int size)
 {
     switch(cond){
-    case AW_EXEC_W_HEALTH:*value=test_health;snprintf(seen,size,"health %d of 100",test_health);return 1;
+    case AW_EXEC_W_HEALTH:
+        *value=*arg=='%'?100.0*test_health/test_most:test_health;
+        snprintf(seen,size,"health %d of %d",test_health,test_most);return 1;
     case AW_EXEC_W_BOUNTY:*value=0;snprintf(seen,size,"bounty 0");return 1;
     case AW_EXEC_W_ITEM:
         if(strcmp(arg,"gold_001")){snprintf(seen,size,"no item %s",arg);return 0;}
@@ -442,6 +444,18 @@ static void rules(void)
      assert(AW_ExecAddStep(&c,"if target Fargoth",why,sizeof why) && c.steps[6].cond==AW_EXEC_W_TARGET &&
             !strcmp(AW_ExecStepArg(&c,6),"Fargoth"));
      assert(!AW_ExecAddStep(&c,"if health 50",why,sizeof why) && contains(why,"if health, magicka, fatigue and bounty take <"));
+     /* a bar in percent of its own maximum: the argument "%", the number without it; no other number takes one */
+     {aw_exec_batch_t p;
+      AW_ExecBatchInit(&p,"c5p","script");
+      assert(AW_ExecAddStep(&p,"assert health >= 100%",why,sizeof why) && p.steps[0].cond==AW_EXEC_W_HEALTH &&
+             p.steps[0].op==AW_EXEC_OP_GE && p.steps[0].number==100 && !strcmp(AW_ExecStepArg(&p,0),"%") &&
+             !strcmp(AW_ExecStepText(&p,0),"assert health >= 100%"));
+      assert(AW_ExecAddStep(&p,"waitfor fatigue > 12.5% timeout 5",why,sizeof why) && p.steps[1].cond==AW_EXEC_W_FATIGUE &&
+             p.steps[1].number==12.5 && p.steps[1].seconds==5 && !strcmp(AW_ExecStepArg(&p,1),"%"));
+      assert(AW_ExecAddStep(&p,"assert magicka < 50",why,sizeof why) && !*AW_ExecStepArg(&p,2));
+      assert(!AW_ExecAddStep(&p,"assert bounty < 5%",why,sizeof why) && contains(why,"then a number"));
+      assert(!AW_ExecAddStep(&p,"assert health > %",why,sizeof why) && !AW_ExecAddStep(&p,"assert health > 5%%",why,sizeof why) &&
+             !AW_ExecAddStep(&p,"assert item gold_001 > 5%",why,sizeof why) && p.count==3);}
      assert(!AW_ExecAddStep(&c,"if bounty < x",why,sizeof why) && contains(why,"then a number"));
      assert(!AW_ExecAddStep(&c,"if item < 5",why,sizeof why) && contains(why,"if item and journal take an id"));
      /* a skill or an attribute by its name in the stats window, a name of two words kept as written */
@@ -1945,6 +1959,23 @@ int main(void)
     assert(contains(console,"batch val1 step 9/11 completed in 0.000 s: if hostile (false, to its end: 0 fighting the player)\n"));
     assert(contains(console,"batch val1 done: completed (8 completed, 0 failed, 0 timed-out, 0 hang, 0 cancelled, 0 not-run, "
                             "3 skipped)"));
+    /* the same numbers against another maximum: 28 of 60 is not above half, 31 is; 59 is not whole, 60 is */
+    {static const struct{int have;const char *step,*end;} bar[]={
+        {28,"assert health > 50%","failed in 0.000 s: assert health > 50% (assert failed: health 28 of 60)\n"},
+        {30,"assert health > 50%","failed in 0.000 s: assert health > 50% (assert failed: health 30 of 60)\n"},
+        {31,"assert health > 50%","completed in 0.000 s: assert health > 50% (health 31 of 60)\n"},
+        {59,"assert health >= 100%","failed in 0.000 s: assert health >= 100% (assert failed: health 59 of 60)\n"},
+        {60,"assert health >= 100%","completed in 0.000 s: assert health >= 100% (health 60 of 60)\n"}};
+     int was=test_health;char id[8],want[160];
+     for(i=0;i<5;i++){
+         snprintf(id,sizeof(id),"bar%d",i);snprintf(want,sizeof(want),"batch %s step 1/1 %s",id,bar[i].end);
+         test_health=bar[i].have;test_most=60;
+         s=AW_ExecStage(id,"script");
+         assert(AW_ExecAddStep(s,bar[i].step,why,sizeof why) && AW_ExecSubmit(s));
+         run_until(id,5);
+         assert(contains(console,want));
+     }
+     test_health=was;test_most=100;}
     s=AW_ExecStage("val2","script");
     assert(AW_ExecAddStep(s,"assert health >= 50",why,sizeof why) && AW_ExecSubmit(s));
     run_until("val2",5);

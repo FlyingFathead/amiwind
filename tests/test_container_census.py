@@ -71,9 +71,10 @@ class ContainerCensusTests(unittest.TestCase):
         self.assertIn('if(AW_InventoryAimedContainer(&t->reference,t->origin,t->name,sizeof(t->name),&t->level,'
                       '&t->original,&t->owned))', security)
         self.assertIn('if(r==AW_SEC_SUCCESS && aw_object_lock)aw_object_lock(t->reference,0,0);', security)
-        # ChimRoom_Has, ChimRoom_RayRef, ChimRoom_Hide, ChimRoom_PoseModel (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68) and
-        # ChimRoom_Adopt (MWSCRIPT-ROTATE-NO-ENTITY-59: a placement a script names), every one by the same rule
-        self.assertEqual(room.count('RoomRefIs (i, reference)'), 5)
+        # ChimRoom_Has, ChimRoom_RefLight (MIST-STATIC-WHITE-SCREEN-79), ChimRoom_RayRef, ChimRoom_Hide,
+        # ChimRoom_PoseModel (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68) and ChimRoom_Adopt (MWSCRIPT-ROTATE-NO-ENTITY-59: a
+        # placement a script names), every one by the same rule
+        self.assertEqual(room.count('RoomRefIs (i, reference)'), 6)
         self.assertEqual((cc.FOCUS_ROWS, cc.FOCUS_BOARDS), (1536, 1536))
 
     def test_merged_room_numbers_read_as_stable_ids(self):

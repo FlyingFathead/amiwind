@@ -23,7 +23,7 @@ from test_quest_ladder import (BEHIND, CURIO, GOLD_FLOORS, MERCHANT_GOLD, PLACES
 from test_quest_ladder_hlaalu import CURIO_MANOR, HLAALU_PLAZA, CurioVoteRun, shortcuts  # noqa: E402
 
 
-SARYONI_STEPS = 489   # tools/macro_library.py expands it to that many steps (each until's body once)
+SARYONI_STEPS = 529   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 71's places (Morrowind.esm; the room maps the build's room table gives, tools/quest_ladder.py room_map; Vivec's
 # exterior local its global over 4 less its map's origin 8192 -23040; the rooms' places the master's position over 4):
 # Curio Manor's door up to the Hlaalu Plaza (to 529.4 544.4 108.4 there), the Plaza's north canton door out to cell
@@ -448,7 +448,7 @@ class SaryoniKeysTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/saryoni_keys.aws', 'Game restored: Hors.'])
 
 
-VIVEC_STEPS = 180   # tools/macro_library.py expands rung 72 to that many steps (each until's body once)
+VIVEC_STEPS = 185   # tools/macro_library.py expands rung 72 to that many steps (each until's body once)
 # rung 72's places (Morrowind.esm): the archcanon's door to the High Fane's hall (hinged, lock 45, owner tholer saryoni,
 # key key_archcanon_private), the Fane's door out to the Temple canton (to 33463.0 -99650.9 1141.2, cell 4,-13), the
 # Palace of Vivec's door (cell 4,-14; lock 100, key key_vivec_secret, trap trap_shock00; to 11.8 -485.2 -304.2 inside)

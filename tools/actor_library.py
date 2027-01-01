@@ -531,6 +531,13 @@ def main(argv=None):
         more, more_failed = L.bake(a.data_files, palette, rooms_only, id1, a.jobs, 'skeletal', bipedal)
         models.update(more)
         failed.update(more_failed)
+    # DEAD-CREATURES-PRESSED-FLAT-79: every pose of a creature on the people's table, its own frames and the base's: one
+    # the engine could not draw whole stops the stage. Beside the bake (no creature unit is baked again), and only now:
+    # the people's table is written by the NPC half above
+    import pose_reach
+    t5 = time.time()
+    reach_rows = pose_reach.require(id1, models, a.jobs)
+    print('Actor library: pose check - took %.1fs' % (time.time() - t5), flush=True)
     # CREATURE-COMBAT-WEAPON-54: the armed creatures' item tags (the bones their weapon and shield hang on; which
     # items is each actor's own record's), beside the bake as the people's tags are: no creature unit is baked again
     import creature_held_tags
@@ -577,6 +584,8 @@ def main(argv=None):
                'creature_boxes': len(box_rows), 'creature_boxes_left': box_left,
                'creature_scales': {i: round(s, 4) for i, s in sorted(scale_rows.items())},
                'creature_scales_left': scale_left,
+               'creature_pose_reach': {m: {k: r[k] for k in ('reach', 'base_out', 'own_grid')}
+                                       for m, r in sorted(reach_rows.items())},
                'creature_bytes': sum(m.get('standing_bytes', 0) + m.get('mover_bytes', 0) for m in models.values()),
                'npc_records': len(npcs), 'npc_appearances': len(npc_manifest['models']),
                'npc_left_out': npc_manifest['left_out'],

@@ -558,22 +558,29 @@ int AW_SceneActorAimMiddle(edict_t *e,float *out) {
     for(j=0;j<3;j++)out[j]=e->v.origin[j]+forward[j]*mid[0]-right[j]*mid[1]+up[j]*mid[2];
     return 1;
 }
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73, DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79 (aw_actor_clip.h): the player's own eye and view,
+ * for his blow and for the automated fight's crosshair. The eye is DROP lower while sneaking (view.c sneak_drop lowers
+ * the camera and never the server's eye); the view is the local player's own (cl.viewangles, as the focus takes it: the
+ * server's v_angle arrives cut to whole degrees and then to 1.4-degree steps, always toward the level, common.c
+ * MSG_WriteAngle), else v_angle. Never the drawn view (r_refdef): an observer's camera and the third person stand
+ * elsewhere. */
+void AW_PlayerBlowView(edict_t *p,float drop,float *eye,float *angles) {
+    VectorCopy(p->v.v_angle,angles);
+    if(sv.active && svs.maxclients==1 && svs.clients && p==svs.clients[0].edict && cls.state==ca_connected)
+        VectorCopy(cl.viewangles,angles);
+    VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=drop;
+}
 /* PLAYER-MELEE-MISSES-LOW-CREATURE-73 (aw_actor_clip.h): the player's melee target in the exact hit mode (aw_combat.c
- * melee_target). The eye is the drawn one, DROP lower while sneaking (view.c sneak_drop lowers the camera and never the
- * server's eye); the view is the local player's own (cl.viewangles, as the focus takes it: the server's v_angle arrives
- * cut to whole degrees and then to 1.4-degree steps, always toward the level, common.c MSG_WriteAngle), else v_angle.
- * Each actor near enough is tested in its own box frame (AW_MeleeColumn), the nearest entry taken when the line from
- * the eye to its point in the body meets no wall, closed door or ground (the world without the actors). */
+ * melee_target), from his own eye along his own view (AW_PlayerBlowView, DROP lower while sneaking). Each actor near
+ * enough is tested in its own box frame (AW_MeleeColumn), the nearest entry taken when the line from the eye to its
+ * point in the body meets no wall, closed door or ground (the world without the actors). */
 edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
                            float *near_hit,int large) {
     edict_t *e,*best=NULL;model_t *m;int i,j,index;float near,aim[2],best_near=0,o,flat;aw_melee_aim_t a;trace_t tr;
     vec3_t eye,angles,forward,right,up,delta,local,lright,lup,mins,maxs,at;
     if(near_hit)*near_hit=-1;
     if(!p || p->v.movetype!=MOVETYPE_WALK)return NULL;
-    VectorCopy(p->v.v_angle,angles);
-    if(sv.active && svs.maxclients==1 && svs.clients && p==svs.clients[0].edict && cls.state==ca_connected)
-        VectorCopy(cl.viewangles,angles);
-    VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=drop;
+    AW_PlayerBlowView(p,drop,eye,angles);
     AngleVectors(angles,forward,right,up);
     flat=(float)sqrt(forward[0]*forward[0]+forward[1]*forward[1]);
     for(i=1;i<sv.num_edicts;i++){

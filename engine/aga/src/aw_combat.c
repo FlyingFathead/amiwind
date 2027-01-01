@@ -39,6 +39,7 @@
 #include "aw_glut.h"            /* the shots' sound moments, AW_SE_* (PLAYER-RANGED-SHOT-MISSING-70) */
 #include "aw_vanish.h"          /* dbg vanish: the player not there for any fighter (DBG-VANISH-72) */
 #include "aw_events.h"          /* dbg events attack (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74) */
+#include "aw_fightway.h"        /* a fighter's way over its room's path grid (ARCHER-WAITS-UNDER-PLAYER-79) */
 
 #define SLOTS 4               /* fighters whose held weapon and shield have edicts kept for them on every map */
 /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: the fight slots. The original has no limit on the actors fighting at once
@@ -1810,6 +1811,10 @@ void (*aw_event_attack)(edict_t *e,const char *cause);
  * (a new fighter may take it), and the slots a new fighter can take now. AW_CombatSlotsFree is declared by its callers
  * (aw_mwhost.c, aw_ambient.c), not in aw_combat.h, which the CHIM world stage keys. */
 static cvar_t slots_cvar={"aw_combat_slots","16"};
+/* ARCHER-WAITS-UNDER-PLAYER-79: 1 = a walking fighter whose target is on another floor out of its sight, or that lost
+ * the straight way, walks its room's path grid to it (aw_fightway.h), as a game starts; 0 (dbg combat ways off, not
+ * saved) = the straight walk alone */
+static int ways_on=1;
 static unsigned long full_refused,items_left_out;
 static int slot_cap(void) {int n=(int)slots_cvar.value;return n<1?1:n>FIGHTS?FIGHTS:n;}
 static int slot_fallen(const slot_t *s) {return s->e && (s->f.dead || s->state==S_DEAD || s->e->free);}
@@ -1953,6 +1958,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
     }
     if(!layout || !layout_parse(s,layout))layout_default(s);
     AW_PathReset(&s->path,(int)floor(e->v.origin[0]),(int)floor(e->v.origin[1]));
+    AW_FightWayForget((int)(s-slots));   /* ARCHER-WAITS-UNDER-PLAYER-79 */
     /* COMBAT-ATTACK-DELAY-CUT-BY-THINK-74: no attack delay at the fight's start (OpenMW 0.53 aicombat.cpp 523,
      * mAttackCooldown 0): the first attack waits for the draw and a reaction in range and in sight; the 0.5 s here before
      * was counted down by the think's time, during the draw too (delay_step) */
@@ -4728,9 +4734,10 @@ static int facing(const slot_t *s,const edict_t *t) {
     return (d<0?-d:d)<(action_ranged(s)?.5f:3.0f);
 }
 /* smoothTurn: S turns toward its target T this frame of DT seconds, at most TURN_RATE degrees a second times its top
- * speed over 200 when above it */
+ * speed over 200 when above it; on a way over the room's grid (TURN_ON 2, ARCHER-WAITS-UNDER-PLAYER-79) it turns the
+ * way it walks, as the original's walker does */
 static void turn_frame(slot_t *s,const edict_t *t,float dt) {
-    float d=yaw_off(yaw_to(s->e,t),s->e->v.angles[1]),v=fighter_speed(s)/SCALE/200,limit=TURN_RATE*(v>1?v:1)*dt;
+    float d=yaw_off(s->turn_on==2?s->path.heading*360.0f/AW_PATH_FAN-90:yaw_to(s->e,t),s->e->v.angles[1]),v=fighter_speed(s)/SCALE/200,limit=TURN_RATE*(v>1?v:1)*dt;
     if(d>limit){d=limit;turn_limited++;}
     else if(d<-limit){d=-limit;turn_limited++;}
     s->e->v.angles[1]=yaw_off(s->e->v.angles[1]+d,0);
@@ -5149,8 +5156,23 @@ static int offground_move(slot_t *s,float tx,float ty,float tfeet,float step) {
     offground_steps++;offground_layer+=layer;
     return 1;
 }
+/* ARCHER-WAITS-UNDER-PLAYER-79: the walking fighter S after P, whose feet are DZ above its own: 1 while it walks its
+ * room's path grid (aw_fightway.h), the point to walk to in GOAL; LOST: its walk found no way on. Never in reach and in
+ * sight (READY: it closes in by the straight walk). A way taken or ended starts the path finder's stalls anew. */
+static int way_goal(slot_t *s,edict_t *p,float dz,int lost,int goal[3]) {
+    int ask=lost?AW_WAY_LOST:!s->sight && (dz>AW_WAY_FLOOR || dz<-AW_WAY_FLOOR)?AW_WAY_ASK:AW_WAY_KEEP,way;
+    if(!ways_on || s->ready)return 0;
+    way=AW_FightWay((int)(s-slots),s->e,p,ask,s->sight,goal);
+    if(way==AW_WAY_TAKEN || way==AW_WAY_DONE)
+        AW_PathReset(&s->path,(int)floor(s->e->v.origin[0]),(int)floor(s->e->v.origin[1]));
+    if(way==AW_WAY_TAKEN && readout.value)
+        Con_Printf("Combat: %s takes the room's path grid to %s (at %ld %ld %ld, its target %+ld in height%s)\n",s->f.name,
+            s->target_num?"its target":"you",(long)s->e->v.origin[0],(long)s->e->v.origin[1],(long)s->e->v.origin[2],
+            (long)dz,lost?"; the straight way is lost":"");
+    return way==AW_WAY_ON || way==AW_WAY_TAKEN || way==AW_WAY_WAIT;   /* WAIT, to LOST alone: no flight yet, it stands */
+}
 static void think(slot_t *s,edict_t *p,float dt) {
-    int self[3],goal[3],heading,moved=0,step,ring,react,lost=0;float dz,gap,reach,keep;aw_path_io_t io;unsigned long before;
+    int self[3],goal[3],heading,moved=0,step,ring,react,lost=0,on_way;float dz,gap,reach,keep;aw_path_io_t io;unsigned long before;
     s->f.moving=0;s->f.attacking=s->state==S_SWING;
     s->turn_on=0;   /* the action loop (v0.0.74): it turns to its target (turn_frame) only past the checks below */
     /* fatigue back after a knockout: the get-up plays (ACTOR-KNOCKOUT-NO-GET-UP-69); it stood up at once before */
@@ -5204,7 +5226,10 @@ static void think(slot_t *s,edict_t *p,float dt) {
      * OpenMW 0.51 aicombat.cpp 295-339 and 363-467: with no route the actor
      * drops the attack and flees; without a pathgrid it runs directly away
      * for 1.0 s, then stands and watches; the decision is retaken every
-     * 3.0 s, so it fights again as soon as the player is reachable. */
+     * 3.0 s, so it fights again as soon as the player is reachable.
+     * The route there is the planned one (a navigation mesh, or the room's path grid): a fighter in a room asks its path
+     * grid before it gives up, and at once when its target is out of sight on another floor (way_goal above,
+     * ARCHER-WAITS-UNDER-PLAYER-79). */
     /* STATS-GYM-73: a fighter the ring holds makes none of its own choices below, a flee included (ring_think) */
     if(aw_combat_ring && (ring=aw_combat_ring(s->e))!=0){ring_think(s,p,ring,dt);return;}
     sight_update(s,p);   /* the action loop (v0.0.74): updateLOS, fleeing or not (execute 156, updateFleeing 383) */
@@ -5241,6 +5266,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
         /* the action loop (v0.0.74): the flight's cooldown (ActionFlee 3 s); then its next reaction weighs again */
         if(sv.time<s->act_until)return;
         AW_PathReset(&s->path,(int)floor(s->e->v.origin[0]),(int)floor(s->e->v.origin[1]));
+        AW_FightWayForget((int)(s-slots));
         set_state(s,S_CHASE,G_IDLE);s->act=ACT_WEAPON;
     }
     /* the action loop (v0.0.74): it turns to its target at its own rate every frame (turn_frame,
@@ -5308,6 +5334,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
      * readiness for it (in its range and in sight, action_ready) taken; a flight begun ends the think */
     if((react=action_turn(s,p,gap,dz))<0)return;
     if(s->ready){
+        AW_FightWayForget((int)(s-slots));   /* ARCHER-WAITS-UNDER-PLAYER-79: it came within reach and sight */
         /* in range and in sight: the action starts at this reaction (attack 296-300), once the attack delay of the last
          * swing, shot or cast ran out (startAttackIfReady 659-704), a swing or shot never under the weapon's draw; a
          * reaction that counts the delay down starts nothing (delay_step) */
@@ -5407,8 +5434,15 @@ static void think(slot_t *s,edict_t *p,float dt) {
     }
     self[0]=(int)floor(s->e->v.origin[0]);self[1]=(int)floor(s->e->v.origin[1]);self[2]=(int)floor(s->e->v.origin[2]+s->e->v.mins[2]);
     goal[0]=(int)floor(p->v.origin[0]);goal[1]=(int)floor(p->v.origin[1]);goal[2]=(int)floor(p->v.origin[2]+p->v.mins[2]);
+    /* ARCHER-WAITS-UNDER-PLAYER-79: on the room's path grid it walks to the way's next point, whatever its gap to the
+     * target on the level (under it that gap is small) */
+    on_way=way_goal(s,p,dz,0,goal);
+    if(on_way)s->turn_on=2;
     /* the action loop (v0.0.74): the step stops at KEEP from the bounds (the action's range, or 64 units when closing) */
-    step=fighter_step(s,dt);if(step>(int)(gap-keep))step=(int)(gap-keep);if(step<1)step=1;
+    step=fighter_step(s,dt);
+    if(on_way){int left=AW_PathLength(goal[0]-self[0],goal[1]-self[1]);if(step>left)step=left;}
+    else if(step>(int)(gap-keep))step=(int)(gap-keep);
+    if(step<1)step=1;
     if(aw_chim_ground && !aw_chim_ground(s->e->v.origin)){
         /* CREATURE-HOSTILE-FLEES-67: beyond the collision, straight at its target (offground_move above); its refused
          * steps in a row count as the path finder's stalls */
@@ -5448,7 +5482,9 @@ static void think(slot_t *s,edict_t *p,float dt) {
             (long)goal[0],(long)goal[1],(long)goal[2],((int)s->e->v.flags&FL_ONGROUND)!=0,(long)s->e->v.mins[2],(long)s->e->v.maxs[2],
             (long)(t.fraction*100),(int)t.startsolid,(int)t.allsolid,(long)(t.plane.normal[2]*100),t.ent!=NULL);
     }
-    if(lost || s->path.mode==AW_PATH_LOST){
+    /* ARCHER-WAITS-UNDER-PLAYER-79: the room's path grid before the flight; while its way is searched for it stands
+     * (the path finder stays lost meanwhile) */
+    if((lost || s->path.mode==AW_PATH_LOST) && !way_goal(s,p,dz,1,goal)){
         totals.npc_flees++;
         /* CREATURE-HOSTILE-FLEES-67: where it gave up, so a sighting carries its own numbers (2026-11-18's sessions on
          * the dev2 image fled 0 times: one scamp on the arena's flat floor, three at once, two on the ground of the
@@ -5760,6 +5796,7 @@ void AW_CombatSceneSpawn(void) {
     memset(sheathes,0,sizeof(sheathes));   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: the old map's sets are gone with it */
     memset(bodies,0,sizeof(bodies));       /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the bodies' (laid again with it) */
     memset(&pv,0,sizeof(pv));block_shown_until=0;settings_tried=0;
+    AW_FightWayForget(-1);      /* ARCHER-WAITS-UNDER-PLAYER-79: the old map's path grid and the ways over it */
     sounds_warmed=0;            /* the new area's first sheet looks at the fight's sounds again */
     memset(&start_now,0,sizeof(start_now));memset(&start_worst,0,sizeof(start_worst));think_from=0;
     enemy=NULL;you_valid=0;memset(&retry,0,sizeof(retry));shots_clear();
@@ -5799,6 +5836,13 @@ static void report(void) {
         "too steep %lu, gave up and fled %lu; %lu stood on the held ground (%lu found no floor); waited on something "
         "built %lu times\n",offground_steps,offground_layer,offground_water,offground_steep,offground_lost,
         offground_landed,offground_missed,offground_waits);
+    /* ARCHER-WAITS-UNDER-PLAYER-79 */
+    {unsigned long w[AW_WAY_COUNTS];AW_FightWayCounts(w);
+     Con_Printf("Ways over the room's path grid: %s; plans %lu, taken %lu, points walked to %lu, ended %lu, given up %lu, "
+         "none found %lu; the grid held: %lu points, %lu bytes; search weight in a frame: %lu at most (limit %d)\n",
+         ways_on?"on":"off (dbg combat ways on)",
+         w[AW_WAY_PLANS],w[AW_WAY_TAKES],w[AW_WAY_POINTS],w[AW_WAY_ENDS],w[AW_WAY_GIVEN_UP],w[AW_WAY_REFUSED],
+         w[AW_WAY_GRID],w[AW_WAY_BYTES],w[AW_WAY_PEAK],AW_WAY_FRAME);}
     /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 */
     Con_Printf("Fight and Flee effects: %s; fights on sight refused under a Calm %lu, flee decisions with a changed Flee %lu\n",
         aw_combat_ai_effects?"connected":"not connected",calm_aggro,ai_flee_reads);
@@ -6001,8 +6045,14 @@ static int shield_ready(void) {
     if(you_valid)o=&you;else{if(!settings_ok && !AW_CombatSettingsLoad())return 0;AW_CombatPlayerSheet(&f);}
     return o->shield && !AW_TWO_HANDED(o->weapon) && !o->dead && !o->knocked;
 }
+/* The block button would raise a shield now, whether it is held or not: the automated fight asks it before it holds its blow
+ * for a block (aw_fight.c, FIGHT-WAITS-BLOCK-WITH-FISTS-79; declared there, aw_combat.h keys the world stage). */
+int AW_CombatGuardReady(void);
+int AW_CombatGuardReady(void) {
+    return block_cvar.value && combat_on.value && player()!=NULL && !AW_PlayerDead() && shield_ready();
+}
 int AW_CombatGuarding(void) {
-    return guard_key && block_cvar.value && combat_on.value && player()!=NULL && !AW_PlayerDead() && shield_ready();
+    return guard_key && AW_CombatGuardReady();
 }
 float AW_CombatBlockShown(void) {
     float left=block_shown_until-(float)sv.time;
@@ -6013,7 +6063,7 @@ static void alt_down(void) {
     if(AW_CompanionPickAim())return;
     guard_key=1;
     if(!block_cvar.value || !player())return;
-    if(!shield_ready()){if(readout.value)Con_Printf("Combat: no shield to block with (a shield and a one-handed weapon or none)\n");}
+    if(!shield_ready()){if(readout.value)Con_Printf("Combat: no shield to block with (a shield and a one-handed weapon; fists block nothing)\n");}
     else{totals.guards++;if(readout.value && AW_CombatHostiles())Con_Printf("Combat: you raise your shield\n");}
 }
 static void alt_up(void) {guard_key=0;}
@@ -6162,6 +6212,13 @@ static void command(void) {
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"shotpass") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){shot_pass_on=on;
         Con_Printf("An actor's shots: %s.\n",on?"through every actor it does not fight (OpenMW: its combat targets only)":
                    "stopped by the first body on their path, a passer-by hurt (the earlier rule)");return;}
+    /* dbg combat ways on/off (ARCHER-WAITS-UNDER-PLAYER-79, not saved) */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"ways") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){
+        int i;for(i=0;i<FIGHTS;i++)AW_FightWayForget(i);
+        ways_on=on;
+        Con_Printf("A fighter's way: %s.\n",on?"over its room's path grid when its target is on another floor out of its "
+                   "sight, or when the straight way is lost (the original's planned way)":"straight at its target only (the "
+                   "earlier rule)");return;}
     /* dbg combat slots [N] (MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68, not saved): the fight slots in use at most, 1 to
      * FIGHTS; 4 = the cap before v0.0.68, for a comparison. Fights under way keep their slots. */
     if(!Q_strcasecmp(a,"slots") && Cmd_Argc()<=3){
@@ -6192,7 +6249,7 @@ static void command(void) {
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_DebugUse(AW_DEBUG_USE_WORLD);AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music [on/off | hold N] | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone/large | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | bodytilt on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music [on/off | hold N] | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone/large | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | bodytilt on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | ways on/off | calm | hit [FATIGUE]]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);

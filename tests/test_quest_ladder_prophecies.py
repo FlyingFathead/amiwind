@@ -428,8 +428,8 @@ class MinistryKeyTests(unittest.TestCase):
         self.assertEqual(len(blocked), 2)
         self.assertEqual(self.doors_used(lines, self.WAY),
                          [HALL_DOOR, 482714, 217045, MILO_DOOR, 470787, 482713, 217046, CANTON_DOOR])
-        self.assertIn('ladder hallout: the west door not used (the done line names why): the east door, reference '
-                      '217046, to the east side gallery', lines)
+        self.assertIn(echo_printed('ladder hallout: the west door not used (the done line names why): the east door, '
+                                   'reference 217046, to the east side gallery'), lines)
         self.assertNoTeleport(lines)
 
     def test_the_canon_offices_shut_goes_round_the_hall_outside_both_ways(self):
@@ -444,8 +444,8 @@ class MinistryKeyTests(unittest.TestCase):
         self.assertFalse([t for t in blocked if 'delmene helas' in t])
         self.assertEqual(self.doors_used(lines, self.WAY),
                          [HALL_DOOR, CANTON_DOOR, 117172, MILO_DOOR, 470787, 482713, 217045, 482647])
-        self.assertIn('ladder wisdomroad: neither side door used: out by the south door, round the Hall over the '
-                      'canton\'s walkway, in by its north door', lines)
+        self.assertIn(echo_printed('ladder wisdomroad: neither side door used: out by the south door, round the Hall over '
+                                   'the canton\'s walkway, in by its north door'), lines)
         self.assertNoTeleport(lines)
 
     def test_the_canon_offices_inner_door_held_fails_the_road_by_name(self):
@@ -1821,7 +1821,34 @@ class KeyTests(unittest.TestCase):
                                 'for dagoth ulen %d' % ULEN_REF)
 
     def test_his_body_not_opened_fails_the_fight(self):
-        self.assertFailsOutside(self.run_key(loots=False), 'ulen', 'step failed: waitfor line "dbg npcloot: OK"')
+        # searched twice, the bonelord's body out of the way between, then the key not carried stops the run
+        lines = self.run_key(loots=False)
+        self.assertEqual(len([x for x in lines if x.startswith('dbg npcloot: FAILED: Dagoth Ulen ')]), 2)
+        self.assertFailsOutside(lines, 'ulen', 'step failed: waitfor item key_kogoruhn_sewer = 1')
+
+    def test_his_body_under_the_bonelords_is_searched_once_that_one_is_gone(self):
+        # as the thugs' in the Black Shalk Cornerclub: the use key's focus finds the upper body only
+        lines = self.run_key(covered=True)
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        said = [x.split(' after ')[0] for x in lines if x.startswith(('dbg npcloot: OK', 'dbg npcloot: FAILED'))]
+        self.assertEqual(said, [
+            'dbg npcloot: FAILED: Dagoth Ulen (reference %d) the use key\'s focus never came onto its body (the reason '
+            'line above)' % ULEN_REF,
+            'dbg npcloot: OK: Bonelord (reference %d) looted and its body disposed of' % BONELORD_REF,
+            'dbg npcloot: OK: Dagoth Ulen (reference %d) looted' % ULEN_REF])
+        # with none on it the one search is enough, and the bonelord's body is left alone
+        self.assertFalse([x for x in self.run_key() if x.startswith('dbg npcloot: ') and 'Bonelord' in x])
+        # the bonelord still alive (it never joined the fight): its body is no body yet, and the search says so
+        self.assertFailsOutside(self.run_key(covered=True, bonelord_dead=False), 'ulen',
+                                'step failed: waitfor item key_kogoruhn_sewer = 1')
+
+    def test_his_own_body_is_never_disposed_of(self):
+        # his 6th House Amulet would come along, and rung 79 reads exactly the one of Dagoth Vemyn and sells it
+        texts = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (KEY + '.awdbg'))]
+        self.assertEqual([t for t in texts if t.startswith('dbg npcloot ')], [
+            'dbg npcloot %d key_kogoruhn_sewer' % ULEN_REF, 'dbg npcloot %d dispose' % BONELORD_REF,
+            'dbg npcloot %d key_kogoruhn_sewer' % ULEN_REF])
 
     def test_the_vault_door_the_walk_does_not_reach_fails_the_halls(self):
         # a walk never takes the teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): where it stops, the leg fails there by name

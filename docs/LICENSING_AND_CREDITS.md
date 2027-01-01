@@ -1,6 +1,6 @@
 # Licensing, provenance and credits
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,7 +16,7 @@ _Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents end -->
 
-**Last updated:** 26 December 2026 (Europe/Helsinki).
+**Last updated:** 31 December 2026 (Europe/Helsinki).
 
 **All AmiWind code is free and open source under the GNU General Public
 License (GPL). Different parts use different GPL versions, as described below.**
@@ -185,6 +185,10 @@ feedback.
 The game's own credits (the title menu's Credits, then AmiWind; the full text is in [About AmiWind](ABOUT.md#credits-in-the-game)) thank ChaosWhisperer and the SAKU community (Finnish Amiga Users Group); the OpenMW project; UESP, the Unofficial Elder Scrolls Pages; and the beta testers.
 <!-- END GENERATED CREDITS-THANKS -->
 
+The picture of the Duel page (Extras > Vivec Arena), `config/arena-duel.awb`, is fan tribute artwork:
+
+Original artwork by FlyingFathead
+
 - Bethesda Softworks and the Morrowind creators for the original game, and
   Jeremy Soule for its soundtrack. The original is available from
   [GOG](https://www.gog.com/en/game/the_elder_scrolls_iii_morrowind_goty_edition)
@@ -233,7 +237,9 @@ notices with them.
 
 The default interface glyphs are original AmiWind 5x7 bitmap designs in an 8x8
 atlas. The optional retro atlas is generated, unchanged, on the build machine
-from the DejaVu Sans Mono font installed there. No Amiga ROM or system font is
+from the DejaVu Sans Mono font installed there. The Duel page's picture came with
+the notice of the DejaVu and Bitstream Vera fonts, which is kept in
+[`config/arena-duel.md`](../config/arena-duel.md). No Amiga ROM or system font is
 extracted, and no Quake artwork is bundled. The exact reference versions, and
 how far each one has been verified, are listed in
 [build dependencies](BUILD_DEPENDENCIES.md).

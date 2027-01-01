@@ -119,6 +119,8 @@ ROUTE_ALIASES[('aw_mwscript_status', 'quests')] = 'quest'
 OWN_ROUTES.add(('aw_combat_cmd', 'combat hit'))
 # and its hit mode (PLAYER-MELEE-MISSES-LOW-CREATURE-73): aw_combat_cmd melee exact/cone, a command of its own
 OWN_ROUTES.add(('aw_combat_cmd', 'combat melee'))
+# and the fighters' ways over a room's path grid (ARCHER-WAITS-UNDER-PLAYER-79): aw_combat_cmd ways on/off
+OWN_ROUTES.add(('aw_combat_cmd', 'combat ways'))
 # the god command's vanish word (DBG-VANISH-72): aw_godmode vanish, a command of its own beside dbg god
 OWN_ROUTES.add(('aw_godmode', 'vanish'))
 # and its photo word (DBG-VANISH-PHOTO-MODE-72): aw_godmode vanish photo, vanish with photo mode, a command of its own

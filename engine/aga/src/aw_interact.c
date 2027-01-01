@@ -194,6 +194,7 @@ static struct {
     aw_aimpoint_t aimed;             /* a being's aim point and its words (AIM-LEVEL-WALK-CENTRE-MASS-74) */
     long cell[2];int cell_known;
     aw_ix_seen_t before;unsigned bits;int used_frame;
+    double leaf_at;int leaf_backed;  /* the used door's leaf first seen turning; the step back out of its swing said */
     int loaded;                      /* a load seen since the use (INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75) */
     char notice[AW_IX_NOTICE_TEXT+1];  /* the first notice's text after the use (DBG-INTERACT-NOTICE-READS-NOTHING-74) */
     char effects[200];int fx_told;     /* the words of the magic effects new on the player since the use, how many */
@@ -252,6 +253,8 @@ static struct {
      * (past the window's gain rule) and the last one's words */
     int detours,detour;
     char detour_words[192];
+    /* WALK-STUCK-NEAREST-ROAD-77: the times it was stuck and went to a road; how far it went over them (the original's units) */
+    int roads;float roads_gone;
     /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the last grid plan reached the grid point nearest the target (1) */
     int nearest_before;
     /* the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75): its route's points and count, the leg flown, the next route
@@ -430,7 +433,7 @@ static const char *lane_words(void){
 static const char *run_kind(void){
     /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: a flight on dbg levitate's own effect proves no Levitate of the game's */
     return ix.teleported?"teleport-assisted":ix.fly_debug?"debug-assisted (dbg levitate)":
-           ix.route==IX_RK_GRID || ix.grid_used?"waypoint-assisted":"full gameplay";
+           ix.route==IX_RK_GRID || ix.grid_used || ix.roads?"waypoint-assisted":"full gameplay";
 }
 static const char *kind_word(int k){return k>=0 && k<AW_TPI_KINDS?kind_words[k]:kind_words[0];}
 static const char *layer_word(int l){return l>=0 && l<=IX_LAYER_GYM?layer_words[l]:layer_words[3];}
@@ -562,6 +565,9 @@ static void route_words(char *out,int size){
     /* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: the hinged doors opened on the way by the use key */
     if(ix.doors)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d door%s opened on the way",ix.doors,
                            ix.doors==1?"":"s");
+    /* WALK-STUCK-NEAREST-ROAD-77: the times it was stuck and went to a road, and how far it went over them */
+    if(ix.roads)Q_snprintf(out+strlen(out),size-(int)strlen(out),", stuck %d time%s, %ld long over the roads that passed in "
+                           "play (the original's units)",ix.roads,ix.roads==1?"":"s",(long)ix.roads_gone);
     /* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: the route's links left out after they stayed blocked */
     if(ix.detours)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d blocked link%s left out",ix.detours,
                              ix.detours==1?"":"s");
@@ -681,6 +687,7 @@ static int use_gate(void);
 static void stage(int s);                 /* ROUTE-SWITCH-PRESS-77: finish starts a USE's wait (movers_frame) */
 static void ix_frame(usercmd_t *cmd);
 static int usable_now(edict_t *p);   /* DBG-USE-WHEN-FOCUS-75, below the stall's ask */
+static int use_from_here(edict_t *p);   /* DBG-INTERACT-SEARCHES-BEFORE-USE-79, below it */
 /* GOTO-VALIDATED-ROUTE-RECOVERY-77 (aw_routenet.h, the recovery below local_frame): the last waypoint file read, its
  * points hash (AW_VSPointLine over the points as read: a validated stretch's route row names the same route by it) */
 static unsigned long wp_points_hash;static long wp_points_bytes;
@@ -697,6 +704,8 @@ typedef struct {
     char route[AW_VS_NAME];int own;    /* its route row's name; 1 when that row is this walk's file (its points hash) */
     int n,seg;                         /* the stretch followed: its samples (w.u.follow local, w.s.global), its segment */
     float best_along;double best_at;   /* the way made along it, and when */
+    aw_vr_legs_t legs;                 /* a stuck walk's (THE STUCK WALK): the legs of the road these samples are of */
+    long shut;                         /* ... and the place row whose leg it goes round now, its way to the first sample; -1 */
 } rv_t;
 /* the whole of it while recovering, with the table's stdio buffer, within the design's bound (the build refuses more) */
 typedef char rv_block_within_its_bound[(long)sizeof(rv_t)+AW_VS_FILE_BUFFER<=AW_VS_WORK_MOST?1:-1];
@@ -710,26 +719,148 @@ static struct {
     float fighters[RV_FIGHTERS][3];int nfighters;   /* ... their places then (global) */
     int table;                         /* 0 not read yet, 1 a table, -1 none (said once a session) */
     char end[512];                     /* the walk's own blocked end the recovery stands for */
+    const char *how;                   /* of a stuck walk: what that end is, "blocked" or "not reached" (rs_takes) */
     char said[384];                    /* its tries and why each did not get him on, one clause each */
 } rvs;
 static void rv_free(void){if(rv){free(rv);rv=NULL;}}
 static void rv_reset(void){int table=rvs.table;rv_free();memset(&rvs,0,sizeof(rvs));rvs.table=table;}
 /* WALK-STUCK-NEAREST-ROAD-77 (aw_roadplan.h, THE ROADS below the recovery): TABLE 0 not read yet this session, 1 both read,
- * -1 none (said once); ASKED once a run, at its first plan; PLAN and F while one is searched, the block and the roads table
- * open at BASE, since BEGAN; LET_GO 1 when a fight took them from it: planned anew from where the player stands then */
+ * -1 none (said once); ASKED once a run, at its first plan; PLAN while one is searched, its block, since BEGAN; both tables
+ * open while plans and checks follow each other, F the roads table at BASE, S the stretches table at SBASE, their headers
+ * ROADS and PAIR (rd_open: read through and compared once, when they are opened); BEFORE exec's largest free block then.
+ * LET_GO 1 when they were taken from it before its end (rd_drop): planned anew from where the player stands then, if the run
+ * is still in the stage it asked in, STAGE, and in that SCENE; LOADS the maps the game had loaded by then.
+ * RUNS the way over the roads planned last (0: none), from FROM to TO (the original's units); CHECK while its ground is
+ * checked, both tables open; OPEN how many of its pieces, from its start on, may be walked (aw_roadplan.h THE PIECES),
+ * WHOLE 1 when that is all of them; LOOKED the frames the run's checks took so far; REFUSED what was found shut, for the
+ * run's next plans. MORE 1 when a check from nearer by may tell more (rd_more): with NEXT, the piece it ended in (of a road
+ * from its place row NEXT_AT on), from SPOT, the end of what is open (the original's units); GONE what is behind
+ * him by then of a way to a road or from it, PAID the longest all of that way may be. GOAL the target's place here,
+ * reached within REACH, there within LEVEL (below 0: its height does not count). For the line at the run's end (rd_said):
+ * what the last plan came to (WAY, below 0 when it did not end), its lengths over the roads and without them and what of
+ * each no walk passed; SHUT and JOINS the pieces refused and the joins of them; WALKED since that plan, to LAST */
 #define RD_PLANS 6            /* the plans a run begins at most */
+#define RD_JUMP 1024.0f       /* a move longer than this between two frames is no walk (a teleport), the original's units */
+#define RD_FOLLOW 0           /* 1: the check goes on where the walk comes to the end of what it found open (rd_nearer). Off
+                               * until the walk goes over the roads */
+#define RD_THERE_LATTICE 2    /* a search from there past the first lattice goes on over this one */
+#define RD_THERE 64.0f        /* he is at that end this near it on the level: two steps, the original's units */
+static int rd_names_on;       /* dbg goto roads names: off; a debug setting, never saved */
+static int rd_stuck_on;       /* dbg goto roads stuck: the same (THE STUCK WALK) */
+static int rs_floor;          /* 1: the end told next is "not reached" before a ledge or on another floor */
+/* what the stuck walks of one run take together (rs_spent). Nothing gives any of it back: no leg walked, no place reached */
+#define RS_TRIES 6            /* the times it is stuck and goes to a road */
+#define RS_PLANS 12           /* their plans; RD_PLANS of them at most with no leg walked between */
+#define RS_ROUNDS 12          /* the ways round they take along their roads (rs_round) */
+#define RS_LOOKS 3600         /* the frames of their checks, RD_LOOKS for them: the way to a road is searched on all three
+                               * lattices, as the walk to it is, and the widest alone may take 2048. What a run refuses, AW_VR_REFUSED */
+enum {RS_NOT,RS_ASKS,RS_WALKS};   /* what a stuck walk is at: nothing, a plan or a check, a road or the way to it */
+/* the way's routes told by their names (aw_roadplan.h THE NAMES), before its ground is checked and in the check's block: how
+ * far it came, the way from the last road to the target, the frames it took, and what is not said yet */
+typedef struct {aw_vr_names_t at;float exit;int frames;char text[1100];} rd_names_t;
+typedef struct {
+    aw_vr_piece_t piece;long at;              /* the piece being checked; of a run the place row checked to */
+    aw_vr_legs_t legs;aw_lr_line_t line;
+    int searching,lattice,frames,rounds;      /* a way round is searched, on which lattice; the ways round found */
+    int again,here;                           /* it goes on with NEXT; the piece is gone from where he stands */
+    int closing,passed;                       /* from a way round's end on to the place it goes to; the place before it */
+    int naming;                               /* 1 while the way's routes are told: no frame of the check's yet */
+    float most;                               /* the longest way round taken, the original's units */
+    long probes,searched;                     /* ... of them the search's own, counted already */
+    unsigned long before,least,round;         /* exec's largest free block before the check's, and at the least while it
+                                               * ran; the bytes of the block its ways round were searched in, 0 none */
+    union {unsigned char cells[AW_VS_READ_MAX];float way[AW_VS_FOLLOW_MAX][3];} u;   /* WAY: this map's units */
+    union {float samples[AW_VS_FOLLOW_MAX][3];rd_names_t names;} w;
+    unsigned char marks[AW_VS_FOLLOW_MAX];    /* a mark for each way between two samples */
+} rd_check_t;
 static struct {
-    int table,asked,plans,let_go;
-    aw_vr_plan_t *plan;FILE *f;long base,bytes;double began;
+    int table,asked,plans,let_go,stage;
+    aw_vr_plan_t *plan;rd_check_t *check;long bytes;double began;unsigned long before,loads;
+    FILE *f,*s;long base,sbase;aw_vr_load_t roads;aw_vs_file_t pair;
+    aw_vr_run_t runs[AW_VR_RUNS];int nruns,open,whole,looked;
+    aw_vr_refused_t refused[AW_VR_REFUSED];int nrefused;
+    float from[3],to[3],goal[3],reach,level;
+    int more;aw_vr_piece_t next;long next_at;float spot[3],gone,paid;char scene[64];
+    int way,shut,joins,seen;float length,unknown,today,today_unknown,walked,last[3];
+    /* THE STUCK WALK: RS_...; the times it was stuck, its plans in all, those of the run before the last leg walked, and where
+     * (the original's units); what the run refused in all, forgotten since or not (rd_forget); the
+     * piece of the way he is in or goes to, its number (ENTRY 1), the place row of it he stands at or goes to; the way to a road or
+     * over a join he goes before it (kind AW_VR_GO_START: none); of the piece after the last one open the place row it is
+     * open to (-1: nothing); 1 once he went on since the last check; the place row he left the roads at (-1: none); HELD_IN:
+     * the last check found his own box in something where he stands, so no other way from there is any better; ROUNDS: the
+     * ways round taken along its roads */
+    int stuck,tries,rs_plans,plans_then,refusals,held_in,rounds;float stuck_at[3];
+    aw_vr_piece_t on,by;int nth,moved;long on_at,part,left;
 } rd;
-static void rd_free(void){
-    if(rd.f)fclose(rd.f);
+/* the blocks of a plan or of a check given back; the two tables stay open for the next one */
+static void rd_give(void){
     if(rd.plan)free(rd.plan);
-    rd.f=NULL;rd.plan=NULL;rd.began=0;
+    if(rd.check){
+        free(rd.check);
+        AW_PathfindLocalFree();AW_PathfindLocalCorridor(NULL,NULL,0);   /* its ways round */
+    }
+    rd.plan=NULL;rd.check=NULL;rd.began=0;
 }
-static void rd_drop(void){rd_free();if(rd.plans<RD_PLANS)rd.asked=0;}
-static void rd_let_go(void){if(rd.plan){rd_drop();rd.let_go=1;}}
-static void rd_reset(void){int table=rd.table;rd_free();memset(&rd,0,sizeof(rd));rd.table=table;}
+static void rd_close(void){
+    if(rd.f)fclose(rd.f);
+    if(rd.s)fclose(rd.s);
+    rd.f=rd.s=NULL;
+}
+static void rd_free(void){rd_give();rd_close();}
+/* a plan or a check stopped for WHY before its end: all of it given back, and what is still held then counted */
+static void rd_drop(const char *why){
+    const char *what=rd.plan?"plan":"ground check";unsigned long before=rd.before;
+    if(!rd.plan && !rd.check)return;
+    rd_free();
+    rd.nruns=rd.open=rd.whole=rd.more=0;rd.let_go=1;
+    if(rd.stuck || rd.plans<RD_PLANS)rd.asked=0;
+    say("%s: roads: %s: the %s is thrown away, %d blocks and %d files of it still held: the largest free block %lu before it, "
+        "%lu now",verb(),why,what,(rd.plan!=NULL)+(rd.check!=NULL)+(AW_PathfindLocal()!=NULL),(rd.f!=NULL)+(rd.s!=NULL),
+        before,AW_FastLargest());
+}
+/* it is no stuck walk now: what he failed at before he was stuck counts again in every plan (rs_takes put it aside) */
+static void rs_over(void){rd.stuck=RS_NOT;AW_PathfindFailsAside(0);}
+static void rd_reset(void){int table=rd.table;rd_free();rs_over();memset(&rd,0,sizeof(rd));rd.table=table;}
+/* first in every frame of a run, before any hold: a load asked for, another scene than it was planned in, or the same one
+ * loaded anew while the run was held, and what was begun before it goes at once: nothing of it is read or probed again.
+ * The stage answers the change itself, once nothing holds it. A stuck walk on its way to a road or along one goes by the scene
+ * it is in, over a map border the next one (rv_crossed): that one loaded anew, rs_stale. Another map, or one not there yet, is
+ * the crossing's to tell (cross_now, cross_frame) */
+unsigned long AW_MwscriptServerSpawns(void);   /* aw_mwhost.c: declared by its caller, as its reset is */
+static void rs_stale(void);
+static void rd_scene(void){
+    int same,walks=rd.stuck==RS_WALKS && ix.stage!=IX_CROSS;
+    if(!rd.plan && !rd.check && !rd.more && !walks)return;
+    same=!AW_SceneStarting() && !strcmp(sv.name,rd.scene);
+    if(same && rd.loads==AW_MwscriptServerSpawns())return;
+    if(!walks){rd.more=0;rd_drop(same?"the scene was loaded anew":"the scene changes");}
+    else if(same && cls.signon==SIGNONS)rs_stale();
+}
+/* a frame of a run that planned over the roads: how far he went, on the level as the plans count it, in the original's
+ * units: a map border is no step */
+static void rd_walked(edict_t *p){
+    float at[3],x,y,d;
+    if(!rd.plans || !AW_WorldToSource(sv.name,p->v.origin,at))return;
+    x=at[0]-rd.last[0];y=at[1]-rd.last[1];d=(float)sqrt(x*x+y*y);
+    if(rd.seen && d<=RD_JUMP)rd.walked+=d;
+    VectorCopy(at,rd.last);rd.seen=1;
+}
+/* such a run ends: what was planned beside what was walked, before its done line. The way walked is today's until the walk
+ * follows the roads */
+static void rd_said(edict_t *p){
+    char plan[256];
+    if(!rd.plans || rd.tries)return;   /* a walk that was stuck: the done line's own words (route_words) */
+    rd_walked(p);
+    if(rd.way==AW_VR_WAY_ROAD || rd.way==AW_VR_WAY_TODAY)
+        Q_snprintf(plan,sizeof(plan),"%s, %ld long over them, %ld of it where no walk passed, %ld and %ld without them%s",
+                   AW_VRWayWords(rd.way),(long)rd.length,(long)rd.unknown,(long)rd.today,(long)rd.today_unknown,
+                   rd.way!=AW_VR_WAY_ROAD?"":rd.whole?", all of it checked open, not walked":rd.open?
+                   ", part of it checked open, not walked":", nothing of it checked open");
+    else Q_snprintf(plan,sizeof(plan),"%s",rd.way<0?"not made to its end":AW_VRWayWords(rd.way));
+    say("%s: roads: at the run's end: %d plan%s, %d piece%s refused, %d of them join%s; the last plan: %s; walked since, not "
+        "over the roads: %ld (the original's units)",verb(),rd.plans,rd.plans==1?"":"s",rd.shut,rd.shut==1?"":"s",rd.joins,
+        rd.joins==1?"":"s",plan,(long)rd.walked);
+}
 /* the end of a run: its one done line (OUTCOME "failed: REASON" or what it did), then nothing runs; a route's point
  * reached with more to go: its own line, and the next point walked to from here */
 static void finish(const char *outcome,const char *detail){
@@ -754,6 +885,7 @@ static void finish(const char *outcome,const char *detail){
     }
     stop_run_key();
     stop_sneak_key();
+    if(p)rd_said(p);   /* WALK-STUCK-NEAREST-ROAD-77 */
     if(ix.jump_down){Cbuf_AddText("-jump\n");ix.jump_down=0;}   /* DBG-INTERACT-FIND-LADDER-75: no key outlives a run */
     if(ix.stage==IX_MAGIC)AW_OwnMagicEnd();   /* nor a cast: the stance and the selection as they were */
     route_words(route,sizeof(route));
@@ -867,13 +999,16 @@ ended:
     else if(find_next)wp_find_go();
     else{rt.r.points=0;wp.on=0;}
 }
+static int rs_takes(const char *how,const char *why);    /* THE STUCK WALK */
 static void fail(const char *reason,const char *fmt,...){
-    char detail[640],outcome[64];va_list ap;
+    char detail[640],outcome[64];va_list ap;int stuck=rs_floor || !strcmp(reason,"blocked");
+    rs_floor=0;
     va_start(ap,fmt);vsnprintf(detail,sizeof(detail),fmt,ap);va_end(ap);
     /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: a walk that ends short says why the place where it stopped did not count
      * (the last refusal since a point last counted), whichever stage ends it */
     if(ix.end_why[0] && (!strcmp(reason,"blocked") || !strcmp(reason,"not reached") || !strcmp(reason,"no route")))
         Q_snprintf(detail+strlen(detail),sizeof(detail)-(int)strlen(detail),"; %s",ix.end_why);
+    if(rd_stuck_on && stuck && rs_takes(reason,detail))return;   /* WALK-STUCK-NEAREST-ROAD-77: to a road first */
     Q_snprintf(outcome,sizeof(outcome),"failed: %s",reason);
     finish(outcome,detail);
 }
@@ -1288,8 +1423,12 @@ static void look(aw_ix_seen_t *s){
     s->gone=carried && (AW_ObjectDisabled((unsigned)ix.reference) ||
                         AW_ObjectDisabled((unsigned)AW_InteractRefOther(ix.reference)));
     s->movers=AW_MoverMoved();
-    s->door=ix.kind==AW_TPI_DOOR && aw_door_open && AW_HingedDoorRow((unsigned)ix.reference)>=0?
-            aw_door_open((unsigned)ix.reference,-1):-1;
+    /* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: where its leaf is, never the open flag its use sets at the press */
+    {float amount=0;int dir=0;
+     s->door=AW_IX_LEAF_NONE;s->degrees=s->held=0;
+     if(ix.kind==AW_TPI_DOOR && AW_HingedDoorPose((unsigned)ix.reference,&amount,&dir,&s->held)){
+         s->door=AW_InteractLeaf(amount,dir);s->degrees=(int)amount;
+     }}
     /* DBG-INTERACT-NOTICE-READS-NOTHING-74: the notice lines shown so far (a script's MessageBox without buttons is a
      * fading notice, not a window: the Stone of Erlendr's gift) and the player's active magic effects (its cast) */
     (void)AW_UINoticeLatest(&s->notices);
@@ -2055,6 +2194,7 @@ static const char *drop_refused(edict_t *p,const aw_lr_search_t *s){
 /* what a plan goes to: the grid route's point, or the run's target by its label */
 static void lr_goal_name(char *to,int size){
     if(ix.lr_end==LR_END_LEG)Q_snprintf(to,size,"point %d of %d",ix.leg+1,ix.legs);
+    else if(ix.lr_end==LR_END_RV && rv && rd.stuck)Q_snprintf(to,size,"the road %s",rv->route);
     else if(ix.lr_end==LR_END_RV && rv)Q_snprintf(to,size,"the entry of validated stretch %d",rv->e.stretch);
     else Q_snprintf(to,size,"%s",ix.label);
 }
@@ -2246,6 +2386,19 @@ static int grid_again(const aw_lr_search_t *s,int st){
            ix.lr_regrids<IX_REGRIDS && ((st==AW_LR_FOUND && ends_elsewhere(s)) ||
            (st==AW_LR_PARTIAL && s->spent && ix.lr_end==LR_END_TARGET && !ix.far && !ix.window));
 }
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: no way on any lattice (or only part of the way to a goal within it, a step closed for a
+ * remembered stop), and an earlier walk in this scene stopped somewhere on a local route: what stopped that one may be gone,
+ * so its stops are forgotten and the plan made again. Once a run by itself (the run's own stops stay, and it starts with
+ * none). In Andrano Ancestral Tomb (map ri8c361151ce, Interior) a walk stopped once in the doorway of the hinged door 332331
+ * (local 258 1407 3456); the way through it, the only one down, was closed to every later plan */
+static int earlier_stops(edict_t *p){
+    int n=AW_PathfindFailsForget();
+    if(!n)return 0;
+    say("%s: path: no way to the goal found, and an earlier walk here stopped at %d place%s: no longer left out, planned "
+        "again",verb(),n,n==1?"":"s");
+    ix.lr_open=ix.lr_k=0;ix.lr_replans++;lr_plan(p);
+    return 1;
+}
 /* a plan's end: the grid weighed, the next lattice, the route followed */
 static void lr_planned(edict_t *p,int st){
     const aw_lr_search_t *s=AW_PathfindLocal();char words[448],to[96];
@@ -2328,10 +2481,12 @@ static void lr_planned(edict_t *p,int st){
             ix.window=0;stage(IX_WALK);return;
         }
         ix.lr_searching=0;
+        if(earlier_stops(p))return;
         if(backout_start(p))return;   /* WALK-WEDGED-BALMORA-CAIUS-77: out of a pocket along his own trail first */
         lr_no_way(p);
         return;
     }
+    if(st==AW_LR_PARTIAL && s->goal_inside && s->closed[AW_LR_FAILED]>0 && earlier_stops(p))return;
     ix.prev_ok=0;   /* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: a new route, its move segments from its first frame on */
     AW_PathfindLocalTake();
     ix.lr_searching=0;ix.lr_ahead=0;ix.lr_seg=0;ix.lr_partial=st==AW_LR_PARTIAL;ix.lr_k=0;
@@ -2616,9 +2771,12 @@ static void local_frame(edict_t *p,usercmd_t *cmd){
              strcmp(sv.name,ix.scene)?"the scene changed":"a window or the console opened");
         return;
     }
-    if(ix.far?!far_point(ix.aim):!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
+    /* a stuck walk's target may be in another map: its road leads there (THE STUCK WALK) */
+    if((ix.far?!far_point(ix.aim):!aim_now()) && !rd.stuck){
+        fail("missing reference","left the scene or died during the walk");return;
+    }
     track(p);
-    if(ix.usable && !ix.far && usable_now(p))return;   /* DBG-USE-WHEN-FOCUS-75 */
+    if(ix.usable && !ix.far && !rd.stuck && usable_now(p))return;   /* DBG-USE-WHEN-FOCUS-75 */
     if(ix.bo){backout_frame(p,cmd);return;}   /* WALK-WEDGED-BALMORA-CAIUS-77: out of a pocket along his trail */
     if(ix.lr_searching){
         cmd->forwardmove=0;cmd->sidemove=0;cmd->upmove=0;
@@ -2713,6 +2871,7 @@ static void rv_note(const char *fmt,...){
 }
 /* the try now, as its lines name it */
 static void rv_try_words(char *out,int size){
+    if(rd.stuck){Q_snprintf(out,size,"the road %s",rv?rv->route:"ahead");return;}
     if(!rv){Q_snprintf(out,size,"try %d",rvs.tries);return;}
     Q_snprintf(out,size,"try %d (stretch %d of route %s%s, its points %d to %d)",rvs.tries,rv->e.stretch,rv->route,
                rv->own?", this walk's own":"",rv->e.from,rv->e.to);
@@ -2736,11 +2895,13 @@ static void rv_fighters_keep(void){
         if(AW_WorldToSource(sv.name,e[k]->v.origin,rvs.fighters[rvs.nfighters]))rvs.nfighters++;
     }
 }
-/* the recovery given up from inside it: the walk's own blocked end it stands for, with its tries said */
+/* the recovery given up from inside it: the walk's own end it stands for (a stuck walk's may be "not reached"), its tries said */
 static void rv_end(edict_t *p){
+    const char *how=rd.stuck?rvs.how:"blocked";
     (void)p;
     rvs.state=RV_DONE;rv_free();stop_run_key();
-    fail("blocked","%s; recovery: %s",rvs.end,rvs.said[0]?rvs.said:"nothing more to try");
+    if(rd.stuck){rs_over();rd.tries=RS_TRIES;}   /* a stuck walk's fight that does not end: no other road either */
+    fail(how,"%s; recovery: %s",rvs.end,rvs.said[0]?rvs.said:"nothing more to try");
 }
 /* a fight while the recovery would consult or follow: it holds, the keys let go, until the fight is over (AFTER: the
  * state it goes back to) */
@@ -2754,6 +2915,11 @@ static void rv_hold(edict_t *p,int after){
     stage(IX_RECOVER);
 }
 static int rv_consult(edict_t *p);
+static void rs_retry(edict_t *p,const char *what,const char *why);
+static void rs_followed(edict_t *p);
+static void rs_here(void);
+static int rs_round(edict_t *p,int k,const char *why);
+static int rs_ahead(edict_t *p,const float *to);
 static void rv_hold_frame(edict_t *p){
     double held=realtime-rvs.fight_from;float nearest=rv_nearest();char place[256];
     int r=AW_VSFightHold(AW_PlayerInCombat(),player_down(),held,nearest);
@@ -2792,8 +2958,10 @@ static void rv_approach(edict_t *p){
     rvs.state=RV_APPROACH;
     ix.lr_grid_estimate=0;ix.lr_ahead=0;ix.lr_searching=0;ix.bo=0;
     lr_walk_again();
-    if(flat_to(p,rv->w.u.follow[0])<=reach){rv_arrived(p);return;}
-    lr_start(p,rv->w.u.follow[0],1,reach,LR_END_RV,"to a validated stretch's entry");
+    /* a stuck walk as near as its check went: what is open was found open from there */
+    if(rd.stuck)reach=AW_LR_END_NEAR;
+    if(flat_to(p,rv->w.u.follow[0])<=(rd.stuck?2*AW_LR_END_NEAR:reach)){rv_arrived(p);return;}
+    lr_start(p,rv->w.u.follow[0],1,reach,LR_END_RV,rd.stuck?"stuck, to a road":"to a validated stretch's entry");
 }
 /* CONSULT: the cells round him read (aw_routenet.h AW_VS_READ_MAX bytes at most, his own first), the ladder's rungs
  * until one ranks an entry, the cheapest whose follow reads taken and approached. 1 when it took over (a hold, an
@@ -2892,6 +3060,7 @@ static int rv_blocked(edict_t *p,char *end,int size){
 }
 static void rv_retry(edict_t *p,const char *what,const char *why){
     char words[160],place[256];
+    if(rd.stuck){rs_retry(p,what,why);return;}
     rv_try_words(words,sizeof(words));
     rv_note("%s: %s%s%s",words,what,why && why[0]?": ":"",why?why:"");
     place_words(p,place,sizeof(place));
@@ -2911,13 +3080,21 @@ static void rv_arrived(edict_t *p){
     flat=flat_to(p,entry);dz=entry[2]-p->v.origin[2];
     reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
     most=(AW_VS_FLOOR_DZ+AW_VS_FLOOR_SLOPE*flat/AW_MOVE_UNIT_SCALE)*AW_MOVE_UNIT_SCALE;
+    if(rd.stuck && rv->n<2){                 /* a place alone, a join from it next */
+        if(fabs(dz)<=most)rs_followed(p);else rs_retry(p,"another floor than its place","");
+        return;
+    }
     AW_BodyStateOf(p,&b,0);
     standing=b.state==AW_BODY_GROUND || b.state==AW_BODY_SLOPE || b.state==AW_BODY_WADING;
     swimming=b.state==AW_BODY_SWIMMING;
     VectorCopy(next,g);g[2]+=p->v.mins[2];   /* the trail's z is the box's middle: the ground under it */
     open=AW_PathfindLineClear(p,g);
     if(!open){g[2]+=AW_LR_STEP_HEIGHT;open=AW_PathfindLineClear(p,g);}
+    /* a stuck walk's road was checked as his movement takes the ground, up and down its steps: so its first step */
+    if(!open && rd.stuck)open=AW_PathfindWayAhead(p,next,flat_to(p,next),NULL)==AW_LR_OPEN;
     why=AW_VSJoin(flat,dz,reach,most,standing,swimming,(rv->e.flags&AW_VS_SWIM)!=0,open);
+    if(!open && rd.stuck && AW_VSJoin(flat,dz,reach,most,standing,swimming,(rv->e.flags&AW_VS_SWIM)!=0,1)==AW_VS_JOIN_OK &&
+       rs_round(p,1,"its first step on"))return;
     rv_try_words(words,sizeof(words));
     place_words(p,place,sizeof(place));
     if(why!=AW_VS_JOIN_OK){
@@ -2938,6 +3115,7 @@ static void rv_arrived(edict_t *p){
  * stage judges it, spot_frame); the block freed, the tries kept for this point */
 static void rv_rejoin(edict_t *p){
     char words[160],place[256];
+    if(rd.stuck){rs_followed(p);return;}
     rv_try_words(words,sizeof(words));
     place_words(p,place,sizeof(place));
     say("%s: recovery: %s: followed to its exit, %ld from the point on the level: the walk's own walk and check on from "
@@ -2959,7 +3137,8 @@ static void rv_frame(edict_t *p,usercmd_t *cmd){
              strcmp(sv.name,ix.scene)?"the scene changed":"a window or the console opened");
         return;
     }
-    if(!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
+    /* a stuck walk's target may be in another map: its road leads there */
+    if(!rd.stuck && !aim_now()){fail("missing reference","left the scene or died during the walk");return;}
     if(rvs.state==RV_HOLD){rv_hold_frame(p);return;}
     if(rvs.state!=RV_FOLLOW || !rv){lr_blocked(p,"the recovery's stretch was lost while it was followed");return;}
     track(p);
@@ -2970,6 +3149,7 @@ static void rv_frame(edict_t *p,usercmd_t *cmd){
     if(st!=AW_LR_FOLLOW_END && lr_passed(p,end,rv->seg==rv->n-2))st=AW_LR_FOLLOW_END;
     if(st==AW_LR_FOLLOW_END){rv_rejoin(p);return;}
     AW_PathfindBend(p,(const float (*)[3])rv->w.u.follow,rv->n,rv->seg,to);   /* WALK-FALLS-OFF-RAMP-EDGE-78 */
+    if(rd.stuck && rs_ahead(p,to))return;
     if(off>AW_LR_OFF_TRACK){
         Q_snprintf(how,sizeof(how),"%ld off it",(long)off);
         rv_retry(p,"off the stretch's line",how);
@@ -2992,19 +3172,24 @@ static void rv_frame(edict_t *p,usercmd_t *cmd){
 }
 static int rv_crossed(edict_t *p){
     int i;float local[3];char place[256];
-    if(!rv || (rvs.state!=RV_FOLLOW && rvs.state!=RV_APPROACH))return 0;
+    if(rd.stuck && rv && rvs.state==RV_HOLD){   /* over the border in a fight: held again there, if it goes on */
+        AW_InteractHold(realtime-rvs.fight_from);
+        rvs.fight_from=0;rvs.state=rvs.after;
+    }
+    if(!rv || (rvs.state!=RV_FOLLOW && rvs.state!=RV_APPROACH)){rs_over();return 0;}
     /* the point owed not in this map, or the stretch not in its units: the walk's own from here (KEYS plans again in
      * this map's, a far walk when the point is in another), the try counted */
-    if(!here(local)){
+    if(!rd.stuck && !here(local)){
         rv_note("try %d: the point owed is not in %s, where the stretch led",rvs.tries,sv.name);
         rvs.state=RV_REJOIN;rv_free();
         return 0;
     }
     for(i=0;i<rv->n;i++)if(!AW_SourceToWorld(sv.name,rv->w.s.global[i],rv->w.u.follow[i])){
         rv_note("try %d: its stretch could not be put in %s's units",rvs.tries,sv.name);
-        rvs.state=RV_REJOIN;rv_free();
+        rvs.state=RV_REJOIN;rv_free();rs_over();
         return 0;
     }
+    if(rd.stuck)rs_here();                   /* this map's from now on (rd_scene) */
     place_words(p,place,sizeof(place));
     say("%s: recovery: map border: the stretch's %d places and the point owed in %s's units now, its old plans dropped: "
         "%s on; at %s",verb(),rv->n,sv.name,rvs.state==RV_FOLLOW?"the follow goes":"the way to its entry is planned",
@@ -3028,31 +3213,70 @@ static void rd_no_table(const char *file,const char *why){
     rd.table=-1;
     say("%s: roads: none to plan over this session (%s: %s): a walk plans as it does without them",verb(),file,why);
 }
-/* both tables: the stretches table checked whole and closed again, the roads table's header checked against it into L and
- * left open in *F, its start in *BASE. 1, or 0 with no table this session */
-static int rd_open(FILE **f,long *base,aw_vr_load_t *l){
-    FILE *s=NULL;long size;aw_vs_file_t t;int why;
-    *f=NULL;*base=0;
-    com_fopen_buffer=AW_VS_FILE_BUFFER;size=COM_FOpenFile("route-stretches.lut",&s);com_fopen_buffer=0;
-    why=size<0 || !s?AW_VS_MISSING:AW_VSOpen(s,ftell(s),size,&t);
-    if(s)fclose(s);
-    if(why!=AW_VS_OK){rd_no_table("route-stretches.lut",AW_VSWhy(why));return 0;}
-    com_fopen_buffer=AW_VS_FILE_BUFFER;size=COM_FOpenFile("route-roads.lut",f);com_fopen_buffer=0;
-    if(size<0 || !*f)why=AW_VR_MISSING;
-    else{*base=ftell(*f);why=AW_VRLoadBegin(*f,*base,size,&t,l);}
-    if(why==AW_VR_OK){rd.table=1;return 1;}
-    if(*f){fclose(*f);*f=NULL;}
-    rd_no_table("route-roads.lut",AW_VRWhy(why));
-    return 0;
+/* the stretches table F of SIZE bytes at BASE, read through by this run already (rd.pair): its header as it was */
+static int rd_as_read(FILE *f,long base,long size,aw_vs_file_t *t){
+    unsigned char h[AW_VS_HEADER];
+    return !fseek(f,base,SEEK_SET) && fread(h,1,AW_VS_HEADER,f)==AW_VS_HEADER && AW_VSHeader(h,size,t)==AW_VS_OK &&
+           t->index_hash==rd.pair.index_hash && t->size==rd.pair.size?AW_VS_OK:AW_VS_INDEX;
+}
+/* both tables open: every index row of the stretches table read and hashed (AW_VSOpen), once a run: a stuck walk closes them
+ * while he walks and opens them at the end of every piece, and then its header alone is read; and the roads table's header
+ * held against it. The plans and checks that follow each other keep them open (rd_give). Each plan hashes the roads' rows
+ * anew as it reads them, and a cell is hashed whenever it is read. 1, or 0 with no table this session, none open */
+static int rd_open(void){
+    FILE *f=NULL;long size;aw_vs_file_t t;int why;
+    if(rd.f && rd.s)return 1;
+    com_fopen_buffer=AW_VS_FILE_BUFFER;size=COM_FOpenFile("route-stretches.lut",&f);com_fopen_buffer=0;
+    if(size<0 || !f)why=AW_VS_MISSING;
+    else{
+        rd.s=f;rd.sbase=ftell(f);
+        why=rd.pair.size?rd_as_read(f,rd.sbase,size,&t):AW_VSOpen(f,rd.sbase,size,&t);
+    }
+    if(why!=AW_VS_OK){rd_close();rd_no_table("route-stretches.lut",AW_VSWhy(why));return 0;}
+    rd.pair=t;
+    f=NULL;
+    com_fopen_buffer=AW_VS_FILE_BUFFER;size=COM_FOpenFile("route-roads.lut",&f);com_fopen_buffer=0;
+    if(size<0 || !f)why=AW_VR_MISSING;
+    else{rd.f=f;rd.base=ftell(f);why=AW_VRLoadBegin(f,rd.base,size,&rd.pair,&rd.roads);}
+    if(why!=AW_VR_OK){rd_close();rd_no_table("route-roads.lut",AW_VRWhy(why));return 0;}
+    rd.table=1;
+    return 1;
 }
 /* THE BLOCK: one for the whole plan, at most RD_BLOCK_MOST bytes, asked of exec's largest free block and given back before
- * the walk goes on, over the roads or not; none free is a no like the others. Today's way is weighed with it: the path
+ * the walk goes on, over the roads or not, and before the ground is checked (its own block, smaller, is taken after it);
+ * none free is a no like the others. Today's way is weighed with it: the path
  * grid's route as plan_route would take it (the window's end where the way is long), its memory given back at once. A plan
  * then takes RD_FRAMES frames at most, the player standing with the keys let go, and the run's clocks do not count them */
 #define RD_BLOCK_MOST 131072
 #define RD_FRAMES 600
+#define RD_LOOKS 1800         /* ... and all the ground checks of a run together at most so many */
 AW_RESIDENT_GROWS("a plan over the roads that passed in play (WALK-STUCK-NEAREST-ROAD-77)",RD_BLOCK_MOST,1);
-static int rd_begin(edict_t *p,const float *goal,const float *from,const float *to,const aw_vr_load_t *l){
+typedef char rd_check_fits_the_plans_block[sizeof(rd_check_t)<=RD_BLOCK_MOST?1:-1];
+/* a refusal of the way to a road or from it is of the spot it was found from: forgotten once that spot is another */
+static void rd_forget(const float *from,const float *to){
+    int i,n=0,moved=1,other=1;
+    if(rd.nrefused){
+        float x=from[0]-rd.from[0],y=from[1]-rd.from[1];
+        moved=x*x+y*y>AW_VR_BESIDE*AW_VR_BESIDE;
+        x=to[0]-rd.to[0];y=to[1]-rd.to[1];
+        other=x*x+y*y>AW_VR_BESIDE*AW_VR_BESIDE;
+    }
+    for(i=0;i<rd.nrefused;i++){
+        if((moved && rd.refused[i].kind==AW_VR_NO_ENTRY) || (other && rd.refused[i].kind==AW_VR_NO_EXIT))continue;
+        rd.refused[n++]=rd.refused[i];
+    }
+    rd.nrefused=n;
+    if(moved)VectorCopy(from,rd.from);   /* else measured from where they were found, however he creeps on */
+    if(other)VectorCopy(to,rd.to);
+}
+/* piece A is left out of the next plans in the direction it is gone, of a road its leg from the place row AT */
+static void rd_refuse(const aw_vr_piece_t *a,long at){
+    rd.refusals++;
+    if(rd.nrefused<AW_VR_REFUSED)AW_VRPieceRefused(a,at,&rd.refused[rd.nrefused++]);
+}
+static void rs_on(edict_t *p);
+static const char *rs_spent(void);
+static int rd_begin(edict_t *p,const float *goal,const float *from,const float *to){
     float feet[3],stands[3],at[3],g[3],win[3];aw_pf_plan_t grid;const aw_pf_step_t *s;char why[160],about[192];int k;
     unsigned long largest;
     /* today's way: the grid's points, none when it finds no route: then straight there, as the local route goes */
@@ -3060,9 +3284,10 @@ static int rd_begin(edict_t *p,const float *goal,const float *from,const float *
     VectorCopy(goal,at);
     if(!AW_WorldToSource(sv.name,feet,stands) || !AW_WorldToSource(sv.name,goal,g))return 0;
     if(AW_RouteWindowGoal(stands,g,win)){VectorCopy(win,g);AW_SourceToWorld(sv.name,g,at);}
-    AW_PathfindPlan(feet,at,g,&grid,why,sizeof(why),about,sizeof(about));
-    rd.bytes=AW_VRPlanBlock(&l->t);
-    largest=AW_FastLargest();
+    /* a walk that is stuck has none: today's way is where it is stuck */
+    if(!rd.stuck)AW_PathfindPlan(feet,at,g,&grid,why,sizeof(why),about,sizeof(about));
+    rd.bytes=AW_VRPlanBlock(&rd.roads.t);
+    rd.before=largest=AW_FastLargest();
     if(rd.bytes<=RD_BLOCK_MOST)rd.plan=(aw_vr_plan_t *)AW_TryMalloc((unsigned long)rd.bytes);
     if(!rd.plan){
         AW_PathfindFree();
@@ -3070,79 +3295,767 @@ static int rd_begin(edict_t *p,const float *goal,const float *from,const float *
             rd.bytes,rd.bytes>RD_BLOCK_MOST?", more than a plan may take":"",largest);
         return 0;
     }
-    AW_VRPlanBegin(rd.plan,l,from,to,NULL,0);
-    AW_VRPlanToday(rd.plan,from);
-    for(k=0;(s=AW_PathfindStep(k))!=NULL;k++){
+    AW_VRPlanBegin(rd.plan,&rd.roads,from,to,rd.refused,rd.nrefused);
+    if(!rd.stuck)AW_VRPlanToday(rd.plan,from);
+    for(k=0;!rd.stuck && (s=AW_PathfindStep(k))!=NULL;k++){
         VectorCopy(s->at,at);at[2]-=p->v.mins[2];
         if(AW_WorldToSource(sv.name,at,g))AW_VRPlanToday(rd.plan,g);
     }
-    AW_VRPlanToday(rd.plan,to);
+    if(!rd.stuck)AW_VRPlanToday(rd.plan,to);
     AW_PathfindFree();
-    rd.began=realtime;rd.plans++;
+    rd.began=realtime;rd.plans++;if(rd.stuck)rd.rs_plans++;
+    rd.way=-1;rd.walked=0;rd.seen=0;
     say("%s: roads: planning over the roads that passed in play: a block of %ld bytes, the largest free one %lu",verb(),
         rd.bytes,largest);
     return 1;
 }
-/* plan_route's question with its GOAL (this scene's units, the target's feet; a point given is the box's middle there):
- * 1 when the roads take the run over, 0 when it plans as it does without them */
-static int rd_ask(edict_t *p,const float *goal){
-    float at[3],from[3],to[3];aw_vr_load_t l;
+static int rd_asks(edict_t *p,const float *goal){
+    float at[3],from[3],to[3];
     rd.let_go=0;
-    if(rd.plan)rd_free();   /* the run plans anew while one was searched: that one is of a place he left */
-    if(rd.asked || !rd_wanted())return 0;
-    rd.asked=1;
+    if(rd.plan || rd.check)rd_free();   /* the run plans anew while one was searched: that one is of a place he left */
+    if(rd.asked || !rd_wanted() || rd.looked>=RD_LOOKS)return 0;
+    rd.asked=1;rd.nruns=rd.open=rd.whole=rd.more=0;
     if(rd.table<0)return 0;
     VectorCopy(goal,at);
     if(!ix.spot)at[2]-=p->v.mins[2];   /* the roads' heights are a player's origin */
     if(!AW_WorldToSource(sv.name,p->v.origin,from) || !AW_WorldToSource(sv.name,at,to) || !AW_VRFar(from,to))return 0;
-    if(!rd_open(&rd.f,&rd.base,&l))return 0;
-    if(rd_begin(p,goal,from,to,&l))return 1;
+    if(!rd_open())return 0;
+    Q_snprintf(rd.scene,sizeof(rd.scene),"%s",sv.name);rd.loads=AW_MwscriptServerSpawns();rd.stage=ix.stage;
+    VectorCopy(at,rd.goal);
+    rd.reach=lr_target_reach(p,goal);
+    rd.level=ix.spot || ix.being || ix.plan_box?AW_LR_LEVEL:-1;   /* a place, a person, a door: on its floor */
+    rd_forget(from,to);
+    return rd_begin(p,goal,from,to);
+}
+/* plan_route's question with its GOAL (this scene's units, the target's feet; a point given is the box's middle there):
+ * 1 when the roads take the run over, 0 when it plans as it does without them: no file of theirs is open then */
+static int rd_ask(edict_t *p,const float *goal){
+    if(rd_asks(p,goal))return 1;
     rd_free();
     return 0;
 }
-/* the search ended with ST: what it found said, the block and the file given back, the clocks moved on by the time it
- * took, and the run plans from the same line as without the roads */
+/* what was searched or checked is over: its block given back, the clocks moved on by the time it took, and the run plans
+ * from the same line as without the roads: over them again, the tables still open, when it asks again (rd.asked 0), else
+ * rd_ask closes them */
+static void rd_go_on(edict_t *p){
+    double held=realtime-rd.began;unsigned long before=0,least=0,round=0;
+    if(rd.check){before=rd.check->before;least=rd.check->least;round=rd.check->round;}
+    rd_give();
+    if(before)say("%s: roads: the check held %lu bytes and %lu for ways round, given back: the largest free block %lu before, "
+                  "%lu at the least, %lu now",verb(),(unsigned long)sizeof(rd_check_t),round,before,least,AW_FastLargest());
+    AW_InteractHold(held);
+    if(rd.stuck)rs_on(p);else plan_route(p);
+}
+/* THE GROUND CHECK (aw_roadplan.h THE PIECES): the way over the roads piece by piece in the order it is gone, from the
+ * walks' own samples; what of it no walk went in that direction judged on the collision loaded now, from its start to its
+ * end (aw_localroute.h A LINE: the player's own box and steps), the player standing with the keys let go,
+ * AW_LR_FRAME_TRACES probes a frame (the last step's own past it, aw_localroute.h), a piece of the table a frame,
+ * RD_LOOKS frames a run at most. Where the straight line
+ * is shut a way round is searched by the local route's own search, on its first lattice (the way to a road or to the target
+ * on its second too), and taken when it is no longer than the plan paid for the piece. A search ends within 3/4 of a step of
+ * the place, on either side of what is in the way: what is left from there to the place is judged as the rest of the line
+ * is, its length counted; shut, the same search goes on to another end. OPEN: the next piece. SHUT: refused in that
+ * direction, and planned again without it, RD_PLANS plans a run at most; then the run goes as without the roads. The ground
+ * not loaded where a step or a ledge is asked about, a search that could not tell, or the end past what one reaches: the
+ * check ends there, and nothing from there on may be walked before it was checked from nearer by (rd.open).
+ * FROM NEARER BY (RD_FOLLOW): it goes on once he stands at the end of what is open, with the piece it ended in: a road from
+ * the last place before the ground was not loaded, a join or the way to the target from where they begin. A way to a road or
+ * to the target further than a search reaches is gone in parts: as far as the straight line is open on the ground loaded,
+ * or to where a search on the widest lattice comes nearer to it, or as far on its way as its ledges could be looked for,
+ * its steps judged like all others; all parts together no longer than the plan paid for that way. The last part of the way
+ * to the target may be longer, from so near that no roads are asked for. A check that ends where he stands already is the
+ * last one */
+static int rd_check_begin(edict_t *p){
+    unsigned long largest=AW_FastLargest();
+    rd.check=(rd_check_t *)AW_TryMalloc(sizeof(rd_check_t));
+    if(!rd.check){
+        say("%s: roads: not checked on the ground: its %lu bytes could not be allocated: it goes as without them",verb(),
+            (unsigned long)sizeof(rd_check_t));
+        return 0;
+    }
+    memset(rd.check,0,sizeof(rd_check_t));
+    if(rd.more){rd.check->again=1;rd.check->piece=rd.next;rd.check->at=rd.next_at;}
+    rd.more=0;
+    rd.before=rd.check->before=largest;rd.check->least=AW_FastLargest();
+    rd.began=realtime;
+    return rd_open();
+}
+static int rd_on_road(const rd_check_t *c){return c->piece.kind==AW_VR_GO_ALONG || c->piece.kind==AW_VR_GO_BACK;}
+static int rd_ends(const rd_check_t *c){return c->piece.kind==AW_VR_GO_ENTRY || c->piece.kind==AW_VR_GO_EXIT;}
+/* the way of the piece may be gone in parts, each from where he stands: only where the check goes on from nearer by */
+static int rd_parts(const rd_check_t *c){return RD_FOLLOW && c->here && rd_ends(c);}
+static void rd_piece_words(const rd_check_t *c,char *out,int size){
+    const aw_vr_piece_t *a=&c->piece;
+    switch(a->kind){
+    case AW_VR_GO_ENTRY:Q_snprintf(out,size,"the way to the road at its place %ld",a->to);break;
+    case AW_VR_GO_JOIN:Q_snprintf(out,size,"the join from place %ld to place %ld",a->from,a->to);break;
+    case AW_VR_GO_EXIT:Q_snprintf(out,size,"the way from the road at its place %ld to the target",a->from);break;
+    case AW_VR_GO_END:Q_snprintf(out,size,"the target");break;
+    default:Q_snprintf(out,size,"the road from place %ld to place %ld",a->from,a->to);break;
+    }
+}
+/* the check ends: all of the way open (WHY NULL), or open up to the piece it stands at */
+static void rd_checked(edict_t *p,const char *why){
+    const rd_check_t *c=rd.check;char piece[96],on[96];float at[3];
+    rd_piece_words(c,piece,sizeof(piece));
+    rd.whole=!why;on[0]=0;
+    if(rd.stuck){                            /* the piece it ends in, and the place row a road is open to */
+        rd.next=c->piece;rd.part=-1;
+        if(rd_on_road(c)){
+            int leg,k=c->line.k<c->legs.n-2?c->line.k:c->legs.n-2;
+            rd.part=c->at;
+            if(c->line.points){AW_VRLegsGone(&c->legs,k,&leg);rd.part=c->legs.from+(long)leg*c->legs.dir;}
+        }
+    }
+    if(RD_FOLLOW && rd.more && AW_SourceToWorld(sv.name,rd.spot,at))
+        Q_snprintf(on,sizeof(on),"; the rest from nearer by, at local %ld %ld %ld",(long)at[0],(long)at[1],(long)at[2]);
+    say("%s: roads: checked on the ground, not walked: %s%s%s%s%s, %d piece%s of the way open, %d of them by a way round "
+        "(%ld probes, %d frames)%s",verb(),why?"as far as ":"all of it",why?piece:"",why?" (":"",why?why:"",why?")":"",rd.open,
+        rd.open==1?"":"s",c->rounds,c->probes,c->frames,on);
+    rd_go_on(p);
+}
+static int rd_there(edict_t *p){
+    float at[3],x,y;
+    if(!AW_WorldToSource(sv.name,p->v.origin,at))return 0;
+    x=at[0]-rd.spot[0];y=at[1]-rd.spot[1];
+    return x*x+y*y<=RD_THERE*RD_THERE && fabs(at[2]-rd.spot[2])<=AW_LR_LEVEL/AW_MOVE_UNIT_SCALE;
+}
+/* the check ends for WHY, and from nearer by there may be more to tell: from TO, a place of this map in the way to a road
+ * or to the target, what is open ends there; NULL: from where the piece begins, of a road from the last of its places
+ * before the line's end. Not where he stands there already */
+static void rd_more(edict_t *p,const char *why,const float *to){
+    rd_check_t *c=rd.check;aw_vr_place_t row;long k=c->piece.from;int leg,known=0;
+    if(rd_on_road(c)){AW_VRLegsGone(&c->legs,c->line.k,&leg);k=c->legs.from+(long)leg*c->legs.dir;}
+    if(to)known=AW_WorldToSource(sv.name,to,rd.spot);
+    else if(!c->here)
+        known=AW_VRPlaceSpot(rd.f,rd.base,&rd.roads.t,rd.s,rd.sbase,&rd.pair,k,c->u.cells,rd.spot,&row)==AW_VR_OK;
+    if(known && !rd_there(p)){
+        rd.more=1;rd.next=c->piece;rd.next_at=k;
+    }
+    rd_checked(p,why);
+}
+static int rd_looks(void){return rd.stuck?RS_LOOKS:RD_LOOKS;}
+/* the way from where a stuck walk stands to the nearest road that leads on: worth whatever length a search finds it at */
+static int rd_stuck_in(const rd_check_t *c){return rd.stuck && c->piece.kind==AW_VR_GO_ENTRY;}
+/* the longest the way of a piece may be, FLAT apart on the level where it is gone from now: of one gone in parts what is
+ * left of all it may be */
+static float rd_most(const rd_check_t *c,float flat){
+    float most=AW_VRPieceMost(c->piece.kind,flat,rd.roads.t.join);
+    if(rd_stuck_in(c))return AW_VR_OFF_MOST;
+    if(!rd_ends(c))return most;
+    if(!(rd.gone>0))rd.paid=most;
+    return rd.paid-rd.gone;
+}
+static float rd_flat(const float *a,const float *b){
+    float x=b[0]-a[0],y=b[1]-a[1];
+    return (float)sqrt(x*x+y*y)/AW_MOVE_UNIT_SCALE;
+}
+/* the line came to ground that is not loaded: straight on from where he stands, a way to a road or to the target is open as
+ * far as it came */
+static void rd_not_loaded(edict_t *p){
+    rd_check_t *c=rd.check;const float *to=NULL;
+    if(rd_parts(c) && c->line.stands && !c->closing){
+        to=c->line.at;rd_most(c,rd_flat(c->line.from,c->u.way[1]));
+        rd.gone+=rd_flat(c->line.from,to);
+    }
+    rd_more(p,"its ground is not loaded yet",to);
+}
+/* the piece is shut in the direction it is gone: that said and refused, and planned again without it */
+static void rd_shut(edict_t *p,const char *why){
+    const rd_check_t *c=rd.check;const float *at=c->line.at;char piece[96];long row=c->piece.from;int again,far;float a[3],b[3];
+    if(rd_on_road(c)){
+        int leg,how=AW_VRLegsGone(&c->legs,c->line.k,&leg);
+        row=c->legs.from+(long)leg*c->legs.dir;
+        Q_snprintf(piece,sizeof(piece),"the road from place %ld to place %ld, %s",row,row+c->legs.dir,
+                   how&AW_VR_LEG_OFFSET?"between two walks":"against its walk");
+    }else rd_piece_words(c,piece,sizeof(piece));
+    /* he may have come near the target by then (RD_FOLLOW): no roads are asked for from there */
+    far=rd.stuck || (AW_WorldToSource(sv.name,p->v.origin,a) && AW_WorldToSource(sv.name,rd.goal,b) && AW_VRFar(a,b));
+    rd_refuse(&c->piece,row);
+    again=rd.stuck?!rs_spent():far && rd.nrefused<AW_VR_REFUSED && rd.plans<RD_PLANS && rd.looked<RD_LOOKS;
+    rd.shut++;if(c->piece.kind==AW_VR_GO_JOIN)rd.joins++;
+    say("%s: roads: %s is shut in that direction at local %ld %ld %ld: %s (%ld probes, %d frames); %s",verb(),piece,
+        (long)at[0],(long)at[1],(long)at[2],why,c->probes,c->frames,again?"planned again without it":rd.stuck?
+        rs_spent():!far?
+        "the target is near: it goes as without them":rd.looked>=RD_LOOKS?
+        "as many frames as a run's checks take: it goes as without them":"as many plans as a run makes: it goes as without them");
+    rd.nruns=rd.open=0;
+    if(again)rd.asked=0;
+    rd_go_on(p);
+}
+/* the straight line from place LINE.K to the next is shut: a way round it on lattice C->LATTICE, to a road or to the target
+ * on the second at once where the place lies past the first. Past both: gone in parts, each searched from where he stands,
+ * so nothing is searched before he is there */
+static void rd_round_begin(edict_t *p){
+    rd_check_t *c=rd.check;const float *a=c->line.from,*b=c->u.way[c->line.k+1];
+    int last=c->line.k+2>=c->line.points,ends=rd_ends(c);
+    c->most=rd_most(c,rd_flat(a,b));
+    AW_PathfindLocalDrops(0,0,0,0);
+    AW_PathfindLocalSwim((AW_LocalLineMarks(&c->line)&AW_LR_LINE_SWIM)!=0,b[2]+AW_LR_SWIM_DEPTH);
+    AW_PathfindLocalCorridor(ends?NULL:a,ends?NULL:b,AW_LR_CORRIDOR_HALF);
+    c->closing=0;c->searched=0;
+    for(;;){
+        c->searching=AW_PathfindLocalBegin(p,b,c->line.level>=0,last && c->line.reach>AW_LR_END_NEAR?c->line.reach:
+                                           AW_LR_END_NEAR,c->lattice,a);
+        if(!c->searching || !ends || AW_PathfindLocal()->goal_inside ||
+           c->lattice>=(rd_stuck_in(c)?RD_THERE_LATTICE:1))break;
+        c->lattice=rd_parts(c)?RD_THERE_LATTICE:c->lattice+1;
+    }
+    if(c->searching){
+        unsigned long largest=AW_FastLargest();
+        /* a ledge that closed the line may lie between two of its points */
+        AW_PathfindLocalLooks(rd_parts(c) || rd_stuck_in(c)?AW_LR_LOOKS_TRACES:AW_LR_LEDGE_TRACES);
+        c->round=AW_PathfindLocalBytes();
+        if(largest<c->least)c->least=largest;
+        if(!AW_PathfindLocal()->goal_inside && !rd_parts(c))rd_more(p,"further than a search reaches from there",NULL);
+    }else rd_checked(p,"no memory for a way round");
+}
+/* a search that found no way and could not tell: its probes were used up first, or it came to its lattice's edge, and a
+ * way as long as MOST may lead out there and back. In the middle of a way gone in parts that is back to its start, and all
+ * that was paid from there: the parts taken need not have been the right ones */
+static int rd_untold(const aw_lr_search_t *s,float most){
+    return s->spent || (s->edge && most*AW_MOVE_UNIT_SCALE>(float)(s->size-4)*s->step-s->start_left);
+}
+/* the lattice to search next after S had no way there; 0: none. From afar the second, where the first ended at its edge;
+ * from where he stands (RD_FOLLOW) the widest too, all of it (aw_localroute.h THE BUDGET) */
+static int rd_wider(const rd_check_t *c,const aw_lr_search_t *s,int untold){
+    int next=AW_LocalNextLattice(c->lattice,s);
+    if(!rd_ends(c) || next<0)return 0;
+    if(rd_stuck_in(c))return !untold && !s->edge && s->goal_inside?0:next;
+    if(!rd_parts(c))return next==1 && !(s->closed[AW_LR_UNLOADED]>0);
+    if(!untold && !s->edge && s->goal_inside)return 0;   /* it was everywhere he can go */
+    return next<RD_THERE_LATTICE?RD_THERE_LATTICE:next;
+}
+/* that search ended with ST */
+static void rd_round(edict_t *p,int st){
+    rd_check_t *c=rd.check;const aw_lr_search_t *s=AW_PathfindLocal();char why[128],by[64];float length=0,most=c->most;
+    int ends=rd_ends(c),dark=s->closed[AW_LR_UNLOADED]>0,untold=dark || rd_untold(s,rd.gone>0?rd.gone+rd.paid:c->most),wider,part;
+    c->searching=0;c->probes+=s->traces-c->searched;c->searched=s->traces;
+    wider=st==AW_LR_FOUND?0:rd_wider(c,s,untold);
+    /* nearer to the place and no more known of the rest from here: past the lattice, past the last bend a route keeps
+     * (AW_LR_POINTS), its probes used up or its ground not loaded. A part of the way, where he stands at its start */
+    part=st==AW_LR_PARTIAL && !wider && (!s->goal_inside || s->end>=0 || untold);
+    if(st==AW_LR_FOUND || (part && rd_parts(c))){
+        const float *at=s->route[s->points-1],*to=c->u.way[c->line.k+1];float x=to[0]-at[0],y=to[1]-at[1],left;
+        left=(float)sqrt(x*x+y*y)-(c->line.k+2>=c->line.points?c->line.reach:0);   /* from its end to the place */
+        length=(s->length+(left>0?left:0))/AW_MOVE_UNIT_SCALE;
+        /* all of the way to the target from where he stands, and no roads are asked for from so near: there is no other
+         * way it could be too long beside */
+        if(st==AW_LR_FOUND && rd_parts(c) && c->piece.kind==AW_VR_GO_EXIT && rd_flat(p->v.origin,to)<=AW_VR_FAR)most=length;
+        if(length<=most && !s->ledge_kept){
+            if(s->unlooked){   /* the ledges looked for as far as the search's share for them went, or its ground is loaded */
+                int k;
+                at=NULL;
+                if(rd_parts(c))for(k=1;k<s->looked;k++){at=s->route[k];rd.gone+=rd_flat(s->route[k-1],at);}
+                rd_more(p,"a ledge on its way round could not be looked for",at);
+                return;
+            }
+            if(st==AW_LR_FOUND){c->closing=1;c->passed=c->line.k;AW_LocalLineAt(&c->line,at);return;}
+            rd.gone+=s->length/AW_MOVE_UNIT_SCALE;
+            rd_more(p,"further than a search reaches, open as far as one comes",at);
+            return;
+        }
+        /* another way of parts may be the shorter one: not shut for the length of these */
+        if(part || rd.gone>0){
+            rd_checked(p,"what a search finds from there is longer than was paid for, or over a ledge");return;
+        }
+    }
+    if(wider){c->lattice=wider;rd_round_begin(p);return;}
+    if(dark){rd_more(p,"its ground is not loaded yet",NULL);return;}
+    if(st!=AW_LR_FOUND && untold){
+        if(part && ends)rd_more(p,"its search ended before it could tell",NULL);
+        else rd_checked(p,"its search ended before it could tell");
+        return;
+    }
+    by[0]=0;
+    if(c->line.ledge)Q_snprintf(by,sizeof(by),"a ledge");
+    else if(c->line.off!=0)Q_snprintf(by,sizeof(by),"it comes by %ld %s it",(long)fabs(c->line.off),c->line.off>0?"over":
+                                      "under");
+    else if(c->line.kind==AW_LR_SOLID)AW_PathfindBlockerName(c->line.blocker,by,sizeof(by));
+    else Q_snprintf(by,sizeof(by),"%s",AW_LocalKindName(c->line.kind));
+    if(st==AW_LR_FOUND && s->ledge_kept)Q_snprintf(why,sizeof(why),"%s, a ledge on the way round",by);
+    else if(st==AW_LR_FOUND)Q_snprintf(why,sizeof(why),"%s, the way round %ld long, %ld at most",by,(long)length,
+                                       (long)c->most);
+    else Q_snprintf(why,sizeof(why),"%s, no way round",by);
+    rd_shut(p,why);
+}
+/* the table is none after all: ST says why; no way over the roads is kept */
+static void rd_check_none(edict_t *p,int st){
+    rd_no_table("route-roads.lut",AW_VRWhy(st));
+    rd.nruns=rd.open=0;
+    rd_go_on(p);
+}
+/* the walk's marks of the way from sample I of the legs read to the next */
+static int rd_mark(const aw_vr_legs_t *l,int i){
+    int leg,how=AW_VRLegsGone(l,i,&leg);
+    return (how&AW_VR_LEG_OFFSET?0:how&AW_VR_LEG_AGAINST?AW_LR_LINE_WALKED:AW_LR_LINE_OPEN)|
+           (how&AW_VR_LEG_SWIM?AW_LR_LINE_SWIM:0);
+}
+/* the next line of the piece, or the next piece: its places in this map's units; none (no points) where a walk went all of
+ * it this way */
+static void rd_line_begin(edict_t *p){
+    rd_check_t *c=rd.check;aw_vr_place_t row;int i,n,st=AW_VR_OK,exits,again=c->again;
+    c->line.points=0;c->again=0;
+    if(!again && (!rd_on_road(c) || c->at==c->piece.to)){
+        if(c->piece.kind!=AW_VR_GO_START)rd.open++;
+        st=AW_VRPieceNext(rd.f,rd.base,&rd.roads.t,rd.runs,rd.nruns,&c->piece);
+        if(st!=AW_VR_OK){rd_check_none(p,st);return;}
+        c->at=c->piece.from;c->lattice=0;rd.gone=0;
+    }
+    if(c->piece.kind==AW_VR_GO_END){rd_checked(p,NULL);return;}
+    if(rd.stuck && c->piece.kind==AW_VR_GO_EXIT){rd_checked(p,"planned from there as every walk is");return;}
+    exits=c->piece.kind==AW_VR_GO_EXIT;
+    c->here=!rd_on_road(c) && (again || c->piece.kind==AW_VR_GO_ENTRY);
+    if(rd_on_road(c)){
+        int asks=0;
+        st=AW_VRLegs(rd.f,rd.base,&rd.roads.t,rd.s,rd.sbase,&rd.pair,c->at,c->piece.to,c->u.cells,c->w.samples,&c->legs);
+        if(st!=AW_VR_OK){rd_check_none(p,st);return;}
+        n=c->legs.n;c->at+=(long)c->legs.legs*c->legs.dir;
+        for(i=0;i+1<n;i++){
+            c->marks[i]=(unsigned char)rd_mark(&c->legs,i);
+            asks|=!(c->marks[i]&AW_LR_LINE_OPEN);
+        }
+        if(!asks)return;
+    }else{
+        n=2;c->marks[0]=0;
+        for(i=0;i<n && st==AW_VR_OK;i++)
+            if((i?c->piece.to:c->piece.from)>=0){
+                st=AW_VRPlaceSpot(rd.f,rd.base,&rd.roads.t,rd.s,rd.sbase,&rd.pair,i?c->piece.to:c->piece.from,
+                                  c->u.cells,c->w.samples[i],&row);
+                if(st==AW_VR_OK && (row.flags&AW_VR_SWIM))c->marks[0]=AW_LR_LINE_SWIM;
+            }
+        if(st!=AW_VR_OK){rd_check_none(p,st);return;}
+    }
+    for(i=0;i<n;i++){
+        if(!i && c->here){VectorCopy(p->v.origin,c->u.way[0]);}
+        else if(i && exits){VectorCopy(rd.goal,c->u.way[1]);}
+        else if(!AW_SourceToWorld(sv.name,c->w.samples[i],c->u.way[i])){
+            if(rd_on_road(c))c->at=c->legs.from;   /* nothing of this line was looked at */
+            rd_checked(p,"another map's ground");
+            return;
+        }
+    }
+    AW_PathfindLineBegin(p,&c->line,(const float (*)[3])c->u.way,c->marks,n,exits?rd.reach:0,
+                         exits?rd.level:AW_LR_STEP_HEIGHT);
+}
+static void rd_check_on(edict_t *p){
+    rd_check_t *c=rd.check;long was;int st;
+    if(c->searching){
+        if((st=AW_PathfindLocalRun())!=AW_LR_RUNNING)rd_round(p,st);
+        return;
+    }
+    if(c->line.points && c->line.state==AW_LR_RUNNING){
+        was=c->line.traces;st=AW_PathfindLineRun(p,&c->line);c->probes+=c->line.traces-was;
+        if(c->closing && c->line.k!=c->passed){c->closing=0;c->rounds++;}   /* at the place the way round goes to */
+        if(st!=AW_LR_NONE)return;                                    /* on, or this line open: the next one's frame */
+        if(c->line.kind==AW_LR_UNLOADED)rd_not_loaded(p);
+        else if(c->closing){                                         /* its end is not the place: another end, or none */
+            c->closing=0;c->searching=AW_PathfindLocalNotThere();
+            if(!c->searching)rd_checked(p,"its way round ends beside it");
+        }
+        else if(!c->line.stands && c->here){                         /* held in something: no way's fault */
+            rd.held_in=1;rd_checked(p,"the player does not stand free");
+        }else if(!c->line.stands)rd_shut(p,"no one stands at its start");
+        else rd_round_begin(p);
+        return;
+    }
+    rd_line_begin(p);
+}
+/* dbg goto roads names (aw_roadplan.h THE NAMES): the routes of the way planned, by the names of their files, in the order they are
+ * gone, each with its legs' points and the direction their walk went, a part of the way a frame at most: one line, more
+ * where it holds no more. Its frames are none of the check's (RD_LOOKS), at most RD_FRAMES of a plan's */
+static void rd_names_say(rd_names_t *w,const char *more){
+    say("%s: roads: the routes of that way, in order: %s%s (the points of each route's file; the original's units)",verb(),
+        w->text,more);
+    w->text[0]=0;
+}
+static void rd_names_frame(edict_t *p){
+    rd_check_t *c=rd.check;rd_names_t *w=&c->w.names;aw_vr_part_t a;aw_vs_route_t r;char part[128],name[AW_VS_NAME];int st,n;
+    w->frames++;
+    st=AW_VRNamesNext(rd.f,rd.base,&rd.roads.t,rd.s,rd.sbase,&rd.pair,rd.runs,rd.nruns,c->u.cells,&w->at,&a);
+    if(st==AW_VR_MORE && w->frames<RD_FRAMES)return;
+    if(st!=AW_VR_MORE && st!=AW_VR_OK){rd_check_none(p,st);return;}
+    if(st==AW_VR_MORE)Q_snprintf(part,sizeof(part),"the rest not read within %d frames",w->frames);
+    else if(a.kind==AW_VR_PART_JOIN)Q_snprintf(part,sizeof(part),"a join, %ld long",(long)a.units);
+    else if(a.kind==AW_VR_PART_ROAD){
+        if(AW_VSRouteRow(rd.s,rd.sbase,&rd.pair,a.route,&r))Q_snprintf(name,sizeof(name),"%s",r.name);
+        else Q_snprintf(name,sizeof(name),"row %d",a.route);
+        Q_snprintf(part,sizeof(part),"%s %d to %d, %s, %ld long",name,a.from,a.to,a.against?"against its walk":"as walked",
+                   (long)a.units);
+    }else Q_snprintf(part,sizeof(part),"%ld from there to the target",(long)w->exit);
+    n=(int)strlen(w->text);
+    if(n+2+(int)strlen(part)>=(int)sizeof(w->text)){rd_names_say(w,"; it goes on");n=0;}
+    Q_snprintf(w->text+n,sizeof(w->text)-n,"%s%s",n?"; ":"",part);
+    if(st==AW_VR_MORE || a.kind==AW_VR_PART_END){rd_names_say(w,"");c->naming=0;}
+}
+/* one frame of the check; the run's last one ends it, whatever it was at */
+static void rd_check_frame(edict_t *p){
+    if(rd.check->naming){rd_names_frame(p);return;}
+    rd.check->frames++;rd.looked++;
+    rd_check_on(p);
+    if(rd.check && rd.looked>=rd_looks())rd_checked(p,"as many frames as a run's checks take");
+}
+/* the search ended with ST: what it found said, its block given back; a way over the roads is checked on the ground, else
+ * the run goes on (rd_go_on) */
 static void rd_planned(edict_t *p,int st){
-    const aw_vr_plan_t *a=rd.plan;double held=realtime-rd.began;
+    const aw_vr_plan_t *a=rd.plan;
     if(st==AW_VR_MORE)say("%s: roads: not planned within %d frames: it goes as without them",verb(),a->frames);
     else if(st!=AW_VR_OK)rd_no_table("route-roads.lut",AW_VRWhy(st));
     else{
+        rd.way=a->way;rd.length=a->length;rd.unknown=a->unknown;
+        rd.today=a->today_length;rd.today_unknown=a->today_unknown;
         if(a->way==AW_VR_WAY_NONE || a->way==AW_VR_WAY_CUT || a->way==AW_VR_WAY_LONG)
             say("%s: roads: %s (%d frames)",verb(),AW_VRWayWords(a->way),a->frames);
         else{
             char back[64];
             back[0]=0;
-            if(a->against>0)Q_snprintf(back,sizeof(back),", %ld of it against the way its walks went",(long)a->against);
-            say("%s: roads: %s: over them %ld long, %ld of it where no walk passed%s, %d join%s, %ld to the first and %ld "
+            /* counted of the way over the roads when that is the one taken, and of no other: said of that one alone */
+            if(a->way==AW_VR_WAY_ROAD)
+                Q_snprintf(back,sizeof(back),", %ld along roads against their walks",(long)a->against);
+            if(rd.stuck)say("%s: roads: stuck: from the nearest road that leads there: %ld long over them, %ld of it where no "
+                            "walk passed%s, %d join%s, %ld to the first and %ld from the last (the original's units, %d frames)",
+                            verb(),(long)a->length,(long)a->unknown,back,a->joins,a->joins==1?"":"s",(long)a->entry,(long)a->exit,
+                            a->frames);
+            else say("%s: roads: %s: over them %ld long, %ld of it where no walk passed%s, %d join%s, %ld to the first and %ld "
                 "from the last; without them %ld long, %ld of it where no walk passed (the original's units, %d frames)",
                 verb(),AW_VRWayWords(a->way),(long)a->length,(long)a->unknown,back,a->joins,a->joins==1?"":"s",
                 (long)a->entry,(long)a->exit,(long)a->today_length,(long)a->today_unknown,a->frames);
         }
     }
-    rd_free();
-    AW_InteractHold(held);
-    plan_route(p);
+    if(st==AW_VR_OK && a->way==AW_VR_WAY_ROAD){
+        double held=realtime-rd.began;float entry=a->entry,last=a->exit;
+        memcpy(rd.runs,a->runs,sizeof(rd.runs));rd.nruns=a->nruns;
+        rd_give();                     /* the plan's block before the check's own */
+        AW_InteractHold(held);
+        rd.began=realtime;
+        if(rd_check_begin(p)){
+            if(rd_names_on){
+                rd_names_t *w=&rd.check->w.names;
+                rd.check->naming=1;w->exit=last;
+                Q_snprintf(w->text,sizeof(w->text),"%ld to the first road",(long)entry);
+            }
+            return;
+        }
+        rd.nruns=0;
+    }
+    rd_go_on(p);
 }
-/* the frame while a plan is searched (the stage the run plans in stays its stage): 1 when it is this one's. A scene that
- * changes, a window, the console or his death are the stage's own to answer, the plan thrown away first */
+/* he stands at the end of what the last check found open: it goes on from there, its block taken anew. 1 when it does */
+static int rd_nearer(edict_t *p){
+    if(!rd.more || rd.stuck || rd.looked>=RD_LOOKS || !rd_there(p))return 0;
+    if(rd_check_begin(p))return 1;
+    rd_free();rd.nruns=rd.open=rd.more=0;   /* once, whatever it lacked */
+    return 0;
+}
+/* the frame while a plan is searched or its way checked (the stage the run plans in stays its stage): 1 when it is this
+ * one's. A scene that changes (rd_scene), a window, the console or his death are the stage's own to answer, the plan thrown
+ * away first. After a fight, or a load of the same scene while the run was held, it is planned anew */
 static int rd_hold(edict_t *p,usercmd_t *cmd){
     int st;
-    if(rd.let_go){   /* a fight is over */
-        rd.let_go=0;
-        cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
-        plan_route(p);
-        return 1;
-    }
-    if(!rd.plan)return 0;
-    if(AW_SceneStarting() || strcmp(sv.name,ix.scene) || !game_has_keys() || AW_PlayerDead()){
-        rd_drop();
+    if(!game_has_keys() || AW_PlayerDead()){
+        rd_drop(AW_PlayerDead()?died_words():"a window or the console");
         return 0;
     }
+    if(rd.let_go){
+        rd.let_go=0;
+        if(ix.stage!=rd.stage || strcmp(sv.name,rd.scene)){rs_over();return 0;}   /* the stage answered it: its own plans now */
+        cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
+        if(rd.stuck)rs_on(p);else plan_route(p);
+        return 1;
+    }
+    if(!rd.plan && !rd.check && !(RD_FOLLOW && rd_nearer(p)))return 0;
     cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
+    if(rd.check){rd_check_frame(p);return 1;}
     st=AW_VRPlanStep(rd.f,rd.base,rd.plan);
     if(st==AW_VR_MORE && rd.plan->frames<RD_FRAMES)return 1;
     rd_planned(p,st);
     return 1;
+}
+/* ---- THE STUCK WALK (WALK-STUCK-NEAREST-ROAD-77, dbg goto roads stuck; docs/WAYPOINT_PATHS.md "A stuck walk") ----
+ * A path run (dbg goto or dbg interact with the word path) to a target of the open world that would end blocked, or not reached
+ * before a ledge on the straight way to it or on another floor than it (rs_floor), goes to the nearest road that validated walks
+ * passed and that leads there, and on over the roads, instead (fail). PLAN: from where he stands, from the nearest place that
+ * leads on (aw_roadplan.h AW_VRPlanToday: nearer on the level, so none from right over or under the target).
+ * CHECK: what of the way no walk went in that direction, on the ground loaded now, as for every plan over the roads (THE GROUND
+ * CHECK); a way to a road that is shut, or
+ * of which nothing can be told from here, is left out, and planned again: the next nearest. WALK: what is open, by the
+ * recovery's own driver: the local route to the road or over a join (LR_END_RV, rv_arrived), then the walks' samples by the
+ * forward key (rv_frame), AW_VS_FOLLOW_MAX of them at a time, over map borders too. At the end of what is open the check goes
+ * on from there (rs_check). What stops him on it is left out in that direction, and planned again from there. The last place
+ * reached, the way to the target is planned as every walk's is (KEYS): stuck again, it is left out as the roads' end.
+ * All of a run together takes RS_TRIES, RS_PLANS, RS_LOOKS and AW_VR_REFUSED at most (rs_spent), however many legs he walks
+ * between; then its own end, once, blocked or not reached as that was, with what was tried. The same map loaded anew on the
+ * way: planned again from where
+ * he stands then (rd_scene). Never a teleport: his own keys. Not a run whose points were given it (a waypoint file has
+ * the recovery above), nor one that takes the teleport where it stops */
+static int rs_wanted(void){
+    return ix.path && !ix.map[0] && !wp.on && !rt.r.points && !falls_back() && rd.table>=0 && rd.tries<RS_TRIES &&
+           (ix.stage==IX_KEYS || ix.stage==IX_WALK || ix.stage==IX_ROUTE || ix.stage==IX_FAR || ix.stage==IX_LOCAL ||
+            ix.stage==IX_RECOVER) && outdoors();
+}
+static int rs_road(const aw_vr_piece_t *a){return a->kind==AW_VR_GO_ALONG || a->kind==AW_VR_GO_BACK;}
+/* why no other plan is made in this run; NULL: one may be. Asked before a plan or a check takes anything */
+static const char *rs_spent(void){
+    return rd.looked>=RS_LOOKS?"as many frames of checks as a run takes":rd.rs_plans>=RS_PLANS?"as many plans as a run makes":
+           rd.refusals>=AW_VR_REFUSED?"as many pieces left out as a run may":rd.plans-rd.plans_then>=RD_PLANS?
+           "as many plans as it makes with no leg walked":NULL;
+}
+/* its plans and checks are of this scene, in the stage it is in now */
+static void rs_here(void){
+    Q_snprintf(rd.scene,sizeof(rd.scene),"%s",sv.name);rd.loads=AW_MwscriptServerSpawns();rd.stage=ix.stage;
+}
+/* no road gets him on: the walk's own end it stood for, blocked or not reached as that was, with why */
+static void rs_end(const char *why){
+    rd_free();rv_free();rvs.state=RV_OFF;
+    rs_over();rd.tries=RS_TRIES;
+    stop_run_key();
+    fail(rvs.how,"%s; roads: %s",rvs.end,why);
+}
+/* a plan from where he stands: 1 when one is searched now */
+static int rs_ask(edict_t *p){
+    float goal[3],from[3],to[3];
+    rd.stuck=RS_ASKS;rd.let_go=0;
+    rd_give();
+    AW_PathfindLocalFree();                  /* the local route he was stuck on: its block before the plan's */
+    stop_run_key();                          /* a hold that ends presses it again (fb_release) */
+    if(rd.table<0 || rs_spent() || !AW_SourceToWorld(sv.name,ix.point,goal))return 0;
+    if(!ix.spot)goal[2]-=p->v.mins[2];   /* the roads' heights are a player's origin */
+    if(!AW_WorldToSource(sv.name,p->v.origin,from) || !AW_WorldToSource(sv.name,goal,to) || !rd_open())return 0;
+    rd.asked=1;rd.nruns=rd.open=rd.whole=rd.more=rd.nth=rd.moved=rd.held_in=0;rd.part=-1;
+    memset(&rd.on,0,sizeof(rd.on));
+    rs_here();
+    VectorCopy(goal,rd.goal);
+    rd_forget(from,to);
+    return rd_begin(p,goal,from,to);
+}
+/* none gets him on: that, and what of a run is used up by then */
+static void rs_none(void){
+    char why[128];const char *spent=rs_spent();
+    Q_snprintf(why,sizeof(why),"none that he can reach leads there%s%s",spent?": ":"",spent?spent:"");
+    rs_end(rd.table<0?"none to plan over":why);
+}
+static void rs_again(edict_t *p){if(!rs_ask(p))rs_none();}
+static int rs_takes(const char *how,const char *why){
+    edict_t *p=player();char place[256];const char *spent;int i,n;
+    if(!p || !rs_wanted())return 0;
+    rd.plans_then=rd.plans;
+    if(!rd.tries)rd.looked=0;                /* the frames before it was ever stuck: RD_LOOKS of their own */
+    if((spent=rs_spent())!=NULL){
+        rd.tries=RS_TRIES;
+        say("%s: roads: stuck again, and to no other road: %s: the walk's own end",verb(),spent);
+        return 0;
+    }
+    for(i=n=0;i<rd.nrefused;i++)             /* a way to a road too long for the price of a plan is not for him */
+        if(rd.refused[i].kind!=AW_VR_NO_ENTRY)rd.refused[n++]=rd.refused[i];
+    rd.nrefused=n;
+    if(!rd.tries)rd.left=-1;
+    else if(rd.left>=0){                     /* the way from there was planned as every walk is, and here it ended */
+        aw_vr_piece_t a;
+        a.kind=AW_VR_GO_EXIT;a.run=0;a.from=rd.left;a.to=-1;
+        rd_refuse(&a,rd.left);rd.left=-1;
+    }
+    stop_run_key();rv_free();rvs.state=RV_OFF;
+    lr_walk_again();ix.lr_searching=0;ix.lr_ahead=0;ix.bo=0;
+    Q_snprintf(rvs.end,sizeof(rvs.end),"%s",why);rvs.how=how;
+    ix.end_why[0]=0;                         /* said in it already (fail): a point refused from now on is another */
+    /* his stalls on the way here shut the steps from where he stands for every plan, the one to a road too, whose ground is
+     * checked first: put aside. A stall on the way to a road counts, and leaves that road out */
+    AW_PathfindFailsAside(1);
+    rd.tries++;ix.roads=rd.tries;
+    place_words(p,place,sizeof(place));
+    say("%s: roads: stuck (time %d of %d a run): %s: to the nearest road that passed in play and leads to %s; at %s",verb(),
+        rd.tries,RS_TRIES,why,ix.label,place);
+    if(AW_WorldToSource(sv.name,p->v.origin,rd.stuck_at) && rs_ask(p))return 1;
+    rd_free();rs_over();rd.tries=RS_TRIES;
+    say("%s: roads: stuck: no plan over the roads from here: the walk's own end",verb());
+    return 0;
+}
+/* the last road's end reached: the target is planned to from there as every walk's is; not from where he was stuck */
+static void rs_there(edict_t *p){
+    float at[3],x=0,y=0;char place[256];long row=rd.runs[rd.nruns-1].to;
+    rd_free();
+    if(AW_WorldToSource(sv.name,p->v.origin,at)){x=at[0]-rd.stuck_at[0];y=at[1]-rd.stuck_at[1];}
+    if(x*x+y*y<=AW_VR_BESIDE*AW_VR_BESIDE){
+        aw_vr_piece_t a;
+        a.kind=AW_VR_GO_EXIT;a.run=0;a.from=row;a.to=-1;
+        rd_refuse(&a,row);
+        say("%s: roads: stuck: the roads end where he was stuck: another end of them",verb());
+        rs_again(p);
+        return;
+    }
+    rs_over();rd.left=row;rvs.state=RV_OFF;
+    place_words(p,place,sizeof(place));
+    say("%s: roads: stuck no more: the last road's end, %ld gone over them so far (the original's units): the way to %s planned "
+        "from here; at %s",verb(),(long)ix.roads_gone,ix.label,place);
+    /* as over a map border: no goal, grid route or plan of the place he was stuck at; and nearer or not, a plan */
+    ix.lr_goal_set=0;ix.lr_undo_legs=0;ix.lr_leg_tried=0;ix.lr_ahead=0;ix.lr_searching=0;ix.bo=0;ix.lr_grid_estimate=0;
+    ix.plan_left=1e30f;ix.far=0;
+    lr_walk_again();
+    stage(IX_KEYS);
+}
+/* what is open ends here, piece A of the way (a road from its place row AT) next: the check goes on from where he stands, if
+ * he came on since the last one. 0: nothing more can be told from here */
+static int rs_check(edict_t *p,const aw_vr_piece_t *a,long at){
+    rd.next=*a;rd.next_at=at;
+    if(!rd.moved)return 0;
+    if(rd.looked>=RS_LOOKS){rs_end(rs_spent());return 1;}       /* before its block is taken */
+    rd.moved=0;rd.more=1;rd.stuck=RS_ASKS;
+    rs_here();
+    AW_PathfindLocalFree();                  /* the way he came by: its block before the check's */
+    stop_run_key();
+    if(!rd_check_begin(p))rs_end("the ground on could not be checked");
+    return 1;
+}
+/* on over what is open: the next samples of the road he is on, or the way to it first. 0: nothing is open from here */
+static int rs_walk(edict_t *p){
+    aw_vr_piece_t a;aw_vs_route_t r;aw_vr_place_t row;long to;int i,n=0,st=AW_VR_OK;float *g,d[2];char along[128];
+    rd.by.kind=AW_VR_GO_START;
+    if(!rd_open()){rs_end("its tables could not be read again");return 1;}
+    while(rd.on.kind==AW_VR_GO_START || rd.on_at==rd.on.to){   /* that piece is behind him, or its end is where he goes first */
+        a=rd.on;
+        st=AW_VRPieceNext(rd.f,rd.base,&rd.roads.t,rd.runs,rd.nruns,&a);
+        if(st!=AW_VR_OK)break;
+        if(rd.by.kind!=AW_VR_GO_START && !rs_road(&a))break;   /* to that place alone: what follows begins there */
+        if(a.kind>=AW_VR_GO_EXIT){rs_there(p);return 1;}
+        if(rd.nth>=rd.open && !(rs_road(&a) && rd.part>=0 && rd.part!=a.from)){
+            if(rd.by.kind!=AW_VR_GO_START)break;
+            return rs_check(p,&a,a.from);
+        }
+        rd.on=a;rd.nth++;rd.on_at=a.from;
+        if(!rs_road(&a)){rd.by=a;rd.on_at=a.to;}
+    }
+    to=rd.nth<=rd.open?rd.on.to:rd.part;
+    if(st==AW_VR_OK && rs_road(&rd.on) && rd.by.kind==AW_VR_GO_START && (to<0 || to==rd.on_at))
+        return rs_check(p,&rd.on,rd.on_at);
+    if(st==AW_VR_OK && !rv && !(rv=(rv_t *)AW_TryMalloc(sizeof(*rv)))){
+        rs_end("the walk along it could not be allocated");return 1;
+    }
+    if(st==AW_VR_OK){
+        memset(rv,0,sizeof(*rv));rv->shut=-1;
+        if(rs_road(&rd.on) && to>=0 && to!=rd.on_at){
+            st=AW_VRLegs(rd.f,rd.base,&rd.roads.t,rd.s,rd.sbase,&rd.pair,rd.on_at,to,rv->w.u.cells,rv->w.s.global,&rv->legs);
+            n=rv->legs.n;rv->e.stretch=rv->legs.stretch;rv->e.flags=rv->legs.swim?AW_VS_SWIM:0;
+            if(st==AW_VR_OK && AW_VSRouteRow(rd.s,rd.sbase,&rd.pair,rv->legs.route,&r))
+                Q_snprintf(rv->route,sizeof(rv->route),"%s",r.name);
+        }else{
+            st=AW_VRPlaceSpot(rd.f,rd.base,&rd.roads.t,rd.s,rd.sbase,&rd.pair,rd.on_at,rv->w.u.cells,rv->w.s.global[0],&row);
+            n=1;rv->e.stretch=row.stretch;
+        }
+    }
+    if(st!=AW_VR_OK){rd_no_table("route-roads.lut",AW_VRWhy(st));rs_end("none to plan over");return 1;}
+    rd_close();                              /* no file open while he walks */
+    if(!rv->route[0])Q_snprintf(rv->route,sizeof(rv->route),"at place %ld",rd.on_at);
+    for(i=0;i<n;i++)if(!AW_SourceToWorld(sv.name,rv->w.s.global[i],rv->w.u.follow[i])){
+        rs_end("its places could not be put in this map's units");return 1;
+    }
+    rv->n=n;rv->e.along=0;
+    for(i=1;i<n;i++){g=rv->w.s.global[i];d[0]=g[0]-g[-3];d[1]=g[1]-g[-2];rv->e.along+=(float)sqrt(d[0]*d[0]+d[1]*d[1]);}
+    along[0]=0;
+    if(n>1)Q_snprintf(along,sizeof(along),", then %ld along it %s",(long)rv->e.along,rv->legs.against?
+                      "against its walk (checked on the ground, not walked that way yet)":"as its walk went");
+    if(rd.by.kind!=AW_VR_GO_START)
+        say("%s: roads: stuck: %s the road %s, %ld from him, at local %ld %ld %ld (the way there checked on the ground, not "
+            "walked yet)%s (the original's units)",verb(),rd.by.kind==AW_VR_GO_ENTRY?"to":"over a join to",rv->route,
+            (long)(flat_to(p,rv->w.u.follow[0])/AW_MOVE_UNIT_SCALE),(long)rv->w.u.follow[0][0],(long)rv->w.u.follow[0][1],
+            (long)rv->w.u.follow[0][2],along);
+    else say("%s: roads: stuck: on over the road %s%s (the original's units)",verb(),rv->route,along);
+    rd.stuck=RS_WALKS;
+    rv_approach(p);
+    return 1;
+}
+/* the marks of the way from his road's sample K to the next: 0 as its walk went, so its ground was not checked */
+static int rs_gone(int k){
+    int leg;
+    return rd.stuck && rv && rv->legs.n>1 && rv->n>1?AW_VRLegsGone(&rv->legs,k,&leg):0;
+}
+/* ROUND WHAT IS IN THE WAY: a road not gone as its walk went may be open by a way round only (rd_round_begin), and the samples
+ * lead straight on, into what its check went round. So its sample K, or the first one further than an arrival from him, is gone
+ * to as a road's entry is, by a local route from where he stands, for WHY; the road is followed on from there, and the legs
+ * behind it are behind him. Every one leaves fewer samples, RS_ROUNDS in a run. 0: none, nothing changed */
+static int rs_round(edict_t *p,int k,const char *why){
+    char place[256];
+    if(!(rs_gone(k-1)&(AW_VR_LEG_AGAINST|AW_VR_LEG_OFFSET)) || rd.rounds>=RS_ROUNDS)return 0;
+    while(k<rv->n-1 && flat_to(p,rv->w.u.follow[k])<=2*AW_LR_END_NEAR)k++;
+    rd.rounds++;
+    place_words(p,place,sizeof(place));
+    say("%s: roads: stuck: the road %s is shut straight on: %s: a way round to its next place at local %ld %ld %ld (%d of %d a "
+        "run); at %s",verb(),rv->route,why,(long)rv->w.u.follow[k][0],(long)rv->w.u.follow[k][1],(long)rv->w.u.follow[k][2],
+        rd.rounds,RS_ROUNDS,place);
+    rv->shut=rv->legs.from+(long)AW_VRLegOf(&rv->legs,k-1)*rv->legs.dir;
+    memmove(rv->w.u.follow,rv->w.u.follow+k,(size_t)(rv->n-k)*sizeof(rv->w.u.follow[0]));
+    if(k<rv->n-1){AW_VRLegsCut(&rv->legs,rv->w.s.global,k);rd.on_at=rv->legs.from;}
+    else memmove(rv->w.s.global,rv->w.s.global+k,sizeof(rv->w.s.global[0]));   /* its end alone is left: rs_followed counts
+                                                                                * all its legs */
+    rv->n-=k;
+    rd.by.kind=AW_VR_GO_START;
+    stop_run_key();
+    rv_approach(p);
+    return 1;
+}
+/* the next steps toward TO on a leg its walk did not go that way, looked at as he takes them: 1 when they are shut, and a way
+ * round is taken. Where he swims, or the ground is not loaded, as before */
+static int rs_ahead(edict_t *p,const float *to){
+    int how=rs_gone(rv->seg),kind,blocker;char by[64];
+    if(!(how&(AW_VR_LEG_AGAINST|AW_VR_LEG_OFFSET)) || (how&AW_VR_LEG_SWIM) || rd.rounds>=RS_ROUNDS)return 0;
+    kind=AW_PathfindWayAhead(p,to,IX_AHEAD,&blocker);
+    if(kind==AW_LR_OPEN || kind==AW_LR_UNLOADED || kind==AW_LR_WATER)return 0;
+    Q_snprintf(by,sizeof(by),"%s",AW_LocalKindName(kind));
+    if(kind==AW_LR_SOLID)AW_PathfindBlockerName(blocker,by,sizeof(by));
+    return rs_round(p,rv->seg+1,by);
+}
+/* the samples walked to their end, or the place alone reached */
+static void rs_followed(edict_t *p){
+    if(rv->legs.n>1){
+        rd.on_at+=(long)rv->legs.legs*rv->legs.dir;
+        ix.roads_gone+=rv->e.along;
+        rd.plans_then=rd.plans;              /* a leg walked: another RD_PLANS, as far as RS_PLANS goes */
+    }
+    rd.moved=1;
+    rv_free();rvs.state=RV_OFF;
+    lr_walk_again();
+    if(!rs_walk(p))rs_again(p);
+}
+/* the way to it, or the walk along it, stopped for WHAT and WHY: left out in that direction, planned again from here */
+static void rs_retry(edict_t *p,const char *what,const char *why){
+    aw_vr_piece_t a=rd.on;long at=rd.on_at;char words[160],place[256];
+    if(rv && rvs.state==RV_FOLLOW && rs_round(p,rv->seg+1,what))return;
+    rv_try_words(words,sizeof(words));
+    if(rvs.state==RV_APPROACH && rd.by.kind!=AW_VR_GO_START)a=rd.by;
+    else if(rvs.state==RV_APPROACH && rv && rv->shut>=0)at=rv->shut;   /* the leg he was going round */
+    else if(rv && rv->n>1 && rvs.state==RV_FOLLOW)
+        at=rv->legs.from+(long)AW_VRLegOf(&rv->legs,rv->seg)*rv->legs.dir;
+    place_words(p,place,sizeof(place));
+    say("%s: roads: stuck: %s: %s%s%s: left out that way, planned again from here; at %s",verb(),words,what,
+        why && why[0]?": ":"",why?why:"",place);
+    rd_refuse(&a,at);
+    rv_free();rvs.state=RV_OFF;
+    lr_walk_again();ix.lr_searching=0;ix.lr_ahead=0;ix.bo=0;
+    stop_run_key();
+    rs_again(p);
+}
+/* his map was loaded anew while he was held (rd_scene): he does not stand where he walked, so the way he was on goes before a
+ * step or the end of it is taken, and another is planned from where he stands once nothing holds him (rd_hold) */
+static void rs_stale(void){
+    rv_free();rvs.state=RV_OFF;
+    AW_PathfindLocalFree();
+    lr_walk_again();ix.lr_searching=0;ix.lr_ahead=0;ix.bo=0;ix.lr_falling=IX_DROP_NONE;
+    stop_run_key();
+    rd.stuck=RS_ASKS;rd.let_go=1;rd.asked=rd.nruns=rd.open=0;rd.stage=ix.stage;
+    say("%s: roads: stuck: the scene was loaded anew: the way he was on is given back, no more of it counted; planned again "
+        "from where he stands",verb());
+}
+/* a plan or a check is over, its block given back (rd_go_on): on over what is open; nothing: that piece left out, and planned
+ * again (rd.asked 0: what was shut is left out already) */
+static void rs_on(edict_t *p){
+    if(rd.table<0)rs_end("none to plan over");
+    else if(!rd.asked)rs_again(p);
+    else if(!rd.nruns)rs_none();
+    else if(rd.held_in && !rd.moved)rs_end("he does not stand free, so no way from here can be checked");
+    else if(!rs_walk(p)){
+        say("%s: roads: stuck: nothing more of that way can be told from here: planned again without it",verb());
+        rd_refuse(&rd.next,rd.next_at);
+        rs_again(p);
+    }
 }
 /* OPENING-HATCH-OUT-OF-REACH-DEV1-76: the grid route kept, never weighed against a local route on the player's floor,
  * when no place on his floor can use the target and a place on the floor of the grid route's last point AT (its feet,
@@ -3559,6 +4472,7 @@ static int far_at_point(edict_t *p,const float *at,float distance){
                    (long)fabs(dz),dz>0?"above":"below",ix.lr_stalls);
         to_teleport();return 1;
     }
+    rs_floor=1;
     fail("not reached","%ld from it on the level but %ld %s it: another floor",(long)distance,(long)fabs(dz),
          dz>0?"below":"above");
     return 1;
@@ -3963,6 +4877,10 @@ static void keys_frame(edict_t *p){
      * on this level: named (a path run first walks its route: the grid may climb to it) */
     stand=stand_now(p);
     if(stand==AW_IX_STAND_OK && !line_blocker(p,&short_by)){to_face(p,"(in reach where the player stands: no walk)");return;}
+    /* DBG-INTERACT-SEARCHES-BEFORE-USE-79: the line to its aim point meets something, or he stands past the walk's own
+     * stop, but the use key takes it from here: no walk, and no search of one. A person or creature may walk on, so one
+     * is walked to until the stand is good */
+    if((stand==AW_IX_STAND_OK || (stand==AW_IX_STAND_NEARER && !ix.being)) && use_from_here(p))return;
     if(stand==AW_IX_STAND_OUT && !ix.path){no_stand(p);return;}
     if(start_walk(p) && ix.path)plan_route(p);
 }
@@ -4076,19 +4994,11 @@ static int stall_use(edict_t *p,const float *eye,float distance,const char *what
     to_face(p,how);
     return 1;
 }
-/* DBG-USE-WHEN-FOCUS-75 (aw_interact.h AW_InteractUsableAsk), the word usable: on the walk (straight, the path grid's
- * route, the local route), within the use key's reach, the focus is asked as the stall above asks it (the view turned
- * and tilted to the aim point, then to the face's aim points over its box: use_focus_from, the use key's own order)
- * every AW_IX_USABLE_FRAMES frames; the moment it is the target the walk ends there and the face takes it, which
- * reads the focus again from the view it sets (never forced: a focus the face does not see again goes on to the
- * face's own tries). 1 when the walk ended; 0 it goes on. The view the player walks with is not moved by the ask. */
-static int usable_now(edict_t *p){
-    float eye[3],at[3],angles[3],distance,reach=use_reach();unsigned r=0;edict_t *actor=NULL;int k,kind,focus=0,opening;
-    char how[256];
-    eye_of(p,eye);distance=reach_of(eye);
-    if(!AW_InteractUsableAsk(distance,reach,(unsigned long)host_framecount,ix.usable_frame))return 0;
-    ix.usable_frame=(unsigned long)host_framecount;if(!ix.usable_frame)ix.usable_frame=1;
-    ix.usable_asks++;
+/* the use key's focus from where the player stands (the eye EYE) is the target, the view turned and tilted to the aim
+ * point, then to the face's aim points over its box: use_focus_from, the use key's own order, as the stall above asks
+ * it. The view the player has is not moved. */
+static int focus_is_it(edict_t *p,const float *eye){
+    float at[3],angles[3];unsigned r=0;edict_t *actor=NULL;int k,kind,focus=0,opening;
     for(k=0;k<AW_IX_AIM_TRIES && !focus;k++){
         if(!k){VectorCopy(ix.aim,at);}
         else if(ix.being || !ix.measured || !AW_InteractAimTry(ix.lo,ix.hi,eye,k,at))break;
@@ -4098,7 +5008,39 @@ static int usable_now(edict_t *p){
         else if(ix.kind==AW_TPI_DOOR)focus=(kind==AW_FOCUS_DOOR || kind==AW_FOCUS_HINGED) && is_it(r);
         else focus=kind==AW_FOCUS_THING && is_it(r);
     }
-    if(!focus)return 0;
+    return focus;
+}
+/* DBG-INTERACT-SEARCHES-BEFORE-USE-79: an interact that starts within the use key's reach of its target: the focus asked
+ * once, before any walk; when it is the target the face takes it from here, which reads the focus again before the key.
+ * 1 when it did, else 0 and the walk sets out as before. In play the run stood 21 from the load door of the Andrano
+ * Ancestral Tomb (reference 148757; map seyda, Exterior, cell -1,-9, Bitter Coast Region, local 2613 1367 185, global
+ * -808 -66208 740, facing SW 219, tilt 21), its use reach 56; the doorway's placement meets the line to the use box 25
+ * short of it, so the run searched a walk there three times (24344 probes, 1449 frames), walked 0 units and took the
+ * door only from the stall's ask, 28 s later: the same focus from the same place. The cost: up to AW_IX_AIM_TRIES focus
+ * traces, once a run. */
+static int use_from_here(edict_t *p){
+    float eye[3],distance,reach=use_reach();char how[160];
+    if(!ix.use)return 0;
+    eye_of(p,eye);distance=reach_of(eye);
+    if(!(distance>=0) || distance>reach || !focus_is_it(p,eye))return 0;
+    Q_snprintf(how,sizeof(how),"(in reach where the player stands, %ld from it, and the use key's focus is it from here: no "
+               "walk)",(long)distance);
+    to_face(p,how);
+    return 1;
+}
+/* DBG-USE-WHEN-FOCUS-75 (aw_interact.h AW_InteractUsableAsk), the word usable: on the walk (straight, the path grid's
+ * route, the local route), within the use key's reach, the focus is asked as the stall above asks it (the view turned
+ * and tilted to the aim point, then to the face's aim points over its box: use_focus_from, the use key's own order)
+ * every AW_IX_USABLE_FRAMES frames; the moment it is the target the walk ends there and the face takes it, which
+ * reads the focus again from the view it sets (never forced: a focus the face does not see again goes on to the
+ * face's own tries). 1 when the walk ended; 0 it goes on. The view the player walks with is not moved by the ask. */
+static int usable_now(edict_t *p){
+    float eye[3],distance,reach=use_reach();char how[256];
+    eye_of(p,eye);distance=reach_of(eye);
+    if(!AW_InteractUsableAsk(distance,reach,(unsigned long)host_framecount,ix.usable_frame))return 0;
+    ix.usable_frame=(unsigned long)host_framecount;if(!ix.usable_frame)ix.usable_frame=1;
+    ix.usable_asks++;
+    if(!focus_is_it(p,eye))return 0;
     stop_run_key();
     ix.usable_found=1;ix.usable_at=distance;ix.usable_walked=ix.walked;
     Q_snprintf(how,sizeof(how),"(usable: the use key's focus was it %ld from the eye, within its reach %ld, after %ld "
@@ -4214,6 +5156,7 @@ static void spot_frame(edict_t *p,usercmd_t *cmd){
                        "way to it,",ix.lr_stalls);
             to_teleport();return;
         }
+        rs_floor=1;
         if(!floor_off){
             fail("not reached","%ld from it on the level, %ld %s it: a ledge on the straight way to it",(long)distance,
                  (long)fabs(dz),dz>0?"below":"above");
@@ -4905,7 +5848,7 @@ static void face_frame(edict_t *p){
      * key's own handler reads the scene, the keys and the focus again there before it takes anything */
     ix.send_armed=1;ix.send_refused=0;ix.send_focus[0]=0;aw_use_gate=use_gate;
     press_use();
-    ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;ix.loaded=0;
+    ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;ix.loaded=0;ix.leaf_at=0;ix.leaf_backed=0;
     ix.notice[0]=0;ix.effects[0]=0;ix.fx_told=0;
     stage(IX_USED);
     ix.watched=0;ix.watch_last=realtime;
@@ -5334,10 +6277,27 @@ static const char *quiet_text(unsigned bit){
     if(bit==AW_IX_EFFECT)return ix.effects;
     return "";
 }
+/* the used door's leaf is part way (aw_interact.h "the leaf"): 1 while the watch goes on for it. Held against the
+ * player: his back key, out of its swing, as door_frame steps back from a door in the walk's way; never over an edge
+ * behind him, and only while the game has his keys */
+static int leaf_wait(edict_t *p,usercmd_t *cmd,const aw_ix_seen_t *now){
+    float yaw=cl.viewangles[1]*(float)(M_PI/180);char place[256];
+    if(now->door!=AW_IX_LEAF_PART)return 0;
+    if(!ix.leaf_at)ix.leaf_at=realtime;
+    if(ix.watched>=AW_IX_WAYDOOR_SECONDS || AW_InteractFinal(ix.bits))return 0;
+    if(now->held && game_has_keys() && !AW_FightEdgeAhead(p,-Q_CosRad(yaw),-Q_SinRad(yaw),AW_IX_LEAF_REACH)){
+        if(!ix.leaf_backed){
+            ix.leaf_backed=1;
+            place_words(p,place,sizeof(place));
+            say("%s: the door holds against the player in its swing: the back key; at %s",verb(),place);
+        }
+        cmd->forwardmove=-walk_speed();
+    }
+    return 1;
+}
 /* USED: what the use changed, read each frame until it is told */
-static void used_frame(edict_t *p){
+static void used_frame(edict_t *p,usercmd_t *cmd){
     aw_ix_seen_t now;unsigned main,rest;char detail[512],outcome[256];const char *words;int k,done;size_t n;
-    (void)p;
     /* INTERACT-DOOR-WINDOW-LONG-FRAME-74: each frame's time counted at most AW_IX_FRAME_CAP, the use's own frame
      * included however long its scripts ran; before, the clock's 4 s were spent by one 4.3 s frame and the door
      * whose load started after it was reported as nothing happened */
@@ -5367,13 +6327,14 @@ static void used_frame(edict_t *p){
     quiet_words(&now);
     /* DBG-INTERACT-NOTICE-READS-NOTHING-74: a notice or a magic effect alone starts no settling (AW_IX_QUIET): the watch
      * goes on its whole time, so a window, a load or an item that comes after it is still the outcome */
-    if((ix.bits&~AW_IX_QUIET) && !ix.first_change)ix.first_change=realtime;
+    if(leaf_wait(p,cmd,&now))return;
+    if((ix.bits&~AW_IX_QUIET) && !ix.first_change)ix.first_change=ix.leaf_at?ix.leaf_at:realtime;
     /* a window or another scene ends it at once (the new scene once it has settled a moment), other changes once
      * they have settled, none after the watch's time */
     /* the gym's box has no window to wait at, so its opening settles too: a second one for the same use is counted */
     done=(AW_InteractFinal(ix.bits) && !(ix.bits&AW_IX_DOOR_USED) && !now.gym) ||
          (ix.first_change && realtime>=ix.first_change+AW_IX_SETTLE_SECONDS) ||
-         (!ix.first_change && ix.watched>=AW_IX_WATCH_SECONDS);
+         (!ix.first_change && ix.watched>=AW_IX_WATCH_SECONDS);   /* a leaf part way: leaf_wait's longer time is up */
     if(!done)return;
     if(!ix.send_armed)ix.proof=AW_InteractProof(ix.kind,&ix.before,&now,ix.proof_why,sizeof(ix.proof_why));
     main=AW_InteractMain(ix.bits);
@@ -5385,6 +6346,13 @@ static void used_frame(edict_t *p){
         fail("interrupted","had another's window come up in the use's watch: %s of %s (reference %lu), not its own",
              now.screen==AW_IX_SCREEN_DIALOGUE?"the dialogue window":"the strip of things",
              e && e->v.netname?pr_strings+e->v.netname:"another",e?edict_ref(e):(unsigned long)AW_CStripReference());
+        return;
+    }
+    /* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: used, and its leaf stopped part way: neither opened nor "nothing happened" */
+    if(!(ix.bits&~AW_IX_QUIET) && now.door==AW_IX_LEAF_PART){
+        fail("obstructed","turned to %d of 90 degrees and is held there by %s %ld s after the use: step aside, out of its "
+             "swing, and it turns on by itself (another use turns it back)",now.degrees,
+             now.held?"the player":"somebody or something",(long)AW_IX_WAYDOOR_SECONDS);
         return;
     }
     /* a locked door that stayed shut is refused, a notice or an effect with it told after "also" */
@@ -5476,7 +6444,7 @@ static void fb_off(void){
 }
 /* the hold begins from the walk: the run key let go, the step executor's clocks held from now as the time passes */
 static void fb_begin(void){
-    rd_let_go();   /* WALK-STUCK-NEAREST-ROAD-77: no plan's block held through a fight; planned anew after it */
+    rd_drop("a fight");   /* WALK-STUCK-NEAREST-ROAD-77: no plan's block held through a fight; planned anew after it */
     fb.at=realtime;fb.run_was=ix.run_held;stop_run_key();
     AW_ScriptHold(AW_SH_WALK_FIGHT,1);
 }
@@ -5863,10 +6831,12 @@ static int box_hold(usercmd_t *cmd){
 static void ix_frame(usercmd_t *cmd){
     edict_t *p=player();
     if(!p){if(ix.stage)fail("interrupted","the game ended");return;}
+    rd_scene();   /* WALK-STUCK-NEAREST-ROAD-77: before a hold can keep what is of a scene that was left */
     if(fb_hold(cmd))return;   /* PLAYTHROUGH-HEALTH-CHECK-REST-77: attacked: the fight back, then dbg autorest's rest */
     if(down_hold(cmd))return;
     if(box_hold(cmd))return;
     if(rd_hold(p,cmd))return;   /* WALK-STUCK-NEAREST-ROAD-77: a plan over the roads is searched */
+    rd_walked(p);
     /* WALK-WEDGED-BALMORA-CAIUS-77: his trail, the places he stood on while the run walked (a back-out's way back);
      * never while a back-out walks it back */
     if(!(ix.bo && ix.stage==IX_LOCAL))AW_PathfindTrailAdd(p);
@@ -5875,7 +6845,7 @@ static void ix_frame(usercmd_t *cmd){
     case IX_WALK:walk_frame(p,cmd);break;
     case IX_TP:tp_frame(p);break;
     case IX_FACE:face_frame(p);break;
-    case IX_USED:used_frame(p);break;
+    case IX_USED:used_frame(p,cmd);break;
     case IX_ROUTE:route_frame(p,cmd);break;
     case IX_ORBIT:orbit_frame(p,cmd);break;
     case IX_SIDE:side_frame(p,cmd);break;
@@ -6130,12 +7100,42 @@ static void point_row(const aw_ix_args_t *a,aw_tp_place_t *row){
 }
 static void route_command(void);
 static void waypoint_command(void);
+/* WALK-STUCK-NEAREST-ROAD-77: dbg goto roads [names|stuck [on|off|true|false|1|0|status] | status] (THE ROADS, THE STUCK
+ * WALK); alone, the settings now, and with no run on both tables opened and held against each other. A run that found none
+ * asks no more this session; asked here by hand the answer is a new one, for the runs from now on too. Nothing saves the
+ * settings: the game always starts with them off */
+static void roads_command(void){
+    int n=Cmd_Argc(),stuck=n>2 && !Q_strcasecmp(Cmd_Argv(2),(char *)"stuck"),
+        on=n==2 || (n==3 && !Q_strcasecmp(Cmd_Argv(2),(char *)"status"))?2:
+        n<5 && (stuck || !Q_strcasecmp(Cmd_Argv(2),(char *)"names"))?(n==3?2:AW_InteractSwitchWord(Cmd_Argv(3))):-1;
+    if(on<0){
+        say("Usage: dbg goto roads [names|stuck [on|off|true|false|1|0|status] | status]: what a goto or interact walk with the "
+            "word path does with the roads that passed in play; alone, the settings now");
+        return;
+    }
+    if(on<2 && stuck)rd_stuck_on=on;
+    else if(on<2)rd_names_on=on;
+    say("goto: roads: stuck %s: %s; not saved",rd_stuck_on?"on":"off (the default)",rd_stuck_on?"a walk that would end outdoors "
+        "blocked, before a ledge or on another floor goes to the nearest road that passed in play and leads to its target, and "
+        "on over the roads":
+        "a walk that is blocked ends there");
+    say("goto: roads: names %s: %s; not saved",rd_names_on?"on":"off (the default)",rd_names_on?"a plan over the roads that "
+        "passed in play tells the routes it uses, in order, each with its points and which way its walk went":
+        "a plan over the roads that passed in play tells its lengths alone");
+    if(n>2 && Q_strcasecmp(Cmd_Argv(2),(char *)"status"))return;
+    if(ix.stage){say("goto: roads: the tables are not looked at while a run is on");return;}
+    if(rd_open())
+        say("goto: roads: the tables belong together: route-roads.lut, %ld places of %ld roads; route-stretches.lut, %ld routes",
+            rd.roads.t.places,rd.roads.t.stretches,rd.pair.routes);
+    rd_reset();
+}
 static void command(int use){
     char *words[16];long count=0;int k,next=rt.next;aw_ix_args_t a;
     aw_tp_place_t row;edict_t *p=player();
     rt.next=0;   /* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: 1 only for a route's own next point (route_next) */
     if(!use && Cmd_Argc()>1 && !Q_strcasecmp(Cmd_Argv(1),(char *)"route")){route_command();return;}
     if(!use && Cmd_Argc()>1 && !Q_strcasecmp(Cmd_Argv(1),(char *)"waypoint")){waypoint_command();return;}
+    if(!use && Cmd_Argc()>1 && !Q_strcasecmp(Cmd_Argv(1),(char *)"roads")){roads_command();return;}
     for(k=0;k+1<Cmd_Argc() && k<16;k++)words[k]=Cmd_Argv(k+1);
     if(!AW_InteractArgs(k,words,&a)){usage(use);return;}
     if(a.verb==AW_IX_STATUS){status();return;}
@@ -6180,6 +7180,8 @@ static void command(int use){
     memset(&ix,0,sizeof(ix));
     AW_PathfindLeaveOutClear();
     rv_reset();   /* GOTO-VALIDATED-ROUTE-RECOVERY-77: a new run owes a new point: no tries yet */
+    if(!next)AW_PathfindFailsAge();   /* a walk of its own; a route's points, its FIND and its USEs are one walk, aged once
+                                       * where the route is taken (route_command, waypoint_command) */
     rd_reset();   /* WALK-STUCK-NEAREST-ROAD-77: and it has asked for no roads yet */
     ix.lr_drop_route=-1;AW_PathfindLocalDrops(0,0,0,0);   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: no drop until planned */
     ix.use=use;ix.how=a.how;ix.kind=row.kind;ix.layer=row.layer;ix.reference=row.reference;ix.path=a.path;
@@ -6279,6 +7281,7 @@ static void route_command(void){
     if(!player()){say("goto: start a game first");return;}
     if(ix.stage)fail("interrupted","a new dbg goto took its place");
     rt.r=r;rt.point=0;rt.teleported=0;wp.on=0;
+    AW_PathfindFailsAge();   /* a new walk: the stops so far are an earlier one's; its points age nothing (command) */
     for(list[0]=0,k=0;k<r.points;k++)
         Q_snprintf(list+strlen(list),(int)sizeof(list)-(int)strlen(list),"%s%ld %ld %ld",k?", ":"",(long)r.at[k][0],
                    (long)r.at[k][1],(long)r.at[k][2]);
@@ -6718,6 +7721,7 @@ static void waypoint_command(void){
     rt.r.how=a.how;rt.r.path=a.path;
     if(!wp_leg(first,why,sizeof(why))){memset(&wp,0,sizeof(wp));wp_refused("%s" AW_WAYPOINT_EXT ": %s",stem,why);return;}
     wp.on=1;
+    AW_PathfindFailsAge();   /* a new walk, as route_command: once, its points, its FIND and its USEs age nothing */
     /* the start line: the route by its title (the file's name without one), the points it walks, from which file */
     Q_snprintf(here,sizeof(here),"%s" AW_WAYPOINT_EXT,stem);
     say("goto: route \"%s\": %d points from waypoints/%s" AW_WAYPOINT_EXT ": points %d to %d of its %d%s%s (%s), by %s%s, "
@@ -6769,7 +7773,7 @@ static unsigned long interact_digest(void){return AW_ResetHash(AW_RESET_SEED,&ix
  * ix.watched is the game's time since the use (the world ran on), never moved. tests/test_watchpace.py keeps the list
  * whole: every double of ix is here or named there as not a clock. */
 void AW_InteractHold(double seconds){
-    double *const clocks[]={&ix.started,&ix.stage_at,&ix.first_change,&ix.cell_at,&ix.watch_last,&ix.walk.started,
+    double *const clocks[]={&ix.started,&ix.stage_at,&ix.first_change,&ix.leaf_at,&ix.cell_at,&ix.watch_last,&ix.walk.started,
                             &ix.walk.best_at,&ix.evade_until,&ix.walk_began,&ix.wait_began,&ix.wait_back_until,
                             &ix.wait_until,&ix.down_at,&ix.orb_began,&ix.orb_at,&ix.orb_settled,
                             &ix.orb_quiet,&ix.fly_said,&ix.fly_began,&ix.door_at,&ix.door_began,&ix.box_at,

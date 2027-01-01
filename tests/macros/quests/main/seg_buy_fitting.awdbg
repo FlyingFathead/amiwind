@@ -1,0 +1,27 @@
+#% macro 1
+#% what: One piece bought on the open merchant's page while the purse holds the gold floor of the purchase (item, floor), else left and named
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 60
+#% last-pass: unrecorded
+#% args: ITEM FLOOR
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_buy_fitting ITEM FLOOR, inside a merchant's conversation (its topics
+# or its Barter page). The step language compares a number with the purse, not with a price on the page, so FLOOR is the
+# gold the purse must hold before the purchase: the reserve the stage keeps and the most this merchant can ask this
+# character for the piece (his price with a weapon drawn, tests/test_quest_ladder_gear.py works it out from the records).
+# FLOOR is no price: what is paid is what the page asks, and tools/quest_ladder.py judges the reserve by the gold left,
+# and a piece left by the price the page's list shows for it.
+if item gold_001 >= $2
+dbg barter buy "$1" 1
+waitfor line "barter: buy: done: 1 $1 " timeout 30
+else
+echo armour left: $1, the purse holds less than the $2 gold it takes to buy it and keep the reserve
+end

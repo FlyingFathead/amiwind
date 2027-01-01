@@ -700,18 +700,33 @@ int AW_InteractBoxHold(int walking,int screen,int same_scene,int alive);
 typedef struct {short effect,arg;int source;float magnitude,left;} aw_ix_fx_t;
 /* one look at the game: the screen, the scene (AW_InteractHash of its name), whether a load is on, the carried count
  * of the target's id (-1: not an item), the target taken or disabled, the movers away from their start, a hinged
- * door's pose (1 open, 0 closed, -1 not one), the count of notice lines shown so far (a line with no speaker in the
+ * door's leaf (DOOR: AW_IX_LEAF_*, "the leaf" below; DEGREES how far it is open, HELD against the player in its swing),
+ * the count of notice lines shown so far (a line with no speaker in the
  * notice box: a script's MessageBox without buttons, which the original shows as a fading notice, not a window; aw_ui.c
  * AW_UINoticeLatest), and the player's active magic effects (FX_COUNT of them in FX). INTERACT-SAME-MAP-DOOR-
  * NOTHING-HAPPENED-75: LOADED, a load the watch saw since the use (aw_interact.c used_frame: its loading branch), so a
  * load door whose destination is in the same map, which loads that map again under the same name (aw_scene.c use_link,
  * load_scene: "map voi010" from voi010), is the door used as a door into another map is; look() writes it 0 */
-typedef struct {int screen;unsigned long scene;int loading,loaded;long items;int gone,movers,door;
+typedef struct {int screen;unsigned long scene;int loading,loaded;long items;int gone,movers,door,degrees,held;
                 unsigned long notices;int fx_count;aw_ix_fx_t fx[AW_IX_FX];
                 int whose,by_it;   /* DBG-INTERACT-FIND-LADDER-75, "the proof" below */
                 /* the target is the stats gym's box and its visit is in play: its own counts (AW_GymBoxNow) */
                 int gym;unsigned long gym_opens,gym_tokens;long gym_carried;
                } aw_ix_seen_t;
+/* THE LEAF (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74): a hinged door is open when its leaf rests at its open angle, closed when
+ * it rests shut, and neither while it turns or is held part way by somebody in its swing. Seen on v0.0.79-dev1 in Andrano
+ * Ancestral Tomb, map ri8c361151ce, Interior, at the door with reference 332331, local 256 1426: "door opened" and
+ * "VERIFIED ... it stands open now, was closed" while the leaf was held against the player ("The door is obstructed. Step
+ * aside."). The look read the door's open flag (aw_hinged_door.h aw_door_open), which its use sets at the press.
+ * AW_InteractLeaf: the state of a leaf AMOUNT degrees open with its turn DIR (AW_HingedDoorPose: +1, -1, 0 still).
+ * The use's watch (aw_interact.c used_frame) goes on while the leaf is part way, AW_IX_WAYDOOR_SECONDS at most, and
+ * steps the player back out of its swing by his back key while it is held against him, as the walk does at a door in
+ * its way: the leaf turns on by itself then, and a second use would turn it back. Still part way after that: "failed:
+ * obstructed", which says how far it is open and that he should step aside. The settling time of an ordinary door runs
+ * from the leaf's first turn, so its use ends as soon as the leaf rests */
+enum {AW_IX_LEAF_NONE=-1,AW_IX_LEAF_SHUT,AW_IX_LEAF_OPEN,AW_IX_LEAF_PART};
+int AW_InteractLeaf(float amount,int dir);
+#define AW_IX_LEAF_REACH 32.0f   /* an ordinary leaf's length: how far behind him an edge is looked for, at most */
 unsigned long AW_InteractHash(const char *text);
 /* The changes from BEFORE to NOW as bits, in the order they are told (AW_InteractMain): the scene (another scene, or
  * NOW->loaded: the same one loaded again), a window, the item, a mover, a hinged door, a message box, the rest window
@@ -981,7 +996,8 @@ const char *AW_InteractSendWords(int verdict);
  *                     the visit the use was made in. Two opens for one use, a token given and not carried, or another's
  *                     token counted in are not that (the outside review's cases: a second press, a stale success line)
  *   item, light       the reader has that very placement open; or taken: its placement gone AND the carried count up
- *   door              it stands the other way now (a hinged door); or the load was its own (a load door)
+ *   door              its leaf rests the other way now (a hinged door: AW_InteractLeaf, never part way); or the load
+ *                     was its own (a load door)
  *   anything else     nothing: an activator has no result of its own to expect; the done line says what changed
  * AW_InteractProof: AW_IX_PROOF_VERIFIED or AW_IX_PROOF_USED for a use that went out, the reason in WHY (AW_IX_PROOF_TEXT
  * holds the longest); the run sets the other two itself. AW_InteractWrongWindow: 1 when a person's, creature's or

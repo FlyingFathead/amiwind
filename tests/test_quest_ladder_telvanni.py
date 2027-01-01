@@ -25,7 +25,7 @@ from test_quest_ladder_zainab import (GIDREN_DOOR, INIEL_REF, MOLAG, SHRINE, SHR
                                       WH_GUILD_DOOR, ZainabTaskRun)  # noqa: E402
 
 
-DRATHA_STEPS = 895   # tools/macro_library.py expands it to that many steps (each until's body once)
+DRATHA_STEPS = 960   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 60's places (Morrowind.esm; the maps the dev8 build's world manifest and room table give): the Wise Woman's
 # yurt's door in the Erabenimsun camp (to 109739.7 -3907.8 634.5 in cell 13,-1), the eight things on the ground the
 # road south over the Molag Amur runs between (cells 13,-2 to 12,-8: the one road of the Telvanni and Erabenimsun
@@ -242,7 +242,7 @@ class DrathaVoteTests(unittest.TestCase):
                                  'persuade:bribe100 until 80 max 25', 'topic:telvanni_hortator', 'choice:1', 'choice:1',
                                  'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -465,7 +465,7 @@ class DrathaVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/dratha_vote.aws', 'Game restored: Hors.'])
 
 
-ARYON_STEPS = 391   # tools/macro_library.py expands it to that many steps (each until's body once)
+ARYON_STEPS = 411   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 61's places (Morrowind.esm; the maps the dev8 build's world manifest, room table and door audit give): Tel Vos's
 # Southern Tower's ground door from the courtyard (to 5505.4 5771.4 13840.0 in the tower), its upper door out onto the
 # bridge to Aryon's pod (to 85447.7 118003.0 4609.5 in cell 10,14), the pod's door on its ledge (to 3133.3 2024.5
@@ -611,7 +611,7 @@ class AryonVoteTests(unittest.TestCase):
         self.assertEqual(asked, ['service:travel', 'topic:telvanni_hortator', 'choice:2', 'topic:telvanni_councilors',
                                  'topic:archmagister_gothren', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic', 'dbg barter'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -759,7 +759,7 @@ class AryonVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/aryon_vote.aws', 'Game restored: Hors.'])
 
 
-KIT_STEPS = 889   # tools/macro_library.py expands it to that many steps (each until's body once)
+KIT_STEPS = 954   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 62's places (Morrowind.esm; the maps the dev8 build's world manifest, room table and door audit give): the
 # Telvanni Council House's door (to 3950.0 4095.2 1200.6 in its Entry), the Entry's door into the council hall (to -0.2
 # -305.1 467.0), the three Mouths on their pulpits, the hall's door back (to 3950.6 4492.4 1232.0) and the Entry's door
@@ -918,7 +918,7 @@ class TelvanniKitTests(unittest.TestCase):
             'goodbye', 'service:travel', 'goodbye', 'goodbye', 'goodbye', 'service:travel', 'goodbye', 'service:travel',
             'goodbye', 'service:travel'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic', 'dbg inventory use'))])
         # the one sale is the Shadow Shield's, on Verick Gemain's page, before Folms Mirel's page
@@ -1136,7 +1136,7 @@ class TelvanniKitTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/telvanni_kit.aws', 'Game restored: Hors.'])
 
 
-GOTHREN_STEPS = 1410   # tools/macro_library.py expands it to that many steps (each until's body once)
+GOTHREN_STEPS = 1485   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 63's places (Morrowind.esm; the maps the dev9 build's world manifest, room table and door audit give): Wolverine
 # Hall's door down to the Imperial Shrine (to -320 -96 0 in the shrine) and the shrine's outer door (to 148896 28512
 # 1472 in cell 18,3); in Tel Aruhn the Tower Entry's low door (to 4053.1 3844.2 13716.1 in the Entry), Brarayni Sarys,
@@ -1228,9 +1228,11 @@ class GothrenDeadRun(TelvanniKitRun):
     and, by aw_mwhost.c join_fights, Gothren's and the other guard's), dbg npcattack on Gothren (aw_fight.c: SLAIN
     killed), the guards' fight (dbg fightallhostiles) and his body searched (dbg npcloot). ASSAULT: a bounty after the
     first blow (as if the guard's blow were a crime); ALONE: the guard fights alone, nobody joins; NO_SHIELD: Woad's
-    Shield never on."""
+    Shield never on; UNDER: {a body: the body that lies on it}: the use key's focus finds the upper one only, until it is
+    disposed of (GONE)."""
 
     assault = alone = no_shield = False
+    under = {}
     skim = 0   # gold that leaves the player's purse with the sale, apart from the page's line (a purse that rose short)
 
     def __init__(self, **kw):
@@ -1238,7 +1240,7 @@ class GothrenDeadRun(TelvanniKitRun):
         super().__init__(**kw)
         self.chosen, self.shield = None, False
         self.foes_63, self.dead_63, self.worn_63 = [], set(), set()
-        self.body = dict(GOTHREN_BODY)
+        self.body, self.gone = dict(GOTHREN_BODY), set()
 
     def attacked(self, ref, cause):
         """aw_events.c on_attack's line: who attacks the player, where, and why."""
@@ -1339,12 +1341,34 @@ class GothrenDeadRun(TelvanniKitRun):
             return out + ['dbg fightallhostiles: OK: all enemies down after 70.0 s: %d enemies, %d killed, 0 failed: 52 '
                           'swings, 33 hits, 19 misses, 270 health dealt, 90 taken, 8 blocked, 2 heals; once' % (
                               len(foes), len(foes))]
+        m = re.match(r'^dbg npcloot (%d|%d) dispose$' % (GUARD_ONE, GUARD_TWO), text)
+        if m:   # aw_fight.c: all that is on a guard's body, then the body gone
+            ref = int(m.group(1))
+            if ref in self.gone:
+                return ['dbg npcloot: REFUSED: reference %d is not here' % ref]
+            first = 'dbg npcloot: Dremora (reference %d, %s), 50 units away; the limit 60 s' % (ref, PLACES[ref][1])
+            at = 'dbg npcloot: at %s' % self.place(ref)
+            if self.under.get(ref, ref) not in self.gone | {ref}:
+                return [first, 'dbg npcloot: FAILED: Dremora (reference %d) the use key\'s focus never came onto its body '
+                        '(the reason line above) after 13.1 s: 0 swings, 0 hits, 0 misses, 0 health dealt, 0 taken, 0 '
+                        'blocked, 0 heals; normal play' % ref, at]
+            self.gone.add(ref)
+            return [first, 'dbg npcloot: Dremora\'s body is open: 1 items (1 kinds)',
+                    'dbg npcloot: Dremora\'s body: Dispose of Corpse, 1 items on it',
+                    'Event: Item added (id: a levelled weapon, count 1, now 1)',
+                    'dbg npcloot: OK: Dremora (reference %d) looted and its body disposed of after 4.4 s: 0 swings, 0 '
+                    'hits, 0 misses, 0 health dealt, 0 taken, 0 blocked, 0 heals; looted 1 item (1 kind); normal play'
+                    % ref, at]
         m = re.match(r'^dbg npcloot %d (.+)$' % GOTHREN_REF, text)
         if m:   # aw_fight.c: his body searched, the named things taken
             first = 'dbg npcloot: Gothren (reference %d, gothren), 33 units away; the limit 60 s' % GOTHREN_REF
             at = 'dbg npcloot: at %s; Gothren at %s' % (self.place(GOTHREN_REF), PLACES[GOTHREN_REF][5])
             if 'gothren' not in self.dead_63:
                 return [first, 'dbg npcloot: FAILED: Gothren (reference %d) here but not dead' % GOTHREN_REF, at]
+            if self.under.get(GOTHREN_REF, GOTHREN_REF) not in self.gone | {GOTHREN_REF}:
+                return [first, 'dbg npcloot: FAILED: Gothren (reference %d) the use key\'s focus never came onto its body '
+                        '(the reason line above) after 13.1 s: 0 swings, 0 hits, 0 misses, 0 health dealt, 0 taken, 0 '
+                        'blocked, 0 heals; normal play' % GOTHREN_REF, at]
             out = [first, 'dbg npcloot: Gothren\'s body is open: %d items (%d kinds)' % (sum(self.body.values()),
                                                                                        len(self.body))]
             taken = 0
@@ -1461,8 +1485,18 @@ class GothrenDeadTests(unittest.TestCase):
         # no strike by the attack key but the casts with the magic readied (no debug aim: the force-target shortcut)
         self.assertEqual([t for t in texts if t.startswith('dbg npcattack')],
                          ['dbg npcattack %d noloot limit 5' % GUARD_ONE, 'dbg npcattack %d noloot limit 600' % GOTHREN_REF])
+        # his body never disposed of; a guard's only while the dagger is not carried, when it may lie on him
+        search = 'dbg npcloot %d "daedric dagger"' % GOTHREN_REF
         self.assertEqual([t for t in texts if t.startswith('dbg npcloot')],
-                         ['dbg npcloot %d "daedric dagger"' % GOTHREN_REF])
+                         [search] + [t for g in (GUARD_ONE, GUARD_TWO) for t in (
+                             'dbg npcloot %d dispose' % g, search)])
+        # the whole of it at most twice: the first guard's body may have lain under the second's
+        self.assertEqual(texts[texts.index(search) - 1], 'until item "daedric dagger" >= 1 tries 2')
+        for i, t in enumerate(texts):
+            if re.match(r'^dbg npcloot \d+ dispose$', t):
+                self.assertEqual(texts[i - 1:i + 6], [
+                    'if item "daedric dagger" < 1', t, 'waitfor line "dbg npcloot: at map" timeout 120', 'sleep 1',
+                    search, 'waitfor line "dbg npcloot: at map" timeout 120', 'end'])
         blow = texts.index('dbg npcattack %d noloot limit 5' % GUARD_ONE)
         self.assertEqual(texts[blow - 2:blow + 7], [
             'dbg goto ref %d walk path' % GUARD_ONE, 'waitfor line "goto: done" timeout 120', texts[blow],
@@ -1618,6 +1652,20 @@ class GothrenDeadTests(unittest.TestCase):
             if c:
                 want, now = want + [now, after], after
         self.assertEqual(gold, want + [now])
+
+    def test_his_body_under_a_guards_is_searched_once_that_one_is_gone(self):
+        # as the thugs' in the Black Shalk Cornerclub: the use key's focus finds the upper body only
+        him, one, two = GOTHREN_REF, GUARD_ONE, GUARD_TWO
+        for under, gone in (({}, []), ({him: one}, [one]), ({him: two}, [one, two]), ({him: one, one: two}, [two, one]),
+                            ({him: two, two: one}, [one, two])):
+            lines = self.run_gothren(setup={'under': under})
+            v, line = judge(lines)
+            self.assertEqual(line, self.pass_line(), '%r\n%s' % (under, '\n'.join(v.lines())))
+            self.assertEqual([int(re.search(r'reference (\d+)', x).group(1)) for x in lines
+                              if x.startswith('dbg npcloot: OK: Dremora ')], gone, under)
+        # never opened though nothing is left on it: the run stops there by name, before the sale
+        v, line = judge(self.run_gothren(setup={'under': {him: 0}}))
+        self.assertIn('step failed: waitfor line "dbg npcloot: at map" timeout 120', line)
 
     def test_a_bounty_after_the_first_blow_stops_the_run_by_name(self):
         # the guard's blow taken for a crime: the bounty read after it stops the run in the Upper Tower by name, never
@@ -1911,7 +1959,7 @@ class NelothVoteTests(unittest.TestCase):
         self.assertEqual(asked, ['service:travel', 'service:travel', 'goodbye', 'persuade:bribe100 until 70 max 25',
                                  'topic:telvanni_hortator', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -2272,7 +2320,7 @@ class TheranaVoteTests(unittest.TestCase):
                                  'topic:telvanni_hortator', 'choice:2', 'goodbye', 'topic:telvanni_hortator',
                                  'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -2512,7 +2560,7 @@ class TheranaVoteTests(unittest.TestCase):
                                                              '(B7_TheranaHort): stage 50 now, active'])
 
 
-HORTATOR_STEPS = 440   # tools/macro_library.py expands it to that many steps (each until's body once)
+HORTATOR_STEPS = 460   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Master Aryon's Telvanni Hortator once the player is named (INFO 3143321756286653938: the journal, then the robe; no
 # choice, no goodbye), goodbye (the model's INFO number; the master's text of the journal index)
 TELVANNI_70 = 'Master Aryon gave me the Robe of the Hortator, an heirloom token of my status as Telvanni Hortator.'
@@ -2584,7 +2632,7 @@ class HortatorRobeTests(unittest.TestCase):
         asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['service:travel'] * 3 + ['topic:telvanni_hortator', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic', 'dbg barter'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',

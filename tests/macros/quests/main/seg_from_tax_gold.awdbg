@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save tax_gold: the events on, the place and the journal checked after its load, the silver war axe and the tax record carried, the purse printed
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map seyda exterior base cell "-3,-9" region "Bitter Coast Region" local -2063.2 1037.4 45.5 global -19516.9 -67530.4 181.9 ref 288981 object "processus vitellius"
+#% expect: loaded; map seyda; journal A1_4_MuzgobInformant = 12; item "silver war axe" >= 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of an entry that starts from the waypoint save tax_gold (left by
+# quests/main/from_sharn_errand_to_tax_gold: its quicksave by the body of Processus Vitellius). The harness loads that save
+# before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the load, the state the save must
+# hold. The event lines go on first. The purse is printed here and judged where it is spent (quests/main/seg_buy_armour).
+echo ladder start: from the waypoint save tax_gold by the body near Seyda Neen, the gold for the armour carried
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert screen game
+assert map seyda
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 12
+assert item "silver war axe" >= 1
+assert item bk_seydaneentaxrecord = 1
+player->getitemcount gold_001
+waitfor line "getitemcount gold_001 -> " timeout 10
+assert health > 0
+dbg autoheal 50 any

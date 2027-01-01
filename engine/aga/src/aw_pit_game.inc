@@ -23,7 +23,8 @@ typedef struct {
     aw_duel_input_t local;
     unsigned long room_serial;
     double next,finish;
-    int hosting,opened,ready,blocked_buttons;
+    long baud;                                               /* the cable's speed, taken once at the player's answer */
+    int hosting,opened,ready,blocked_buttons,read_failed;
     const char *error;
     /* ARENA-DUEL-NO-ANIMATIONS-78: what is drawn and heard, and the hooks it holds until pit_stop */
     aw_pit_show_t show;
@@ -58,10 +59,24 @@ static int pit_local(void){
 }
 /* Every guard a duel needs, asked before the warning and again at the player's answer: a ready local single-player game,
  * no duel or Arena session, the serial debug link switched off AND shut (aw_remote.c AW_RemoteDebugPortOpen: the debug
- * link closes in its next frame, so the port is handed over only once it is closed). */
-static int pit_ready(void){
-    return !trial && phase==PHASE_NONE && cls.signon==SIGNONS && pit_local() && !AW_RemoteDebugPortOpen();
+ * link closes in its next frame, so the port is handed over only once it is closed). NULL when all hold, else the first
+ * that does not, in words for the menu's page (aw_arena_menu.h). */
+static const char *pit_refusal(void){
+    if(trial)return "A cable duel is already open. Leave it first.";
+    if(phase!=PHASE_NONE)return "Leave the Arena you are in first.";
+    if(AW_RemoteDebugPortOpen() || Cvar_VariableValue("aw_serial_debug"))
+        return "The serial debug link is on and uses the same port. Switch it off first (aw_serial_debug 0).";
+    if(AW_RecorderActive() || AW_ExecActive() || AW_RemoteLogging())
+        return "A recording, a script or a remote log is running. Stop it first.";
+    if(cls.signon!=SIGNONS || !pit_local())return "A cable duel starts only from a local single player game.";
+    return NULL;
 }
+static int pit_ready(void){return !pit_refusal();}
+/* aw_arena_baud (aw_arena.c). 9600 is only for debugging and only typed: the host's 57 bytes a step take longer on the
+ * line at 9600 than the 50 ms between two steps. An open duel keeps the speed it began with (trial->baud). */
+int AW_PitBaud(void){int v=(int)arena_baud.value;return v==19200 || v==9600?v:38400;}
+static const char pit_no_port[]=
+    "The serial port could not be opened (serial.device, unit 0). The duel needs it. Your game is unchanged.";
 /* The cable warning (the maintainer's request, the copy agreed with the reviewer, 29 December 2026). The engine's own
  * question (aw_msgbox.h AW_MsgBoxAsk): its answer goes to pit_answer only, never to a script's GetButtonPressed. */
 static const char pit_warning[]=
@@ -71,6 +86,7 @@ static const char pit_warning[]=
     "computers back on and restart the game.";
 static const char *const pit_buttons[2]={"Cancel","Cable connected"};
 static int pit_ask_host=-1;                  /* the role asked for while the warning is shown: 1 host, 0 join; -1 none */
+static int pit_ask_menu;                     /* asked for on the menu's page: Cancel and a refusal go back to it */
 static const void *pit_ask_session;          /* the local session it was asked in (cls.netcon) */
 static char pit_ask_map[sizeof(sv.name)];    /* and its map: a change of either withdraws the question */
 static int pit_ask_valid(void){
@@ -82,35 +98,50 @@ static void pit_begin(int host){
     if(file_size(path)<124 || !choose_fighter(0)){
         Con_Printf("Missing Arena Pit or arena fighter. No fallback for a duel.\n");return;}
     trial=AW_TryCalloc(1,sizeof(*trial));if(!trial){Con_Printf("Arena: no link memory.\n");return;}
-    trial->hosting=host;mode=MODE_DUEL;cast_count=1;
+    trial->hosting=host;trial->baud=AW_PitBaud();mode=MODE_DUEL;cast_count=1;
     if(!AW_GalleryArenaEnter(MAP_PIT))pit_stop();
 }
 /* The player's answer: button 1 (Cable connected) only, with every guard checked again; anything else (Cancel, Esc, the
- * question replaced or withdrawn) leaves the game as it was. */
+ * question replaced or withdrawn) leaves the game as it was. The port is tried here, before anything of the game changes:
+ * a machine that cannot open it is told so and keeps its game. It is shut again at once (the Pit's map loads first) and
+ * opened for the duel in AW_PitGameMove, at the same speed. */
 static void pit_answer(int button){
     int host=pit_ask_host,still=pit_ask_valid();
-    pit_ask_host=-1;pit_ask_session=NULL;pit_ask_map[0]=0;
+    int menu=pit_ask_menu;
+    pit_ask_host=-1;pit_ask_menu=0;pit_ask_session=NULL;pit_ask_map[0]=0;
     if(host<0)return;
-    if(button!=1){Con_Printf("Arena cable duel cancelled.\n");return;}
+    if(button!=1){Con_Printf("Arena cable duel cancelled.\n");if(menu && still)AW_MenuArenaReturn(NULL);return;}
     if(!still){Con_Printf("Arena cable duel cancelled: the game changed while the warning was shown.\n");return;}
+    if(!AW_PitSerialOpen(AW_PitBaud())){
+        Con_Printf("%s\n",pit_no_port);if(menu)AW_MenuArenaReturn(pit_no_port);
+        return;
+    }
+    AW_PitSerialClose();
     pit_begin(host);
+    if(menu && !trial)AW_MenuArenaReturn("The duel could not start. The console says why.");
 }
 void AW_PitDisconnect(void){
+    /* the game ends (a map command, New Game, a restart, disconnect, an error): the Duel page's picture goes first */
+    AW_MenuArenaLeave(0);
     /* The initial gallery transition also disconnects before the first spawn. */
+    pit_ask_menu=0;
     if(pit_ask_host>=0)AW_MsgBoxAskClose();
     if(trial && trial->opened)pit_error("Local session ended");
 }
 static void pit_command(void){
-    int host;
+    int host,menu=AW_MenuArenaAsked();
     if(cmd_source!=src_command)return;
     if(Cmd_Argc()!=2 || (strcmp(Cmd_Argv(1),"host") && strcmp(Cmd_Argv(1),"join"))){
         Con_Printf("aw_pit host | aw_pit join   (Esc to leave)\n");return;}
     if(!pit_ready()){
-        Con_Printf("Arena needs a ready local game with serial debug, remote and recorder off.\n");return;}
+        Con_Printf("Arena needs a ready local game with serial debug, remote and recorder off.\n");
+        if(menu)AW_MenuArenaReturn(pit_refusal());
+        return;}
     host=!strcmp(Cmd_Argv(1),"host");
     /* a question already shown is answered Cancel first (inside AW_MsgBoxAsk), then this one keeps the new role */
+    pit_ask_menu=0;
     AW_MsgBoxAsk(pit_warning,pit_buttons,2,pit_answer,pit_ask_valid);
-    pit_ask_host=host;pit_ask_session=cls.netcon;snprintf(pit_ask_map,sizeof(pit_ask_map),"%s",sv.name);
+    pit_ask_menu=menu;pit_ask_host=host;pit_ask_session=cls.netcon;snprintf(pit_ask_map,sizeof(pit_ask_map),"%s",sv.name);
 }
 /* One-time check of the local files. Also bind the resolved room and its variant.
  * Does not prove a byte match of all external CHIM stores. Use identical images. */
@@ -287,11 +318,11 @@ int AW_PitGameMove(usercmd_t *cmd,int attack){
         }
     }
     if(!trial->opened){
-        if(!AW_PitSerialOpen()){pit_error("Cannot open serial.device unit 0");return 1;}
+        if(!AW_PitSerialOpen(trial->baud)){pit_error("Cannot open serial.device unit 0");return 1;}
         trial->opened=1;link->last=trial->next=realtime;
     }
     n=AW_PitSerialRead(in,sizeof(in));
-    if(n<0){pit_error("Cable read failed");return 1;}
+    if(n<0){trial->read_failed=1;pit_error("Cable read failed");return 1;}
     AW_PitFeed(link,in,n,realtime);
     if(link->status==AW_PIT_LOST){pit_error("Lost peer");return 1;}
     if(link->status==AW_PIT_MISMATCH){pit_error("Different Pit or rules");return 1;}
@@ -340,11 +371,21 @@ int AW_PitGameMove(usercmd_t *cmd,int attack){
 
     return 1;
 }
+static void pit_speed_lines(int y){
+    char text[48];
+    snprintf(text,sizeof(text),"Serial speed %ld baud",trial->baud);
+    centred(y,text);centred(y+AW_ConsoleCharHeight()+2,"Both players need the same speed");
+}
 static void pit_draw(void){
     const aw_duel_state_t *s=pit_state();char text[80];int me=trial->hosting?0:1;
-    if(trial->error){centred(40,trial->error);centred(57,"Esc to return");return;}
+    if(trial->error){
+        centred(40,trial->error);centred(57,"Esc to return");
+        /* the likeliest cause of a silent or a broken line is two different speeds: this end's, and what to check */
+        if(trial->link.status==AW_PIT_LOST || trial->read_failed)pit_speed_lines(74);
+        return;
+    }
     if(trial->link.status==AW_PIT_WAIT || !s->phase){
-        centred(40,me?"Joining Pit host":"Waiting for challenger");centred(57,"Esc to leave");return;}
+        centred(40,me?"Joining Pit host":"Waiting for challenger");centred(57,"Esc to leave");pit_speed_lines(74);return;}
     if(aw_hud_hidden && s->phase==AW_DUEL_PLAY)return;   /* the hidden HUD: the result stays, the fight's lines go */
     snprintf(text,sizeof(text),"You %ld HP  Rival %ld HP",
              (long)s->player[me].health,(long)s->player[1-me].health);

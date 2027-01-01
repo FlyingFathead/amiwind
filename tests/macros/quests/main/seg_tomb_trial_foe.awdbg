@@ -1,0 +1,56 @@
+#% macro 1
+#% what: The next foe on the way down the tomb (REF of the thing walked to, FOE its reference): read first, then the walk on the path grid until it attacks, twice at most, and fought
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 828.9 1249.2 3316.3 ref 452516 object skeleton_weak
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 645.8 1125.5 3314.4 ref 331123 object bonewalker
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: REF FOE
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the second weak skeleton (452516) comes on the walk to the door of the skull's room
+# (332329), the bonewalker (331123) on the walk to the skull (376620). Who fights him from where he cannot get at it does not
+# hold a walk up (quests/main/seg_tomb_fight_on). quests/main/seg_tomb_trial_read FOE is next, every time.
+# THE FOE DECIDES, NOT THE SILENCE: a walk that stopped in a doorway met no one, and "no one fights here" was true there. So
+# the foe itself is read before and after (dbg actorstate, read only: "reading dead 1 alive 0" once it is dead). Dead
+# already: nothing is walked. Not dead after the walk: the walk is sent once more, because a walk that ends "failed" is over
+# and nothing else sends it again.
+# The fight is drawn from outside for the film of the run (dbg cam fight, docs/CAMERA_MARKS.md): it moves only the picture;
+# what he hits, where he aims and what sees him stay the game's (quests/main/seg_tomb_trial_corner).
+dbg actorstate $2
+if line "reading dead 1 alive 0"
+echo tomb trial: the foe $2 is dead already
+else
+dbg goto ref $1 walk path
+until line ": nothing runs" tries 90
+sleep 2
+if hostile
+dbg cam fight
+call quests/main/seg_tomb_fight_on "ref $1"
+dbg cam fight off
+end
+dbg goto status
+end
+dbg actorstate $2
+if line "reading dead 1 alive 0"
+else
+echo tomb trial: the foe $2 is not dead after the walk, the walk once more
+dbg goto ref $1 walk path
+until line ": nothing runs" tries 90
+sleep 2
+if hostile
+dbg cam fight
+call quests/main/seg_tomb_fight_on "ref $1"
+dbg cam fight off
+end
+dbg goto status
+end
+end
+end
+assert health > 0

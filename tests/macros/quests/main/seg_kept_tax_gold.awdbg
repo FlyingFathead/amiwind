@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The state after the tax collector's gold over a quicksave and its load by his body: the main quest's stages, the axe, the gold and the tax record carried; the waypoint save tax_gold
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map seyda exterior base cell "-3,-9" region "Bitter Coast Region" local -2063.2 1037.4 45.5 global -19516.9 -67530.4 181.9 ref 288981 object "processus vitellius"
+#% expect: loaded; map seyda; journal A1_4_MuzgobInformant = 12; item gold_001 >= 200; item "silver war axe" >= 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the waypoint save tax_gold (slot 0 of the run's character), written where the body
+# lies. Read back after the load: the main quest's stages (A1_1_FindSpymaster 18, A1_2_AntabolisInformant 20,
+# A1_4_MuzgobInformant 12), the silver war axe bought in Pelagiad, Fireblade, the gold and the tax record. The purse is
+# printed again, so the log holds what the save carries to the armour's purchase.
+echo ladder goldkept: the state over a quicksave and its load by the body, the waypoint save tax_gold
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map seyda
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 12
+assert item "silver war axe" >= 1
+assert item fireblade = 1
+assert item bk_seydaneentaxrecord = 1
+player->getitemcount gold_001
+waitfor line "getitemcount gold_001 -> " timeout 10
+dbg quest A1_4_MuzgobInformant
+waitfor line "stage 12 now, active" timeout 10
+assert health > 0

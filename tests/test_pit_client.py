@@ -5,6 +5,7 @@ import io
 import struct
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
@@ -166,6 +167,24 @@ class Pair(unittest.TestCase):
             for args in (["--port","COM1"],["--spar","--port","COM1"],["--read","-","--expect",CID]):
                 with self.assertRaises(SystemExit):
                     p.main(args)
+
+    def test_serial_speed(self):
+        # MULTIPLAYER-ARENA-DUEL-76: the port is opened at the speed asked for, 38400 when none is; no other speed
+        opened = []
+
+        class FakeSerial:
+            @staticmethod
+            def Serial(port, baud, **kwargs):  # noqa: N802
+                opened.append((port, baud, kwargs["bytesize"], kwargs["parity"], kwargs["stopbits"]))
+                raise OSError("no port in a test")
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(sys.modules, {"serial": FakeSerial}), \
+                contextlib.redirect_stderr(io.StringIO()):
+            for n, speed in enumerate(([], ["--baud", "19200"], ["--baud", "9600"])):
+                with self.assertRaises(OSError):
+                    p.main(["--port", "X", "--cable-connected", "--log", str(Path(d)/str(n)), *speed])
+            with self.assertRaises(SystemExit):
+                p.main(["--port", "X", "--cable-connected", "--log", str(Path(d)/"9"), "--baud", "57600"])
+        self.assertEqual(opened, [("X", baud, 8, "N", 1) for baud in (38400, 19200, 9600)])
 
     def test_host_guard(self):
         g = connected()

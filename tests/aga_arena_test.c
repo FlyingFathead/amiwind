@@ -10,6 +10,7 @@
 #include "quakedef.h"
 #include "aw_combat.h"
 #include "aw_character.h"
+#include "aw_arena_menu.h"
 #include <assert.h>
 
 server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;static int loading;int AW_LoadingScreen(void){return loading;}
@@ -119,17 +120,25 @@ void AW_CombatWorldLoadout(void){
     world_backs++;aw_combat_player_preset=world_loadout[0]?&world_sheet:NULL;
     AW_InventoryLoadout(world_loadout[0]?world_loadout:NULL);
 }
-static cvar_t *arena_cvar,*taunt_cvar;
+static cvar_t *arena_cvar,*taunt_cvar,*baud_cvar;
 void Cvar_RegisterVariable(cvar_t *v){
     v->value=(float)atof(v->string);
-    if(!strcmp(v->name,"aw_arena_taunt_seconds"))taunt_cvar=v;else arena_cvar=v;
+    if(!strcmp(v->name,"aw_arena_taunt_seconds"))taunt_cvar=v;else if(!strcmp(v->name,"aw_arena_baud"))baud_cvar=v;else arena_cvar=v;
 }
 const aw_combat_stats_t *AW_CombatStats(void){return &stats;}
 const aw_fighter_t *AW_CombatFighter(struct edict_s *e){(void)e;return &engaged;}
 int AW_GalleryArenaEnter(const char *map){enters++;strcpy(entered_map,map);return 1;}
 void AW_GalleryArenaReload(void){reloads++;}
 void AW_GalleryArenaLeave(void){leaves++;}
-int AW_GalleryArenaBack(vec3_t o,vec3_t a){o[0]=500;o[1]=0;o[2]=40;a[0]=a[1]=a[2]=0;return 1;}
+int AW_ActorIsDead(edict_t *e){return e && !e->free && e->v.health<=0;}   /* aw_actorhealth.c, for the player */
+/* Extras > Vivec Arena (aw_arena_menu.h): a command the menu's page gave, and what came back to the page */
+static int menu_asked,menu_returns,menu_leaves,no_session,gallery_on,no_hands;static const char *menu_why;
+int AW_MenuArenaAsked(void){int a=menu_asked;menu_asked=0;return a;}
+void AW_MenuArenaReturn(const char *why){menu_returns++;menu_why=why;}
+void AW_MenuArenaLeave(int loading){assert(!loading);menu_leaves++;}
+int AW_GalleryActive(void){return gallery_on;}
+int AW_HandTableReady(void){return !no_hands;}
+int AW_GalleryArenaBack(vec3_t o,vec3_t a){if(no_session)return 0;o[0]=500;o[1]=0;o[2]=40;a[0]=a[1]=a[2]=0;return 1;}
 void AW_GalleryHandsDrawn(edict_t *p){(void)p;}
 /* Gallery: #5 is "Caius Cosades" (an NPC), #6 a creature (refused). */
 int AW_GalleryFind(const char *search,int index,char *id,char *name,char *model,int *total){
@@ -206,6 +215,18 @@ int AW_GlutPitPlay(edict_t *e,const unsigned short voice[2]){
     return 1;
 }
 static void draw(void){drawn[0]=0;AW_ArenaDraw();}
+/* a reason for the menu's page: plain words that fit its box (aw_menu.c: five lines of 252 pixels, 31 letters of 8) */
+static int refused(int duel,const char *part){
+    const char *why=AW_ArenaRefusal(duel);char line[32];int n=0;
+    if(!why || !strstr(why,part))return 0;
+    while(*why){
+        int used=0,space=0;
+        while(why[used] && used<31){if(why[used]==' ')space=used;used++;}
+        if(why[used] && why[used]!=' ')used=space;
+        assert(used);memcpy(line,why,used);line[used]=0;why+=used;while(*why==' ')why++;n++;
+    }
+    return n<=5;
+}
 static void spawn_scene(const char *map){
     edict_t *e;int i;
     strcpy(sv.name,map);sv.num_edicts=2;memset(edicts+2,0,sizeof(edict_t)*14);memset(linked,0,sizeof(linked));
@@ -225,6 +246,16 @@ int main(void){
     AW_ArenaInit();assert(command_count==3 && aw_combat_result);
     assert(!AW_ArenaActive() && !AW_ArenaKey('t',1));
 
+    /* MULTIPLAYER-ARENA-DUEL-76: why the practice fight cannot start, asked by the menu's page: nothing is entered,
+     * loaded or changed by asking; and nothing against it in a game with its hands */
+    sv.active=0;assert(refused(0,"needs a game in progress") && refused(1,"needs a game in progress"));sv.active=1;
+    cls.signon=0;assert(refused(0,"needs a game in progress"));cls.signon=SIGNONS;
+    svs.maxclients=2;assert(refused(0,"single player"));svs.maxclients=1;
+    p->v.health=0;assert(refused(0,"You are dead"));p->v.health=50;
+    no_hands=1;assert(refused(0,"your hands"));no_hands=0;
+    gallery_on=1;assert(refused(0,"test room"));gallery_on=0;
+    assert(!AW_ArenaRefusal(0) && !enters && !frees && p->v.health==50);
+
     /* list: the fighters, the gallery and any record */
     run("aw_arenapit list");assert(strstr(printed,"Mevil Molor (mevil molor)") && strstr(printed,"Ultis Salam") && strstr(printed,"3 humanoid NPCs"));
 
@@ -240,6 +271,12 @@ int main(void){
     run("aw_arenapit #5");assert(enters==7);
     run("aw_arenapit fargoth");assert(enters==8);                     /* record only: stand-in */
     run("aw_arenapit nobody at all");assert(enters==8 && strstr(printed,"No fighter"));
+    /* given by the menu's page: the same command; one that did not start goes back to the page, one that did does not,
+     * and one typed in the console never does */
+    assert(!menu_returns);menu_asked=1;run("aw_arenapit fargoth");assert(enters==9 && !menu_returns && !menu_asked);
+    no_session=1;run("aw_arenapit nobody at all");assert(!menu_returns);
+    menu_asked=1;run("aw_arenapit nobody at all");assert(menu_returns==1 && menu_why && strstr(menu_why,"could not start"));
+    no_session=0;enters=8;
     run("aw_arenapit seed 4242");assert(seed_cvar==4242);
     run("aw_arenapit setup");assert(strstr(printed,"quick character"));
 

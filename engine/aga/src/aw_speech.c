@@ -156,6 +156,18 @@ void AW_SpeechShiftTiming(int elapsed,int start_time) {
     int i;if(elapsed<=0)return;
     for(i=0;i<4;i++)if(voices[i].end>start_time){voices[i].start+=elapsed;voices[i].end+=elapsed;}
 }
+/* SOUND-BREAKS-UP-LOW-FPS-79: the one track of ENTITY's CHANNEL begins and ends ELAPSED samples later (snd_dma.c
+ * S_LateStarts: its sound was to begin in a stretch the mixer missed, and begins after it). A track that had ended
+ * before that stretch, or was stopped, is left alone; one that was to end inside it was not heard yet, and moves.
+ * ELAPSED below 0: that much earlier, a sound that has just been started and joins what is ready (S_PromptMix). */
+void AW_SpeechShiftVoice(int entity,int channel,int elapsed);
+void AW_SpeechShiftVoice(int entity,int channel,int elapsed) {
+    int i;if(entity<0 || !elapsed)return;
+    for(i=0;i<4;i++)if(voices[i].entity==entity && voices[i].channel==channel && voices[i].end>0 &&
+                       voices[i].end>soundtime-elapsed){
+        voices[i].start+=elapsed;voices[i].end+=elapsed;return;
+    }
+}
 double AW_SpeechRemaining(void) {
     aw_voice_t *v;double remaining=S_SceneVoiceRemaining(),live;
     if(latest<0)return remaining;

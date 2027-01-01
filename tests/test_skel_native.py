@@ -498,8 +498,11 @@ class SkelSourceTests(unittest.TestCase):
         # torso layer's frame beside it, ACTOR-DRAW-STOPS-LEGS-69)
         self.assertIn('int torso = 0, key = pahdr->aw_skel ? AW_SkelEntityKey (currententity, pmodel, pahdr, '
                       'currententity->frame,', alias)
-        self.assertIn('if (pahdr->aw_skel && AW_PoseBox (pmodel, pahdr, key, torso, box))', alias)
-        self.assertIn('memcpy (box, aw_posed[i].box, 6);', alias)
+        self.assertIn('if (!pahdr->aw_skel || !AW_PoseBox (pmodel, pahdr, key, torso, box))', alias)
+        self.assertIn('box[k] = (float)aw_posed[i].box[k];', alias)
+        # ... and by the head's own box, which the grid's does not hold (SURFACE-CACHE-CHAIN-BROKEN-79)
+        posed = alias[alias.rindex('static int AW_PoseBox ('):]
+        self.assertEqual(2, posed[:posed.index('\n}\n')].count('R_AliasBoxHead (i, box);'))
 
     def test_the_16_bit_grid_is_a_switch_whose_pool_is_asked_again_at_each_map_change(self):
         # ACTOR-POSED-VERTS-16BIT-72: aw_pose16 (0 by default, not saved) poses every skeletal frame onto the 16-bit grid
@@ -536,8 +539,8 @@ class SkelSourceTests(unittest.TestCase):
         # its box rounded outward to the byte grid's steps
         self.assertIn('r_apverts16 = NULL;\t\t\t/* set by R_AliasSkelFrame16 only */', alias)
         self.assertIn('aliastransform[row][column] *= 1.0f / AW_POSE16_STEPS;', alias)
-        self.assertIn('box[k] = (byte)(aw_posed16[i].box[k] / AW_POSE16_STEPS);', alias)
-        self.assertIn('box[3+k] = (byte)((aw_posed16[i].box[3+k] + AW_POSE16_STEPS - 1) / AW_POSE16_STEPS);', alias)
+        self.assertIn('box[k] = (float)(aw_posed16[i].box[k] / AW_POSE16_STEPS);', alias)
+        self.assertIn('box[3+k] = (float)((aw_posed16[i].box[3+k] + AW_POSE16_STEPS - 1) / AW_POSE16_STEPS);', alias)
         self.assertRegex((SOURCE / 'aw_skel16.h').read_text(), r'#define AW_POSE16_STEPS\s+%d\b' % POSE16_STEPS)
         # declared in a header of its own: aw_skel.h is counted whole in the creature-model unit key (a raise message
         # in the creature tables names it), so an edit there re-bakes every creature (UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72)

@@ -363,7 +363,7 @@ class CombatSourceContractTests(unittest.TestCase):
         # gap and the height of the player's feet over its own, so a sighting in play is read by number; since v0.0.76
         # also one that gives up beyond the collision (LOST, tests/test_combat_reach.py)
         combat = code('aw_combat.c')
-        lost = combat[combat.index('if(lost || s->path.mode==AW_PATH_LOST){'):]
+        lost = combat[combat.index('if((lost || s->path.mode==AW_PATH_LOST) && !way_goal(s,p,dz,1,goal)){'):]
         lost = lost[:lost.index('set_state(s,S_FLEE,G_RUN)')]
         self.assertIn('"Combat: %s cannot reach you and flees (at %ld %ld %ld, you at %ld %ld %ld; gap %ld, "', lost)
         self.assertIn('(long)gap,(long)dz', lost)

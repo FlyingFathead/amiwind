@@ -24,6 +24,7 @@
  * cell of them. */
 #include "quakedef.h"
 #include "aw_skel.h"
+#include "aw_posegrid.h"
 #include "aw_corpse_rest.h"
 #include "aw_activate.h"
 #include "aw_tryalloc.h"
@@ -373,6 +374,8 @@ static int drawn_depth(edict_t *e, int first, float *deepest, float at[2], int *
     unsigned char *posed = NULL;
     float (*low)[3] = NULL, s, angles[3], p[3], x, y, z;
     vec3_t forward, right, up;
+    aw_posegrid_t grid;             /* the pose's own, when the model's does not hold it (aw_posegrid.h), as drawn */
+    grid.own = 0;
     *deepest = -1e9f;
     *under = *cells = *solid = 0;
     if (mi <= 0 || mi >= MAX_MODELS || !(m = sv.models[mi]) || m->type != mod_alias ||
@@ -402,6 +405,7 @@ static int drawn_depth(edict_t *e, int first, float *deepest, float at[2], int *
             return 0;
         }
         AW_SkelPose(t, (float)f, world);
+        AW_PoseGridOf(&block, nv, (const float (*)[3][4])world, -1, .5f, &grid);
         AW_SkelPoseVerts(block.data, &rest[0].lightnormalindex, sizeof(trivertx_t), nv, block.rest_scale,
                          (const float (*)[3][4])world, block.pose_origin, block.pose_step, posed);
         free(world);
@@ -426,7 +430,12 @@ static int drawn_depth(edict_t *e, int first, float *deepest, float at[2], int *
     for (i = 0; i < nv; i++)
     {
         for (k = 0; k < 3; k++)
-            p[k] = (v[i].v[k] * md->scale[k] + md->scale_origin[k]) * s;
+        {
+            p[k] = v[i].v[k];
+            if (grid.own)
+                p[k] = p[k] * grid.step[k] + grid.origin[k];
+            p[k] = (p[k] * md->scale[k] + md->scale_origin[k]) * s;
+        }
         x = e->v.origin[0] + p[0] * forward[0] - p[1] * right[0] + p[2] * up[0];
         y = e->v.origin[1] + p[0] * forward[1] - p[1] * right[1] + p[2] * up[1];
         z = e->v.origin[2] + p[0] * forward[2] - p[1] * right[2] + p[2] * up[2];

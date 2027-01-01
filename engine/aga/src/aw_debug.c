@@ -483,6 +483,7 @@ void AW_DebugInit(void) {
      Cvar_RegisterVariable(&aw_talk_skeletal);aw_talk_record=talk_record;aw_talk_clock=Sys_FloatTime;
      aw_speech_talker=AW_TalkTalker;R_AliasTalkLevel=AW_TalkLevelOf;R_AliasTalkApply=AW_TalkApplyOf;
      R_AliasTalkApply16=AW_TalkApplyOf16;
+     {extern const int *aw_talk_edge;extern int aw_pose_talk_edge;aw_talk_edge=&aw_pose_talk_edge;}
      /* the moves of a speaking mouth or a lent face for the head drawn as one rigid piece (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72,
       * aw_rigidhead 1) */
      {extern int (*R_AliasTalkRigid)(const entity_t *,const void *,const aw_skel_block_t *,int,aw_rigid_moves_t *);

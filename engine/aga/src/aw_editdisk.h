@@ -241,6 +241,7 @@ static inline int edit_create_in(edit_vol_t *v,const char *leaf,edit_fh *fh)
     BPTR old;
     *fh=0;
     if(!edit_missing_in(v,leaf))return 0;
+    AW_KeptDrop();   /* aw_fopenbuf.c: no file its reader closed stays open over a write, a rename or a delete */
     old=CurrentDir(v->dir);
     *fh=Open((CONST_STRPTR)leaf,MODE_NEWFILE);
     return edit_done(old,*fh!=0);
@@ -319,7 +320,9 @@ static inline int edit_same_in(edit_vol_t *v,const char *leaf,const char *bytes,
 static inline int edit_move_in(edit_vol_t *v,const char *from,const char *to)
 {
 #ifdef AMIGA
-    BPTR old=CurrentDir(v->dir);
+    BPTR old;
+    AW_KeptDrop();
+    old=CurrentDir(v->dir);
     return edit_done(old,Rename((CONST_STRPTR)from,(CONST_STRPTR)to)!=0);
 #else
     char a[2*MAX_OSPATH],b[2*MAX_OSPATH];
@@ -331,7 +334,9 @@ static inline int edit_move_in(edit_vol_t *v,const char *from,const char *to)
 static inline int edit_drop_in(edit_vol_t *v,const char *leaf)
 {
 #ifdef AMIGA
-    BPTR old=CurrentDir(v->dir);
+    BPTR old;
+    AW_KeptDrop();
+    old=CurrentDir(v->dir);
     return edit_done(old,DeleteFile((CONST_STRPTR)leaf)!=0);
 #else
     char p[2*MAX_OSPATH];

@@ -54,7 +54,7 @@ class PlacementLightSourceTests(unittest.TestCase):
         cache = local[local.index('typedef struct surfcache_s'):local.index('} surfcache_t;')]
         # the variable-length pixels stay last; the level sits in the 64-bit host's padding after mip
         level = re.search(r'\bint\s+light;', cache).start()
-        self.assertLess(re.search(r'\bint\s+mip;', cache).start(), level)
+        self.assertLess(re.search(r'\bshort\s+mip;', cache).start(), level)
         self.assertLess(level, cache.index('data[4]'))
         surf = (SOURCE / 'd_surf.c').read_text()
         self.assertIn('cache->light == r_drawsurf.light', surf)

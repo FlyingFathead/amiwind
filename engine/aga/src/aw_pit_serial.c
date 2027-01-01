@@ -36,10 +36,10 @@ void AW_PitSerialClose(void)
     memset(&pit, 0, sizeof pit);
 }
 
-int AW_PitSerialOpen(void)
+int AW_PitSerialOpen(long baud)
 {
     struct IOExtSer *rx;
-    if (pit.open) return 0;
+    if (pit.open || (baud != 38400 && baud != 19200 && baud != 9600)) return 0;
     pit.port = CreateMsgPort();
     if (!pit.port) return 0;
     pit.rx = rx = (struct IOExtSer *)CreateIORequest(pit.port, sizeof *rx);
@@ -50,7 +50,7 @@ int AW_PitSerialOpen(void)
     if (OpenDevice("serial.device", 0, (struct IORequest *)rx, 0)) goto failed;
     pit.open = 1;
     rx->io_SerFlags = SERF_XDISABLED;
-    rx->io_Baud = 38400;
+    rx->io_Baud = (unsigned long)baud;
     rx->io_ReadLen = rx->io_WriteLen = 8;
     rx->io_StopBits = 1;
     rx->io_RBufLen = 4096;

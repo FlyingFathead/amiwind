@@ -97,6 +97,11 @@ enum {AW_PF_ROUTE_NONE,AW_PF_ROUTE_STRAIGHT,AW_PF_ROUTE_GRID};
 int AW_RouteNearest(const aw_pf_graph_t *g,const float at[3],int *out,int k);
 /* the cheapest ways from START over the usable points (cost, from); the number of points reached */
 int AW_RouteSearch(aw_pf_graph_t *g,int start);
+/* the same search in parts, for a game that runs on meanwhile (ARCHER-WAITS-UNDER-PLAYER-79): Begin gives the SIZE of its
+ * heap (0: START is no usable point), Step looks at up to N points more and gives how many it did; over when SIZE is 0.
+ * Nothing else may use the graph's search in between */
+int AW_RouteSearchBegin(aw_pf_graph_t *g,int start);
+int AW_RouteSearchStep(aw_pf_graph_t *g,int *size,int n);
 /* the reached point nearest AT (equal: the lower number), -1 none */
 int AW_RouteNearestReached(const aw_pf_graph_t *g,const float at[3]);
 /* the points from the search's start to END into ROUTE (at most MAX), start first; the count, 0 when END was not
@@ -432,7 +437,9 @@ int AW_PathfindWayAhead(struct edict_s *p,const float to[3],float ahead,int *blo
  * AW_PathfindLocalRoute: the route followed. AW_PathfindLocalFree: the block freed (the run's end, New Game).
  * The failed approaches of the scene in play (aw_localroute.h AW_LocalFailAdd): AW_PathfindFailAdd at AT heading DIR
  * (BEING: a person's or creature's, it expires), AW_PathfindFails the ones alive, AW_PathfindFailsClear (New Game; a
- * scene change clears them by itself). AW_PathfindBlockerName: the words of a probe's blocker (0 the map).
+ * scene change clears them by itself); AW_PathfindFailsAge (a new walk begins) and AW_PathfindFailsForget (an earlier
+ * walk's dropped, how many) as aw_localroute.h has them; AW_PathfindFailsAside (a stuck walk over the roads: those of
+ * now put aside, ON 0 they count again). AW_PathfindBlockerName: the words of a probe's blocker (0 the map).
  * GOTO-NO-DROP-TO-LOWER-FLOOR-76: AW_PathfindLocalDrops: every plan begun from now takes drops of at most MOST units,
  * their floor looked for down to LOOK, its region the box heights LAND_LO to LAND_HI (aw_localroute.h DROPS;
  * MOST 0: none, as before). AW_PathfindLocalDrop: the route followed's drop: the index of its top (-1 none), its top
@@ -466,13 +473,25 @@ int AW_PathfindFloorUnder(struct edict_s *p,float x,float y,float top,float bott
 int AW_PathfindLedge(struct edict_s *p,float x,float y,float *z);
 int AW_PathfindBend(struct edict_s *p,const float (*route)[3],int points,int seg,float to[3]);
 int AW_PathfindLocalRun(void);
+/* after AW_PathfindLocalBegin: its route looked at for ledges all along (aw_localroute.h AW_LocalSearchLooks) */
+void AW_PathfindLocalLooks(int most);
+/* its end is none after all: the same search on past it (aw_localroute.h AW_LocalSearchNotThere) */
+int AW_PathfindLocalNotThere(void);
 const aw_lr_search_t *AW_PathfindLocal(void);
 int AW_PathfindLocalTake(void);
 const float (*AW_PathfindLocalRoute(int *points))[3];
 void AW_PathfindLocalFree(void);
+/* WALK-STUCK-NEAREST-ROAD-77 (aw_localroute.h A LINE): the line L through WAY, asked of the plans' own probes (the player
+ * P's standing box, nothing moved); AW_PathfindLineRun: AW_LR_FRAME_TRACES probes more of it, its state */
+void AW_PathfindLineBegin(struct edict_s *p,aw_lr_line_t *l,const float (*way)[3],const unsigned char *marks,int points,
+                          float reach,float level);
+int AW_PathfindLineRun(struct edict_s *p,aw_lr_line_t *l);
 void AW_PathfindFailAdd(const float at[3],const float dir[2],int being);
 int AW_PathfindFails(void);
 void AW_PathfindFailsClear(void);
+void AW_PathfindFailsAge(void);
+int AW_PathfindFailsForget(void);
+void AW_PathfindFailsAside(int on);
 void AW_PathfindBlockerName(int blocker,char *out,int size);
 /* WALK-WEDGED-BALMORA-CAIUS-77 (aw_localroute.h THE BACK-OUT): his trail in the scene in play, kept over the runs (a
  * road's points are a run each; a scene change clears it by itself, AW_PathfindTrailClear at New Game).

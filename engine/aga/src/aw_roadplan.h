@@ -139,13 +139,13 @@ long AW_VRJoined(const unsigned char *rows,const aw_vr_file_t *t,long r,long *co
  *
  * AGAINST THE WALKS. A road that does not go one way only may be taken from its end to its beginning, though every walk of
  * it went the other way: that it can be walked back is concluded from its slopes, not seen. The plan counts such units
- * (AGAINST) so that no line calls them walked; the walk finds out on the ground, and what is shut that way is left out
- * that way.
+ * (AGAINST) so that no line calls them walked; they are checked on the ground before they are taken (THE PIECES below), and
+ * what is shut that way is left out that way.
  *
  * WHAT IS NOT TAKEN. A way that goes one way only is never taken against it. AW_VR_NO_ROAD, _JOIN, _ENTRY and _EXIT are
  * what the walk found shut in the direction it walked: from a place to the next one along its road, over a join, from
  * where it stood to a place, from a place to the target; the same the other way stays open. A join is only near: the
- * walk checks the ground of each before it takes one.
+ * ground of each is checked before it is taken.
  *
  * THE BLOCK. AW_VRPlanBlock bytes: this struct, the junction and join rows, AW_VR_SEARCH bytes a junction, the buffer.
  * The caller frees it once it has the way (the runs), before anything is walked. */
@@ -157,6 +157,8 @@ long AW_VRJoined(const unsigned char *rows,const aw_vr_file_t *t,long r,long *co
 #define AW_VR_ENDS 24                  /* the places kept round a spot, the nearest of so many ways past it */
 #define AW_VR_PASS 2048L               /* the same road counts once more when it comes past again after this far along it, and
                                         * past a piece of it that is shut or goes one way only */
+#define AW_VR_NEAR_ROWS 8              /* the places of a road this near one whose way there is shut, by their rows, come
+                                        * after the others for a walk that is stuck: most likely what shut it shuts them */
 #define AW_VR_TODAY_POINTS 128         /* today's way by at most so many points (of a longer one every second, fourth, ...) */
 #define AW_VR_TODAY_GROUP 8            /* its legs by so many, each group with its box: a place far from all costs little */
 #define AW_VR_TODAY_STEPS 1024         /* and judged at so many spots at most, AW_VR_TODAY_STEP apart at least */
@@ -198,9 +200,11 @@ typedef struct {
      * place, over its joins, from its last), and the same of today's way */
     int way,nruns,joins;aw_vr_run_t runs[AW_VR_RUNS];
     float price,length,unknown,entry,exit;
-    float against;                     /* of LENGTH: along roads, but the other way than their walks went (the roads taken) */
+    float against;                     /* of LENGTH: along roads, but the other way than their walks went. Counted for the
+                                        * roads taken only (WAY AW_VR_WAY_ROAD), else 0: not counted, not none */
     float today_price,today_length,today_unknown;
-    int run;long row;                  /* the run being counted for that, and its rows done */
+    int run;long row;                  /* the run being counted for that, and its rows done; RUN before that, without a way of
+                                        * today's: the places round the player the search began at, the nearest first */
     int frames;
 } aw_vr_plan_t;
 /* 1 when TO lies further from FROM on the level than AW_VR_FAR (the original's global units): the walk asks for the roads */
@@ -211,18 +215,40 @@ long AW_VRPlanBlock(const aw_vr_file_t *t);
 aw_vr_plan_t *AW_VRPlanBegin(void *block,const aw_vr_load_t *l,const float from[3],const float to[3],
                              const aw_vr_refused_t *refused,int nrefused);
 /* today's way goes by AT next, from where the player stands to the target; before the first step. Fewer than two: no way
- * of today's to weigh, and any way over the roads is taken */
+ * of today's to weigh (a walk that is stuck), and the way over the roads is taken that begins at the nearest place that leads
+ * there: the cheapest from that one, not the cheapest of all. A place leads there when a way from it leaves the roads nearer
+ * to the target than the player stands, by AW_VR_BESIDE at least: else he would be stuck again where he is */
 void AW_VRPlanToday(aw_vr_plan_t *p,const float at[3]);
 /* one frame of it: AW_VR_MORE, AW_VR_OK with P->way and what goes with it, or why the table is none */
 int AW_VRPlanStep(FILE *f,long base,aw_vr_plan_t *p);
 
+/* THE PIECES: a way over the roads in the order it is gone: from where the player stands to its first place, along each run,
+ * over the join to the next, from the last place to the target. A run is cut where the walks' own direction changes and
+ * after AW_VR_LEGS legs: a piece goes the way the walk of all its legs went (ALONG), or the other way (BACK). Only what
+ * a walk went over that way is known to be open that way (AW_VRLegsGone). All the rest is taken once it was checked on the
+ * ground in the direction it is gone: a piece BACK, the ways to the road and from it, a join, and of a piece ALONG the few
+ * units from where one walk's leg ended to where another's goes on. What is found shut there is a refusal in that direction
+ * alone */
+enum {AW_VR_GO_START,AW_VR_GO_ENTRY,AW_VR_GO_ALONG,AW_VR_GO_BACK,AW_VR_GO_JOIN,AW_VR_GO_EXIT,AW_VR_GO_END};
+typedef struct {int kind,run;long from,to;} aw_vr_piece_t;   /* place rows; -1 the player's place, or the target */
+/* the piece after *P (all 0: the first) of the way RUNS: AW_VR_OK and *P (AW_VR_GO_END past the last), or why the table
+ * is none; at most AW_VR_LEGS+1 place rows read */
+int AW_VRPieceNext(FILE *f,long base,const aw_vr_file_t *t,const aw_vr_run_t *runs,int nruns,aw_vr_piece_t *p);
+/* the longest way round that is still the piece the plan paid for, its two ends FLAT apart on the level: what a join costs
+ * (JOIN more than its length); to a road and from it what unknown ground costs, where that is more */
+float AW_VRPieceMost(int kind,float flat,int join);
+/* the refusal of what is shut of piece P: of a run the leg from the place row AT to the next one that way */
+void AW_VRPieceRefused(const aw_vr_piece_t *p,long at,aw_vr_refused_t *r);
+
 /* THE WALK'S LEGS: the samples a walk follows along a run, from the place row FROM towards TO, a piece at a time: as many
  * whole legs (a leg: the way from one place row to the next, along the rows or against them) as fit into AW_VS_FOLLOW_MAX
  * samples, AW_VR_LEGS legs and AW_VS_READ_MAX bytes of the stretches table's cells, one leg at least. A leg's samples are
- * those its walk stood on, in the order it is walked now; a spot that two legs share is there once */
+ * those its walk stood on, in the order it is walked now; a spot that two legs share is there once. The first sample is the
+ * one FROM stands at and the last the one the piece's last place row stands at, where that is another walk's too */
 #define AW_VR_LEGS 48
 #define AW_VR_LEG_SWIM 1               /* a leg's own marks: its walk swam it */
 #define AW_VR_LEG_AGAINST 2            /* it is gone the other way than its walk went */
+#define AW_VR_LEG_OFFSET 4             /* it does not begin where the one before it ended: no walk went from there to it */
 typedef struct {
     int n,legs;                        /* the samples and the legs taken */
     int from,dir;                      /* leg J goes from the place row FROM+J*DIR to the next, DIR 1 or -1 */
@@ -230,10 +256,15 @@ typedef struct {
     int against;                       /* so many of these legs go the other way than their walk went */
     unsigned short begins[AW_VR_LEGS+1];   /* the sample each leg begins at; then the last sample */
     unsigned short on[AW_VR_LEGS];     /* each leg's stretch, and its marks (AW_VR_LEG_...): STRETCH, SWIM and AGAINST */
-    unsigned char how[AW_VR_LEGS];     /* are made from them, for the legs taken and again for what a cut leaves */
+    unsigned char how[AW_VR_LEGS+1];   /* are made from them, for the legs taken and again for what a cut leaves; then the
+                                        * last sample's (OFFSET: another walk's place, off the last leg's end) */
 } aw_vr_legs_t;
 /* place row K of the table T; 0 when it cannot be read */
 int AW_VRPlaceRead(FILE *f,long base,const aw_vr_file_t *t,long k,aw_vr_place_t *p);
+/* the sample place row K stands at, exactly, into AT (the row itself, its place rounded, into P); S, SBASE, PAIR and CELLS as
+ * for the legs. AW_VR_OK, or why not */
+int AW_VRPlaceSpot(FILE *f,long base,const aw_vr_file_t *t,FILE *s,long sbase,const aw_vs_file_t *pair,long k,
+                   unsigned char *cells,float at[3],aw_vr_place_t *p);
 /* the legs from FROM towards TO (not the same row) into L, their samples into OUT (AW_VS_FOLLOW_MAX of them, the original's
  * global units). F: the roads table at BASE; S: the stretches table PAIR at SBASE; CELLS: AW_VS_READ_MAX bytes to read its
  * cells into. AW_VR_OK, or why not */
@@ -241,7 +272,30 @@ int AW_VRLegs(FILE *f,long base,const aw_vr_file_t *t,FILE *s,long sbase,const a
               unsigned char *cells,float (*out)[3],aw_vr_legs_t *l);
 /* the leg of L that sample K lies on */
 int AW_VRLegOf(const aw_vr_legs_t *l,int k);
+/* what is known of the way from sample K to the next (K 0 to n-2), AW_VR_LEG_... marks: neither AGAINST nor OFFSET, a walk
+ * went it this way. The leg it is part of into *LEG: the one shut when it is */
+int AW_VRLegsGone(const aw_vr_legs_t *l,int k,int *leg);
 /* L and OUT from sample K on (0 to n-2): what lies before it is walked, or gone round */
 void AW_VRLegsCut(aw_vr_legs_t *l,float (*out)[3],int k);
+
+/* THE NAMES: a way over the roads told by the routes whose walks it uses, in the order it is gone: a part for all the legs
+ * that follow each other on one route the same way, and one for each join between them. FROM and TO are points of the route file, as the way
+ * goes: from the first leg's one end to the last leg's other, both legs whole though the way may begin or end within them.
+ * AGAINST: the walk of these legs went from TO to FROM, so no walk is known to have gone them this way */
+enum {AW_VR_PART_END,AW_VR_PART_ROAD,AW_VR_PART_JOIN};
+typedef struct {int kind,route,from,to,against;float units;} aw_vr_part_t;   /* UNITS: of the way itself, on the level */
+/* what is kept from one frame to the next (all 0: the way's start) beside the cells' AW_VS_READ_MAX bytes */
+typedef struct {
+    int run,begun;long k;              /* the run and its place row come to */
+    int gathered,ends;long last;       /* PART holds legs not told yet, LAST the last one's row; ENDS: that is all of them */
+    aw_vr_part_t part;
+    int held;aw_vs_cell_t c;           /* the cell the caller's bytes hold */
+    int known,stretch,route,from,to;   /* the stretch looked up last: its route row, its walk's two points */
+} aw_vr_names_t;
+/* the way RUNS' next part into *P: AW_VR_OK (P->kind AW_VR_PART_END past the last), AW_VR_MORE when more of the tables is to
+ * be read first: asked again in the next frame, at most AW_VR_LEGS place rows and one look for a stretch in the cells each
+ * time; or why a table is none. The files and CELLS as for the legs */
+int AW_VRNamesNext(FILE *f,long base,const aw_vr_file_t *t,FILE *s,long sbase,const aw_vs_file_t *pair,
+                   const aw_vr_run_t *runs,int nruns,unsigned char *cells,aw_vr_names_t *n,aw_vr_part_t *p);
 
 #endif

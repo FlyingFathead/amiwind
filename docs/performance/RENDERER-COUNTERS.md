@@ -1,6 +1,17 @@
 # Renderer counters (`dbg rcount`)
 
-_Last updated with AmiWind v0.0.75 (22 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
+
+<!-- contents start -->
+## Contents
+
+- [Using it](#using-it)
+- [The line](#the-line)
+- [The brush-model profile (`dbg rcount 3`)](#the-brush-model-profile-dbg-rcount-3)
+- [Where the faces end (`dbg rcount 5`)](#where-the-faces-end-dbg-rcount-5)
+- [Ten fixed cameras (8 October 2026)](#ten-fixed-cameras-8-october-2026)
+
+<!-- contents end -->
 
 Counts are the main currency for comparing builds: they do not depend on the emulator
 profile or the host PC, while frame times do
@@ -15,6 +26,7 @@ renderer does every frame and reports per-frame averages once a second.
 | `dbg rcount 2` | the state file line only (no console text over the measured view) |
 | `dbg rcount 3` | as 2, plus the brush-model profile line `rprof ...` in the state file ([below](#the-brush-model-profile-dbg-rcount-3)) |
 | `dbg rcount 4` | both lines, also in the console |
+| `dbg rcount 5` | neither line; once a second, where the faces sent to be drawn end, per model, in the console ([below](#where-the-faces-end-dbg-rcount-5)) |
 | `dbg rcount 0` | off (default; nothing is timed) |
 
 With the remote console on (`aw_remote 1`, see the headless test notes) the state file
@@ -93,6 +105,55 @@ rprof 1 frames | r 15.20 us | walk 270731 us nodes 20409 | emit 162309 us frag 2
 
 The times are the slow-CPU currency of the speed work (cycle-exact emulation); the
 split adds up to the slot measured with the profile off within a few percent.
+
+## Where the faces end (`dbg rcount 5`)
+
+The counts of `q` say how many faces were sent, how many reached the edge list and how many were drawn, not what
+became of the others. `dbg rcount 5` follows the faces of one view a second to their end and prints one line for the
+whole view and one for each of the 24 models with the most faces that are not seen, the most first
+([PRISON-SHIP-RENDER-COST-56](../bugs/PRISON-SHIP-RENDER-COST-56.md)). A model whose faces are all seen has no line.
+
+```
+rface all sent 14 off 2 line 2 column 1 hidden 3/1 seen 6 | places 3560 shown 3220 own 60 | records 20 steps 476 looks 179
+  | models 9 blank 3/5 | over 0/0 check 0
+rface both at 0 0 0 sent 2 off 0 line 0 column 0 hidden 1/0 seen 1 | places 440 shown 400 own 20 behind front
+```
+
+| Field | Meaning |
+| --- | --- |
+| `sent` | faces sent to be clipped (`q` faceclip) after the backface test: the sum of the next five (for a model one of whose five has stopped at 65,535, more than their sum) |
+| `off` | no edge is left after the clipping; the face is not put on the surface list |
+| `line` | every edge left lies between two lines of the picture, so there is no edge record; such a face is not put on the surface list either ([below](#faces-between-two-lines)) |
+| `column` | edge records, but on each line it meets it begins and ends between the same two columns |
+| `hidden` all/own | it covers at least one place (a column of a line), and another face is in front at every one; the second number: in front at every one was a face of the same model |
+| `seen` | in front at one place at least |
+| `places`, `shown`, `own` | the places the faces cover, counted once for each face there; those they are seen at; those lost to another face of the same model |
+| `behind` | the model that most of the other lost places are lost to (found by a vote, so it is certain only when one model has more than half of them) |
+| `records` | edge records in use (`e` used) |
+| `steps`, `looks` | the stretches between two columns in which the nearest face is chosen, over all lines (a crossing of two faces adds one that is not counted here); the faces compared in them |
+| `models`, `blank` models/faces | models with a face sent (a `+`: more than 127, and the last row stands for the rest as `other-models`); those of them with no face seen, and the faces they sent |
+| `over` | faces dropped because the surface list / the edge list was full |
+| `check` | faces for which the drawn spans and the count of the rows disagree, and faces on the surface list without an edge record: always 0 |
+
+The picture is the same with the counting on. No timer runs and no `rcount` or `rprof` line is printed at 5, because a
+counted view takes longer than the others; for the times of the same still view use `dbg rcount 1`.
+
+A model's own `off`, `line`, `column`, `hidden` and `seen` stop at 65,535 each; its `sent` and all numbers of the whole
+view do not, and the order of the models goes by `sent` less `seen`. `places`, `shown`, `own`, `looks` and the vote of
+`behind` are whole for a surface list of up to 26,214 faces in a picture of 320 x 256, each face as large as the
+picture. The shipped list holds 12,288 (`r_maxsurfs`); a view with a list too long for its picture is not counted, and
+the line `rface not counted` says so.
+
+### Faces between two lines
+
+A face is drawn on the lines of the picture that its edges cross. A face low enough to lie between two of them
+crosses none, whatever its width, and covers no place of the picture. Its edges were clipped and projected, no edge
+record was made, and the face was still put on the surface list with its depth worked out (a turned normal, a
+division and the three depth numbers). From v0.0.79 such a face is left out once its edges are known, before that
+work. The test is the edge record itself, never the height: a face from 10.9 to 11.1 lies on line 11 and stays. The
+picture, the depths, the edge records and the order of the other faces are the same; the second number of `q` and the
+`s` field fall by the `line` count. This holds for views in which the surface list does not fill up (`over` 0): when it
+does, the places saved let in later faces that were dropped before.
 
 ## Ten fixed cameras (8 October 2026)
 

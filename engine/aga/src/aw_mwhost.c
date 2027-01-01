@@ -176,6 +176,14 @@ static void save_busy_clear(void){script_depth=0;}
 /* ARRIVAL-LONG-FRAME-DEV6-59: the file is opened once and kept open while it is loaded (one handle), never once per
  * string read (five opens, about 1 s, in the arrival frame); closed when the scripts load again */
 static FILE *str_file;static long str_base;
+/* FILE-LOOKUPS-FEWER-SHORTER-79: the stream buffer of the two handles that read single rows of the file (the strings here,
+ * the actors' tables in AW_MwscriptActors): a row, its name and its items lie in different tables, so nearly every read is
+ * of another place and fills the buffer again. Whole sectors go past the file system's own buffers, so with 1 KB every one of
+ * these was a disk command: about 16,900 of the 80,800 of five loads, for 1,060 different KB. Less than a sector comes out of
+ * the partition's buffers, which hold what is asked in turns. 128 bytes hold the longest row (98 bytes) and all but 109 of
+ * the 25,712 strings; replayed on those loads they make fewer disk commands than 256 and no more calls than 1 KB did
+ * (docs/STORAGE.md). The result scripts' handle reads runs in order and keeps its 1 KB. */
+#define ROW_BUFFER 128
 static void mw_target(void);       /* the console target finder (MW-CONSOLE-COMMANDS-62), below */
 static void results_close(void);   /* the result scripts' handle (MWSCRIPT-RESULT-LONG-FRAME-62), closed at a load */
 static void string_cache_clear(void){int i;for(i=0;i<STR_CACHE;i++)str_cache[i].index=-1;str_cache_next=0;str_cache_ready=1;
@@ -191,7 +199,7 @@ static int read_string(int index,char *out,int capacity){
     }
     if(!str_file){
         extern int com_fopen_buffer;int got;
-        com_fopen_buffer=1024;got=COM_FOpenFile(FILE_NAME,&f);com_fopen_buffer=0;   /* small random reads */
+        com_fopen_buffer=ROW_BUFFER;got=COM_FOpenFile(FILE_NAME,&f);com_fopen_buffer=0;   /* small random reads */
         if(got<=0 || !f){if(f)fclose(f);return 0;}
         str_file=f;str_base=ftell(f);
     }
@@ -1341,8 +1349,8 @@ int AW_MwscriptActors(void){
     actors_failed=1;
     if(actor_file){fclose(actor_file);actor_file=NULL;}
     /* ARRIVAL-LONG-FRAME-DEV6-59: the actor rows are read by a binary search on disk (a few small reads per actor):
-     * a 1 KB buffer, not 16 KB refilled at every probe (about 1 s of the first play frame in Seyda Neen) */
-    {extern int com_fopen_buffer;com_fopen_buffer=1024;
+     * a small buffer, not 16 KB refilled at every probe (about 1 s of the first play frame in Seyda Neen) */
+    {extern int com_fopen_buffer;com_fopen_buffer=ROW_BUFFER;
      length=COM_FOpenFile(FILE_NAME,&actor_file);
      com_fopen_buffer=0;}
     if(!actor_file || length<16)return 0;
@@ -3252,7 +3260,7 @@ int AW_MwscriptTopicName(int row,char *out,int capacity){
     if(!str_cache_ready)string_cache_clear();
     if(!str_file){   /* the kept handle, opened as read_string opens it */
         extern int com_fopen_buffer;int got;
-        com_fopen_buffer=1024;got=COM_FOpenFile(FILE_NAME,&f);com_fopen_buffer=0;
+        com_fopen_buffer=ROW_BUFFER;got=COM_FOpenFile(FILE_NAME,&f);com_fopen_buffer=0;
         if(got<=0 || !f){if(f)fclose(f);return 0;}
         str_file=f;str_base=ftell(f);
     }
@@ -8287,6 +8295,9 @@ static void dbattack_command(void){
  * they attached; now every spawn does, as OpenMW 0.51 loads a cell from its references' enabled state each time. Cost:
  * the map's attach once per spawn, during its load, as any map change. Declared by its caller, not in a header. */
 void AW_MwscriptServerReset(void);
+unsigned long AW_MwscriptServerSpawns(void);
+/* how often a map was spawned this session: the same name with another count is not the scene it was (aw_interact.c) */
+unsigned long AW_MwscriptServerSpawns(void){return server_spawns;}
 void AW_MwscriptServerReset(void){
     map_model=NULL;script_model=NULL;server_spawns++;
     AW_AreaLoopReset();   /* SOUND-MARKERS-58: no area source of the last map plays while the new one loads */

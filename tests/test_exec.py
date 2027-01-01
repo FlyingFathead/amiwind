@@ -73,6 +73,51 @@ class ExecutorWiringTests(unittest.TestCase):
         self.assertIn('unsigned long AW_CrimeArrests(void){return arrests;}', crime)
         self.assertRegex(crime, r'if\(aw_crime_greet && aw_crime_greet\(e\)\)\{\s*r->pursue=0;[^\n]*arrests\+\+;')
 
+    @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+    @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+    def test_a_bar_in_percent_is_of_the_players_own_maximum(self):
+        """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: "health OP N%" (magicka, fatigue), by the engine's own reader: full is 100
+        exactly at every maximum, a tenth below it is not; without the sign the number is the bar's own, as before; a
+        maximum of none is no reading."""
+        text = (SRC / 'aw_exec_values.c').read_text(encoding='latin-1')
+        number = text[text.index('static const char *number_text('):]
+        bars = text[text.index('    case AW_EXEC_W_HEALTH:case AW_EXEC_W_MAGICKA'):text.index('    case AW_EXEC_W_BOUNTY:')]
+        source = """#include <stdio.h>
+#include <stdlib.h>
+#include "aw_exec_rules.h"
+static struct{int valid;float current[3],maximum[3];} aw_character;
+%s
+static int value(int cond,const char *arg,double *value,char *seen,int size){
+    static const char *const bar[3]={"health","magicka","fatigue"};char a[24],b[24];int row;
+    switch(cond){
+%s    }
+    return 0;
+}
+int main(void){
+    char seen[128];double v;int k,full=0,below=0;
+    aw_character.valid=1;
+    for(k=1;k<=6000;k++){       /* every maximum from a tenth up, whole and with its fraction */
+        aw_character.maximum[0]=k/10.0f;aw_character.current[0]=aw_character.maximum[0];
+        if(value(AW_EXEC_W_HEALTH,"%%",&v,seen,sizeof seen) && v==100)full++;
+        aw_character.current[0]=aw_character.maximum[0]-.05f;
+        if(value(AW_EXEC_W_HEALTH,"%%",&v,seen,sizeof seen) && v<100)below++;
+    }
+    printf("full %%d below %%d\\n",full,below);
+    aw_character.maximum[1]=60;aw_character.current[1]=28;
+    k=value(AW_EXEC_W_MAGICKA,"%%",&v,seen,sizeof seen);printf("%%d %%.3f %%s\\n",k,v,seen);
+    k=value(AW_EXEC_W_MAGICKA,"",&v,seen,sizeof seen);printf("%%d %%.3f %%s\\n",k,v,seen);
+    k=value(AW_EXEC_W_FATIGUE,"%%",&v,seen,sizeof seen);printf("%%d %%s\\n",k,seen);
+    return 0;
+}
+""" % (number[:number.index('\n}\n') + 3], bars)
+        with tempfile.TemporaryDirectory() as tmp:
+            c, exe = Path(tmp) / 'bars.c', Path(tmp) / 'bars'
+            c.write_text(source, encoding='latin-1')
+            subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', *UBSAN, '-I' + str(SRC), str(c), '-o', str(exe)], check=True)
+            out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
+        self.assertEqual(out, ['full 6000 below 6000', '1 46.667 magicka 28 of 60', '1 28.000 magicka 28 of 60',
+                               '0 fatigue 0 of 0'])
+
     def test_a_map_load_is_no_death(self):
         # EXEC-DEATH-EVENT-ON-MAP-LOAD-73: while a map loads the client is not spawned and its new edict's health is 0
         # (a door-less load sets it from aw_character later); the death event waits for the spawn, or a script's

@@ -90,5 +90,6 @@ Family: Morrowind editions, archives and inputs (`game-data-editions`). The buil
 - [INPUT-TRANSFER-ZIPS-25](INPUT-TRANSFER-ZIPS-25.md): The input preflight refused a game folder with two differently cased transfer ZIPs beside its Video folder
 - [MWAD-READER-CHECKS-35](MWAD-READER-CHECKS-35.md): Data readers: missing length checks, duplicate FRMR, diverging master lists, lock key
 - [MWAD-STRING-DECODE-35](MWAD-STRING-DECODE-35.md): Data readers decode record strings four different ways
+- [SEYDA-AUTHORED-COLLISION-BASE-ARCHIVE-79](SEYDA-AUTHORED-COLLISION-BASE-ARCHIVE-79.md): Seyda Neen's original collision meshes are looked up in the base game's archive only
 
 <!-- END GENERATED CATEGORY -->

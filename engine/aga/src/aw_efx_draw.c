@@ -10,7 +10,9 @@
  * parts, the nearest rows' sprites and the thrown rows', each by either rule as if drawn alone, and draws them together
  * far to near. A sprite with a see-through table (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72:
  * the smoke's and the steam's puffs) writes, where its frame has a texel, the table's entry for the colour behind it:
- * the same pixels visited, one more read each. No engine state: the view, the table and the budget come in. */
+ * the same pixels visited, one more read each. The haze of the mist statics (MIST-STATIC-WHITE-SCREEN-79, aw_efx.h) is
+ * scattered single pixels through such a table (blit_haze). No engine state: the view, the table and the budget come
+ * in. */
 #include <string.h>
 #include "aw_efx.h"
 
@@ -45,6 +47,62 @@ static int place(const aw_efx_table_t *t,aw_efx_sprite_t *s,const aw_efx_view_t 
     return 1;
 }
 
+/* MIST-STATIC-WHITE-SCREEN-79: 0 to 255 in a fixed order without a pattern: where in its run a haze pixel stands, and
+ * the cover it asks for */
+static const unsigned char scatter[256]={
+    105,220,192,76,153,221,2,165,246,130,151,98,9,223,215,43,114,210,100,147,218,49,174,122,
+    242,26,148,222,54,57,201,6,227,241,78,139,150,213,71,82,252,193,194,236,101,111,159,25,
+    21,167,73,30,163,170,46,145,208,226,154,18,212,231,118,206,255,55,237,83,127,107,70,232,
+    202,249,190,59,200,195,217,228,187,134,138,144,106,155,224,77,108,216,136,240,180,239,19,34,
+    142,42,196,38,146,96,131,113,103,35,198,234,133,251,129,203,91,245,85,90,86,173,243,233,
+    95,14,99,0,157,33,75,11,225,197,60,64,65,48,207,115,67,110,72,32,168,50,120,235,
+    17,175,188,172,171,13,137,22,121,36,186,143,214,63,230,52,164,238,254,205,58,1,3,166,
+    31,109,4,92,140,156,182,161,132,229,128,40,162,135,5,87,204,219,53,80,37,12,93,141,
+    179,169,149,8,244,45,68,119,81,178,56,88,69,102,47,250,29,160,24,117,15,20,191,116,
+    189,184,84,247,181,10,124,199,66,27,97,23,209,158,94,176,211,123,104,44,79,183,125,248,
+    28,51,7,253,16,39,126,177,185,62,61,41,152,89,112,74};
+/* a haze sprite (aw_efx.h): one pixel of every run of 2 (twice as many a level THIN) along each line, at the run's own
+ * scattered place, tinted when the cover there, by the share its depth leaves, passes that place's own threshold. The
+ * places and thresholds belong to the screen, so the dots stand still as the sprite moves; a level halves the pixels
+ * visited without a pattern of lines. No multiplication a pixel (ALONG, CUT: 68040). */
+#define HAZE_RUN_BITS AW_EFX_LEVELS        /* the last level's run, 128 pixels */
+static unsigned long blit_haze(const aw_efx_table_t *t,const aw_efx_sprite_t *s,const aw_efx_view_t *v,
+                               unsigned long *visited)
+{
+    const aw_efx_frame_t *f=&t->frame[s->frame];
+    int x,y,x0,x1,y0,y1,i,run,start,at,bits=s->thin+1,mask,izi,share,sw=s->x1-s->x0,sh=s->y1-s->y0;
+    long sstep,tstep,tv,sv,sv0,along[1<<HAZE_RUN_BITS];short cut[AW_EFX_HAZE_COVER+1];const short *zrow;
+    unsigned long written=0,seen=0;const unsigned char *src,*see=s->blend;unsigned char c,*row;
+    if(!see || bits<1 || bits>HAZE_RUN_BITS)return 0;
+    mask=(1<<bits)-1;
+    x0=s->x0<v->left?v->left:s->x0;x1=s->x1>v->right+1?v->right+1:s->x1;
+    y0=s->y0<v->top?v->top:s->y0;y1=s->y1>v->bottom+1?v->bottom+1:s->y1;
+    izi=(int)(s->zi*0x8000);share=AW_EfxHazeShare(s->zi);
+    sstep=((long)f->width<<16)/sw;tstep=((long)f->height<<16)/sh;
+    /* the way along the frame of each place in a run; a cover's dots: drawn where the threshold is under CUT */
+    for(i=0,sv=0;i<=mask;i++,sv+=sstep)along[i]=sv;
+    for(i=0,at=15;i<=AW_EFX_HAZE_COVER;i++,at+=share)cut[i]=(short)(at>>4);
+    start=x0>>bits;sv0=(long)((start<<bits)-s->x0)*sstep+(sstep>>1);
+    for(y=y0;y<y1;y++){
+        tv=(long)(y-s->y0)*tstep+(tstep>>1);
+        src=f->pixels+(tv>>16)*f->width;
+        row=v->buffer+y*v->rowbytes;zrow=v->zbuffer?v->zbuffer+y*v->zwidth:NULL;
+        at=scatter[y&255];
+        for(run=start,sv=sv0;(run<<bits)<x1;run++,sv+=sstep<<bits){
+            i=scatter[(at+run)&255]&mask;x=(run<<bits)+i;
+            if(x<x0 || x>=x1)continue;
+            seen++;
+            c=src[(sv+along[i])>>16];
+            if(c==AW_EFX_HOLE || cut[c]<=scatter[(at+run+101)&255])continue;
+            if(zrow && zrow[x]>izi)continue;
+            row[x]=see[row[x]];
+            written++;
+        }
+    }
+    *visited+=seen;
+    return written;
+}
+
 /* one sprite: its frame over its square, thinned by its level THIN (aw_efx.h AW_EFX_LEVELS: 0 all, 1 a checker of half,
  * 2 every other row's half, 3 to 6 rows of every 2nd to 8th line and every 4th to 8th pixel, each kept row's start
  * staggered on the screen, so the pattern stands still as the sprite moves) */
@@ -54,6 +112,7 @@ static unsigned long blit(const aw_efx_table_t *t,const aw_efx_sprite_t *s,const
     int x,y,x0,x1,y0,y1,step,izi,fw=f->width,fh=f->height,sw=s->x1-s->x0,sh=s->y1-s->y0,rows=0,cols=0;
     long sstep,tstep,sv,tv;unsigned long written=0,seen=0;
     unsigned char c,*row;const unsigned char *src,*see=s->blend;
+    if(s->haze)return blit_haze(t,s,v,visited);             /* MIST-STATIC-WHITE-SCREEN-79 */
     x0=s->x0<v->left?v->left:s->x0;x1=s->x1>v->right+1?v->right+1:s->x1;
     y0=s->y0<v->top?v->top:s->y0;y1=s->y1>v->bottom+1?v->bottom+1:s->y1;
     izi=(int)(s->zi*0x8000);

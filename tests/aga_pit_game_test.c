@@ -40,6 +40,7 @@ int AW_InventoryRead(const char *id,aw_inventory_item_t *out){
 }
 static int heard(int key){char k[8];snprintf(k,sizeof(k),"k%d ",key);return strstr(played,k)!=NULL;}
 static int opened,armed,recording,debug_open,asks;
+static int no_port,tries;static long speed;   /* the serial port cannot be opened; the opens asked for, and the last one's speed */
 static unsigned long serial=1;
 /* the engine's question (aw_msgbox.c AW_MsgBoxAsk), as it behaves: a new one or a close answers the shown one 0 */
 static const char *ask_text;static const char *const *ask_buttons;static int ask_count;
@@ -56,6 +57,7 @@ static unsigned char tx[96],rx[96];
 cmd_source_t cmd_source=src_command;
 aw_combat_settings_t aw_combat_settings;
 int AW_PitGameMove(usercmd_t *cmd,int attack);
+void AW_PitDisconnect(void);
 int AW_ExecActive(void){return 0;}
 int AW_RecorderActive(void){return recording;}
 int AW_RemoteLogging(void){return 0;}
@@ -87,7 +89,7 @@ int AW_CombatLoadout(const char *n,aw_fighter_t *f,char *s){
     f->health=f->health_max=10;f->fatigue=f->fatigue_max=50;
     memset(f->damage,10,sizeof(f->damage));return 1;
 }
-int AW_PitSerialOpen(void){assert(!opened);return opened=1;}
+int AW_PitSerialOpen(long baud){assert(!opened);tries++;speed=baud;return opened=!no_port;}
 void AW_PitSerialClose(void){opened=0;}
 int AW_PitSerialRead(unsigned char *dst,int cap){
     int n=rx[0];assert(opened && cap>=n);memcpy(dst,rx+1,n);rx[0]=0;return n;
@@ -95,12 +97,9 @@ int AW_PitSerialRead(unsigned char *dst,int cap){
 int AW_PitSerialWrite(const unsigned char *b,int n){
     assert(opened && n<96 && !tx[0]);tx[0]=(unsigned char)n;memcpy(tx+1,b,n);return n;
 }
-static void endpoint(int host,int input,int output,int visitor){
-    edict_t *p=&edicts[1];int i,finished=0,sent=0,received=0;
-    float stopped[3],now[3],most[3],fraction,alpha;
-    int winner=host!=visitor,swung=0,walked=0,weapon=0,frame,at_death=0;char id[64],model[64];
-    aw_character_t before;static qsocket_t q;
-    usercmd_t cmd;
+/* a local game with its player, as both the duel and the lonely one start from */
+static void campaign(void){
+    edict_t *p=&edicts[1];static qsocket_t q;
     cls.signon=SIGNONS;cls.state=ca_connected;cls.netcon=&q;
     pr_strings=strings;vid.width=320;vid.height=200;key_dest=key_game;
     sv.active=1;sv.edicts=edicts;svs.maxclients=1;svs.clients=&client;client.edict=p;
@@ -114,10 +113,31 @@ static void endpoint(int host,int input,int output,int visitor){
     aw_combat_settings.fFatigueAttackBase=2;aw_combat_settings.fKnockDownMult=100;
     aw_hand_weapon_item=own_weapon;aw_hand_block_item=own_shield;aw_combat_enemy_bar=own_bar;
     AW_ArenaInit();
+}
+static void endpoint(int host,int input,int output,int visitor){
+    edict_t *p=&edicts[1];int i,finished=0,sent=0,received=0;
+    float stopped[3],now[3],most[3],fraction,alpha;
+    int winner=host!=visitor,swung=0,walked=0,weapon=0,frame,at_death=0;char id[64],model[64];
+    aw_character_t before;
+    usercmd_t cmd;
+    campaign();
     /* refused before any question: the debug console armed, or its link not yet shut, or the recorder on */
     have_pit=1;have_floor=1;armed=1;run("aw_pit host");assert(!asks && !enters);armed=0;
     debug_open=1;run("aw_pit join");assert(!asks && !enters);debug_open=0;
     recording=1;run("aw_pit host");assert(!asks && !enters);recording=0;
+    assert(baud_cvar && baud_cvar->archive && baud_cvar->value==38400 && AW_PitBaud()==38400);
+    baud_cvar->value=9600;assert(AW_PitBaud()==9600);baud_cvar->value=57600;assert(AW_PitBaud()==38400);   /* never another */
+    baud_cvar->value=19200;assert(AW_PitBaud()==19200);baud_cvar->value=38400;
+    /* MULTIPLAYER-ARENA-DUEL-76: the same guards in words, for the menu's page; asking opens, enters and asks nothing.
+     * A command the page gave and a guard stops (it changed in between) goes back to the page with the reason */
+    p->v.health=50;assert(!AW_ArenaRefusal(1) && !AW_ArenaRefusal(0));
+    armed=1;assert(refused(1,"serial debug link") && !AW_ArenaRefusal(0));
+    menu_asked=1;run("aw_pit host");assert(menu_returns==1 && menu_why && strstr(menu_why,"serial debug link") && !asks);
+    armed=0;debug_open=1;assert(refused(1,"serial debug link"));debug_open=0;
+    recording=1;assert(refused(1,"recording"));recording=0;
+    have_pit=0;assert(refused(1,"no Arena Pit"));have_pit=1;
+    p->v.health=0;assert(refused(1,"You are dead"));p->v.health=50;
+    assert(!asks && !tries && !enters && menu_returns==1);menu_returns=0;
     /* the warning, word for word, Cancel first (the default) */
     run(host?"aw_pit host":"aw_pit join");
     assert(asks==1 && ask_count==2 && !enters && !opened && !strcmp(ask_buttons[0],"Cancel") &&
@@ -128,6 +148,18 @@ static void endpoint(int host,int input,int output,int visitor){
         "computers back on and restart the game."));
     assert(ask_valid && ask_valid());
     answer(0);assert(!enters && !opened && strstr(printed,"cancelled"));               /* Cancel or Esc */
+    assert(!menu_returns);                                                             /* typed: no menu opens */
+    /* the same from the menu's page: the same warning, Cancel selected; Cancel is the page again with nothing over it;
+     * Cable connected where the port does not open is the page with the reason, the game as it was; from the console
+     * the reason is a line */
+    menu_asked=1;run(host?"aw_pit host":"aw_pit join");assert(asks==2 && ask_valid() && !strcmp(ask_buttons[0],"Cancel"));
+    answer(0);assert(menu_returns==1 && !menu_why && !tries && !enters);
+    no_port=1;menu_asked=1;run(host?"aw_pit host":"aw_pit join");baud_cvar->value=19200;answer(1);
+    assert(tries==1 && speed==19200 && !enters && !opened && !AW_ArenaActive() && menu_returns==2 &&
+           menu_why && strstr(menu_why,"serial.device") && strstr(menu_why,"Your game is unchanged"));
+    run(host?"aw_pit host":"aw_pit join");answer(1);
+    assert(tries==2 && !enters && menu_returns==2 && strstr(printed,"could not be opened"));
+    no_port=0;baud_cvar->value=38400;asks=1;tries=0;
     /* the game changes while it is shown: withdrawn, and a late Cable connected does nothing */
     run(host?"aw_pit host":"aw_pit join");assert(asks==2);
     strcpy(sv.name,"other");assert(!ask_valid());answer(1);assert(!enters && !opened);sv.name[0]=0;
@@ -136,12 +168,16 @@ static void endpoint(int host,int input,int output,int visitor){
     /* replaced by a new command: the first answered Cancel, the new one stands */
     run("aw_pit join");run(host?"aw_pit host":"aw_pit join");assert(asks==5 && !enters);
     AW_MsgBoxAskClose();assert(!ask_chosen && !enters);                                  /* a disconnect closes it */
+    menu_asked=1;menu_leaves=0;run("aw_pit host");AW_PitDisconnect();asks--;
+    assert(!ask_chosen && !enters && menu_returns==2 && menu_leaves==1);                 /* and no menu opens then */
     /* the Pit's own files missing: refused at the answer, nothing taken */
     have_pit=0;run(host?"aw_pit host":"aw_pit join");answer(1);assert(!enters && !opened && strstr(printed,"Missing"));
     have_pit=1;
     /* a retry: Cable connected */
+    menu_asked=visitor;tries=0;baud_cvar->value=visitor?19200:38400;
     run(host?"aw_pit host":"aw_pit join");assert(asks==7 && !opened);answer(1);
-    assert(enters==1 && !strcmp(entered_map,"vai000") && !opened);
+    assert(enters==1 && !strcmp(entered_map,"vai000") && !opened && tries==1 && menu_returns==2);   /* tried, and shut */
+    baud_cvar->value=visitor?38400:19200;   /* set in the console now: for the next duel, not this one */
     strcpy(sv.modelname,"maps/vai000.bsp");spawn_scene("vai000");AW_ArenaSpawn(p);
     assert(AW_ArenaActive() && !opened);
     /* one duel of the two starts its map again before the cable opens (the console's restart): the room and its spawn
@@ -180,6 +216,9 @@ static void endpoint(int host,int input,int output,int visitor){
         assert(AW_PitGameMove(&cmd,(i>=40 && i<103) || (host!=visitor && i>=110)));
         aw_hud_hidden=i==30;draw();                          /* the hidden HUD: no line of the fight */
         assert(i!=30 || !drawn[0]);if(arm_busy)arm_busy--;
+        if(!i)assert(tries==2 && speed==(visitor?19200:38400) && strstr(drawn,visitor?"Serial speed 19200 baud":"Serial speed 38400 baud") &&
+                     strstr(drawn,"Both players need the same speed"));   /* waiting: the speed this end opened with */
+        assert(refused(1,"already open"));
         /* the rival's frames: walking to the middle, a swing seen by the one who is hit, the fall by the winner */
         frame=(int)edicts[5].v.frame;assert(frame>=0 && frame<31);
         if(frame>=4 && frame<10)walked++;
@@ -231,6 +270,25 @@ static void endpoint(int host,int input,int output,int visitor){
     assert(aw_hand_weapon_item(&weapon,model) && weapon==1 && !strcmp(model,"own dagger"));
     close(input);close(output);
 }
+/* A duel whose partner never answers, and one whose port fails when it is opened after the map: each says what is wrong,
+ * the first with the speed to check at both ends, and Escape goes back to the game. */
+static void alone(void){
+    edict_t *p=&edicts[1];int i,round;usercmd_t cmd;
+    campaign();p->v.health=50;have_pit=have_floor=1;memset(&cmd,0,sizeof(cmd));baud_cvar->value=19200;
+    for(round=0;round<2;round++){
+        menu_asked=1;run("aw_pit join");answer(1);assert(enters==round+1 && !menu_returns);
+        strcpy(sv.modelname,"maps/vai000.bsp");spawn_scene("vai000");AW_ArenaSpawn(p);
+        no_port=round;
+        for(i=0;i<700 && !strstr(drawn,"Esc to return");i++){
+            realtime+=.05;assert(AW_PitGameMove(&cmd,0));draw();tx[0]=0;
+        }
+        if(round)assert(i==1 && !opened && strstr(drawn,"Cannot open serial.device unit 0") && !strstr(drawn,"Serial speed"));
+        else assert(i>=600 && strstr(drawn,"Lost peer") && strstr(drawn,"Serial speed 19200 baud") &&
+                    strstr(drawn,"Both players need the same speed"));
+        assert(AW_ArenaKey(K_ESCAPE,1) && leaves==round+1);AW_ArenaEnd();assert(!opened && !AW_ArenaActive());no_port=0;
+        sv.name[0]=0;drawn[0]=0;
+    }
+}
 static void duel(int visitor){
     int a[2],b[2],status;pid_t pid;
     assert(!pipe(a) && !pipe(b));pid=fork();assert(pid>=0);
@@ -243,6 +301,11 @@ int main(void){
     for(visitor=0;visitor<2;visitor++){
         pid_t pid=fork();assert(pid>=0);
         if(!pid){duel(visitor);_exit(0);}
+        assert(waitpid(pid,&status,0)==pid && WIFEXITED(status) && WEXITSTATUS(status)==0);
+    }
+    {
+        pid_t pid=fork();assert(pid>=0);
+        if(!pid){alone();_exit(0);}
         assert(waitpid(pid,&status,0)==pid && WIFEXITED(status) && WEXITSTATUS(status)==0);
     }
     puts("PASS two local Arena clients, live menus for either player, melee, matching result, closed ports, return");return 0;

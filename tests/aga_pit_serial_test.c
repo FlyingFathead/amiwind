@@ -13,6 +13,8 @@ static int live, opened, allocated, fail, opens, closes, aborts;
 static int pending[2], ready[2], hold, injected, short_write, over_read;
 static unsigned char wire[512];
 static int avail;
+static long speed = 38400;   /* what SDCMD_SETPARAMS must carry */
+static int params;          /* how often it was sent */
 
 static int index_of(struct IORequest *r)
 {
@@ -69,7 +71,8 @@ void CloseDevice(struct IORequest *io)
 signed char DoIO(struct IORequest *io)
 {
     assert(!index_of(io) && rx.IOSer.io_Command == SDCMD_SETPARAMS);
-    assert(rx.io_SerFlags == SERF_XDISABLED && rx.io_Baud == 38400);
+    assert(rx.io_SerFlags == SERF_XDISABLED && rx.io_Baud == (unsigned long)speed);
+    ++params;
     assert(rx.io_StopBits == 1 && rx.io_ReadLen == 8 && rx.io_WriteLen == 8);
     return fail == 5;
 }
@@ -132,11 +135,25 @@ int main(void)
     assert(AW_PitSerialRead(in, 1) == -1 && AW_PitSerialWrite(out, 2) == -1);
     AW_PitSerialClose();
     for (fail = 1; fail <= 5; ++fail) {
-        assert(!AW_PitSerialOpen());
+        assert(!AW_PitSerialOpen(speed));
         balanced();
     }
     fail = 0;
-    assert(AW_PitSerialOpen() && !AW_PitSerialOpen());
+    /* MULTIPLAYER-ARENA-DUEL-76: the speed the caller gives is the one the port is set to, 8N1, once for each open; an
+     * open port keeps it whatever is asked afterwards; any other speed opens nothing */
+    {
+        static const long good[] = {19200, 9600, 38400}, bad[] = {0, 1, -38400, 57600, 115200};
+        for (i = 0; i < 5; ++i) assert(!AW_PitSerialOpen(bad[i]) && opens == closes);
+        for (i = 0; i < 3; ++i) {
+            speed = good[i];
+            params = 0;
+            assert(AW_PitSerialOpen(speed) && params == 1 && rx.io_Baud == (unsigned long)speed);
+            assert(!AW_PitSerialOpen(good[(i + 1) % 3]) && params == 1 && rx.io_Baud == (unsigned long)speed);
+            AW_PitSerialClose();
+            balanced();
+        }
+    }
+    assert(AW_PitSerialOpen(speed) && !AW_PitSerialOpen(speed));
     assert(AW_PitSerialWrite(out, 97) == -1 && AW_PitSerialWrite(NULL, 1) == -1);
     assert(AW_PitSerialWrite(out, 0) == -1 && AW_PitSerialRead(in, -1) == -1);
     assert(AW_PitSerialRead(in, 0) == 0 && AW_PitSerialRead(in, 2) == 0);
@@ -171,7 +188,7 @@ int main(void)
         short_write = i == 3;
         over_read = i == 4;
         avail = 5;
-        assert(AW_PitSerialOpen());
+        assert(AW_PitSerialOpen(speed));
         assert(AW_PitSerialWrite(out, 96) == 96);
         assert(AW_PitSerialRead(in, 5) == -1);
         assert(AW_PitSerialWrite(out, 96) == -1);
@@ -179,7 +196,7 @@ int main(void)
         balanced();
     }
     hold = CMD_WRITE;
-    assert(AW_PitSerialOpen());
+    assert(AW_PitSerialOpen(speed));
     assert(AW_PitSerialWrite(out, 96) == 96);
     return 0; /* The adapter's exit hook must close before balanced(). */
 }

@@ -633,8 +633,11 @@ static void every_entry_translates(void){
        !strcmp(bar1+1,"soulgem")?" soulgem":   /* ENCHANTING-61: the inventory command's soul gem words */
        (!strcmp(bar1+1,"set race") || !strcmp(bar1+1,"set playerrace"))?" playerrace":
        !strcmp(bar1+1,"pan cam")?" pan":
+       !strcmp(bar1+1,"goto roads")?" roads":         /* WALK-STUCK-NEAREST-ROAD-77: dbg goto's settings of its plans over the
+                                                       * roads, kept */
        !strcmp(bar1+1,"goto waypoint")?" waypoint":   /* DBG-READMAP-ROUTE-77: dbg goto's waypoint word, kept */
        !strcmp(bar1+1,"combat hit")?" hit":   /* PLAYER-READY-MOVEMENT-39: the test blow, its own row */
+       !strcmp(bar1+1,"combat ways")?" ways":   /* ARCHER-WAITS-UNDER-PLAYER-79: the ways over a room's path grid */
        !strcmp(bar1+1,"combat melee")?" melee":"");   /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the hit mode, its own row */
   /* DBG-SUPERSPEED-62: the camera and cast words keep their own word; a bare switch with a state gets the other
    * value (every setting reads 0 here: "1" for a setting, "on" for a command); fog rule / cut groups flip a bit */

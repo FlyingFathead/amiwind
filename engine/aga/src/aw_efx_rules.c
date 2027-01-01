@@ -266,7 +266,7 @@ int AW_EfxEmitTurned(const aw_efx_table_t *t,int design,const float at[3],const 
         long u=(long)(clock*d->fps);
         if(u<0)u=-u;
         out[0].org[0]=at[0];out[0].org[1]=at[1];out[0].org[2]=at[2];
-        out[0].kind=d->kind;out[0].blend=NULL;
+        out[0].kind=d->kind;out[0].blend=NULL;out[0].haze=0;
         out[0].width=d->width*AW_EFX_LOCAL*scale;
         out[0].frame=d->frame0+(int)((u+(seed&255))%d->frames);
         return 1;
@@ -278,7 +278,7 @@ int AW_EfxEmitTurned(const aw_efx_table_t *t,int design,const float at[3],const 
         aw_efx_sprite_t *s=&out[n];
         if(d->moves){
             w=efx_moving(d,at,dir,turn,scale,clock,seed,i,count,s->org);
-            s->frame=d->frame0;s->width=w;s->kind=d->kind;s->blend=NULL;
+            s->frame=d->frame0;s->width=w;s->kind=d->kind;s->blend=NULL;s->haze=0;
             if(w>0)n++;
             continue;
         }
@@ -299,7 +299,7 @@ int AW_EfxEmitTurned(const aw_efx_table_t *t,int design,const float at[3],const 
             s->org[2]=at[2]+dir[2]*age*rise;
             s->frame=d->frame0;
         }
-        s->width=w;s->kind=d->kind;s->blend=NULL;
+        s->width=w;s->kind=d->kind;s->blend=NULL;s->haze=0;
         if(w>0)n++;
     }
     return n;
@@ -335,4 +335,56 @@ float AW_EfxDotDepth(const aw_efx_design_t *d,float scale,float xscale,float ysc
     if(!d || !d->moves || !d->dot || !(scale>0))return 0;
     across=xscale>yscale*d->tall?xscale:yscale*d->tall;
     return (d->width*across+d->travel)*AW_EFX_LOCAL*scale;
+}
+
+/* ---- MIST-STATIC-WHITE-SCREEN-79: the haze (aw_efx.h) ---- */
+int AW_EfxHazes(const aw_efx_design_t *d)
+{
+    return d && d->kind==AW_EFX_MIST && d->look==AW_EFX_PLUME && d->variant!=0;
+}
+
+/* texel K's share of full cover along a side of SIZE texels, 1 to AW_EFX_HAZE_COVER: full inside the outer quarters */
+static int haze_side(int size,int k)
+{
+    int m=k<size-1-k?k:size-1-k,e=(2*m+1)*2*AW_EFX_HAZE_COVER/size;
+    return e>AW_EFX_HAZE_COVER?AW_EFX_HAZE_COVER:e<1?1:e;
+}
+void AW_EfxHazeFrames(aw_efx_table_t *t,unsigned char *spr)
+{
+    /* how many of four bits are set */
+    static const unsigned char bits[16]={0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4};
+    unsigned char four[AW_EFX_SIDE_MAX];int i,f,x,y,k,n,w,h,c;unsigned char *p;
+    if(!t || !spr)return;
+    for(i=0;i<t->designs;i++){
+        if(!AW_EfxHazes(&t->design[i]))continue;
+        /* designs of the same frames share them (tools/effect_kinds.py): turned once */
+        for(k=0;k<i && !(AW_EfxHazes(&t->design[k]) && t->design[k].frame0==t->design[i].frame0);k++);
+        if(k<i)continue;
+        for(f=t->design[i].frame0;f<t->design[i].frame0+t->design[i].frames && f<t->frames;f++){
+            w=t->frame[f].width;h=t->frame[f].height;p=spr+(t->frame[f].pixels-spr);
+            /* FOUR: a column's texels in the four rows y - 1 to y + 2, a bit each; a row is read before it is written */
+            for(x=0;x<w;x++)four[x]=(unsigned char)((p[x]!=AW_EFX_HOLE)<<1 | (h>1 && p[w+x]!=AW_EFX_HOLE));
+            for(y=0;y<h;y++,p+=w){
+                for(x=0;x<w;x++)
+                    four[x]=(unsigned char)((four[x]<<1 | (y+2<h && p[2*w+x]!=AW_EFX_HOLE))&15);
+                for(x=0;x<w;x++){
+                    for(n=0,k=x-1;k<=x+2;k++)if(k>=0 && k<w)n+=bits[four[k]];
+                    c=n*(AW_EFX_HAZE_COVER/16)*haze_side(w,x)*haze_side(h,y)/(AW_EFX_HAZE_COVER*AW_EFX_HAZE_COVER);
+                    p[x]=(unsigned char)(c>0?c:AW_EFX_HOLE);
+                }
+            }
+        }
+    }
+}
+
+int AW_EfxHazeShare(float zi)
+{
+    float s=zi*(AW_EFX_HAZE_NEAR*AW_EFX_HAZE_COVER);
+    return s>=AW_EFX_HAZE_COVER?AW_EFX_HAZE_COVER:s>1?(int)s:1;
+}
+
+void AW_EfxHazeShade(const unsigned char rgb[3],int light,unsigned char out[3])
+{
+    int k,m=light<64?64:light<128?104:light<192?160:232;
+    for(k=0;k<3;k++)out[k]=(unsigned char)(rgb[k]*m>>8);
 }

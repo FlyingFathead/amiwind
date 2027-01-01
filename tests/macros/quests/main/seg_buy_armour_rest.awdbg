@@ -1,0 +1,33 @@
+#% macro 1
+#% what: The end of the armour's purchase from Arrille: the pauldrons and the gauntlets while 33 gold stay in the purse, the page's prices printed again, the conversation closed, the purse read
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% expect: map tradehouse; item gold_001 >= 33; item imperial_chain_cuirass = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the second part of stage armourbuy (quests/main/seg_buy_armour says why these pieces and
+# what the gold floors are): in Arrille's conversation, his topics shown after the last trade. The page's list is printed
+# again after the last purchase: the price he asks for each piece that was left.
+call quests/main/seg_buy_fitting "chitin pauldron - left" 52
+call quests/main/seg_buy_fitting "chitin pauldron - right" 52
+call quests/main/seg_buy_fitting "chitin guantlet - left" 43
+call quests/main/seg_buy_fitting "chitin guantlet - right" 43
+dbg autodialogue guided service:barter
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg barter status
+waitfor line "barter: open: Buy: Arrille (reference 331473), " timeout 10
+dbg barter close
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+player->getitemcount gold_001
+waitfor line "getitemcount gold_001 -> " timeout 10
+dbg screenshot armour-bought
+assert health > 0

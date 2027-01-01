@@ -236,6 +236,7 @@ MACRO_WORDS = 9
 EVENTS = ('messagebox', 'levelup', 'dialogue', 'death', 'arrest')
 OPS = ('<', '<=', '=', '!=', '>=', '>')
 NUMBER_CONDS = ('health', 'magicka', 'fatigue', 'bounty', 'item', 'journal', 'skill', 'attribute')
+BAR_CONDS = ('health', 'magicka', 'fatigue')     # the player's own bars: N% is N percent of their maximum
 NAMED_CONDS = ('item', 'journal', 'skill', 'attribute')   # an id (a skill's or attribute's name) before OP N
 WORD_CONDS = ('map', 'screen', 'line', 'dead', 'alive', 'target')
 
@@ -352,7 +353,7 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     # is the target, and refused otherwise, so it forces no target; dbg autodialogue id opens the conversation without
     # that focus (force-target), as aw_aim, dbg npcs talk and a console activate do. dbg goto waypoint list [WORD ...]
     # [N] only reads the route index, a page at a time (WAYPOINT-LIST-CONSOLE-OVERFLOW-77)
-    (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status)\s*$|waypoint\s+list(\s|$))\S'
+    (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status)\s*$|waypoint\s+list(\s|$)|roads(\s|$))\S'
      r'|^(dbg |aw_)autodialogue id\b', 'waypoint'),
     (r'^(dbg (goto|interact)|aw_goto(_use)?|(dbg |aw_)autodialogue id)\b.*\s(tp|auto)\b', 'teleport'),
     # dbg route play NAME [run] [path] (aw_route play): a recorded way walked again leg by leg by the player's own keys,
@@ -660,16 +661,19 @@ def condition(text, verb, kind):
     last = n - 1
     if c in NUMBER_CONDS:
         named = c in NAMED_CONDS
-        op = words[n - 2] if n >= 2 else ''
-        if n < (5 if named else 4) or (not named and n != 4) or (op not in OPS and op != '==') \
-                or number(words[n - 1]) is None:
+        op, num = words[n - 2] if n >= 2 else '', words[n - 1]
+        share = c in BAR_CONDS and len(num) > 1 and num.endswith('%')     # N%: of the player's own maximum
+        num = num[:-1] if share else num
+        if n < (5 if named else 4) or (not named and n != 4) or (op not in OPS and op != '==') or number(num) is None:
             raise StepError('%s %s' % (verb, ' item and journal take an id (skill and attribute a name), then <, <=, =, '
                                        '!=, >= or >, then a number'
                                        if named else ' health, magicka, fatigue and bounty take <, <=, =, !=, >= or >, '
-                                       'then a number'))
-        rec.update(op=op, number=number(words[n - 1]))
+                                       'then a number (the bars also N%, of their own maximum)'))
+        rec.update(op=op, number=number(num))
+        if share:
+            rec['arg'] = '%'
         if not named:
-            return rec, timeout, None
+            return rec, timeout, rec.get('arg')
         last = n - 3
     elif c not in WORD_CONDS:
         raise StepError('%s: not a condition (loaded, map, screen, line, clock, health, magicka, fatigue, bounty, item, '

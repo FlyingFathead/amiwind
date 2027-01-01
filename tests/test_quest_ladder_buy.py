@@ -135,6 +135,60 @@ class BuyStageTests(unittest.TestCase):
         steps[2:2] = extra
         self.assertEqual(verdict(steps, spec).result(), 'PASS')
 
+    @staticmethod
+    def two_trades(start, end, last_read, first_read=300, reads=True):
+        """The book bought from 300 to 240, then a potion from START to END, the purse read FIRST_READ before the trades
+        and LAST_READ after them (the independent reads of the budget review of 2026-12-31)."""
+        cost = start - end
+        potion = ('barter: buy: done: 1 p_restore_health_q ("Quality Restore Health") from Jobasha (reference 12345) for %d '
+                  'gold (each %d), gold %d -> %d, carried 0 -> 1, the merchant\'s gold 1060 -> %d; the Barter page closed' % (
+                      cost, cost, start, end, 1060 + cost))
+        steps = bought(extra=[('dbg barter buy p_restore_health_q', 'completed', [potion])])
+        if reads:
+            steps.insert(2, ('player->getitemcount gold_001', 'completed', ['getitemcount gold_001 -> %d' % first_read]))
+            steps.append(('player->getitemcount gold_001', 'completed', ['getitemcount gold_001 -> %d' % last_read]))
+        return steps
+
+    TWO = dict(BUY, wares=(('bk_progressoftruth', 1), ('p_restore_health_q', 1)), merchant_gold=1000)
+    KEEPS = dict(TWO, reserve=33)
+
+    def test_the_purse_runs_on_from_trade_to_trade_and_keeps_the_reserve(self):
+        # 300 -> 240 -> 33: one purse, and 33 of it stays
+        v = verdict(self.two_trades(240, 33, 33), self.KEEPS)
+        self.assertEqual(v.result(), 'PASS', v.lines())
+        # 300 -> 240 -> 32: one purse, one gold under the reserve; a stage that names none is not held to one
+        v = verdict(self.two_trades(240, 32, 32), self.KEEPS)
+        self.assertEqual(v.result(), 'FAIL')
+        self.assertIn('a trade left the player 32 gold, under the reserve of 33 this stage keeps', v.result_line())
+        self.assertEqual(verdict(self.two_trades(240, 32, 32), self.TWO).result(), 'PASS')
+
+    def test_a_trade_that_starts_from_a_purse_no_trade_left_fails(self):
+        # 300 -> 240, then 241 -> 33, the reads 300 and 32: the prices add up to the reads and every line to itself
+        for spec in (self.TWO, self.KEEPS):
+            v = verdict(self.two_trades(241, 33, 32), spec)
+            self.assertEqual(v.result(), 'FAIL')
+            self.assertIn('a trade does not start from the player\'s purse of 240 gold that the trade before it left: barter: '
+                          'buy: done: 1 p_restore_health_q', v.result_line())
+
+    def test_the_first_and_the_last_trade_are_held_to_the_independent_reads(self):
+        # both reads one gold off, their difference right: the first trade does not start from the purse read
+        v = verdict(self.two_trades(240, 33, 34, first_read=301), self.TWO)
+        self.assertEqual(v.result(), 'FAIL')
+        self.assertIn('a trade does not start from the player\'s purse of 301 gold that getitemcount read before the trades',
+                      v.result_line())
+        # the read after alone off: the sum already says so
+        v = verdict(self.two_trades(240, 33, 34), self.TWO)
+        self.assertEqual(v.result(), 'FAIL')
+        self.assertIn('the player\'s purse fell by 266 gold (getitemcount 300 -> 34), not by the 267', v.result_line())
+
+    def test_a_reserve_alone_asks_for_the_reads(self):
+        spec = {k: v for k, v in self.KEEPS.items() if k != 'merchant_gold'}
+        self.assertEqual(verdict(self.two_trades(240, 33, 33), spec).result(), 'PASS')
+        self.assertEqual(verdict(self.two_trades(240, 32, 32), spec).result(), 'FAIL')
+        v = verdict(self.two_trades(240, 33, 33, reads=False), spec)
+        self.assertEqual(v.result(), 'FAIL')
+        self.assertIn('the player\'s purse is not read before and after the trades', v.result_line())
+
     def test_the_lines_are_the_words_own(self):
         # the verdict reads the lines the word prints: the pattern the engine's rules write (aw_barter_rules.c)
         rules = (ROOT / 'engine' / 'aga' / 'src' / 'aw_barter_rules.c').read_text(encoding='utf-8')

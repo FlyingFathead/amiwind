@@ -380,6 +380,12 @@ def bridge_export():
     return folder, index, mi, model, np.array(v, float), np.array(f)
 
 
+def table_rows(pieces):
+    """A piece table's pieces (chim.placed_clip.table_pieces) to compare: their planes and corners to a hundredth"""
+    return sorted((tuple(round(v, 2) for plane in planes for v in plane),
+                   tuple(round(v, 2) for corner in corners for v in corner)) for planes, corners, _, _ in pieces)
+
+
 def bridge_table(rule, profile):
     """The bridge's piece table as the room converts it (chim.placed.variant_unit_placed with the room's settings, the
     placement of BRIDGE_REF), its convex pieces made plates by RULE in mesh_geometry.roof_plates's place"""
@@ -487,30 +493,41 @@ class HallOfCentrifugeBridgeRoof(unittest.TestCase):
     def test_the_route_from_the_ramp_finds_the_door_beyond_the_bridge(self):
         # the engine's local route planner (aw_localroute.c, test_local_route_world.Planner, plans one after the other
         # as the LOCAL stage makes them) over the room as the engine traces it (RoomTableScene), the bridge's four
-        # placements here (one store model) by the build's table, by the rule judged on the pieces' own faces, and by
+        # placements here (one store model) as the build has them, by the rule judged on the pieces' own faces, and by
         # the rule against the whole mesh: from where the v0.0.76-dev2 walk stopped on the ramp (ex_dwrv_wall40,
         # reference 468521) to the load door beyond the bridge (door_dwrv_load00, reference 369589: the middle of its use
-        # box, the box's middle over its bottom), within a door's stop (aw_interact.c). The ramp by the build's table
-        # (as built: its top 1.2 to 6.5 under its authored triangles, so the step onto the deck is 8.52 to 10.89, past
-        # the step move's 8.5; ROOM-WALL40-CONVEX-SINKS-RAMP-TOP-76) or as the tree converts it now (its room plates,
-        # config/collision-room-plates.json; tests/test_local_route_walk.py tree_tables). Up to v0.0.76-dev3 the planner
-        # found the way over the as-built ramp's lip, which the walk then refused (LOCALROUTE-LIP-BETWEEN-POINTS-76).
+        # box, the box's middle over its bottom), within a door's stop (aw_interact.c). The ramp as the tree converts it
+        # (its room plates, config/collision-room-plates.json; tests/test_local_route_walk.py tree_tables) or by the
+        # convex conversion it had without them (its top 1.2 to 6.5 under its authored triangles, so the step onto the
+        # deck is 8.52 to 10.89, past the step move's 8.5; ROOM-WALL40-CONVEX-SINKS-RAMP-TOP-76), made here from the
+        # room's export. Up to v0.0.76-dev3 the planner found the way over that ramp's lip, which the walk then refused
+        # (LOCALROUTE-LIP-BETWEEN-POINTS-76).
+        # The room as built: which ramp and which bridge it holds is read off its own piece tables, plane by plane. Every
+        # build since v0.0.76 holds the ramp's plates and the bridge judged against the whole mesh, both as the tree
+        # converts them, and its way is found; one before holds the convex ramp, and has none. A build with any other
+        # ramp, or the plates beside another bridge, fails here: nothing says what its way should be. Until v0.0.79 this
+        # took every build's own ramp for the convex one and asked that no way be found over it, in two of the four rows.
         import mesh_geometry as mg
         import room_roof
         from chim.cut import source_ref
+        from chim.interior import room_hollow_bevels, room_settings
         from chim.placed_clip import PlacedTable, table_pieces
         from chim.room_records import installed_room
-        from test_local_route_walk import RAMP, tree_tables
+        from prepare_mesh_bsp import rock_profile
+        from test_local_route_walk import RAMP, room_lump, tree_tables
         from test_local_route_world import DOOR_STOP, Planner, RoomWorld, build, flat, local
         stall = (-219.0, 656.0, 356.0)
         lo, hi = (-235.18170, 970.24778, 383.50476), (-166.18170, 977.97047, 436.50476)
         goal = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] - MINS[2])
-        _, _, _, model, _, _ = bridge_export()
+        folder, index, _, model, _, _ = bridge_export()
         profile = self.profile(model['source'])
         tables, profiles = tree_tables(os.environ['AW_LOCALROUTE_ROOM'], CENTRIFUGE)
         self.assertTrue(profiles[RAMP[1]].get('hollow_collision'), 'the ramp is on the room plates table')
-        ramp_pieces = table_pieces(tables[RAMP[0]])
-        out, ends = [], {}
+        wall = next(m for m in index['models'] if m['source'].replace(chr(92), '/').casefold() == RAMP[1])
+        ramps = {'plates': table_pieces(tables[RAMP[0]]), 'convex': table_pieces(room_lump(
+            folder, index, RAMP[1], next(r for r in index['references'] if r['number'] == RAMP[0]),
+            rock_profile(wall['source'], wall['triangles']), room_hollow_bevels(room_settings(CENTRIFUGE))))}
+        out, ends, stood = [], {}, {}
         with tempfile.TemporaryDirectory() as tmp:
             world = RoomWorld(os.environ['AW_LOCALROUTE_ROOM'], tmp, CENTRIFUGE)
             room = installed_room(world.map)
@@ -521,30 +538,44 @@ class HallOfCentrifugeBridgeRoof(unittest.TestCase):
             ramp = next(k for k, p in enumerate(places) if source_ref(p['ref']) == RAMP[0])
             keep = list(world.baked.places)
             lib = build(tmp)
-            for name, rule, plates in (('as built', None, False), ('own faces', mg.roof_plates, True),
-                                       ('whole mesh, the ramp as built', room_roof.roof_pieces, False),
-                                       ('whole mesh', room_roof.roof_pieces, True)):
+            own = [row[2] for row in keep[ramp][0].pieces]
+            holds = next((k for k in ramps if table_rows(own) == table_rows(ramps[k])), 'neither')
+            deck = table_rows(bridge_table(room_roof.roof_pieces, profile))
+            decks = [table_rows([row[2] for row in keep[k][0].pieces]) == deck for k in at]
+            for name, rule, wall40 in (('as built', None, None), ('own faces', mg.roof_plates, 'plates'),
+                                       ('whole mesh, the ramp convex', room_roof.roof_pieces, 'convex'),
+                                       ('whole mesh', room_roof.roof_pieces, 'plates')):
                 if rule is not None:
                     pieces = bridge_table(rule, profile)
                     for k in at:
                         world.baked.places[k] = (PlacedTable(pieces, places[k]['angles'], places[k]['origin'], MINS,
                                                              MAXS), keep[k][1])
-                if plates:
-                    world.baked.places[ramp] = (PlacedTable(ramp_pieces, places[ramp]['angles'],
+                if wall40:
+                    world.baked.places[ramp] = (PlacedTable(ramps[wall40], places[ramp]['angles'],
                                                             places[ramp]['origin'], MINS, MAXS), keep[ramp][1])
                 planner = Planner(lib, world, out)
                 planner.fmt = local
-                # the stop's height was the as-built ramp's (356.5); the plates hold the box 7 over it (363.5)
+                # the stop's height was the convex ramp's (356.5); the plates hold the box 7 over it (363.5)
                 start = (stall[0], stall[1], world.stand(stall[0], stall[1], stall[2] + 8))
+                stood[name] = start[2]
                 ok, end, _, way = planner.journey(start, goal, DOOR_STOP, name)
                 ends[name] = (ok, flat(end, goal), [tuple(round(c) for c in p) for p in way])
                 world.baked.places[:] = keep
         report = '\n'.join(out + ['%s: %s, ends %.1f from the door, by %s' % (n, 'found' if e[0] else 'no way', e[1],
                                                                                 e[2]) for n, e in ends.items()])
+        plates, convex = stood['whole mesh'], stood['whole mesh, the ramp convex']
+        self.assertGreater(plates - convex, 4., stood)
+        report += ('\nthe build\'s own ramp: %d pieces, the table of: %s; it holds the box at %.1f (plates %.1f, convex '
+                   '%.1f); the bridge against the whole mesh in %d of its 4 places' % (
+                       len(own), holds, stood['as built'], plates, convex, sum(decks)))
         print(report)
-        self.assertFalse(ends['as built'][0], report)
+        self.assertIn(holds, ramps, report)
+        self.assertAlmostEqual(stood['as built'], {'plates': plates, 'convex': convex}[holds], delta=.05, msg=report)
+        if holds == 'plates':
+            self.assertTrue(all(decks), report)
+        self.assertEqual(ends['as built'][0], holds == 'plates', report)
         self.assertFalse(ends['own faces'][0], report)
-        self.assertFalse(ends['whole mesh, the ramp as built'][0], report)
+        self.assertFalse(ends['whole mesh, the ramp convex'][0], report)
         self.assertTrue(ends['whole mesh'][0], report)
         self.assertLessEqual(ends['whole mesh'][1], DOOR_STOP + .01, report)
 

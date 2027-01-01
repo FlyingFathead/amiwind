@@ -23,8 +23,8 @@
  * budget spread over its sprites (AW_EfxDrawKinds, the default) or 0 the frame's budget to the nearest first
  * (AW_EfxDraw, DemoWind's sessions s4 and s6), aw_efx_range 2048 (256 .. 8192), aw_efx_pixels 6000 (1000 .. 64000) the
  * frame's budget of pixels visited, aw_efx_apart 1 the thrown rows apart (below). dbg atmos status prints their lines.
- * Resident: EFX_ROWS rows of 44 bytes; the designs and the frame's EFX_SPRITES sprites once loaded; the puffs'
- * see-through colours (AW_EfxSeeThrough, 4 KB).
+ * Resident: EFX_ROWS rows of 44 bytes; the designs and the frame's EFX_SPRITES sprites once loaded; the puffs' and the
+ * haze's see-through colours (AW_EfxSeeThrough, 6 KB).
  * PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72 (v0.0.72): a row carries the variant of its look (a room row's fifth number,
  * an outdoor row's byte 19, 0 in every row before it), and is drawn with the design of its kind and variant
  * (AW_EfxDesignOf): the mist statics of tombs and caves, the censers and the kept steam have looks of their own; a row
@@ -37,7 +37,12 @@
  * (AW_EfxDrawApart), so the nearest AW_EFX_DRAW_MAX of the other rows emit and draw as with no thrown row in view; a
  * thrown row whose particles show nothing under a pixel is not emitted past the depth where they are (AW_EfxDotDepth).
  * aw_efx_apart 0: every row among the nearest AW_EFX_DRAW_MAX, the rule of before. A row's design is looked up once
- * (EFX_DESIGN_UNKNOWN until the designs are loaded). */
+ * (EFX_DESIGN_UNKNOWN until the designs are loaded).
+ * MIST-STATIC-WHITE-SCREEN-79 (v0.0.79): the mist statics of tombs and caves are drawn as haze (aw_efx.h), scattered
+ * dots in the mist's colour by the room's light at the plume's place, see-through as the puffs. In a CHIM room that is
+ * the light level of the mist's own placement (ChimRoom_RefLight: every mist static is one of its room's placements),
+ * looked up once; elsewhere the actor light at the place (R_PlaceLight), read again every EFX_LIGHT_FRAMES frames. The
+ * player's Night Eye adds to it, as to the room's faces. */
 #include "quakedef.h"
 #include "r_local.h"
 #include "d_local.h"
@@ -50,6 +55,8 @@
 #define EFX_BEHIND 128.0f            /* local units: a row this far behind the view still emits (a plume's reach) */
 #define EFX_SPRITES (2*AW_EFX_SPRITES_MAX)    /* the nearest rows' sprites, then the thrown rows' (aw_efx_apart) */
 #define EFX_DESIGN_UNKNOWN (-2)      /* a row's design not looked up yet (-1: the table has none) */
+#define EFX_LIGHT_FRAMES 32          /* a power of two: a haze row's measured light is read again every so many frames */
+#define EFX_LIGHT_OWN 256            /* a haze row's light from here up: its placement's own level, this added */
 #define EFX_PLACES "world/efxplace.dat"
 #define EFX_PLACE_MAGIC "AWXP"       /* tools/effect_kinds.py PLACE_MAGIC */
 #define EFX_PLACE_ROW 26             /* tools/effect_kinds.py PLACE_ROW */
@@ -65,8 +72,9 @@ extern void (*aw_efx_draw)(void);              /* r_part.c: NULL, none */
 
 /* a row: its place (a room's local units, or outdoors the original's), its turn about the vertical, its scale, its
  * placement's reference (0 none), its kind and the variant of its look (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72: 0 the
- * kind's own design; AW_EfxDesignOf), and that design once looked up */
-typedef struct {float origin[3],c,s,scale;unsigned reference;int kind,variant,seed,design;} efx_row_t;
+ * kind's own design; AW_EfxDesignOf), that design once looked up, and a haze row's light (-1 not read
+ * yet, 0 to 255 measured, EFX_LIGHT_OWN and up its placement's own level) */
+typedef struct {float origin[3],c,s,scale;unsigned reference;int kind,variant,seed;short design,light;} efx_row_t;
 static efx_row_t efx_rows[EFX_ROWS];
 static int efx_count,efx_dropped,efx_room,efx_cell_valid,efx_cell[2];
 static model_t *efx_world;
@@ -85,7 +93,7 @@ static unsigned long efx_thrown_used,efx_dots_past;
 typedef struct {unsigned char rgb[3],used;int built;double last;unsigned char table[3][256];} see_t;
 static see_t sees[AW_EFX_SEE_COLOURS];
 static int see_frame=-1,see_spent;
-static unsigned long efx_waits;                /* the effect kinds' puffs left out while their colour was built */
+static unsigned long efx_waits;                /* the effect kinds' puffs and haze left out while their colour was built */
 
 const unsigned char *AW_EfxSeeThrough(const unsigned char rgb[3],int level)
 {
@@ -129,6 +137,24 @@ static int efx_see_through(const aw_efx_design_t *ds,aw_efx_sprite_t *s,int n)
     return kept;
 }
 
+int ChimRoom_RefLight(unsigned reference);   /* chim/chim_room.c: a room placement's light level, 0 none */
+/* MIST-STATIC-WHITE-SCREEN-79: the plume S of the haze design DS (a mist static) of row R as haze in the room's light at
+ * its place; 1, or 0 while its colour is being built (left out, counted with the puffs) */
+static int efx_haze(efx_row_t *r,const aw_efx_design_t *ds,aw_efx_sprite_t *s)
+{
+    unsigned char shade[3];int level;
+    if(r->light<0 || (r->light<EFX_LIGHT_OWN && !((host_framecount+r->seed)&(EFX_LIGHT_FRAMES-1)))){
+        level=ChimRoom_RefLight(r->reference);
+        r->light=(short)(level>0?EFX_LIGHT_OWN+level:R_PlaceLight(s->org));
+    }
+    level=r->light<EFX_LIGHT_OWN?r->light:R_LevelLight(r->light-EFX_LIGHT_OWN);
+    AW_EfxHazeShade(ds->rgb,level+r_night_eye,shade);
+    s->haze=1;s->blend=AW_EfxSeeThrough(shade,AW_EFX_SEE_66);
+    if(s->blend)return 1;
+    efx_waits++;
+    return 0;
+}
+
 int AW_EfxWorldRule(void) {return aw_efx_rule.value!=0;}
 unsigned long AW_EfxWorldPixels(void)
 {
@@ -165,6 +191,7 @@ static int efx_designs(void)
     }
     fclose(f);fclose(g);
     if(!AW_EfxParse(efx_raw,(unsigned long)size,efx_raw+size,(unsigned long)spr,efx_table,&efx_why)){efx_drop();return 0;}
+    AW_EfxHazeFrames(efx_table,efx_raw+size);      /* MIST-STATIC-WHITE-SCREEN-79 */
     efx_bytes=(unsigned long)size+(unsigned long)spr+(unsigned long)sizeof(aw_efx_table_t)+
               (unsigned long)(EFX_SPRITES*sizeof(aw_efx_sprite_t));
     efx_state=1;efx_why=NULL;
@@ -184,7 +211,7 @@ static void efx_keep(efx_row_t *r)
     if(!efx_row_ok(r))return;
     if(efx_count>=EFX_ROWS){efx_dropped++;return;}
     r->seed=(int)((r->reference*7u+(unsigned)efx_count*13u)&0x7fffu);
-    r->design=EFX_DESIGN_UNKNOWN;
+    r->design=EFX_DESIGN_UNKNOWN;r->light=-1;
     efx_rows[efx_count++]=*r;
 }
 /* the variant of a row's fifth number V (N numbers read): an integer 1 to 255, else 0 the kind's own design (a row
@@ -275,6 +302,7 @@ static int efx_emit(efx_row_t *r,aw_efx_sprite_t *out,int max)
     turn[0]=r->c;turn[1]=r->s;
     m=AW_EfxEmitTurned(efx_table,design,at,dir,turn,r->scale,realtime,r->seed,out,max);
     if(ds->look==AW_EFX_PUFFS)m=efx_see_through(ds,out,m);   /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 */
+    else if(m && AW_EfxHazes(ds))m=efx_haze(r,ds,out);       /* MIST-STATIC-WHITE-SCREEN-79 */
     return m;
 }
 
@@ -373,7 +401,7 @@ void AW_EfxWorldStatus(void)
                AW_EFX_APART_MAX,AW_EFX_SPRITES_MAX,efx_dots_past/f);
     {int k,kept=0,ready=0;
      for(k=0;k<AW_EFX_SEE_COLOURS;k++){kept+=sees[k].used;ready+=sees[k].used && sees[k].built>=512;}
-     Con_Printf("See-through colours of the puffs: %d kept of %d, %d ready; %lu puffs of the effect kinds left out while "
+     Con_Printf("See-through colours of the puffs and the haze: %d kept of %d, %d ready; %lu of the effect kinds left out while "
                 "their colour was built\n",kept,AW_EFX_SEE_COLOURS,ready,efx_waits);
      /* the puffs' width (aw_atmos.c aw_puff_width), for the A/B of the two widths on one image */
      Con_Printf("Puffs: %d x their particle size across (aw_puff_width, saved; 1 the default)\n",AW_EfxPuffWidth());}

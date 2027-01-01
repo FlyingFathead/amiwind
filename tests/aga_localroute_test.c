@@ -603,6 +603,36 @@ static void failed_approach(void){
     AW_LocalFailsClear(&f);
     AW_LocalFailAdd(&f,at,dir,1,100.0);
     assert(AW_LocalFailHit(&f,at,b,100.0+AW_LR_BEING_SECONDS-0.5) && !AW_LocalFailHit(&f,at,b,100.0+AW_LR_BEING_SECONDS));
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: one doorway only. A stop in it closes it to the walk that met it and to the later
+     * ones; a later walk that finds no way forgets the earlier walk's stops, and only those */
+    w.solid[1].y0=-400;   /* the gap at y 40..60 is left */
+    {float mouth[3]={86,50,HZ},in[3]={94,50,HZ};
+    AW_LocalFailsClear(&f);
+    st=plan(a,g,1,8,AW_LR_SIZE0,&f,0);assert(st==AW_LR_FOUND);
+    AW_LocalFailAdd(&f,mouth,dir,0,0);
+    st=plan(a,g,1,8,AW_LR_SIZE0,&f,0);said("one doorway, a stop in it",st);
+    assert(st!=AW_LR_FOUND && s.closed[AW_LR_FAILED]>0);
+    assert(!AW_LocalFailsForget(&f,0) && AW_LocalFailHit(&f,mouth,in,0));   /* this walk's own stop stays */
+    AW_LocalFailsAge(&f);                                                   /* the next walk */
+    st=plan(a,g,1,8,AW_LR_SIZE0,&f,0);
+    assert(st!=AW_LR_FOUND && s.closed[AW_LR_FAILED]>0);                    /* another way is looked for first */
+    AW_LocalFailAdd(&f,at,dir,0,0);
+    assert(AW_LocalFailsForget(&f,0)==1 && !AW_LocalFailHit(&f,mouth,in,0) && AW_LocalFailHit(&f,at,b,0));
+    assert(!AW_LocalFailsForget(&f,0));                                     /* once */
+    /* WALK-STUCK-NEAREST-ROAD-77: put aside by a walk that goes over the roads, an earlier walk's stop is neither looked at nor
+     * forgotten; back again it is as old as it was, and one that came meanwhile is this walk's own */
+    AW_LocalFailsClear(&f);AW_LocalFailAdd(&f,mouth,dir,0,0);AW_LocalFailsAge(&f);
+    assert(AW_LocalFailHit(&f,mouth,in,0));                                 /* an earlier walk's still counts */
+    AW_LocalFailsAside(&f,1);
+    assert(!AW_LocalFailHit(&f,mouth,in,0) && !AW_LocalFailsForget(&f,0));
+    AW_LocalFailAdd(&f,at,dir,0,0);assert(AW_LocalFailHit(&f,at,b,0));
+    AW_LocalFailsAside(&f,0);
+    assert(AW_LocalFailHit(&f,mouth,in,0) && AW_LocalFailHit(&f,at,b,0));
+    assert(AW_LocalFailsForget(&f,0)==1 && !AW_LocalFailHit(&f,mouth,in,0) && AW_LocalFailHit(&f,at,b,0));
+    AW_LocalFailsClear(&f);AW_LocalFailAdd(&f,mouth,dir,1,100.0);AW_LocalFailsAge(&f);
+    assert(!AW_LocalFailsForget(&f,100.0+AW_LR_BEING_SECONDS));             /* a person's, gone by itself: none to forget */
+    st=plan(a,g,1,8,AW_LR_SIZE0,&f,0);said("the same, the earlier walk's stop forgotten",st);assert(st==AW_LR_FOUND);}
+    w.solid[1].y0=-40;
     /* the estimate left counts it on the line, not off it */
     AW_LocalFailsClear(&f);
     AW_LocalFailAdd(&f,at,dir,0,0);
@@ -1548,8 +1578,214 @@ static void ledges(void){
     }
     memset(&lw,0,sizeof(lw));plan_io=&io;
 }
-int main(void){
+/* ---- a line of places (WALK-STUCK-NEAREST-ROAD-77, aw_localroute.h A LINE) ---- */
+static aw_lr_line_t ln;static int ln_calls;
+static int line(const aw_lr_io_t *on,const float (*way)[3],int points,float reach,float level,int walked,int swim){
+    static unsigned char marks[4];
+    memset(marks,(walked?AW_LR_LINE_WALKED:0)|(swim?AW_LR_LINE_SWIM:0),sizeof(marks));
+    long was;
+    AW_LocalLineBegin(&ln,on,way,walked || swim?marks:NULL,points,reach,level);
+    for(ln_calls=0;ln.state==AW_LR_RUNNING;ln_calls++){
+        was=ln.traces;AW_LocalLineRun(&ln,AW_LR_FRAME_TRACES);
+        assert(ln.traces-was<AW_LR_FRAME_TRACES+AW_LR_LINE_PROBES && ln_calls<1000);
+        if(ln.traces-was-AW_LR_FRAME_TRACES>most_over)most_over=ln.traces-was-AW_LR_FRAME_TRACES;
+    }
+    {   /* a step at a time: none takes more than it may, and the line ends the same */
+        aw_lr_line_t one;
+        AW_LocalLineBegin(&one,on,way,walked || swim?marks:NULL,points,reach,level);
+        while(one.state==AW_LR_RUNNING){was=one.traces;AW_LocalLineRun(&one,1);assert(one.traces-was<=AW_LR_LINE_PROBES);}
+        assert(!memcmp(&one,&ln,sizeof(one)));
+    }
+    return ln.state==AW_LR_FOUND;
+}
+#define LINE(w,points) (const float (*)[3])(w),(points)
+#define ON_FLOOR AW_LR_STEP_HEIGHT
+static void line_of_places(void){
+    static const float corner[3][3]={{0,0,HZ},{60,0,HZ},{60,80,HZ}};float a[2][3],b[2][3];
+    /* flat ground, round a corner; the box ends on the last place */
+    world_clear();
+    assert(line(&io,LINE(corner,3),0,ON_FLOOR,0,0) && ln.k==2 && fabs(ln.at[0]-60)<.01f && fabs(ln.at[1]-80)<.01f);
+    assert(ln_calls>1);
+    /* a rope over the second stretch closes it there; gone round, the rest is open */
+    w.ropes=1;w.rope[0].a[0]=40;w.rope[0].a[1]=40;w.rope[0].b[0]=80;w.rope[0].b[1]=40;w.rope[0].z=20;
+    assert(!line(&io,LINE(corner,3),0,ON_FLOOR,0,0) && ln.k==1 && ln.kind==AW_LR_SOLID && ln.blocker==40 && ln.stands);
+    assert(ln.at[1]>20 && ln.at[1]<40 && fabs(ln.from[0]-60)<.01f && fabs(ln.from[1])<.01f && ln.off==0 && !ln.ledge);
+    assert(line(&io,LINE(corner,3),0,ON_FLOOR,1,0)==0);          /* walked the other way or not */
+    AW_LocalLineFrom(&ln,2);assert(ln.state==AW_LR_FOUND);
+    AW_LocalLineBegin(&ln,&io,(const float (*)[3])corner,NULL,3,0,ON_FLOOR);AW_LocalLineFrom(&ln,1);
+    while(AW_LocalLineRun(&ln,AW_LR_FRAME_TRACES)==AW_LR_RUNNING);
+    assert(ln.state==AW_LR_NONE && ln.k==1);
+    /* each way by its own marks: a walk went the second this way, so what lies over it is not looked at, and the first is;
+     * the other way about the first is not and the second closes. Where the last one is open, the line is */
+    {
+        static const unsigned char second[2]={0,AW_LR_LINE_OPEN},first[2]={AW_LR_LINE_OPEN,0},both[2]={1,1};
+        AW_LocalLineBegin(&ln,&io,(const float (*)[3])corner,second,3,0,ON_FLOOR);
+        while(AW_LocalLineRun(&ln,AW_LR_FRAME_TRACES)==AW_LR_RUNNING);
+        assert(ln.state==AW_LR_FOUND && ln.traces>8 && AW_LocalLineMarks(&ln)==0);
+        AW_LocalLineBegin(&ln,&io,(const float (*)[3])corner,first,3,0,ON_FLOOR);
+        while(AW_LocalLineRun(&ln,AW_LR_FRAME_TRACES)==AW_LR_RUNNING);
+        assert(ln.state==AW_LR_NONE && ln.k==1 && ln.kind==AW_LR_SOLID && fabs(ln.from[0]-60)<.01f && fabs(ln.from[1])<.01f);
+        AW_LocalLineBegin(&ln,&io,(const float (*)[3])corner,both,3,0,ON_FLOOR);
+        assert(AW_LocalLineMarks(&ln)==AW_LR_LINE_OPEN && AW_LocalLineRun(&ln,1)==AW_LR_FOUND && !ln.traces);
+    }
+    /* a bridge over a street: the street under it, the deck along it; the street does not lead to a place on the deck
+     * over it, nor the deck's edge down to the street */
+    world_clear();
+    w.solids=1;w.solid[0].kind=1;w.solid[0].stand=1;w.solid[0].x0=40;w.solid[0].x1=160;w.solid[0].y0=-20;w.solid[0].y1=20;
+    w.solid[0].bottom=60;w.solid[0].top=64;
+    a[0][0]=0;a[1][0]=100;b[0][0]=60;b[1][0]=140;a[0][1]=a[1][1]=b[0][1]=b[1][1]=0;a[0][2]=a[1][2]=HZ;b[0][2]=b[1][2]=64+HZ;
+    assert(line(&io,LINE(a,2),0,ON_FLOOR,0,0) && line(&io,LINE(b,2),0,ON_FLOOR,0,0));
+    memcpy(a[1],b[1],sizeof(a[1]));
+    assert(!line(&io,LINE(a,2),0,ON_FLOOR,0,0) && !ln.k && ln.off==-64 && ln.kind==AW_LR_RISE);
+    assert(!line(&io,LINE(a,2),20,AW_LR_LEVEL,0,0) && ln.off==-64 && line(&io,LINE(a,2),20,-1,0,0));
+    memcpy(b[1],b[0],sizeof(b[1]));b[1][0]=0;b[1][2]=HZ;
+    assert(!line(&io,LINE(b,2),0,ON_FLOOR,0,0) && ln.kind==AW_LR_DROP && ln.at[0]>30 && ln.off==0);
+    /* a step the walk takes, up and down; one it does not take, neither way */
+    for(b[0][2]=8;b[0][2]<13;b[0][2]+=4){
+        float up=b[0][2];int k,open;
+        world_clear();w.ground=G_TERRACE;w.ter_x=30;w.ter_h=up;w.ramp_y0=500;w.ramp_y1=501;
+        a[0][0]=0;a[1][0]=60;a[0][2]=HZ;a[1][2]=HZ+up;
+        for(k=0;k<2;k++){
+            open=line(&io,LINE(a,2),0,ON_FLOOR,1,0);
+            assert(open==(up<=AW_LR_STEP_HEIGHT));
+            memcpy(corner[0]==a[0]?a[0]:b[1],a[0],sizeof(a[0]));memcpy(a[0],a[1],sizeof(a[0]));memcpy(a[1],b[1],sizeof(a[1]));
+        }
+    }
+    /* off a dock into the water where a walk swam, never back up the dock: open one way, shut the other */
+    world_clear();w.ground=G_TERRACE;w.ter_x=30;w.ter_h=44;w.ramp_y0=500;w.ramp_y1=501;w.sea=1;w.sea_z=36;
+    a[0][0]=60;a[1][0]=-40;a[0][2]=44+HZ;a[1][2]=35;
+    assert(line(&io,LINE(a,2),0,ON_FLOOR,0,1) && ln.at[2]==35);
+    assert(!line(&io,LINE(a,2),0,ON_FLOOR,0,0));                 /* not where none swam */
+    {   /* only on the way that was swum */
+        static const unsigned char dry[2]={AW_LR_LINE_SWIM,0},wet[2]={0,AW_LR_LINE_SWIM};float o[3][3];
+        memcpy(o[0],a[0],sizeof(o[0]));memcpy(o[1],a[0],sizeof(o[1]));o[1][0]=50;memcpy(o[2],a[1],sizeof(o[2]));
+        AW_LocalLineBegin(&ln,&io,(const float (*)[3])o,dry,3,0,ON_FLOOR);
+        while(AW_LocalLineRun(&ln,AW_LR_FRAME_TRACES)==AW_LR_RUNNING);
+        assert(ln.state==AW_LR_NONE && ln.k==1);
+        AW_LocalLineBegin(&ln,&io,(const float (*)[3])o,wet,3,0,ON_FLOOR);
+        while(AW_LocalLineRun(&ln,AW_LR_FRAME_TRACES)==AW_LR_RUNNING);
+        assert(ln.state==AW_LR_FOUND);
+    }
+    memcpy(b[0],a[1],sizeof(b[0]));memcpy(b[1],a[0],sizeof(b[1]));
+    assert(!line(&io,LINE(b,2),0,ON_FLOOR,1,1) && ln.stands && ln.kind==AW_LR_SOLID && ln.at[2]==35 && ln.at[0]>0);
+    /* his feet in the water as well as his middle, where he sets out and at each step (water_layer, above): a layer of
+     * water over a dry gap is not swum; one deep enough for both is */
+    w.sea_layer=1;w.sea_bottom=26;
+    assert(!line(&io,LINE(a,2),0,ON_FLOOR,0,1) && ln.stands && ln.at[0]>-10 && ln.at[0]<40);
+    w.sea_bottom=19;assert(line(&io,LINE(a,2),0,ON_FLOOR,0,1) && ln.at[2]==35);
+    world_clear();w.sea=1;w.sea_z=40;w.sea_layer=1;w.sea_bottom=30;
+    a[0][0]=0;a[1][0]=100;a[0][2]=a[1][2]=36;
+    assert(!line(&io,LINE(a,2),0,ON_FLOOR,0,1) && !ln.stands);
+    w.sea_bottom=20;assert(line(&io,LINE(a,2),0,ON_FLOOR,0,1) && ln.at[2]==36);
+    /* in deep water: up a slope he swims, a step's height a step; not straight up */
+    world_clear();w.sea=1;w.sea_z=200;
+    a[0][0]=0;a[1][0]=40;a[0][2]=60;a[1][2]=90;
+    assert(line(&io,LINE(a,2),0,ON_FLOOR,1,1) && ln.at[2]==90);
+    a[1][0]=8;assert(!line(&io,LINE(a,2),0,ON_FLOOR,1,1) && ln.kind==AW_LR_RISE && ln.off==-30);
+    /* ground not loaded is not shut: said as that */
+    world_clear();w.unloaded=1;w.unloaded_x=30;
+    assert(!line(&io,LINE(corner,3),0,ON_FLOOR,0,0) && ln.kind==AW_LR_UNLOADED && ln.stands && ln.at[0]>20);
+    w.unloaded_x=-9;assert(!line(&io,LINE(corner,3),0,ON_FLOOR,0,0) && ln.kind==AW_LR_UNLOADED && !ln.stands);
+    /* the last place within reach before what stands on it (a door in its wall), no nearer */
+    world_clear();w.solids=1;w.solid[0].x0=50;w.solid[0].x1=90;w.solid[0].y0=-90;w.solid[0].y1=30;w.solid[0].top=200;
+    assert(line(&io,LINE(corner,2),24,AW_LR_LEVEL,0,0) && !line(&io,LINE(corner,2),4,AW_LR_LEVEL,0,0) && ln.blocker==20);
+    /* no one stands at its start: in a wall */
+    a[0][0]=70;a[1][0]=200;a[0][2]=a[1][2]=HZ;
+    assert(!line(&io,LINE(a,2),0,ON_FLOOR,0,0) && !ln.stands && ln.kind==AW_LR_SOLID && ln.at[0]==70);
+    /* a ledge between two steps (a way 8 wide with a steep place on it): looked at where no walk stood */
+    memset(&lw,0,sizeof(lw));lw.narrow=1;
+    a[0][0]=0;a[1][0]=88;a[0][2]=a[1][2]=0;
+    assert(!line(&lw_io,LINE(a,2),0,ON_FLOOR,0,0) && ln.ledge && ln.at[0]<44 && line(&lw_io,LINE(a,2),0,ON_FLOOR,1,0));
+    memset(&lw,0,sizeof(lw));
+    world_clear();
+    printf("aga_localroute_test: %-34s ok\n","a line of places");
+}
+/* flat open ground at 19 where the box stands, but not known where GAP says so: 1 at x 2 alone, 2 at y past 9 (beside the
+ * line: where the floor at x 2 is too steep, STEEP its normal, 0 none, a ledge is looked for round it), 3 the same, and
+ * nothing at y under -9. SET its normal where he sets out, at x 0; POST 1: the steep floor at 8 0 alone instead */
+static struct {int gap,post;float steep,set;} uk;
+static int uk_floor(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker){
+    (void)context;*blocker=-1;
+    if(uk.gap==1?fabs(x-2)<.5f:uk.gap && y>9)return AW_LR_UNLOADED;
+    if(uk.gap==3 && y<-9)return AW_LR_DROP;
+    if(bottom>19)return AW_LR_DROP;
+    if(top<19)return AW_LR_SOLID;
+    *z=19;*nz=fabs(x)<.5f?uk.set:uk.steep>0 && (uk.post?fabs(x-8)<.5f && fabs(y)<.5f:fabs(x-2)<.5f)?uk.steep:1;
+    return AW_LR_OPEN;
+}
+static const aw_lr_io_t uk_io={NULL,uk_floor,lw_sweep,NULL};
+static void line_not_known(void){
+    static const float way[2][3]={{0,0,19},{8,0,19}};float z;int k;
+    memset(&uk,0,sizeof(uk));uk.set=1;
+    assert(line(&uk_io,LINE(way,2),0,ON_FLOOR,0,0));
+    /* not loaded where a ledge is looked for, or only beside a floor too steep to stand on: not known, whatever the rest
+     * is; a ledge seen is one. Where a walk stood on both ends nobody looks */
+    for(k=1;k<4;k++){
+        uk.gap=k;uk.steep=k>1?.5f:0;
+        assert(!line(&uk_io,LINE(way,2),0,ON_FLOOR,0,0) && ln.stands && ln.kind==(k==3?AW_LR_DROP:AW_LR_UNLOADED));
+        assert(ln.ledge==(k==3) && line(&uk_io,LINE(way,2),0,ON_FLOOR,1,0));
+    }
+    /* those who walk by it take it for none, as before */
+    uk.gap=1;uk.steep=0;assert(!AW_LocalLedge(&uk_io,2,0,19,&z,NULL) && AW_LocalFloor(&uk_io,2,0,19,&z)==-1);
+    /* he sets out from a floor he stands on: not from one he slides on */
+    for(k=0;k<3;k++){
+        memset(&uk,0,sizeof(uk));uk.set=k==0?.5f:k==1?AW_LR_WALKABLE_Z-.001f:AW_LR_WALKABLE_Z;
+        assert(line(&uk_io,LINE(way,2),0,ON_FLOOR,0,0)==(k==2) && ln.stands==(k==2) && (k==2 || ln.kind==AW_LR_STEEP));
+        assert(line(&uk_io,LINE(way,2),0,ON_FLOOR,1,0)==(k==2));
+    }
+    printf("aga_localroute_test: %-34s ok\n","a line over ground not known");
+}
+/* A search's end is up to 6 from its goal: the way it found is one to its goal only where the rest is open, which the line
+ * judges from that end on; shut, the same search goes on to another */
+static void search_not_there(void){
+    static const float way[2][3]={{0,0,HZ},{20,0,HZ}};static const unsigned char walked[1]={AW_LR_LINE_WALKED};
+    float a[3]={0,0,HZ},g[3]={5,0,HZ},at[3];int k,st;
+    world_clear();
+    st=plan(a,g,1,4,AW_LR_SIZE0,NULL,0);assert(st==AW_LR_FOUND && s.points==1 && s.length==0);   /* where he stands */
+    assert(AW_LocalSearchNotThere(&s) && s.state==AW_LR_RUNNING && !s.again);
+    while((st=AW_LocalSearchRun(&s,AW_LR_FRAME_TRACES))==AW_LR_RUNNING);
+    assert(st==AW_LR_FOUND && s.points==2 && s.route[1][0]==8 && s.route[1][1]==0);              /* the point past it */
+    assert(AW_LocalSearchNotThere(&s));
+    while((st=AW_LocalSearchRun(&s,AW_LR_FRAME_TRACES))==AW_LR_RUNNING);
+    assert(st!=AW_LR_FOUND && s.not_ends==2 && !AW_LocalSearchNotThere(&s));                     /* no third one in reach */
+    /* the goal in the middle of four points: each of them once, and no more */
+    g[0]=g[1]=4;
+    for(k=0;;k++){
+        if(!k)st=plan(a,g,1,4,AW_LR_SIZE0,NULL,0);
+        else while((st=AW_LocalSearchRun(&s,AW_LR_FRAME_TRACES))==AW_LR_RUNNING);
+        if(st!=AW_LR_FOUND || !AW_LocalSearchNotThere(&s))break;
+    }
+    assert(k==AW_LR_NOT_ENDS && s.not_ends==AW_LR_NOT_ENDS && st!=AW_LR_FOUND);
+    /* the line on from such an end: judged from there, looked at for ledges though a walk came the other way; where he
+     * stood at the place before stays */
+    AW_LocalLineBegin(&ln,&io,way,walked,2,0,ON_FLOOR);
+    while(!ln.stands)AW_LocalLineRun(&ln,1);
+    at[0]=16;at[1]=3;at[2]=HZ;AW_LocalLineAt(&ln,at);assert(ln.at[0]==16 && ln.from[0]==0 && ln.round && !ln.k);
+    while(AW_LocalLineRun(&ln,1)==AW_LR_RUNNING);
+    assert(ln.state==AW_LR_FOUND && ln.k==1 && !ln.round && ln.at[0]==20 && ln.at[1]==0);
+    w.ropes=1;w.rope[0].a[0]=18;w.rope[0].a[1]=-90;w.rope[0].b[0]=18;w.rope[0].b[1]=90;w.rope[0].z=20;
+    AW_LocalLineBegin(&ln,&io,way,walked,2,0,ON_FLOOR);while(!ln.stands)AW_LocalLineRun(&ln,1);
+    AW_LocalLineAt(&ln,at);while(AW_LocalLineRun(&ln,1)==AW_LR_RUNNING);
+    assert(ln.state==AW_LR_NONE && ln.kind==AW_LR_SOLID && ln.k==0 && ln.from[0]==0);
+    memset(&uk,0,sizeof(uk));uk.set=1;uk.gap=1;
+    {
+        static const float over[2][3]={{0,0,19},{8,0,19}};
+        AW_LocalLineBegin(&ln,&uk_io,over,walked,2,0,ON_FLOOR);while(!ln.stands)AW_LocalLineRun(&ln,1);
+        at[0]=at[1]=0;at[2]=19;AW_LocalLineAt(&ln,at);while(AW_LocalLineRun(&ln,1)==AW_LR_RUNNING);
+        assert(ln.state==AW_LR_NONE && ln.kind==AW_LR_UNLOADED);
+    }
+    /* a route past a floor too steep to stand on, the ground on its way there not loaded between two steps: found as
+     * before, and said */
+    plan_io=&uk_io;memset(&uk,0,sizeof(uk));uk.set=uk.post=1;uk.steep=.5f;a[2]=19;g[0]=16;g[1]=0;g[2]=19;
+    st=plan(a,g,1,4,AW_LR_SIZE0,NULL,0);assert(st==AW_LR_FOUND && s.steeps && !s.unlooked);
+    uk.gap=1;st=plan(a,g,1,4,AW_LR_SIZE0,NULL,0);
+    assert(st==AW_LR_FOUND && s.steeps && s.unlooked>0 && !s.ledge_kept);
+    plan_io=&io;world_clear();
+    printf("aga_localroute_test: %-34s ok\n","a search's end beside its goal");
+}
+int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);   /* every line out before a failed check stops it */
+    if(argc>1 && !strcmp(argv[1],"line")){line_of_places();line_not_known();search_not_there();return 0;}
     printf("aga_localroute_test: lattice %d/%d/%d points a side, %.0f/%.0f/%.0f apart, %lu/%lu/%lu bytes here (a long "
            "of %d bytes); %d probes a frame, %ld/%ld/%ld a plan\n",AW_LR_SIZE0,AW_LR_SIZE1,AW_LR_SIZE2,AW_LocalSpacing(0),
            AW_LocalSpacing(1),AW_LocalSpacing(2),AW_LocalSearchBytes(AW_LR_SIZE0),AW_LocalSearchBytes(AW_LR_SIZE1),
@@ -1591,6 +1827,9 @@ int main(void){
     deep_crossing();
     water_layer();
     wet_midpoint();
+    line_of_places();
+    line_not_known();
+    search_not_there();
     printf("aga_localroute_test: %-34s %ld probes at most (a step's own: %d at most)\n","a frame past its budget",
            most_over,AW_LR_STEP_PROBES-1);
     puts("aga_localroute_test: ok");

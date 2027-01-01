@@ -25,7 +25,8 @@
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save puzzle_box that quests/main/chain_to_puzzle_box leaves
 # (the harness loads it first: tests/macros/README.md, "Running one") and plays the next rung of the main quest:
-# seg_from_puzzle_box (stage start, the save's state checked after the load), seg_ark_out, the leg below and
+# seg_from_puzzle_box (stage start, the save's state checked after the load), the two legs out of Arkngthand
+# (seg_walked_door_leg for the cells' door, seg_ark_out for the Hall's door out), the leg below and
 # seg_hasphat_notes (stage back, the road to Hasphat Antabolis walked, five legs: out of the cells, out of Arkngthand,
 # the run over the map borders west to the guild's door by the library's road, the door used, Hasphat; boxgiven, the
 # box given under favor, journal
@@ -37,6 +38,7 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_puzzle_box
+call quests/main/seg_walked_door_leg back 1 5 369138 ri0affe0bf72 "the cells' door to the Hall of Centrifuge, reference 369138" back_cells
 call quests/main/seg_ark_out
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.79): leg 3 walks the library's road back, arkngthand_to_fighters (the
 # road the way out takes, checked in this direction; quests/main/seg_waypoint, a real walk, no teleport), then the

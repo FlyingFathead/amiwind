@@ -1338,7 +1338,7 @@ class KitsFile(unittest.TestCase):
             (root / 'config').mkdir()
             for name in ('debug-commands.txt', 'shroompicker.txt', 'camera-marks.txt', 'teleport-names.txt',
                          'mwconsole-help.txt', 'mwconsole-functions.txt', 'gym-kits.txt', 'amiwind-credits.txt',
-                         'hors-super.aws'):
+                         'hors-super.aws', 'arena-duel.awb'):
                 shutil.copyfile(ROOT / 'config' / name, root / 'config' / name)
             staged, refused = root / 'id1', root / 'id1-refused'
             staged.mkdir()

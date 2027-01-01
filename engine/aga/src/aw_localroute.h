@@ -269,8 +269,11 @@
 #define AW_LR_LEDGE_SIDE 16.0f     /* ... looked for this far round a floor too steep to stand on */
 #define AW_LR_LEDGE_RUN 2.0f       /* ... and along a stretch or a bend's cut this far apart */
 #define AW_LR_LEDGE_PROBES 11      /* the most probes one place takes: 3 starts under a low ceiling, 8 round it */
+#define AW_LR_NOT_ENDS 4          /* the points within 3/4 of a step of a goal, at most */
 #define AW_LR_LEDGE_PLANS 12       /* the most steps one plan closes for a ledge, the way searched again after each */
 #define AW_LR_LEDGE_TRACES 256     /* the most probes a plan's route is looked at with (16 frames) */
+#define AW_LR_LOOKS_TRACES 4096    /* ... when all of it is asked to be looked at (AW_LocalSearchLooks): a long way on
+                                    * the widest lattice, past floors too steep to stand on */
 #define AW_LR_AGAIN_POINTS 32      /* the most points a search made again expands in a frame (few of them probe) */
 #define AW_LR_BEND_LOOK 3.0f       /* the least the steering point lies on at such a bend (a frame's walk at a run) */
 #define AW_LR_BEND_OFF 2.0f        /* ... or on the way back to the route from farther beside it than this */
@@ -318,12 +321,27 @@ typedef struct {
 } aw_lr_io_t;
 
 /* a failed approach (a stall on a local route): where the player stood, the way he faced (a unit vector on the level),
- * a person or creature's (expires at UNTIL) or the map's (UNTIL 0: kept while the scene lasts) */
+ * a person or creature's (expires at UNTIL) or the map's (UNTIL 0: kept while the scene lasts). USED 1, or 2 once the walk
+ * that met it is over (AW_LocalFailsAge): what stopped that one may be gone; and AW_LR_FAIL_ASIDE
+ * added while it is put aside (AW_LocalFailsAside): no plan looks at it, and it comes back as old as it was */
+#define AW_LR_FAIL_ASIDE 4
 typedef struct {float at[3],dir[2];double until;int used;} aw_lr_fail_t;
 typedef struct {aw_lr_fail_t f[AW_LR_FAILS];int next;} aw_lr_fails_t;
 void AW_LocalFailsClear(aw_lr_fails_t *t);
 /* one more (the oldest replaced when the table is full); BEING: a person's or creature's, kept SECONDS from NOW */
 void AW_LocalFailAdd(aw_lr_fails_t *t,const float at[3],const float dir[2],int being,double now);
+/* a new walk begins (a goto or interact of its own; a route or a waypoint walk once, when it is taken, never at its
+ * points): the approaches remembered so far are an earlier walk's. FORGET: those are dropped, how many were
+ * still alive at NOW. MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: one stop in a doorway 14 wider than the player closed it to every
+ * later plan of the visit (a step within AW_LR_FAIL_NEAR of it, that way), and where it was the only way each later walk
+ * ended blocked or went looking elsewhere (on that room: 148 units found in 322 probes; with the stop remembered part of the
+ * way, all 3000 spent). A plan with no way on any lattice, or one that ends short of a goal inside its lattice with a step
+ * closed so, asks for this once (aw_interact.c earlier_stops) */
+void AW_LocalFailsAge(aw_lr_fails_t *t);
+int AW_LocalFailsForget(aw_lr_fails_t *t,double now);
+/* WALK-STUCK-NEAREST-ROAD-77: ON: those of now are put aside, no plan looks at them; one that comes after counts. ON 0: they
+ * count again */
+void AW_LocalFailsAside(aw_lr_fails_t *t,int on);
 /* 1 when the step from A toward B (level) is one remembered as failed (still alive at NOW) */
 int AW_LocalFailHit(const aw_lr_fails_t *t,const float a[3],const float b[3],double now);
 /* the failed approaches still alive at NOW that the straight line from A to GOAL runs through (within
@@ -404,6 +422,13 @@ typedef struct {
     unsigned short ledge_at[AW_LR_LEDGE_PLANS];
     unsigned char ledge_way[AW_LR_LEDGE_PLANS];
     int ledges,again,first_state,replay,ledge_kept;
+    /* WALK-STUCK-NEAREST-ROAD-77: LOOKS over 0: its route is looked at for ledges all along, with that many probes at
+     * most (AW_LocalSearchLooks); UNLOOKED how often a place of the route could not be looked at for a ledge (its ground
+     * not loaded, the probes for it used): the walk takes it for none, one who must know does not; LOOKED the route's
+     * points up to the first of those; the points found to be no end after all (AW_LocalSearchNotThere) */
+    int looks;
+    long unlooked;int looked;
+    unsigned short not_end[AW_LR_NOT_ENDS];int not_ends;
 } aw_lr_search_t;
 
 /* bytes of the block for SIZE points a side */
@@ -430,6 +455,14 @@ float AW_LocalCorridorOff(const aw_lr_search_t *s,float x,float y);
 /* the search on, BUDGET probes at most (a step's last probes may go past it, by AW_LR_STEP_PROBES less one at most):
  * AW_LR_RUNNING, or its end (AW_LR_FOUND, AW_LR_PARTIAL, AW_LR_NONE), the route then in S->route */
 int AW_LocalSearchRun(aw_lr_search_t *s,int budget);
+/* after AW_LocalSearchBegin: the route found is looked at for a ledge all along, not only where a point of the lattice was
+ * found too steep (LEDGES): two of them can stand on both sides of a place no one crosses. MOST probes for it at most
+ * (AW_LR_LEDGE_TRACES, or AW_LR_LOOKS_TRACES). WALK-STUCK-NEAREST-ROAD-77 */
+void AW_LocalSearchLooks(aw_lr_search_t *s,int most);
+/* the end of the way found is none after all (what is left from it to the goal is shut): the same search on, that point no
+ * end any more, over the steps judged so far. 1: on (AW_LocalSearchRun), 0: it cannot (AW_LR_NOT_ENDS of them, or a last
+ * search over a ledge). WALK-STUCK-NEAREST-ROAD-77 */
+int AW_LocalSearchNotThere(aw_lr_search_t *s);
 /* the plan's lattice side in units */
 float AW_LocalSearchSpan(const aw_lr_search_t *s);
 /* the size of lattice K (0 .. AW_LR_SIZES-1) and its spacing */
@@ -549,6 +582,51 @@ int AW_LocalBackRun(aw_lr_back_t *b,int budget);
  * the scene lasts); the count added */
 #define AW_LR_BACK_FAILS 3
 int AW_LocalBackFails(const aw_lr_back_t *b,aw_lr_fails_t *t,int most,double now);
+
+/* A LINE (WALK-STUCK-NEAREST-ROAD-77): places to go through in their order, straight from each to the next, judged in
+ * that direction before anyone walks there. He stands at the first (its floor within a step of its height), then goes on in
+ * steps of AW_LR_STEP at most, each judged by rules 1 to 4 from where the box stood after the one before (AW_LocalStep: no
+ * drop is taken). Over each place he must stand as high as it is, within LEVEL: a line that comes by under a bridge has not
+ * reached a place on it. The last place is reached within REACH of it on the level, there within LEVEL and the walkable
+ * slope over what is left; LEVEL below 0: its height does not count. MARKS, one for each way from a place to the next (NULL:
+ * none): OPEN, a walk went there this way: not looked at. WALKED, a walk stood on both places, one after the other, the
+ * other way; else every AW_LR_LEDGE_RUN between two steps is looked at for a ledge too (LEDGES above). SWIM, a walk swam
+ * here: a step whose floor is under water, or out of range, is swum at the line's own height, or its lower place's, where
+ * that is water, at most a step up, down into it as far as it is. The first step refused closes the line there: KIND and
+ * BLOCKER as a step's, OFF how much he stands over (below 0: under) a place he came by, LEDGE 1 at a ledge. Ground not
+ * loaded, under a step or where a ledge is looked for, closes it with AW_LR_UNLOADED: not known, neither open nor shut */
+#define AW_LR_LINE_OPEN 1
+#define AW_LR_LINE_WALKED 2
+#define AW_LR_LINE_SWIM 4
+typedef struct {
+    const aw_lr_io_t *io;
+    const float (*way)[3];int points;   /* the caller's, kept while it runs, the marks too */
+    int round;                           /* 1: on to place K+1 from where a way round it ended (AW_LocalLineAt) */
+    const unsigned char *marks;
+    float reach,level;
+    int k,stands,look;                   /* the place come from (the line ends between K and K+1); 1 once he stands there;
+                                          * the ledge looks done of this step */
+    float at[3],from[3];                 /* where he stands now, and where he stood at place K */
+    float look_z;
+    int state,kind,blocker,ledge;        /* AW_LR_RUNNING, AW_LR_FOUND (all of it open) or AW_LR_NONE */
+    float off;
+    long traces;
+} aw_lr_line_t;
+void AW_LocalLineBegin(aw_lr_line_t *l,const aw_lr_io_t *io,const float (*way)[3],const unsigned char *marks,int points,
+                       float reach,float level);
+/* the marks of the way from place K, where it stands now */
+int AW_LocalLineMarks(const aw_lr_line_t *l);
+/* the line on from place K, standing there */
+void AW_LocalLineFrom(aw_lr_line_t *l,int k);
+/* the line on from AT, where a way round what closed it ended (a search's end lies up to 3/4 of its lattice's step short of
+ * the place, on whichever side of a wall, and up to a step's height and half a box over or under it): from there to place
+ * K+1 by the same rules, no walk having gone there; FROM stays where he stood at place K */
+void AW_LocalLineAt(aw_lr_line_t *l,const float at[3]);
+/* on: its state. No step is begun once BUDGET probes are spent, and one that is begun is judged whole, so a call takes
+ * BUDGET+AW_LR_LINE_PROBES-1 at most */
+#define AW_LR_LINE_PROBES (AW_LR_STEP_PROBES+4)   /* the most of one step: AW_LocalStep's, and where it is swum the box's
+                                    * way over and down, at the line's height and at its lower place's */
+int AW_LocalLineRun(aw_lr_line_t *l,int budget);
 
 /* another floor (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, the arrival at a point): the height DZ between the player's box's
  * middle and the goal's, FLAT apart on the level, is the same floor when within half the box's height (AW_LR_LEVEL) and

@@ -1,0 +1,35 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save armour_worn: the events on, the place and the journal checked after its load, the silver war axe and the chain cuirass carried, the purse printed
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% expect: loaded; map tradehouse; journal A1_4_MuzgobInformant = 12; item imperial_chain_cuirass = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of an entry that starts from the waypoint save armour_worn (left by
+# quests/main/from_tax_gold_to_armour: its quicksave in the tradehouse, the armour worn). The harness loads that save
+# before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the load, the state the save
+# must hold. The event lines go on first, the deaths too: the tomb's undead are counted by their references. The save
+# was made with less than full health; the health is printed here and judged where he has rested
+# (quests/main/seg_tomb_trial_ready), never here.
+echo ladder start: from the waypoint save armour_worn in the tradehouse of Seyda Neen, the armour worn
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert screen game
+assert map tradehouse
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 12
+assert item "silver war axe" >= 1
+assert item fireblade = 1
+assert item imperial_chain_cuirass = 1
+player->getitemcount gold_001
+waitfor line "getitemcount gold_001 -> " timeout 10
+assert health > 0
+dbg autoheal 50 any

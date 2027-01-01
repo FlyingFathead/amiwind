@@ -1,0 +1,31 @@
+#% macro 1
+#% what: The ancestor ghost near the way in of Andrano Ancestral Tomb: walked to on the path grid until it attacks, and fought
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 792.4 1791.8 3510.6 ref 441377 object ancestor_ghost
+#% expect: in-play
+#% budget: 700
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the ghost (reference 441377) hovers beside the only way down, 49 units off it, and
+# attacks on sight. It is fought alone, in the hall by the way in, before anything else in the tomb is woken. The walk
+# goes along the path grid to 804 1841 (map local units) and is stopped when it attacks. quests/main/seg_tomb_trial_read
+# 441377 is next: a ghost that is not dead is named there and ends the run outside, not here beside it.
+# The fight is drawn from outside for the film of the run (dbg cam fight, docs/CAMERA_MARKS.md): it moves only
+# the picture; what he hits, where he aims and what sees him stay the game's (quests/main/seg_tomb_trial_corner).
+dbg goto point 804 1841 3520 walk path
+until line ": nothing runs" tries 40
+sleep 2
+if hostile
+dbg cam fight
+call quests/main/seg_tomb_fight_on "point 804 1841 3520"
+dbg cam fight off
+end
+dbg goto status
+end
+assert health > 0

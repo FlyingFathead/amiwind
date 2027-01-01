@@ -26,6 +26,7 @@ char *ID = "$VER: AmiWind " AMIWIND_VERSION "\r\n";
 #include "aw_remote.h"
 #include "aw_shotlog.h"
 extern cvar_t aw_logs_live;
+extern char com_cmdline[]; /* common.c: the start line as COM_InitArgv put it together */
 
 
 
@@ -303,8 +304,11 @@ static void Sys_FastRamNote(void) {
     snprintf(aw_fast_ram_screen, sizeof(aw_fast_ram_screen), AW_FAST_RAM_SCREEN, aw_fast_ram_short_mb);
 }
 
+/* The smallest heap in whole MiB: host.c Host_Init stops the game below MINIMUM_MEMORY, whatever is free (ENGINE-ARGS-32). */
+#define AW_HEAP_LEAST_MB ((MINIMUM_MEMORY + 0xFFFFF)/0x100000)
+
 /* -heapmb N from the start arguments (before COM_InitArgv, which runs after the
- * heap is allocated); 0 when absent or not a number from 1 to 2047. */
+ * heap is allocated); 0 when absent or not a number from AW_HEAP_LEAST_MB to 2047. */
 static int Sys_HeapArgument(int argc, char **argv) {
     int i, value;
     const char *p;
@@ -313,8 +317,11 @@ static int Sys_HeapArgument(int argc, char **argv) {
             continue;
         for (value = 0, p = argv[i+1]; *p >= '0' && *p <= '9' && value < 4096; p++)
             value = value*10 + (*p - '0');
-        if (*p || value < 1 || value > 2047) {
-            PutStr("AmiWind: -heapmb takes a whole number of MiB from 1 to 2047; using the built size.\n");
+        if (*p || value < AW_HEAP_LEAST_MB || value > 2047) {
+            char line[112];
+            sprintf(line, "AmiWind: -heapmb takes a whole number of MiB from %d to 2047; the heap is sized as without it.\n",
+                    AW_HEAP_LEAST_MB);
+            PutStr(line);
             return 0;
         }
         return value;
@@ -695,6 +702,86 @@ static int AW_StackTooSmall(void)
     return 1;
 }
 
+/* ENGINE-ARGS-32. The C library's start code hands main one argument on every start from a shell, whatever the line said,
+ * so no start option was ever found. AmigaOS keeps the rest of the line (GetArgStr). Only AmiWind's own four options are
+ * taken from it, each with a whole number in its range, before the heap is taken. A line that holds anything else is not
+ * used at all, and the shell and the console say why: lines written while every option was ignored may carry Quake's own
+ * (-record writes over quake.vcr, -listen and -dedicated open a server, -game looks for its files elsewhere), and half a
+ * line, or an option without its number, would ask for something nobody wrote. */
+/* aw_start_line begin */
+#define AW_START_OPTIONS 4
+#define AW_START_LETTERS 16	/* the longest option or number and its end */
+typedef struct {
+    const char *name;
+    long low, high;	/* the number's range; high 0: the option takes none */
+    int zero;		/* 0 is a number of its own below the range */
+} aw_start_option_t;
+static const aw_start_option_t aw_start_options[AW_START_OPTIONS] = {
+    {"-heapmb", AW_HEAP_LEAST_MB, 2047, 0},	/* MiB (Sys_HeapArgument) */
+    {"-surfcachesize", 512, 16384, 0},		/* KB (vid_amiga.c AW_SurfaceCacheAsked) */
+    {"-chimcache", 256, 1048576, 1},		/* KiB (chim/chim_world.c CacheBank); 0: no cache beside the heap */
+    {"-awserial", 0, 0, 0}			/* aw_remote.c, aw_serial_amiga.h: the debug output on the serial port from the start */
+};
+
+/* argv[0] is the caller's; the line's words follow it, copied into `text`. Returns argc: 1 when the line is empty or not
+ * used; *why is then the reason, in words, or empty. */
+static int Sys_StartLine(const char *line, char text[][AW_START_LETTERS], char **argv, char *why, int size)
+{
+    int argc = 1, waiting = -1, letters, i, seen[AW_START_OPTIONS];
+    const char *word;
+    long value;
+
+    *why = 0;
+    for (i = 0; i < AW_START_OPTIONS; i++)
+        seen[i] = 0;
+    while (line) {
+        while (*line == ' ' || *line == '\t' || *line == '\r')
+            line++;
+        if (!*line || *line == '\n')
+            break;
+        for (word = line; *line && *line != ' ' && *line != '\t' && *line != '\r' && *line != '\n'; line++)
+            ;
+        letters = (int)(line - word);
+        if (waiting >= 0) {
+            const aw_start_option_t *o = &aw_start_options[waiting];
+            for (value = 0, i = 0; i < letters && word[i] >= '0' && word[i] <= '9' && value <= o->high; i++)
+                value = value*10 + (word[i] - '0');
+            if (i < letters || letters >= AW_START_LETTERS || value > o->high || (value < o->low && !(o->zero && value == 0)))
+                break;
+            waiting = -1;
+        } else {
+            for (i = 0; i < AW_START_OPTIONS; i++)
+                if ((int)strlen(aw_start_options[i].name) == letters && !strncmp(aw_start_options[i].name, word, letters))
+                    break;
+            if (i == AW_START_OPTIONS || seen[i]) {
+                snprintf(why, size, "\"%.*s\" %s", letters > 24 ? 24 : letters, word,
+                         i == AW_START_OPTIONS ? "is not a start option" : "stands there twice");
+                argv[1] = NULL;
+                return 1;
+            }
+            seen[i] = 1;
+            if (aw_start_options[i].high)
+                waiting = i;
+        }
+        memcpy(text[argc-1], word, letters);
+        text[argc-1][letters] = 0;
+        argv[argc] = text[argc-1];
+        argc++;
+    }
+    if (waiting >= 0) {
+        snprintf(why, size, "%s needs a whole number %sfrom %ld to %ld", aw_start_options[waiting].name,
+                 aw_start_options[waiting].zero ? "0 or " : "", aw_start_options[waiting].low, aw_start_options[waiting].high);
+        argc = 1;
+    }
+    argv[argc] = NULL;
+    return argc;
+}
+/* aw_start_line end */
+
+/* The words stay for the whole game: com_argv points at them. */
+static char start_text[AW_START_OPTIONS*2][AW_START_LETTERS];
+static char *start_argv[AW_START_OPTIONS*2 + 2] = {"AmiWind", NULL};
+
 #if AW_ASM_MATHS
 /* Engine profile: upstream's mathlib_68k.s AngleVectors calls mathieeedoubtrans.library,
  * opened once here (docs/ENGINE_PROFILES.md). */
@@ -702,7 +789,9 @@ extern void InitMathLib(void);
 #endif
 
 int main(int argc, char *argv[]) {
-    static char *default_argv[] = {"AmiWind", NULL};
+    char why[96];	/* why a start line was not used (ENGINE-ARGS-32) */
+    int i;
+    why[0] = 0;
     if (AW_StackTooSmall())
         return RETURN_FAIL;
 #if AW_ASM_MATHS
@@ -717,7 +806,16 @@ int main(int argc, char *argv[]) {
     AW_LogUseSwitch(&aw_logs_live.value);
     /* Before the first write (saves, settings, live logs). */
     AW_WaitBootVolumeValidated();
-    if (argc == 0) { argc = 1; argv = default_argv; }
+    if (argc == 0) { argc = 1; argv = start_argv; } /* started from Workbench: no line, argv is its message */
+    else if (argc == 1) { /* ENGINE-ARGS-32 */
+        argc = Sys_StartLine((const char *)GetArgStr(), start_text, start_argv, why, sizeof(why));
+        argv = start_argv;
+        if (why[0]) {
+            PutStr("AmiWind: the start line is not used: ");
+            PutStr(why);
+            PutStr(".\n");
+        }
+    }
     Sys_Init(Sys_HeapArgument(argc, argv));
     COM_InitArgv(argc, argv);
     quakeparms.basedir = "PROGDIR:";
@@ -725,6 +823,12 @@ int main(int argc, char *argv[]) {
     quakeparms.argc = com_argc;
     quakeparms.argv = com_argv;
     Host_Init(&quakeparms);
+    if (why[0])
+        Con_Printf("The start line is not used: %s\n", why);
+    for (i = 1; i < argc; i++)
+        Con_Printf(i == 1 ? "Start options: %s" : " %s", argv[i]);
+    if (argc > 1)
+        Con_Printf("\n");
     if (aw_fast_ram_short_mb)
         Con_Printf(AW_FAST_RAM_NOTE "\n", aw_fast_ram_short_mb);
     if (aw_heap_grown)

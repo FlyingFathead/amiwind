@@ -10,8 +10,10 @@
 #include "aw_miniwind.h"
 #include "aw_tryalloc.h"
 #include "aw_menudelay.h"
+#include "aw_arena_menu.h"
 extern qboolean keydown[256];
 extern int scr_copyeverything;
+extern byte *(*aw_picture_palette)(void);   /* aw_ui.c AW_UIMenuPalette asks it */
 extern int AW_DrawDistance(void);
 extern char *Key_KeynumToString(int keynum);
 extern void AW_SetDrawDistance(int value);
@@ -65,15 +67,15 @@ static int colours[4],ready;
  * the menus' scrollbar (aw_ui.c AW_UIScrollbar) on its right edge. A row is one entry here: its label and what it
  * does. Since TITLE-MENU-STYLE-SETTING-77 the box's place, its rows and its bar are the title menu's style (title_layout
  * below): that box at the left is style 2, centred style 3 (the default), every row without the bar style 1.
- * EXTRAS-MENU-54: Extras is where the Vivec Arena Pit will be (docs/ROADMAP.md, From Quake Arena to Vivec Arena). It
- * has no action yet (FRONT_NONE): drawn in the disabled ink, never selected by the keys, the wheel, the bar, the
- * pointer or a click, while the scroll still reaches it so it is seen; the arena gives it an action.
+ * EXTRAS-MENU-54: Extras opens its own pages (EXTRAS_MAIN below), where the Vivec Arena is. A row with no action
+ * (FRONT_NONE; none today) is drawn in the disabled ink and never selected by the keys, the wheel, the bar, the
+ * pointer or a click, while the scroll still reaches it so it is seen.
  * TITLE-MENU-EXIT-LAST-78 (the maintainer, 29 December 2026): Exit game is the bottom row, Extras the row above it. */
-enum{FRONT_NEW,FRONT_LOAD,FRONT_OPTIONS,FRONT_CREDITS,FRONT_EXIT,FRONT_NONE};
+enum{FRONT_NEW,FRONT_LOAD,FRONT_OPTIONS,FRONT_CREDITS,FRONT_EXTRAS,FRONT_EXIT,FRONT_NONE};
 typedef struct{const char *name;unsigned char action;} front_row_t;
 static const front_row_t front_items[]={
     {"New game",FRONT_NEW},{"Load game",FRONT_LOAD},{"Options",FRONT_OPTIONS},{"Credits",FRONT_CREDITS},
-    {"Extras",FRONT_NONE},{"Exit game",FRONT_EXIT}};
+    {"Extras",FRONT_EXTRAS},{"Exit game",FRONT_EXIT}};
 #define FRONT_ROWS ((int)(sizeof(front_items)/sizeof(front_items[0])))
 #define FRONT_BAR_W 12   /* the scrollbar's 10 columns and a 2 column gap before it */
 static int front_scroll;   /* the first row shown */
@@ -145,11 +147,40 @@ static void credits_load(void){
 static int credits_pages(void){return credits_count?credits_count:1;}
 static const char *credits_title(int page){return credits_count?credits_titles[page]:"AmiWind";}
 static const char *credits_body(int page){return credits_count?credits_bodies[page]:credits_absent;}
+/* MULTIPLAYER-ARENA-DUEL-76, EXTRAS-MENU-54: Extras, from the title menu and from the menu of a running game: three pages
+ * of rows in the pause menu's look. Extras: Vivec Arena. Vivec Arena: the practice fight, host or join a cable duel, Setup.
+ * Setup: the serial speed (aw_arena_baud, saved when the page is left) and what the link needs. TCP/IP is planned: greyed
+ * and never selected. A row gives the console's own command (aw_arenapit, aw_pit host, aw_pit join: aw_arena_menu.h) once
+ * AW_ArenaRefusal has no reason against it; else the reason is shown in a box with Back, and the page is there again. The
+ * pages never load, start or save a game: without one they say so. The cable warning stays aw_pit's own; its Cancel, and a
+ * port that does not open, come back to the page (AW_MenuArenaReturn). Escape and Back go one page up.
+ * Host duel and Join duel open the Duel page: the approved picture with its four buttons (aw_arena_page.c), the chosen
+ * one lit; Host Duel and Join Duel there start the duel, Setup is the page above. The picture is in memory only while
+ * its page is open. Without it (an image without the file, no memory) and while a duel runs, the rows act at once. */
+enum{EXTRAS_CLOSED,EXTRAS_MAIN,EXTRAS_ARENA,EXTRAS_SETUP,EXTRAS_DUEL};
+enum{EX_ARENA,EX_PRACTICE,EX_HOST,EX_JOIN,EX_TCPIP,EX_SETUP,EX_SPEED,EX_TCPIP_LINK,EX_BACK};
+typedef struct{const char *name;unsigned char rows[6],count,top;} extras_page_t;   /* top: the first row's line */
+static const extras_page_t extras_pages[5]={{"",{0},0,0},
+    {"Extras",{EX_ARENA,EX_BACK},2,54},
+    {"Vivec Arena",{EX_PRACTICE,EX_HOST,EX_JOIN,EX_TCPIP,EX_SETUP,EX_BACK},6,54},
+    {"Arena setup",{EX_SPEED,EX_TCPIP_LINK,EX_BACK},3,34},
+    {"Duel",{EX_HOST,EX_JOIN,EX_SETUP,EX_BACK},4,0}};   /* the picture's buttons, in aw_arena_page.c's order */
+static const char *const extras_names[]={"Vivec Arena","Practice fight","Host duel","Join duel","TCP/IP duel (planned)","Setup",
+    "Serial speed","TCP/IP (planned)","Back"};
+static int extras;                      /* the page open, EXTRAS_CLOSED: none */
+static int extras_asked=-1;             /* the row whose command was given, until that command runs (AW_MenuArenaAsked) */
+static int extras_last=EX_PRACTICE;     /* and the row its answer comes back to, */
+static int extras_from=EXTRAS_ARENA;    /* on the page it was given on */
+static int setup_from=EXTRAS_ARENA;     /* the page Setup goes back to */
+static int duel_from=EX_HOST;           /* the row that opened the Duel page */
+static const char *extras_notice;       /* why a fight cannot start, in its box */
 /* PAUSE-MENU-CONTINUE-CONFIRM-68: the menu Escape opens in play is the original's (OpenMW apps/openmw/mwgui/mainmenu.cpp
  * in a running game): Return To Game, New Game, Save Game, Load Game, Options Menu, Exit Game, its labels the game's own
  * settings (sReturnToGame, sNewGame, sSaveGame, sLoadGame, sOptions, sExitGame) and its questions while a game runs the
  * game's own: Exit Game asks sMessage5 (the current game is left for the title menu), New Game sNotifyMessage54, with
- * the game's Yes and No. Read from view/settings.txt when the menu opens (aw_ui.c AW_UIGameText), the original's
+ * the game's Yes and No. Extras (EXTRAS-MENU-54) is AmiWind's own row, above Exit Game as on the title
+ * menu; the original's six and their order are as they were. Read from view/settings.txt when the menu opens (aw_ui.c
+ * AW_UIGameText), the original's
  * English when the image does not carry them. The title menu keeps its own rows and questions. */
 static const char *const item_keys[6]={"sReturnToGame","sNewGame","sSaveGame","sLoadGame","sOptions","sExitGame"};
 static const char *const item_words[6]={"Return To Game","New Game","Save Game","Load Game","Options Menu","Exit Game"};
@@ -171,6 +202,14 @@ static void menu_texts(void){
 }
 #define ROW_Y 54
 #define ROW_H 19
+/* the pause menu's rows: the six texts above with Extras before the last. Seven rows of 17 end at 173, where the help line
+ * begins; the largest menu font is 16. */
+#define PAUSE_OPTIONS 4
+#define PAUSE_EXTRAS 5
+#define PAUSE_EXIT 6
+#define PAUSE_ROWS 7
+#define PAUSE_ROW_H 17
+static const char *pause_word(int row){return row==PAUSE_EXTRAS?"Extras":item_words[row==PAUSE_EXIT?5:row];}
 
 /* Options: one full-screen panel (maintainer 2026-10-22: categories like the original
  * game, framed like its menus, edge to edge with nothing of the 3D view behind it).
@@ -644,14 +683,14 @@ static const char *pit_blocked(int row){
     default:return NULL;
     }
 }
-static int enabled(int row){if(pit_blocked(row))return 0;return row==3 || (row==2 && AW_SaveAllowed()) || row==0 || (row==1 && intro_available) || row==4 || row==5;}
+static int enabled(int row){if(pit_blocked(row))return 0;return row==3 || (row==2 && AW_SaveAllowed()) || row==0 || (row==1 && intro_available) || (row>=PAUSE_OPTIONS && row<PAUSE_ROWS);}
 /* MENU-PALETTE-RED-CAST-68: the title menu is the menu with no game behind it (as game_menu below), so the screens of a
  * running game (the inventory, the map, the journal, stats, magic, wait: aw_worldui.c and aw_wait.c open them as key_menu
  * modals without game_menu) are never the title. While this read only the flag, a game started from the title by a console
  * command (dbg aw hors 0, a typed map) kept it until Escape, and aw_ui.c AW_UIMenuPalette showed those screens through the
  * title art's own palette (gfx/menu.awb): only the UI's own entries are shared with the game palette, so the icons, the
  * paper doll and the map took the art's orange-brown colours. */
-int AW_MenuFrontEnd(void){return frontend && !sv.active && !graphics && !confirming && !credits && key_dest==key_menu;}
+int AW_MenuFrontEnd(void){return frontend && !sv.active && !graphics && !confirming && !credits && !extras && key_dest==key_menu;}
 /* Photo mode is offered from the pause menu's Options, not the title screen. */
 static int photo_ready(void){return !frontend && !pit_menu() && AW_PhotoModeAvailable();}
 
@@ -688,23 +727,28 @@ static unsigned settings_print(void){
     for(k=0;k<256;k++)h=settings_text(h^(unsigned)k,keybindings[k]);
     return h;
 }
+/* changed since settings_seen was taken: written now */
+static void settings_save(void){
+    if(!AW_PhotoModeActive() && settings_print()!=settings_seen){
+        Host_WriteConfiguration();Con_DPrintf("Menu: changed settings saved to config.cfg\n");
+    }
+}
 static void options_open(void){
     additional=0;graphics=1;focus=FOCUS_TABS;selection=graphics_top=0;mouse_x=160;mouse_y=100;settings_seen=settings_print();
 }
 static void options_close(void){
     brightness_reset();
     graphics=fog_slider=audio_drag=sens_drag=controls_capture=scroll_drag=0;mouse_visible=0;
-    if(frontend){selection=front_row_of(FRONT_OPTIONS);front_view();}else selection=4;
-    if(!AW_PhotoModeActive() && settings_print()!=settings_seen){
-        Host_WriteConfiguration();Con_DPrintf("Options: changed settings saved to config.cfg\n");
-    }
+    if(frontend){selection=front_row_of(FRONT_OPTIONS);front_view();}else selection=PAUSE_OPTIONS;
+    settings_save();
 }
 /* The extra page stays inside Options. Only the outer Back saves a changed config. */
 static void options_back(void){
     if(!additional){options_close();return;}
     additional=0;focus=FOCUS_ROWS;selection=PREFS_ROWS-1;keep_visible();
 }
-static int fullscreen(void){return key_dest==key_menu && graphics && !AW_SaveMenuActive();}
+static int duel_page(void){return extras==EXTRAS_DUEL && !extras_notice;}   /* the picture is what the menu shows */
+static int fullscreen(void){return key_dest==key_menu && (graphics || duel_page()) && !AW_SaveMenuActive();}
 /* Up/Down on the page's rows: planned controls are skipped; past the ends the
  * focus moves to the tab row (up) or Back (down) and stays there. */
 static void rows_step(int key){
@@ -849,15 +893,20 @@ static void options_key(int key){
     if(key==K_UPARROW || key==K_DOWNARROW || key==K_TAB){audio_drag=sens_drag=0;rows_step(key==K_UPARROW?K_UPARROW:K_DOWNARROW);return;}
     row_key(key);
 }
+/* the pages gone, a speed changed on Setup saved (also when the menu is closed over the page) */
+static void extras_end(void){
+    if(extras==EXTRAS_SETUP)settings_save();
+    extras=EXTRAS_CLOSED;extras_notice=NULL;AW_ArenaPageClose();
+}
 static void close_menu(void){
     if(frontend)return;
-    pit_notice=NULL;
+    pit_notice=NULL;extras_end();
     brightness_reset();
     confirming=credits=scene_picker=graphics=fog_slider=audio_drag=sens_drag=controls_capture=menu_up=0;key_dest=key_game;
     IN_AWClearButtons();
 }
 void M_Menu_Main_f(void){
-    FILE *f=NULL;pit_notice=NULL;intro_available=COM_FOpenFile("intro/chargenname1.txt",&f)>0 && f!=NULL;if(f)fclose(f);
+    FILE *f=NULL;pit_notice=NULL;extras_end();intro_available=COM_FOpenFile("intro/chargenname1.txt",&f)>0 && f!=NULL;if(f)fclose(f);
     brightness_reset();
     IN_AWClearButtons();key_dest=key_menu;selection=confirming=credits=scene_picker=graphics=fog_slider=audio_drag=sens_drag=controls_capture=mouse_visible=graphics_top=scroll_drag=front_scroll=0;
     mouse_x=160;mouse_y=ROW_Y+ROW_H/2;menu_up=1;
@@ -880,7 +929,7 @@ static void scene_menu(void){
     int i,size;char path[48];
     if(!sv.active || Cmd_Argc()!=1){Con_Printf("Use dbg scene change during play.\n");return;}
     for(i=0;i<AW_MAP_COUNT;i++){size=AW_SceneMapSize(AW_MapName(i),path,sizeof(path));scene_available[i]=size>=124;}
-    brightness_reset();
+    brightness_reset();extras_end();
     picker_return=key_dest;IN_AWClearButtons();key_dest=key_menu;
     scene_picker=1;graphics=fog_slider=audio_drag=sens_drag=controls_capture=confirming=mouse_visible=0;selection=AW_MAP_COUNT;scene_top=0;
     for(i=0;i<AW_MAP_COUNT;i++)if(scene_available[i]){selection=i;break;}
@@ -896,14 +945,25 @@ void M_Init(void){
     Cvar_RegisterVariable(&aw_title_box_bar);Cvar_RegisterVariable(&aw_title_version_place);
     Cvar_RegisterVariable(&aw_title_version_font);Cvar_RegisterVariable(&aw_title_version_shown);
     Cmd_AddCommand("aw_title_menu",title_menu_command);
-    aw_menu_fullscreen=fullscreen;
+    aw_menu_fullscreen=fullscreen;aw_picture_palette=AW_ArenaPagePalette;
     AW_ScriptOnDone(AW_SI_MENU,menu_script_given);   /* dbg menu pick and dbg exitmenu at dbg menudelay's pace */
+}
+/* the line a page's row is drawn at: one under another, but Setup's text stands between the speed and the last two */
+static int extras_row_y(int row){return extras_pages[extras].top+row*ROW_H+(extras==EXTRAS_SETUP && row?75:0);}
+static void extras_place(int row,int *x,int *y,int *w,int *h){
+    if(extras==EXTRAS_DUEL){AW_ArenaPageButton(row,x,y,w,h);return;}
+    *x=44;*y=extras_row_y(row);*w=232;*h=ROW_H;
 }
 static int mouse_row(void){
     int i;
 #if defined(AMIWIND_DEBUG_LUMA) && AMIWIND_DEBUG_LUMA
     if(brightness_options){if(inside(36,34,248,55))return 0;if(inside(36,91,248,55))return 1;if(inside(222,165,86,25))return 2;return -1;}
 #endif
+    if(extras==EXTRAS_DUEL)return AW_ArenaPageHit(mouse_x,mouse_y);
+    if(extras){
+        for(i=0;i<extras_pages[extras].count;i++)if(inside(44,extras_row_y(i),232,ROW_H))return i;
+        return -1;
+    }
     if(confirming || credits==1){if(inside(48,132,106,25))return 0;if(inside(166,132,106,25))return 1;return -1;}
     if(scene_picker){for(i=0;i<6 && scene_top+i<=AW_MAP_COUNT;i++)if(inside(44,55+i*19,230,19))return scene_top+i;return -1;}
     if(frontend){
@@ -911,12 +971,12 @@ static int mouse_row(void){
         for(i=0;i<l.shown;i++)if(inside(l.rows_x,l.rows_y+i*l.row_h,l.rows_w,l.row_h))return front_scroll+i;
         return -1;
     }
-    for(i=0;i<6;i++)if(inside(44,ROW_Y+i*ROW_H,232,ROW_H))return i;
+    for(i=0;i<PAUSE_ROWS;i++)if(inside(44,ROW_Y+i*PAUSE_ROW_H,232,PAUSE_ROW_H))return i;
     return -1;
 }
 /* TITLE-MENU-SCROLL-LIST-77: the title menu's list takes the wheel and its scrollbar (not under Options, a question or
  * the scene picker) */
-static int front_list(void){return frontend && !graphics && !confirming && !scene_picker && !credits;}
+static int front_list(void){return frontend && !graphics && !confirming && !scene_picker && !credits && !extras;}
 /* the wheel and the bar move the window, never past its ends (no wrap); the selection is the row now under a shown
  * pointer, else the nearest row in view; never a row that cannot be picked (Extras, New game without the game's data):
  * then the nearest one in view that can, or the selection stays where it was */
@@ -1008,12 +1068,112 @@ static void credits_key(int key){
     else if(key==K_LEFTARROW || key==K_RIGHTARROW || key==K_TAB)
         credits_show((credits_page+(key==K_LEFTARROW?credits_pages()-1:1))%credits_pages());
 }
+/* the serial speed (aw_arena_baud): the two for play, one step either way; 9600, typed for debugging, steps to 38400 */
+static int extras_speed(void){
+#ifdef AW_PIT_LINK
+    return AW_PitBaud();
+#else
+    return 38400;
+#endif
+}
+static void extras_speed_step(void){
+#ifdef AW_PIT_LINK
+    Cvar_SetValue(AW_PIT_BAUD_NAME,extras_speed()==38400?19200:38400);
+#endif
+}
+/* a row the keys and the pointer can take: not TCP/IP, and not the speed while a duel owns the port */
+static int extras_ready(int row){
+    int id=extras_pages[extras].rows[row];
+    return id!=EX_TCPIP && id!=EX_TCPIP_LINK && (id!=EX_SPEED || !pit_menu());
+}
+static int extras_next(int row,int down){
+    int n=extras_pages[extras].count;
+    do{row=(row+(down?1:n-1))%n;}while(!extras_ready(row));
+    return row;
+}
+/* PAGE with the row ID selected (the next one below it when that cannot be), the pointer on it and hidden. The Duel page
+ * without its picture is the page before it. */
+static void extras_show(int page,int id){
+    int i,x,y,w,h;
+    if(page!=EXTRAS_DUEL)AW_ArenaPageClose();
+    else if(!AW_ArenaPageOpen())page=EXTRAS_ARENA;
+    if(extras==EXTRAS_SETUP && page!=EXTRAS_SETUP)settings_save();
+    if(page==EXTRAS_SETUP && extras!=EXTRAS_SETUP)settings_seen=settings_print();
+    extras=page;extras_notice=NULL;selection=0;
+    for(i=0;i<extras_pages[page].count;i++)if(extras_pages[page].rows[i]==id)selection=i;
+    if(!extras_ready(selection))selection=extras_next(selection,1);
+    extras_place(selection,&x,&y,&w,&h);
+    mouse_visible=scroll_drag=0;mouse_x=x+w/2;mouse_y=y+h/2;
+}
+static void extras_leave(void){   /* the pages gone: the menu they were opened from, Extras selected */
+    extras_end();mouse_visible=0;
+    if(frontend){selection=front_row_of(FRONT_EXTRAS);front_view();}else selection=PAUSE_EXTRAS;
+}
+static void extras_up(void){
+    if(extras==EXTRAS_SETUP){extras_show(setup_from,EX_SETUP);return;}
+    if(extras==EXTRAS_DUEL){extras_show(EXTRAS_ARENA,duel_from);return;}
+    if(extras==EXTRAS_ARENA){extras_show(EXTRAS_MAIN,EX_ARENA);return;}
+    extras_leave();
+}
+/* A map change that runs through the command buffer (changelevel, restart, a load) leaves the keys with the menu, and no
+ * frame of the menu is drawn until the new map stands: the Duel page's memory would be held through the load. */
+void AW_MenuArenaLeave(int loading){
+    if(extras==EXTRAS_DUEL)extras_leave();
+    extras_notice=NULL;   /* a reason of the game that goes */
+    if(loading)AW_ArenaPageCovered();
+}
+static void extras_pick(int id){
+    switch(id){
+    case EX_ARENA:extras_show(EXTRAS_ARENA,EX_PRACTICE);break;
+    case EX_SETUP:setup_from=extras;extras_show(EXTRAS_SETUP,EX_SPEED);break;
+    case EX_SPEED:extras_speed_step();break;
+    case EX_BACK:extras_up();break;
+    case EX_PRACTICE:case EX_HOST:case EX_JOIN:
+        IN_AWClearButtons();
+        if(id!=EX_PRACTICE && extras==EXTRAS_ARENA && !pit_menu() && AW_ArenaPageOpen()){
+            duel_from=id;extras_show(EXTRAS_DUEL,id);break;
+        }
+        if((extras_notice=AW_ArenaRefusal(id!=EX_PRACTICE))!=NULL)return;
+        extras_asked=extras_last=id;extras_from=extras;frontend=0;close_menu();   /* the warning's box and the fight need play's keys */
+        Cbuf_AddText(id==EX_PRACTICE?"aw_arenapit\n":id==EX_HOST?"aw_pit host\n":"aw_pit join\n");
+        break;
+    }
+}
+/* Up, Down and Tab move (the wheel too), past the greyed rows and round the ends; Left, Right and Enter change the speed;
+ * Enter or a click picks; Escape is Back */
+static void extras_key(int key){
+    int row;
+    if(extras_notice){
+        if(key==K_ESCAPE || key==K_ENTER || key==K_BACKSPACE || (key==K_MOUSE1 && inside(120,132,80,24))){
+            extras_notice=NULL;mouse_visible=0;IN_AWClearButtons();
+        }
+        return;
+    }
+    if(key==K_MOUSE1){
+        if((row=mouse_row())<0 || !extras_ready(row))return;   /* a greyed row: nothing */
+        selection=row;
+    }else mouse_visible=0;
+    if(!extras_ready(selection))selection=extras_next(selection,1);   /* a duel began under Setup's speed row */
+    row=extras_pages[extras].rows[selection];
+    if(key==K_ESCAPE || key==K_BACKSPACE)extras_up();
+    else if(extras==EXTRAS_DUEL && (key==K_UPARROW || key==K_DOWNARROW || key==K_LEFTARROW || key==K_RIGHTARROW || key==K_TAB))
+        selection=AW_ArenaPageMove(selection,key);
+    else if(key==K_UPARROW || key==K_DOWNARROW || key==K_TAB)selection=extras_next(selection,key!=K_UPARROW);
+    else if((key==K_LEFTARROW || key==K_RIGHTARROW) && row==EX_SPEED)extras_speed_step();
+    else if(key==K_ENTER || key==K_MOUSE1)extras_pick(row);
+}
+int AW_MenuArenaAsked(void){int asked=extras_asked>=0;extras_asked=-1;return asked;}
+void AW_MenuArenaReturn(const char *why){
+    if(!sv.active || key_dest!=key_game)return;   /* something else has the keys: the console has its line */
+    game_menu();extras_show(extras_from,extras_last);extras_notice=why;
+}
 static void front_pick(int row){
     switch(front_items[row].action){
     case FRONT_NEW:if(intro_available)confirm(3);break;
     case FRONT_LOAD:AW_SaveMenuOpen(1);break;
     case FRONT_OPTIONS:options_open();break;
     case FRONT_CREDITS:credits_open();break;
+    case FRONT_EXTRAS:extras_show(EXTRAS_MAIN,EX_ARENA);break;
     case FRONT_EXIT:confirm(1);break;
     }
 }
@@ -1034,6 +1194,7 @@ void AW_MenuMouse(int dx,int dy){
     /* over the travel box the move is the box's pointer alone (its rows light up under it, aw_scene.c travel_hover):
      * the menu under the box, not drawn, keeps its row */
     if(AW_TravelBoxUp() || pit_notice)return;
+    if(extras_notice)return;
     if(!keydown[K_MOUSE1])scroll_drag=audio_drag=sens_drag=fog_drag=0;
     if(fog_slider){if(fog_drag)fog_pointer();return;}
     /* the credits pages: the thumb held follows the pointer, kept on the rail (as the title menu's) */
@@ -1076,8 +1237,8 @@ void AW_MenuMouse(int dx,int dy){
         if(row>=0)front_scroll_to(row);
         return;
     }
-    /* the title menu's pointer never lights a row that cannot be picked (EXTRAS-MENU-54) */
-    row=mouse_row();if(row>=0 && (!front_list() || front_ready(row)))selection=row;
+    /* the title menu's and the Extras pages' pointer never lights a row that cannot be picked (EXTRAS-MENU-54) */
+    row=mouse_row();if(row>=0 && (!front_list() || front_ready(row)) && (!extras || extras_ready(row)))selection=row;
 }
 void M_Keydown(int key){
     int direction,row;char command[48];
@@ -1102,6 +1263,7 @@ void M_Keydown(int key){
     if(fog_slider){fog_key(key);return;}
     if(graphics && !brightness_active()){options_key(key);return;}
     if(credits){credits_key(key);return;}
+    if(extras){extras_key(key);return;}
     if(key==K_MOUSE1){
         if(scene_picker){
             row=AW_UIScrollHit(mouse_x,mouse_y,276,54,114,AW_MAP_COUNT+1,6,scene_top);
@@ -1172,15 +1334,16 @@ void M_Keydown(int key){
         return;
     }
     if(key==K_ESCAPE){close_menu();return;}
-    if(key==K_UPARROW || key==K_DOWNARROW || key==K_TAB){direction=key==K_UPARROW?-1:1;do{selection=(selection+direction+6)%6;}while(!enabled(selection));}
+    if(key==K_UPARROW || key==K_DOWNARROW || key==K_TAB){direction=key==K_UPARROW?-1:1;do{selection=(selection+direction+PAUSE_ROWS)%PAUSE_ROWS;}while(!enabled(selection));}
     if(key==K_ENTER || key==K_MOUSE1){
         if((pit_notice=pit_blocked(selection))!=NULL){IN_AWClearButtons();return;}
         if(selection==0)close_menu();
         else if(selection==1 && intro_available)confirm(3);
         else if(selection==2)AW_SaveMenuOpen(0);
         else if(selection==3)AW_SaveMenuOpen(1);
-        else if(selection==4)options_open();
-        else if(selection==5)confirm(pit_menu()?CONFIRM_LEAVE_PIT:2);
+        else if(selection==PAUSE_OPTIONS)options_open();
+        else if(selection==PAUSE_EXTRAS)extras_show(EXTRAS_MAIN,EX_ARENA);
+        else if(selection==PAUSE_EXIT)confirm(pit_menu()?CONFIRM_LEAVE_PIT:2);
     }
 }
 /* ---- DBG-NEWGAME-MAINMENU-ALIASES-77: dbg menurows, dbg menu pick LABEL and dbg exitmenu ----
@@ -1195,7 +1358,8 @@ void M_Keydown(int key){
  * the keys, a key that changed nothing, too many keys).
  * COST: nothing a frame and nothing allocated; the goal's 52 bytes and the menu-is-up flag. */
 extern int con_asked_reply;   /* console.c: > 0 while a reply a script asked for prints */
-enum{MS_NONE,MS_VIDEO,MS_TITLE,MS_PAUSE,MS_QUESTION,MS_CREDITS_CHOICE,MS_CREDITS_PAGES,MS_OPTIONS,MS_SAVELOAD,MS_PICKER,MS_PIT_NOTICE};
+enum{MS_NONE,MS_VIDEO,MS_TITLE,MS_PAUSE,MS_QUESTION,MS_CREDITS_CHOICE,MS_CREDITS_PAGES,MS_OPTIONS,MS_SAVELOAD,MS_PICKER,MS_PIT_NOTICE,
+     MS_EXTRAS,MS_EXTRAS_NOTICE};
 #define MENU_DRIVE_KEYS 16   /* the most keys one pick or exitmenu presses (a pick's longest way: 3 rows and Enter) */
 enum{DRIVE_NONE,DRIVE_PICK,DRIVE_EXIT};
 static struct{unsigned char what,keys,pressed,entered,screen,question,target,key;unsigned before;char label[40];} drive;
@@ -1205,6 +1369,7 @@ static int menu_screen(void){
     if(pit_notice)return MS_PIT_NOTICE;
     if(AW_SaveMenuActive())return MS_SAVELOAD;
     if(graphics)return MS_OPTIONS;
+    if(extras)return extras_notice?MS_EXTRAS_NOTICE:MS_EXTRAS;
     if(scene_picker)return MS_PICKER;
     if(confirming)return MS_QUESTION;
     if(credits)return credits==1?MS_CREDITS_CHOICE:MS_CREDITS_PAGES;
@@ -1212,11 +1377,11 @@ static int menu_screen(void){
 }
 /* everything a key of this menu can change, in one number: a key that leaves it as it was changed nothing */
 static unsigned menu_signature(void){
-    int v[16],i;unsigned h=(unsigned)key_dest;
+    int v[18],i;unsigned h=(unsigned)key_dest;
     v[0]=menu_screen();v[1]=selection;v[2]=front_scroll;v[3]=confirming;v[4]=credits;v[5]=credits_page;v[6]=graphics;
     v[7]=AW_SaveMenuActive();v[8]=AW_WorldUIActive();v[9]=AW_MovieActive();v[10]=frontend;v[11]=menu_up;v[12]=tab;
-    v[13]=AW_TravelBoxUp();v[14]=scene_picker;v[15]=fog_slider;
-    for(i=0;i<16;i++)h=h*31u+(unsigned)v[i];
+    v[13]=AW_TravelBoxUp();v[14]=scene_picker;v[15]=fog_slider;v[16]=extras;v[17]=extras_speed();
+    for(i=0;i<18;i++)h=h*31u+(unsigned)v[i];
     return h;
 }
 /* a label as the menu draws it, without case, '_' for a space */
@@ -1233,7 +1398,19 @@ static int menu_same(const char *a,const char *b){
     }
 }
 static void first_line(const char *s,char *out,int size){int n=0;while(s[n] && s[n]!='\n' && n<size-1){out[n]=s[n];n++;}out[n]=0;}
-static const char *pause_label(int row){if(row==5 && pit_menu())return "Leave Arena";return items[row][0]?items[row]:item_words[row];}
+static const char *pause_label(int row){
+    int text=row==PAUSE_EXIT?5:row;
+    if(row==PAUSE_EXIT && pit_menu())return "Leave Arena";
+    return row==PAUSE_EXTRAS || !items[text][0]?pause_word(row):items[text];
+}
+/* a page's row as it is drawn (at most 40 bytes): the speed with its value, and its arrows while it can be changed */
+static const char *extras_label(int row,char *line){
+    int id=extras_pages[extras].rows[row],speed;
+    if(id!=EX_SPEED)return extras_names[id];
+    speed=extras_speed();
+    sprintf(line,extras_ready(row)?"%s: < %ld%s >":"%s: %ld%s",extras_names[id],(long)speed,speed==9600?" debug":" baud");
+    return line;
+}
 static const char *game_text(int which){return texts[which][0]?texts[which]:text_words[which];}
 /* the two buttons of a question or of the credits choice, as M_Draw draws them */
 static const char *button_label(int i){
@@ -1255,6 +1432,8 @@ static void menu_now(char *out){
     case MS_VIDEO:strcpy(out,"a video plays");return;
     case MS_TITLE:strcpy(out,"the title menu");return;
     case MS_PIT_NOTICE:strcpy(out,pit_notice);return;
+    case MS_EXTRAS_NOTICE:first_line(extras_notice,out,150);return;
+    case MS_EXTRAS:sprintf(out,"the %s page",extras_pages[extras].name);return;
     case MS_PAUSE:strcpy(out,pit_menu()?"the Arena menu":"the pause menu");return;
     case MS_QUESTION:case MS_CREDITS_CHOICE:
         first_line(question_text(),text,(int)sizeof(text));first_line(button_label(0),no,(int)sizeof(no));
@@ -1309,8 +1488,17 @@ static void menu_rows(void){
         menu_say(line);
     }else if(screen==MS_PIT_NOTICE){
         menu_row("button",1,120,122,80,24,1,1,"OK");
+    }else if(screen==MS_EXTRAS_NOTICE){
+        menu_row("button",1,120,132,80,24,1,1,"Back");
+    }else if(screen==MS_EXTRAS){
+        for(i=0;i<extras_pages[extras].count;i++){
+            int x,y,w,h;
+            extras_place(i,&x,&y,&w,&h);
+            menu_row(extras==EXTRAS_DUEL?"button":"row",i+1,x,y,w,h,extras_ready(i),i==selection,extras_label(i,line));
+        }
+        if(extras==EXTRAS_DUEL)menu_row("button",i+1,127,180,61,14,0,0,extras_names[EX_TCPIP]);   /* in the picture */
     }else if(screen==MS_PAUSE){
-        for(i=0;i<6;i++)menu_row("row",i+1,44,ROW_Y+i*ROW_H,232,ROW_H,enabled(i),i==selection,pause_label(i));
+        for(i=0;i<PAUSE_ROWS;i++)menu_row("row",i+1,44,ROW_Y+i*PAUSE_ROW_H,232,PAUSE_ROW_H,enabled(i),i==selection,pause_label(i));
     }else if(screen==MS_QUESTION || screen==MS_CREDITS_CHOICE){
         for(i=0;i<2;i++)menu_row("button",i+1,i?166:48,132,106,25,1,i==selection,button_label(i));
     }else if(screen==MS_CREDITS_PAGES){
@@ -1329,19 +1517,23 @@ static void menu_rows(void){
 }
 /* the title row or pause row one Down (DOWN 1) or Up press makes the selection, as M_Keydown moves it */
 static int title_next(int row,int down){do{row=(row+(down?1:FRONT_ROWS-1))%FRONT_ROWS;}while(!front_ready(row));return row;}
-static int pause_next(int row,int down){do{row=(row+(down?1:5))%6;}while(!enabled(row));return row;}
-static int presses(int from,int to,int down,int title){
+static int pause_next(int row,int down){do{row=(row+(down?1:PAUSE_ROWS-1))%PAUSE_ROWS;}while(!enabled(row));return row;}
+static int presses(int from,int to,int down,int screen){
     int n=0;
-    while(from!=to && n<FRONT_ROWS+6){from=title?title_next(from,down):pause_next(from,down);n++;}
+    while(from!=to && n<FRONT_ROWS+PAUSE_ROWS){
+        from=screen==MS_TITLE?title_next(from,down):screen==MS_EXTRAS?extras_next(from,down):pause_next(from,down);n++;
+    }
     return n;
 }
 static const char *key_word(int k){
-    return k==K_UPARROW?"Up":k==K_DOWNARROW?"Down":k==K_LEFTARROW?"Left":k==K_RIGHTARROW?"Right":k==K_ENTER?"Enter":"Escape";
+    return k==K_UPARROW?"Up":k==K_DOWNARROW?"Down":k==K_LEFTARROW?"Left":k==K_RIGHTARROW?"Right":k==K_ENTER?"Enter":
+           k==K_TAB?"Tab":"Escape";
 }
 /* the row TARGET from the selection: the arrow of the shorter way (Down on a tie), Enter on it */
-static int drive_row_key(int target,int title){
+static int drive_row_key(int target,int screen){
     if(selection==target){drive.entered=1;return K_ENTER;}
-    return presses(selection,target,1,title)<=presses(selection,target,0,title)?K_DOWNARROW:K_UPARROW;
+    if(screen==MS_EXTRAS && extras==EXTRAS_DUEL)return K_TAB;   /* its buttons in turn */
+    return presses(selection,target,1,screen)<=presses(selection,target,0,screen)?K_DOWNARROW:K_UPARROW;
 }
 /* dbg menu pick: the next key, or 0 with the closing line in LINE */
 static int pick_key(char *line){
@@ -1363,15 +1555,28 @@ static int pick_key(char *line){
         first_line(front_items[t].name,drive.label,(int)sizeof(drive.label));
         if(front_items[t].action==FRONT_NONE){sprintf(line,"menu pick: REFUSED: %s: not available yet",name);return 0;}
         if(!front_ready(t)){sprintf(line,"menu pick: REFUSED: %s: greyed (this image has no opening for a new game)",name);return 0;}
-        return drive_row_key(t,1);
+        return drive_row_key(t,screen);
     case MS_PAUSE:
-        for(i=0;i<6;i++)if(menu_same(drive.label,pause_label(i)) || menu_same(drive.label,item_words[i]))t=i;
+        for(i=0;i<PAUSE_ROWS;i++)if(menu_same(drive.label,pause_label(i)) || menu_same(drive.label,pause_word(i)))t=i;
         if(t<0)break;
         first_line(pause_label(t),drive.label,(int)sizeof(drive.label));
         if(pit_blocked(t)){sprintf(line,"menu pick: REFUSED: %s",pit_blocked(t));return 0;}
         if(!enabled(t)){sprintf(line,"menu pick: REFUSED: %s: greyed (%s)",name,t==2?"saving is not allowed now":
                                 "this image has no opening for a new game");return 0;}
-        return drive_row_key(t,0);
+        return drive_row_key(t,screen);
+    case MS_EXTRAS_NOTICE:
+        if(!menu_same(drive.label,"Back"))break;
+        strcpy(drive.label,"Back");drive.entered=1;return K_ENTER;
+    case MS_EXTRAS:
+        for(i=0;i<extras_pages[extras].count;i++)if(menu_same(drive.label,extras_names[extras_pages[extras].rows[i]]))t=i;
+        if(t<0 && extras==EXTRAS_DUEL && menu_same(drive.label,extras_names[EX_TCPIP])){
+            sprintf(line,"menu pick: REFUSED: %s: greyed (not available yet)",name);return 0;
+        }
+        if(t<0)break;
+        strcpy(drive.label,extras_names[extras_pages[extras].rows[t]]);
+        if(!extras_ready(t)){sprintf(line,"menu pick: REFUSED: %s: greyed (%s)",name,extras_pages[extras].rows[t]==EX_SPEED?
+                                     "the speed cannot change during a duel":"not available yet");return 0;}
+        return drive_row_key(t,screen);
     case MS_QUESTION:case MS_CREDITS_CHOICE:
         for(i=0;i<2;i++)if(menu_same(drive.label,button_label(i)))t=i;
         if(t<0 && screen==MS_QUESTION)t=menu_same(drive.label,"yes")?1:menu_same(drive.label,"no")?0:-1;
@@ -1388,8 +1593,8 @@ static int pick_key(char *line){
         return K_RIGHTARROW;
     case MS_VIDEO:sprintf(line,"menu pick: REFUSED: %s: a video plays (dbg exitmenu skips it)",name);return 0;
     case MS_NONE:sprintf(line,"menu pick: REFUSED: %s: no menu is open (%s)",name,now);return 0;
-    default:sprintf(line,"menu pick: REFUSED: %s: %s is open: pick works the title and pause menus, their questions and "
-                    "the credits (dbg exitmenu closes it)",name,now);return 0;
+    default:sprintf(line,"menu pick: REFUSED: %s: %s is open: pick works the title and pause menus, their questions, "
+                    "Extras and the credits (dbg exitmenu closes it)",name,now);return 0;
     }
     sprintf(line,"menu pick: REFUSED: %s: no such row on %s (dbg menurows names them)",name,now);
     return 0;
@@ -1653,12 +1858,46 @@ static void credits_draw(void){
     AW_UISmallEnd();
     button(BACK_X,BACK_Y,BACK_W,BACK_H,"Back",1,1);
 }
+/* EXTRAS-MENU-54: a page in the menu's frame: its name and one line on what it needs, its rows, on Setup what the link
+ * needs between them (two lines of the menu font each, so they fit at every size), the help line; or the reason a fight
+ * cannot start, in its box with Back */
+static void extras_draw(void){
+    char line[48];const char *note;int i;
+    if(extras_notice){
+        AW_UIBox(18,34,284,132);
+        AW_UICenteredLinesUpTo(26,40,268,90,extras_notice,5);
+        button(120,132,80,24,"Back",1,1);return;
+    }
+    if(extras==EXTRAS_SETUP){
+        AW_UITextBox(44,12,232,20,extras_pages[extras].name,colours[1]);
+        AW_UICenteredLinesUpTo(32,54,256,37,pit_menu()?"The speed cannot change while a duel is open.":
+                               "Both players must select the same speed.",2);
+        AW_UICenteredLinesUpTo(32,91,256,37,"8 data bits, no parity, 1 stop bit",2);
+    }else{
+        note=extras!=EXTRAS_ARENA?NULL:!sv.active?"Needs a game in progress":pit_menu()?"A cable duel is open":
+             "Cable duels are experimental";
+        AW_UITextBox(44,note?10:16,232,20,extras_pages[extras].name,colours[1]);
+        if(note)AW_UITextBox(44,31,232,20,note,colours[2]);
+    }
+    for(i=0;i<extras_pages[extras].count;i++)
+        label(44,extras_row_y(i),232,ROW_H,extras_label(i,line),extras_ready(i),selection==i);
+    AW_UITextBox(36,174,248,17,extras_pages[extras].rows[selection]==EX_SPEED?"Left/Right: speed":"Enter / click   Esc: back",
+                 colours[1]);
+}
 void M_Draw(void){
-    int i,xx,yy,row;char line[64];
+    int i,xx,yy,row,picture;char line[64];
     /* A queued console/menu command may have changed destination without a
      * key event. Let the on-demand panels release their state in that case. */
+    picture=key_dest==key_menu && duel_page() && menu_screen()==MS_EXTRAS;
+    AW_ArenaPageFrame(picture);
     if(AW_WorldUIDraw())return;
-    if(key_dest!=key_menu){if(key_dest!=key_console)menu_up=0;return;}   /* play has the keys: the menu is gone */
+    if(key_dest!=key_menu){
+        if(key_dest!=key_console){   /* play has the keys: the menu is gone, and the Duel page's memory with it */
+            menu_up=0;if(extras==EXTRAS_DUEL)extras=EXTRAS_ARENA;
+            AW_ArenaPageClose();
+        }
+        return;
+    }
     scr_copyeverything=1;
     if(!ready){colours[0]=AW_UIColor(22,20,18);colours[1]=AW_UIColor(210,184,121);colours[2]=AW_UIColor(114,114,114);colours[3]=AW_UIColor(62,53,36);ready=1;}
     /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: over the travel box, the menus' pointer, from the box's first frame (as a world
@@ -1666,6 +1905,11 @@ void M_Draw(void){
     if(AW_TravelDraw()){if(AW_TravelBoxUp())cursor_here();return;}
     if(AW_WaitDraw())return;
     if(AW_SaveMenuActive()){AW_SaveMenuDraw();return;}
+    if(picture && AW_ArenaPageHeld()){
+        AW_ArenaPageDraw(selection);
+        if(mouse_visible)AW_ArenaPageCursor(mouse_x,mouse_y);
+        return;
+    }
     if(AW_MenuFrontEnd()){
         title_layout_t l;
         if(!AW_UIBackground())AW_UIFill(0,0,vid.width,vid.height,AW_UIColor(0,0,0));
@@ -1738,6 +1982,7 @@ void M_Draw(void){
         AW_UICenteredLinesUpTo(26,50,268,68,pit_notice,3);
         button(120,122,80,24,"OK",1,1);cursor();return;
     }
+    if(extras){extras_draw();cursor();return;}
     if(!frontend && sv.active && !scene_picker && pit_menu())
         AW_UITextBox(44,10,232,40,pit_playing()?"Duel continues":"Vivec Arena",colours[1]);
     else if(!frontend && sv.active && !scene_picker && AW_UIPausedCaption())AW_UITextBox(44,10,232,40,"Paused",colours[1]);
@@ -1766,7 +2011,7 @@ void M_Draw(void){
         AW_UITextBox(40,69,240,26,"View credits for",colours[1]);
         button(48,132,106,25,"Morrowind",1,selection==0);
         button(166,132,106,25,"AmiWind",1,selection==1);
-    }else for(i=0;i<6;i++)label(44,ROW_Y+i*ROW_H,232,ROW_H,pause_label(i),enabled(i),selection==i);
+    }else for(i=0;i<PAUSE_ROWS;i++)label(44,ROW_Y+i*PAUSE_ROW_H,232,PAUSE_ROW_H,pause_label(i),enabled(i),selection==i);
     AW_UITextBox(36,174,248,17,"Enter / click   Esc: back",colours[1]);
     cursor();
 }

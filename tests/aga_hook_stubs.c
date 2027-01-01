@@ -767,6 +767,12 @@ WEAK void AW_MenuScriptWords(const char *what,const char *label){(void)what;(voi
  * aw_walk.c has no Water Walking, so never a floor on the water */
 WEAK int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *floor_z)
 {(void)e;(void)x;(void)y;(void)z;(void)span;(void)floor_z;return 0;}
+/* ARCHER-WAITS-UNDER-PLAYER-79: a fighter's way over its room's path grid (aw_fightway.c): a fixture without that file
+ * has no grid, so the straight walk alone */
+WEAK int AW_FightWay(int slot,edict_t *e,edict_t *t,int ask,int sight,int goal[3])
+{(void)slot;(void)e;(void)t;(void)ask;(void)sight;(void)goal;return 0;}
+WEAK void AW_FightWayForget(int slot){(void)slot;}
+WEAK void AW_FightWayCounts(unsigned long out[8]){int k;for(k=0;k<8;k++)out[k]=0;}
 /* CREATURE-HOSTILE-FLEES-67: the CHIM world's ground hooks (aw_walk.c holds them, chim_world.c and chim_far.c set them)
  * and the landing on the held ground (aw_walk.c AW_ActorGroundSettle): a fixture without aw_walk.c has no CHIM frame,
  * so the hooks stay NULL (the collision holds every point) and nothing lands */

@@ -1,0 +1,51 @@
+#% macro 1
+#% what: The end of a foe's leg in the tomb (FOE its reference): whoever still fights the player fought, until no one does or two fights in a row bring nobody down, then the foe read dead or named open
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 792.4 1791.8 3510.6 ref 441377 object ancestor_ghost
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 828.9 1249.2 3316.3 ref 452516 object skeleton_weak
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 645.8 1125.5 3314.4 ref 331123 object bonewalker
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: FOE
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_read FOE, right after quests/main/seg_tomb_trial_foe.
+# TWO WAYS OUT OF THE FIGHT: no one fights him, or two fights in a row brought nobody down. Each of them gives up after ten
+# seconds without coming nearer, so who still fights him then does so from behind a wall or a shut door and is not within
+# reach. A line says so, and he goes on. Up to v0.0.79-dev2 twenty such fights followed and then the run's stop.
+# THE FOE DECIDES, NOT THE SILENCE (dbg actorstate, read only: "reading dead 1 alive 0" once it is dead). Anything else, no
+# reading included: a line says "unresolved" and the leg earns nothing. He goes out and rests as after every leg, and there
+# quests/main/seg_tomb_trial_resolved stops the run: no next leg with this one alive behind its first door.
+sleep 3
+until line "fights here" tries 20
+sleep 1
+if hostile
+dbg cam fight
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+if line ", 0 killed, "
+sleep 2
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+if line ", 0 killed, "
+echo tomb trial: no one is within reach of who fights here, two fights in a row brought nobody down
+end
+end
+else
+echo tomb trial: no one fights here
+end
+end
+dbg cam fight off
+dbg actorstate $1
+if line "reading dead 1 alive 0"
+echo tomb trial: the foe $1 lies dead
+else
+echo tomb trial: unresolved, the foe $1 of this leg does not read dead
+end
+assert health > 0

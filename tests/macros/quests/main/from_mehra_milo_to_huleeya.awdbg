@@ -1,5 +1,5 @@
 #% macro 1
-#% what: From the waypoint save mehra_milo: to Huleeya in the Black Shalk Cornerclub, the thugs' attack fought, Huleeya followed to Jobasha's Rare Books and asked about the Nerevarine cult, kept over huleeya
+#% what: From the save mehra_milo: Huleeya met in the Black Shalk Cornerclub, the thugs fought, Huleeya brought to Jobasha's and asked about the cult, the thugs' gear sold to Miun-Gei, kept over huleeya
 #% title: Huleeya and the thugs
 #% feature: quest-main
 #% register: none
@@ -15,8 +15,11 @@
 #% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 1392.0 1056.0 3360.0 ref 216242 object "door to the Black Shalk Cornerclub"
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 172.6 -86.7 -12.1 ref 217856 object "huleeya"
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
-#% expect: journal A1_7HuleeyaInformant = 50; journal A1_V_VivecInformants = 1; health > 0
-#% budget: 6000
+#% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 944.0 800.0 3360.0 ref 281812 object "door to Miun-Gei's shop"
+#% place: map vqi017 interior base cell "Vivec, Miun-Gei: Enchanter" local 12.5 -57.3 -26.1 ref 218883 object "miun_gei"
+#% place: map vqi017 interior base cell "Vivec, Miun-Gei: Enchanter" local -32.0 16.0 -32.0 ref 218895 object "door to the Lower Waistworks"
+#% expect: journal A1_7HuleeyaInformant = 50; journal A1_V_VivecInformants = 1; item gold_001 >= 251; health > 0
+#% budget: 6600
 #% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: huleeya
 #% end
@@ -28,10 +31,12 @@
 # her); huleeya, fools and travel (her friend's bookstore, 1; the troublesome fools, 2; travel together and its first
 # answer, 18: she follows the player and the three thugs attack); thugs (seg_huleeya_thugs: the fight path, a declared
 # stage outside the ladder, played: talking the thugs round needs their disposition at 60 and the persuasion window
-# has no dbg autodialogue step yet); escort (seg_huleeya_escort, two legs on foot: the club's door, then the Lower
+# has no dbg autodialogue step yet); their gear (seg_huleeya_gear: each body searched and disposed of); escort (seg_huleeya_escort, two legs on foot: the club's door, then the Lower
 # Waistworks to Jobasha's door); arrival and cult (seg_huleeya_jobasha: through the door with her, her script sets 20
-# and greets the player; the Nerevarine cult, 50, her notes for Caius); huleeyakept (seg_kept_huleeya: the journal over
-# a quicksave and its load, the waypoint save huleeya). tools/quest_ladder.py has it in QUESTS.
+# and greets the player; the Nerevarine cult, 50, her notes for Caius); saleroad, thugsale and shopback (two legs on
+# foot to Miun-Gei's shop in the Lower Waistworks, seg_sell_miungei_gear: the thugs' gear sold there, and two legs
+# back; after the delivery, since every door on the way is a place where a follower can be left behind); huleeyakept
+# (seg_kept_huleeya: the journal over a quicksave and its load, the waypoint save huleeya). tools/quest_ladder.py has it in QUESTS.
 # THE ROAD TO THE CLUB, every leg walked (DBG-PATHFIND-73; the verdict refuses a teleported leg, walk_from 1), each a
 # fight first when someone fights the player, then the walk (quests/main/seg_door_leg): the Library's door 216689 to
 # the Hall of Wisdom (map vpi008); the Hall's north door 482647 out to the canal walkway of cell 4,-12 (Vivec's frame,
@@ -54,7 +59,13 @@ call quests/main/seg_door_leg cornerclub 3 5 186512 vqi007 "over the canal walkw
 call quests/main/seg_door_leg cornerclub 4 5 216242 vqi005 "the Lower Waistworks' door to the Black Shalk Cornerclub, reference 216242"
 call quests/main/seg_huleeya_cornerclub
 call quests/main/seg_huleeya_thugs
+call quests/main/seg_huleeya_gear
 call quests/main/seg_huleeya_escort
 call quests/main/seg_huleeya_jobasha
+call quests/main/seg_door_leg saleroad 1 2 218155 vqi007 "out of Jobasha's Rare Books to the Lower Waistworks, reference 218155"
+call quests/main/seg_door_leg saleroad 2 2 281812 vqi017 "through the Lower Waistworks to Miun-Gei's door, reference 281812"
+call quests/main/seg_sell_miungei_gear
+call quests/main/seg_door_leg shopback 1 2 218895 vqi007 "out of Miun-Gei's shop to the Lower Waistworks, reference 218895"
+call quests/main/seg_door_leg shopback 2 2 216250 vqi016 "back through the Lower Waistworks to Jobasha's door, reference 216250"
 call quests/main/seg_kept_huleeya
 call quests/main/seg_end

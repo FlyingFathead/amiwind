@@ -122,17 +122,66 @@ static int AW_SurfaceCacheBefore (int width, int height)
   return (width*height/(320*200))*256*1024*2;
 }
 
-static int AW_SurfaceCacheBytes (int width, int height)
+/* aw_surfcache_asked begin */
+#define AW_SURFCACHE_KB_MIN 512   /* the method before at 320 x 200: less than a view of any room needs */
+#define AW_SURFCACHE_KB_MAX 16384 /* half the Fast RAM the game asks for */
+/* -surfcachesize KB in bytes; 0 when it is absent or not a whole number in the range (the console says so). */
+static int AW_SurfaceCacheAsked (void)
+{
+  int i = COM_CheckParm ("-surfcachesize"), kb = 0;
+  const char *p;
+  if (!i)
+    return 0;
+  if (i + 1 < com_argc)
+    for (p = com_argv[i + 1]; *p; p++) {
+      if (*p < '0' || *p > '9' || kb > AW_SURFCACHE_KB_MAX) {
+        kb = 0;
+        break;
+      }
+      kb = kb * 10 + (*p - '0');
+    }
+  if (kb < AW_SURFCACHE_KB_MIN || kb > AW_SURFCACHE_KB_MAX) {
+    Con_Printf ("-surfcachesize takes a whole number of KB from %d to %d; using the built size\n", AW_SURFCACHE_KB_MIN, AW_SURFCACHE_KB_MAX);
+    return 0;
+  }
+  return kb * 1024;
+}
+/* aw_surfcache_asked end */
+
+/* aw_surfcache_take begin */
+/* the built size for this screen */
+static int AW_SurfaceCacheBuilt (int width, int height)
 {
   int size, before;
-  if (COM_CheckParm ("-surfcachesize") && COM_CheckParm ("-surfcachesize") + 1 < com_argc)
-    return Q_atoi (com_argv[COM_CheckParm ("-surfcachesize") + 1]) * 1024;
   size = (int)((double)AW_SURFCACHE_DEFAULT * (width * height) / (320 * 200));
   if (size < AW_SURFCACHE_DEFAULT)
     size = AW_SURFCACHE_DEFAULT;
   before = AW_SurfaceCacheBefore (width, height);
   return size > before ? size : before;
 }
+
+/* ENGINE-ARGS-32: the cache itself, *bytes its size: the asked size, then the built one, then that of the method before (below
+ * the 32 MB Fast requirement, so the game still starts). NULL when none of them is free. */
+static byte *AW_SurfaceCacheTake (int width, int height, int *bytes)
+{
+  int sizes[3], i;
+  byte *cache;
+  sizes[0] = AW_SurfaceCacheAsked ();
+  sizes[1] = AW_SurfaceCacheBuilt (width, height);
+  sizes[2] = AW_SurfaceCacheBefore (width, height);
+  for (i = sizes[0] ? 0 : 1; i < 3; i++) {
+    *bytes = sizes[i];
+    if ((cache = (byte *)AW_TryMalloc (sizes[i])) != NULL) {
+      if (sizes[0])
+        Con_Printf ("Surface cache: %d KB\n", sizes[i] / 1024);
+      return cache;
+    }
+    if (i < 2)
+      Con_Printf ("Surface cache: %d KB not free, trying %d KB (frames may redraw lit surfaces)\n", sizes[i] / 1024, sizes[i+1] / 1024);
+  }
+  return NULL;
+}
+/* aw_surfcache_take end */
 
 unsigned short	d_8to16table[256];
 /* unsigned	d_8to24table[256]; */
@@ -578,15 +627,8 @@ void	VID_Init (unsigned char *palette)
       Sys_Error ("Out of memory");
   if ((zbuffer = (short *)AW_TryMalloc(sizeof(short) * width * height)) == NULL)
     Sys_Error ("Out of memory");
-  surfcache_bytes = AW_SurfaceCacheBytes (width, height);
-  if ((surfcache = (byte *)AW_TryMalloc(surfcache_bytes)) == NULL) {
-    /* below the 32 MB Fast requirement: the cache of the method before, so the game still starts */
-    Con_Printf ("Surface cache: %d KB not free, using %d KB (frames may redraw lit surfaces)\n",
-                surfcache_bytes / 1024, AW_SurfaceCacheBefore (width, height) / 1024);
-    surfcache_bytes = AW_SurfaceCacheBefore (width, height);
-    if ((surfcache = (byte *)AW_TryMalloc(surfcache_bytes)) == NULL)
-      Sys_Error ("Out of memory");
-  }
+  if ((surfcache = AW_SurfaceCacheTake (width, height, &surfcache_bytes)) == NULL)
+    Sys_Error ("Out of memory");
 
   vid.width = vid.conwidth = width;
   vid.height = vid.conheight = height;

@@ -140,8 +140,9 @@ class RigidHeadNativeTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.scratch.cleanup()
 
-    def model(self, parents):
-        """(paths, world, vertices posed by the stored model, head ids, the shared id, the grid's step)"""
+    def model(self, parents, short=None):
+        """(paths, world, vertices posed by the stored model, head ids, the shared id, the grid's step). SHORT: the grid
+        ends that far above the head bone's lowest place over the frames, so it holds no whole head."""
         table, world = stick_table(parents)
         bind = world[0]
         vertices, weights, head, shared = person(world)
@@ -154,14 +155,31 @@ class RigidHeadNativeTests(unittest.TestCase):
         weight_byte = np.where(second >= 0, np.round(weight * 255) / 255, 0.0)
         posed = np.array([S.skin(stored, bone, second, weight_byte, world[f], stored2) for f in range(FRAMES)])
         lo, hi = posed.reshape(-1, 3).min(axis=0) - 0.5, posed.reshape(-1, 3).max(axis=0) + 0.5
+        if short is not None:
+            hi[2] = min(w[HEAD][3, 2] for w in world) + short
         step = (hi - lo) / 255
         block = S.write_block('progs/humanoid.awsk', blob, rest_scale, len(vertices), FRAMES, lo, step)
-        tag = 'p%d' % len(parents) + ('' if parents[5] == PARENTS[5] else 'x')
+        tag = 'p%d' % len(parents) + ('' if parents[5] == PARENTS[5] else 'x') + ('' if short is None else 's')
         (self.dir / (tag + '.awsk')).write_bytes(table)
         (self.dir / (tag + '.block')).write_bytes(block)
         return {'table': self.dir / (tag + '.awsk'), 'block': self.dir / (tag + '.block'), 'world': world,
                 'posed': posed, 'stored': stored, 'head': head, 'shared': shared, 'step': step, 'nv': len(vertices),
-                'rest_scale': rest_scale}
+                'rest_scale': rest_scale, 'lo': lo, 'hi': hi}
+
+    def asked(self, m, plan, picture):
+        """{(pose16, rigid, accept, frame, pass): (the box's answer, the answer after the draw, points outside)}"""
+        path = self.dir / 'plan.txt'
+        path.write_text(''.join('%d %d %d %d\n' % line for line in plan))
+        run = subprocess.run([str(self.exe), str(m['block']), str(m['table']), str(m['nv']), str(path)],
+                             capture_output=True, text=True,
+                             env=dict(os.environ, AW_TEST_PICTURE='%d %d %d %d' % tuple(picture)))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        out = {}
+        for line in run.stdout.splitlines():
+            head, tail = line.split(':')
+            out[tuple(int(v) for v in head.split()[1:])] = tuple(int(v) for v in tail.split())
+        self.assertEqual(len(out), 2 * len(plan))
+        return out
 
     def draw(self, m, plan, moves=None, bone=None, unit=None, result=None):
         """{(pose16, rigid, accept, frame): (view xyz, projected uv)} from the fixture"""
@@ -248,6 +266,38 @@ class RigidHeadNativeTests(unittest.TestCase):
             for f in (0, 3, 6):
                 for p16 in (0, 1):
                     self.assertTrue(np.array_equal(got[(p16, 1, 0, f)][0], plain[(p16, 0, 0, f)][0]), (result, f))
+
+    def test_a_head_past_the_grid_is_never_drawn_unclipped_past_the_picture(self):
+        """SURFACE-CACHE-CHAIN-BROKEN-79: a body lying with its head past the grid's end. Its frame's box ends at the grid,
+        the rigid head is drawn where the bone holds it. The picture's upper edge runs between the two: the box said
+        inside, the model was drawn without clipping, and the head's rows went past the picture."""
+        m = self.model(PARENTS, short=1.0)
+        frames = range(FRAMES)
+        uv = lambda p: view_of(p)[:, :2] / view_of(p)[:, 2:] * 4000 + 50000     # noqa: E731
+        corners = np.array([[x, y, z] for x in (m['lo'][0], m['hi'][0]) for y in (m['lo'][1], m['hi'][1])
+                            for z in (m['lo'][2], m['hi'][2])])
+        grid = uv(corners)
+        tops = [uv(m['posed'][f][m['head']])[:, 1].min() for f in frames]
+        edge = int(np.floor(grid[:, 1].min())) - 90       # past the grid's box and the one step the box is widened by
+        past = [f for f in frames if tops[f] < edge - 20]
+        self.assertGreaterEqual(len(past), 3, (edge, tops))
+        picture = (0, edge, 100000, 100000)
+        plan = [(p16, rigid, accept, f) for f in past for p16 in (0, 1) for rigid in (0, 1) for accept in (8, 9)]
+        got = self.asked(m, plan, picture)
+        for (p16, rigid, accept, f, again), (box, after, outside) in sorted(got.items()):
+            where = (p16, rigid, accept, f, again)
+            # whoever says "inside", no point outside the picture reaches the rasteriser
+            self.assertEqual(outside, 0, where)
+            if rigid:
+                self.assertEqual(after, 0, where)               # drawn the clipped way
+                if accept == 8 and again:
+                    self.assertEqual(box, 0, where)             # and the pose's own box knew it
+            else:
+                self.assertEqual((box, after), (3 if accept == 9 else 1, 3 if accept == 9 else 1), where)
+        # a picture that holds the head too: nothing is clipped for nothing, by the box or by the points
+        wide = (0, int(min(tops)) - 200, 100000, 100000)
+        for where, (box, after, outside) in self.asked(m, [(p16, 1, 8, f) for f in past for p16 in (0, 1)], wide).items():
+            self.assertEqual((box, after, outside), (1, 1, 0), where)
 
     def test_only_a_table_on_the_humanoid_stick_has_its_head_drawn_rigid(self):
         # the beast table: two more bones after the stick's 29 (a tail on the pelvis): the head is rigid

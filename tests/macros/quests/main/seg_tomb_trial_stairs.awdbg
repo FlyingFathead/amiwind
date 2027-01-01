@@ -1,0 +1,35 @@
+#% macro 1
+#% what: The end of the way down the tomb's stairs when nobody has attacked yet: ten seconds more at their foot, then back to the corner above
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 103.2 1426.4 3440.1 ref 441380 object "skeleton archer"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 162.2 1401.3 3443.7 ref 452515 object skeleton_weak
+#% expect: in-play
+#% budget: 250
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: after the last quests/main/seg_tomb_trial_piece, whose places and numbers are told there.
+# When someone fights him already he stands at the corner, and nothing is walked. When nobody comes, a line says so and the run
+# goes on: the way down meets who is left.
+if hostile
+else
+sleep 10
+if hostile
+echo tomb trial: attacked at the foot of the stairs, back up to the corner
+else
+echo tomb trial: nobody attacked on the way down
+end
+dbg view walk 248 1571
+waitfor line "Walk to: reached." timeout 30
+dbg view walk 396 1566
+waitfor line "Walk to: reached." timeout 30
+dbg view walk 513 1577
+waitfor line "Walk to: reached." timeout 30
+dbg view walk 513 1616
+waitfor line "Walk to: reached." timeout 30
+end

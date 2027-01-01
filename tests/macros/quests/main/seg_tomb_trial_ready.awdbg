@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Outside the tomb's door before he goes in: whoever came out after him is named and stops the run, then rests until nothing is left to heal, his health and its maximum printed, a quicksave (STAGE)
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2591.6 1342.0 176.3 global -897.6 -66312.1 705.4 ref 148757 object ex_velothi_loaddoor_01
+#% expect: loaded; health >= 100%
+#% budget: 3700
+#% last-pass: unrecorded
+#% args: STAGE
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_ready STAGE, before the first fight of the tomb and
+# after each. Inside the tomb no rest is offered (its undead lie too near); the cell of its door outside, -1,-9, has no
+# sleeping ban, unlike Seyda Neen and Pelagiad.
+# WHO CAME OUT AFTER HIM: when someone fights him here, the rest window is asked first, so that its own refusal names
+# the one near. One of the tomb's undead (a skeleton, the ancestor ghost, a bonewalker) stops the run by a line of its
+# own: whether the undead follow through this door was not known when this was written, so the answer is wanted, not a
+# second try. Anyone else (a rat, a mudcrab) is fought.
+# THE REST: quests/main/seg_rest_when_low, up to eight asks, each after a fight if someone attacks, until the window
+# itself says that health and magicka are full; a rest cut short is asked again; after eight the run stops. No wait and
+# no command heals here.
+# READY: the last assert holds only at his own maximum (health >= 100%) and prints both numbers ("health N of M");
+# below it the run stops here, outside, and tools/quest_ladder.py reads the same line (stage kind ready). The quicksave
+# after it is the player's own, before a danger he knows of.
+echo ladder $1: outside the door of Andrano Ancestral Tomb, rested until nothing is left to heal
+assert map seyda
+sleep 3
+if hostile
+dbg rest healed
+waitfor line "dbg rest: " timeout 300
+if line "keleton"
+echo tomb trial stopped: a skeleton of the tomb followed the player out of its door, the answer to a rest is above
+assert screen stopped-by-a-foe-of-the-tomb-outside
+end
+if line "ncestor"
+echo tomb trial stopped: the ancestor ghost followed the player out of the tomb, the answer to a rest is above
+assert screen stopped-by-a-foe-of-the-tomb-outside
+end
+if line "onewalker"
+echo tomb trial stopped: a bonewalker of the tomb followed the player out of its door, the answer to a rest is above
+assert screen stopped-by-a-foe-of-the-tomb-outside
+end
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+call quests/main/seg_rest_when_low
+echo tomb trial: ready when the health printed next is its maximum
+assert health >= 100%
+call mechanics/saves/console_quicksave

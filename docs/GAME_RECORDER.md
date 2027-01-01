@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.78-dev4 (30 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -46,7 +46,9 @@ reproduce a problem, to test the game's logic, and to measure frame times in the
 
 - `dbg recorder` in the console arms the recorder. The version line at the top of the screen then reads
   `AmiWind v<version> - F7: record` (the recorder's key, [The keys](#the-keys)). Nothing is recorded yet.
-  `dbg recorder off` disarms it.
+  `dbg recorder off` disarms it. The line and the recorder's messages are left out while the Duel page of
+  Extras > Vivec Arena shows its full-screen picture, and are back on every other page; the recorder itself works on
+  unchanged.
 - **F7** starts a recording. The game takes a save of the character and the world as they are, loads that save at
   once (a short load), and records from the first frame in play after it. While recording, the version line reads
   `AmiWind v<version> (RECORDING)`. The key is the recorder's only after `dbg recorder`; in normal play F7 does

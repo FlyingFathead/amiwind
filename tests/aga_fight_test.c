@@ -462,6 +462,18 @@ static void trace(void){
     t.blow=-1;AW_FightTraceLine(out,sizeof(out),"fightallhostiles",1,AW_FIGHT_PHASE_AIM,&v,&t);
     assert(strstr(out,"crosshair on it (entity 6), but the blow finds no one") && strstr(out,"aiming"));
     t.blow=0;
+    /* FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79: while the swing waits for a clear line the phase names who holds it, whatever
+     * the crosshair is on (the v0.0.79-dev2 run said "the crosshair is not on it" with the crosshair on it) */
+    assert(starts(out,"dbg fightallhostiles: trace 1.0 s: aiming (the crosshair is not on it); gap "));
+    t.by=5;t.by_name="Felvos Droryn";AW_FightTraceLine(out,sizeof(out),"fightallhostiles",1,AW_FIGHT_PHASE_AIM,&v,&t);
+    assert(starts(out,"dbg fightallhostiles: trace 1.0 s: aiming (Felvos Droryn, entity 5, holds the swing); gap ") &&
+           strstr(out,"crosshair on it (entity 6); "));
+    AW_FightTraceLine(out,sizeof(out),"fightallhostiles",1,AW_FIGHT_PHASE_ROUND,&v,&t);
+    assert(strstr(out,": walking round it (Felvos Droryn, entity 5, holds the swing); gap "));
+    AW_FightTraceLine(out,sizeof(out),"fightallhostiles",1,AW_FIGHT_PHASE_APPROACH,&v,&t);
+    assert(strstr(out,": approaching; gap "));
+    assert(!strcmp(AW_FightPhaseText(out,sizeof(out),AW_FIGHT_PHASE_ROUND,-1,NULL),"walking round it (the blow finds no one)"));
+    assert(!strcmp(AW_FightPhaseText(out,sizeof(out),AW_FIGHT_PHASE_AIM,7,NULL),"aiming (an actor, entity 7, holds the swing)"));
     assert(!strcmp(AW_FightHandsWord(4),"lowering") && !strcmp(AW_FightHandsWord(7),"unknown"));
 }
 /* DBG-READY-STANCE-73: the stance the hands show, the steps toward one, and the commands' words */
@@ -969,7 +981,8 @@ static void knocked_down(void){
  * takes the target (the line's verdict), lasts 0.9 s and lands at 0.64 s. The blow is the game's (aw_combat.c
  * blow_target): the nearest actor in the crosshair's column (in front, its side within its half width, in reach),
  * else the nearest in the hit cone (asin(60 / 90) of the heading, in reach). The guard's speed is the companion's own,
- * measured frame to frame, as aw_fight.c measures it. RULE 0 is the rule up to v0.0.75-dev2, 1 the guard. */
+ * measured frame to frame, as aw_fight.c measures it. RULE 0 is the rule up to v0.0.75-dev2, 1 the guard, 2 the guard
+ * that passes over one who stands behind the target (FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79, AW_FightBehindFoe). */
 #define SW_DT .05
 #define SW_HALF 7.32f
 #define SW_REACH 32.0f
@@ -979,7 +992,7 @@ static void knocked_down(void){
 #ifndef SW_PERIOD
 #define SW_PERIOD 2.1   /* seconds: the companion's step in and out (1.1 to 2.9 tried: the old rule struck her 1 to 28 times) */
 #endif
-enum {SW_WALKS,SW_STEPS_IN,SW_NONE,SW_BESIDE};
+enum {SW_WALKS,SW_STEPS_IN,SW_NONE,SW_BESIDE,SW_BEHIND};
 static int sw_blow(float yaw,const float *target,const float *ally){
     const float *who[2];float fw[2],best=1e9f;int i,found=0;
     fw[0]=(float)cos(yaw/57.29578);fw[1]=(float)sin(yaw/57.29578);who[0]=target;who[1]=ally;
@@ -999,12 +1012,19 @@ static int sw_blow(float yaw,const float *target,const float *ally){
 static void sw_ally_at(int kind,double now,double started,float *at){
     if(kind==SW_NONE){at[0]=500;at[1]=500;return;}
     if(kind==SW_BESIDE){at[0]=25;at[1]=40;return;}            /* standing, fighting the target from the side */
+    if(kind==SW_BEHIND){at[0]=31+2*SW_HALF;at[1]=0;return;}   /* standing behind the target at a gap of 31 */
     if(kind==SW_WALKS){                                       /* at the column's edge, stepping in and out (rung 10) */
         at[0]=20;at[1]=(float)(9+4*sin(now*6.2832/SW_PERIOD));return;
     }
     /* still at the column's side until a swing has begun, then in at 60 a second for 1 s (after the start's look) */
     at[0]=20;at[1]=-30;
     if(started>=0 && now>started+.1)at[1]=(float)(-30+60*(now-started-.1<1?now-started-.1:1));
+}
+/* the guard's question: MARGIN how far she can come before the hit, the target at GAP standing */
+static int sw_near(int rule,const float *ally,const float *fw,float gap,float margin){
+    float g=(float)sqrt(ally[0]*ally[0]+ally[1]*ally[1])-2*SW_HALF;
+    return rule && AW_FightAllyNear(ally,fw,SW_HALF,SW_HALF,SW_REACH,margin) &&
+           !(rule==2 && AW_FightBehindFoe(g,margin,gap,0));
 }
 typedef struct {int swings,target,ally,turned;} sw_run_t;
 static sw_run_t sw_fight(int rule,int kind){
@@ -1018,7 +1038,7 @@ static sw_run_t sw_fight(int rule,int kind){
         speed=(float)sqrt(vel[0]*vel[0]+vel[1]*vel[1]);
         if(swing>=0){
             double left=swing+SW_HIT-now;
-            if(rule && !hit && !latched && left>0 && AW_FightAllyNear(ally,fw,SW_HALF,SW_HALF,SW_REACH,speed*(float)left)){
+            if(!hit && !latched && left>0 && sw_near(rule,ally,fw,target[0]-2*SW_HALF,speed*(float)left)){
                 latched=1;r.turned++;
             }
             if(latched && !hit){                              /* her place at the hit key */
@@ -1034,7 +1054,7 @@ static sw_run_t sw_fight(int rule,int kind){
         }
         if(swing>=0 && now-swing>=SW_SWING-1e-6)swing=-1;
         if(swing<0 && fabs(AW_FightAngleError(0,view))<=AW_FIGHT_FACE_STRIKE && sw_blow(view,target,ally)==1 &&
-           (!rule || !AW_FightAllyNear(ally,fw,SW_HALF,SW_HALF,SW_REACH,speed*(float)SW_HIT))){
+           !sw_near(rule,ally,fw,target[0]-2*SW_HALF,speed*(float)SW_HIT)){
             swing=now;hit=latched=0;r.swings++;
             if(first<0)first=now;
         }
@@ -1057,8 +1077,15 @@ static void ally_steps_in(void){
     /* the turn: away from her side, out of the cone with her half width */
     to[0]=20;to[1]=2;assert(AW_FightAngleError(AW_FightTurnOff(to,0,SW_HALF,SW_CONE),0)<-SW_CONE);
     to[1]=-2;assert(AW_FightAngleError(AW_FightTurnOff(to,0,SW_HALF,SW_CONE),0)>SW_CONE);
+    /* one behind the actor the blow takes: the distances of the v0.0.79-dev2 run, then the slack, then his way and the
+     * other's way back before the hit; the margin capped as above */
+    assert(AW_FightBehindFoe(31,0,15.6f,0) && AW_FightBehindFoe(31,0,18.3f,0) && AW_FightBehindFoe(31,0,11.2f,0));
+    assert(!AW_FightBehindFoe(2,0,15.6f,0) && !AW_FightBehindFoe(15.6f,0,15.6f,0));
+    assert(!AW_FightBehindFoe(20+AW_FIGHT_BEHIND_SLACK,0,20,0) && AW_FightBehindFoe(20.1f+AW_FIGHT_BEHIND_SLACK,0,20,0));
+    assert(AW_FightBehindFoe(31,4,18.3f,0) && !AW_FightBehindFoe(31,5,18.3f,0) && !AW_FightBehindFoe(31,0,18.3f,5));
+    assert(AW_FightBehindFoe(31,-5,18.3f,-9) && !AW_FightBehindFoe(70,1000,18.3f,0) && AW_FightBehindFoe(100,1000,18.3f,0));
     for(k=0;k<4;k++){
-        sw_run_t old=sw_fight(0,k),now=sw_fight(1,k);
+        sw_run_t old=sw_fight(0,k),now=sw_fight(2,k);
         printf("aga_fight_test: %s: the rule up to v0.0.75-dev2 %d swings, %d on the target, the companion struck %d "
                "times; the guard %d swings, %d on the target, the companion struck %d times, the view turned off her "
                "%d times\n",kinds[k],old.swings,old.target,old.ally,now.swings,now.target,now.ally,now.turned);
@@ -1067,6 +1094,13 @@ static void ally_steps_in(void){
         if(k==SW_STEPS_IN)assert(now.turned>0);
         if(k==SW_NONE || k==SW_BESIDE)assert(old.ally==0 && now.swings>=old.swings-1 && now.swings<=old.swings+1 &&
                                              now.target>=old.target-1 && !now.turned);
+    }
+    {   /* a bystander standing behind the target: no swing in 60 s up to v0.0.79-dev2 */
+        sw_run_t free_=sw_fight(0,SW_BEHIND),was=sw_fight(1,SW_BEHIND),now=sw_fight(2,SW_BEHIND);
+        printf("aga_fight_test: a bystander behind the target: %d swings up to v0.0.79-dev2, %d now, %d of them on the "
+               "target\n",was.swings,now.swings,now.target);
+        assert(!was.swings && now.swings>=60 && now.swings==free_.swings && now.target==free_.target && !now.ally &&
+               !now.turned);
     }
 }
 /* DBG-NPCLOOT-BODY-NOT-OPENED-76: the body's search as the player searches it (aw_fight.h AW_FightBodyStep). On the

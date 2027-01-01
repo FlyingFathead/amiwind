@@ -23,6 +23,11 @@ static byte *test_dialogue_palette(void){return dialogue_open?AW_UIInkPalette(di
 /* READING-PAPER-BACKGROUNDS-75 (D3): the book and scroll reader's palette hook (aw_reader.c reader_palette: its paper's
  * palette while a text is open, NULL otherwise) */
 extern byte *(*aw_reader_palette)(void);
+/* MULTIPLAYER-ARENA-DUEL-76: the Duel page's palette hook and the pointer in the picture's colours (aw_arena_page.c) */
+extern byte *(*aw_picture_palette)(void);byte *AW_UIBlackPalette(void);
+int AW_UICursorColours(byte *used);int AW_UICursorMapped(int x,int y,const byte *remap);
+static byte *picture_shown;
+static byte *test_picture_palette(void){return picture_shown;}
 static byte *reader_shown;
 static byte *test_reader_palette(void){return reader_shown;}
 const char *AW_UIGameText(const char *key,const char *fallback,char *out,int size);   /* aw_ui.c (PAUSE-MENU-CONTINUE-CONFIRM-68) */
@@ -111,7 +116,16 @@ static void check_cursor(int art){
   /* at the screen's edges the art is clipped, nothing outside the frame is written */
   assert(AW_UICursor(319,199) && AW_UICursor(0,0) && AW_UICursor(-5,-5) && AW_UICursor(400,300));
   assert(vid.buffer[199*320+319]==7 && frame[0]==137 && frame[1]==137 && frame[64002]==137 && frame[64003]==137);
+  /* the colours the art uses, 7 and 9 and not the clear 255, and the same art through a table of them */
+  {byte used[256],table[256];
+   memset(used,0,sizeof(used));assert(AW_UICursorColours(used));
+   for(i=0;i<256;i++){assert(used[i]==(i==7 || i==9));table[i]=(byte)(i==7?201:i==9?202:0);}
+   memset(frame,137,sizeof(frame));assert(AW_UICursorMapped(50,60,table));
+   assert(vid.buffer[60*320+50]==201 && vid.buffer[60*320+49]==137 && vid.buffer[62*320+52]==202 && vid.buffer[62*320+49]==137);
+   memset(frame,137,sizeof(frame));assert(AW_UICursorMapped(50,60,NULL) && vid.buffer[60*320+50]==7);}
  }else{
+  {byte used[256];memset(used,0,sizeof(used));assert(!AW_UICursorColours(used));for(i=0;i<256;i++)assert(!used[i]);
+   assert(!AW_UICursorMapped(50,60,used));}
   assert(!AW_UICursorAvailable() && !AW_UICursor(50,60));
   for(i=0;i<(int)sizeof(frame);i++)assert(frame[i]==137);
  }
@@ -371,6 +385,12 @@ int main(int argc,char **argv){
    reader_shown=NULL;shown=AW_UIMenuPalette();assert(shown && shown!=reader_palette);
    e=ink[AW_DIAL_INK_OVER];assert(shown[e*3]==238 && shown[e*3+1]==221 && shown[e*3+2]==170);
    aw_reader_palette=NULL;dialogue_open=0;}
+  /* the Duel page's: its picture's while it is shown, black for the frame between, and nothing of it else */
+  {static byte picture_palette[768];byte *none=AW_UIMenuPalette();
+   aw_picture_palette=test_picture_palette;picture_shown=NULL;assert(AW_UIMenuPalette()==none);
+   picture_shown=picture_palette;assert(AW_UIMenuPalette()==picture_palette);
+   picture_shown=AW_UIBlackPalette();assert(AW_UIMenuPalette()==picture_shown);for(k=0;k<768;k++)assert(!picture_shown[k]);
+   picture_shown=NULL;assert(AW_UIMenuPalette()==none);aw_picture_palette=NULL;}
   aw_dialogue_palette=NULL;dialogue_golds=NULL;
   memcpy(pal,saved,sizeof(saved));
  }

@@ -1,9 +1,9 @@
 #% macro 1
-#% what: The title menu with its own keys: New game to the prison ship (the intro skipped with Escape), back to the title menu, Options opened and closed, the credits and both AmiWind pages, Extras refused
+#% what: The title menu by its own keys: New game to the prison ship (intro skipped) and back, Options, the credits and both AmiWind pages, the Extras pages with the Duel page and Setup, each opened and closed
 #% title: Title menu round trip
 #% feature: menus-options
 #% register: EXTRAS-MENU-54
-#% todo: DBG-NEWGAME-MAINMENU-ALIASES-77, AMIWIND-CREDITS-PAGE-77, TITLE-MENU-SCROLL-LIST-77
+#% todo: DBG-NEWGAME-MAINMENU-ALIASES-77, AMIWIND-CREDITS-PAGE-77, TITLE-MENU-SCROLL-LIST-77, MULTIPLAYER-ARENA-DUEL-76
 #% kind: full-gameplay
 #% level: B
 #% shortcuts: none
@@ -18,8 +18,10 @@
 # question start the game; its intro video is skipped with Escape (mechanics/menus-options/seg_title_new_game
 # skipintro); the prison ship comes. dbg backtomainmenu ends that game as at boot. Options opens on its Prefs tab and
 # Escape closes it; Credits opens its choice (AMIWIND-CREDITS-PAGE-77), AmiWind shows its first page, the second by its
-# title, Back returns to the choice and Escape to the title menu. Extras is greyed and refused (EXTRAS-MENU-54), and
-# Escape on the title menu with no game is refused. The run ends on the title menu with no game.
+# title, Back returns to the choice and Escape to the title menu. Extras opens its pages (EXTRAS-MENU-54,
+# MULTIPLAYER-ARENA-DUEL-76): Vivec Arena, where the practice fight is refused in words with no game; the Duel page with
+# its picture, its four buttons and the greyed TCP/IP listed; then Setup; Escape comes back page by page. Escape on the
+# title menu with no game is refused. The run ends on the title menu with no game.
 on death call quests/main/stop_on_event death
 call mechanics/menus-options/seg_title_new_game skipintro
 echo round trip: back to the title menu as at boot
@@ -44,9 +46,28 @@ dbg menu pick Back
 waitfor line "menu pick: done: Back: the credits choice" timeout 30
 dbg exitmenu
 waitfor line "exitmenu: done: the title menu, no game" timeout 30
-echo round trip: Extras greyed, Escape with no game refused
+echo round trip: Extras, Vivec Arena with no game, Setup, and back
 dbg menu pick Extras
-waitfor line "menu pick: REFUSED: Extras: not available yet" timeout 10
+waitfor line "menu pick: done: Extras: the Extras page" timeout 30
+dbg menu pick "Vivec Arena"
+waitfor line "menu pick: done: Vivec Arena: the Vivec Arena page" timeout 30
+dbg menu pick "Practice fight"
+waitfor line "menu pick: done: Practice fight: The Arena needs a game in progress" timeout 30
+dbg menu pick Back
+waitfor line "menu pick: done: Back: the Vivec Arena page" timeout 30
+dbg menu pick "Host duel"
+waitfor line "menu pick: done: Host duel: the Duel page" timeout 30
+dbg menurows
+waitfor line "Menu button 5: 127 180 61 14 greyed " timeout 10
+dbg menu pick Back
+waitfor line "menu pick: done: Back: the Vivec Arena page" timeout 30
+dbg menu pick Setup
+waitfor line "menu pick: done: Setup: the Arena setup page" timeout 30
+dbg menurows
+waitfor line "Menu row 1: " timeout 10
+dbg exitmenu
+waitfor line "exitmenu: done: the title menu, no game" timeout 30
+echo round trip: Escape with no game refused
 dbg exitmenu
 waitfor line "exitmenu: REFUSED: the title menu: no game: use dbg newgame" timeout 10
 assert screen menu

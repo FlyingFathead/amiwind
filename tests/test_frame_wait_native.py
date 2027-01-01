@@ -80,10 +80,13 @@ class FrameWaitSourceTests(unittest.TestCase):
         header = self.read('aw_spike.h')
         self.assertIn('#define AW_SEEK_KNOWN(f)\t(((f)->_flags & (__SOFF | __SWR | __SRW)) == __SOFF '
                       '&& !(f)->_ub._base)', header)
-        self.assertIn('if(aw_seek_same && whence==SEEK_SET && AW_SEEK_KNOWN(f) && !feof(f) && !ferror(f) && '
-                      'ftell(f)==offset){aw_seeks_kept++;return 1;}', header)
+        # FILE-LOOKUPS-FEWER-SHORTER-79: and a place its buffer holds (tests/aga_seek_buffer_test.c)
+        self.assertIn('if(aw_seek_same && whence==SEEK_SET && AW_SEEK_KNOWN(f) && !feof(f) && !ferror(f) &&\n'
+                      '       (ftell(f)==offset || AW_SEEK_BUFFERED(f,offset))){aw_seeks_kept++;return 1;}', header)
         wrapped = header.split('#if defined(AW_DISKWAIT_WRAPPED)', 1)[1]
-        self.assertIn('r=AW_SeekKept(f,offset,whence)?0:(fseek)(f,offset,whence);', wrapped)
+        self.assertIn('r=AW_SeekKept(f,offset,whence)?0:AW_LibrarySeek(f,offset,whence);', wrapped)
+        # every other seek of a read-only stream is made from the sector's start, with the switch on (aga_seek_sector_test.c)
+        self.assertIn('return aw_seek_same && AW_SEEK_STRAIGHT(f,whence==SEEK_SET?offset:-1);', header)
         trace = self.read('aw_loadtrace.c')
         self.assertIn('#define AW_SEEK_SAME_BODY', trace)
         self.assertIn('static cvar_t seeksame_cvar = {"aw_seek_same", "1"};', trace)

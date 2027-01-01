@@ -699,7 +699,7 @@ class DuelTests(unittest.TestCase):
         asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel'] * 2)
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
                                                             'dbg wait', 'set gamehour', 'addtopic', 'dbg topic',
@@ -844,7 +844,7 @@ class HortatorTests(unittest.TestCase):
         self.assertEqual(asked, ['service:travel', 'service:travel', 'topic:redoran_hortator', 'choice:1', 'goodbye'])
         # (a road leg's own fight with a hostile met on the way, dbg fightallhostiles: the player's attack path)
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -988,7 +988,7 @@ class BeroTests(unittest.TestCase):
         self.assertEqual(asked, ['goodbye', 'service:travel', 'service:travel', 'topic:hlaalu_hortator', 'choice:2',
                                  'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -1177,7 +1177,7 @@ class NamingTests(unittest.TestCase):
             'topic:curse_of_dagoth_ur', 'topic:false_gods', 'topic:moon-and-star', 'topic:duty',
             'topic:urshilaku_nerevarine', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door '))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -1371,7 +1371,7 @@ class SinnammuTests(unittest.TestCase):
                                  'goodbye', 'topic:nerevarine', 'choice:2', 'topic:safe_place', 'topic:make_it_safe',
                                  'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door '))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -1609,7 +1609,7 @@ class PotionTests(unittest.TestCase):
         asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'goodbye', 'goodbye', 'service:travel'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -1793,7 +1793,7 @@ class SafeTests(unittest.TestCase):
         self.assertEqual(asked, ['persuade:bribe10 until 90 max 99', 'topic:player_of_the_game', 'choice:1', 'goodbye',
                                  'link:who_are_you', 'choice:2', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic ', 'dbg door ', 'aw_inventory '))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -2034,7 +2034,7 @@ class EscortTests(unittest.TestCase):
         asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:accompany_you', 'choice:1', 'link:name_you_nerevarine', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic ', 'dbg door ', 'aw_inventory '))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -2360,7 +2360,41 @@ class RungRecordTests(unittest.TestCase):
                     # after reads what the strike started (an attack's event line), never its result
                     self.assertRegex(steps[i + 2], r'^waitfor line "\(attacker: [^"]+" timeout 1$', entry)
                     continue
+                if self.search_repeated(steps, i, entry):
+                    continue
                 self.assertRegex(steps[i + 2], r'^waitfor line "dbg %s: OK" timeout 1$' % m.group(1), entry)
+
+    # the steps a repeated search is made of: again only while its thing is not carried, a body on top disposed of
+    REPEAT = re.compile(r'^(?:if item (?P<thing>"[^"]+"|\S+) < 1|dbg npcloot \d+ .+|'
+                        r'waitfor line "dbg npcloot: at map" timeout \d+|sleep 1|end)$')
+
+    def search_repeated(self, steps, i, entry):
+        """True when the search at STEPS[I] is one of a repeated search (rung 36 since v0.0.79): a body can lie on
+        another and the use key finds the upper one only, so a search may fail by its result line and be tried again.
+        It is then judged by the thing it is for: the steps of the repeat name one thing, and the first step after
+        them stops the run unless that thing is carried."""
+        a, b = i, i + 1
+        while self.REPEAT.match(steps[a - 1]):
+            a -= 1
+        while self.REPEAT.match(steps[b]):
+            b += 1
+        things = {m.group('thing') for m in map(self.REPEAT.match, steps[a:b]) if m.group('thing')}
+        if not things:
+            return False
+        self.assertEqual(len(things), 1, '%s: %s' % (entry, things))
+        thing = things.pop()
+        self.assertRegex(steps[b], r'^(?:assert|waitfor) item %s >?= 1(?: timeout \d+)?$' % re.escape(thing), entry)
+        return True
+
+    def test_a_repeated_search_is_judged_by_the_thing_it_is_for(self):
+        entry = 'quests/main/from_kogoruhn_cup_to_kogoruhn_key'
+        steps = self.steps(entry)
+        at = [i for i, t in enumerate(steps) if t.startswith('dbg npcloot ')]
+        self.assertEqual([self.search_repeated(steps, i, entry) for i in at], [True] * 3)
+        check = steps.index('waitfor item key_kogoruhn_sewer = 1 timeout 10')
+        for wrong in ([], ['waitfor item misc_soulgem_petty = 1 timeout 10']):   # no check, or another thing's
+            with self.assertRaises(AssertionError):
+                self.search_repeated(steps[:check] + wrong + steps[check + 1:], at[-1], entry)
 
 
 class ChartTests(unittest.TestCase):
@@ -2809,39 +2843,59 @@ class GoldLedgerTests(unittest.TestCase):
         self.assertFalse([t for t in steps if 'p_restore_health_e' in t and t.startswith(('dbg barter', 'waitfor'))])
 
     def test_the_sale_is_what_the_run_carries_and_counts_at_the_offered_price(self):
-        # rung 15's gearsale sells only what the ladder's runs carry there: the npcloot of rung 10 (THUG_LOOT), rung
-        # 2's iron battle axe and the two Taldam's Scorcher scrolls of rung 4's errand, none of them used after it
+        # rung 15's gearsale sells only what the ladder's runs carry there: rung 2's iron battle axe and the two
+        # Taldam's Scorcher scrolls of rung 4's errand, none of them used after it; rung 10's thugsale what the thugs'
+        # bodies gave (THUG_LOOT), so no later save carries it
         spec = [s for s in ql.QUESTS[RITE]['stages'] if s['id'] == 'gearsale']
         self.assertEqual(len(spec), 1)
         wares = dict(spec[0]['wares'])
         carried = dict(tql.RiteTests.SAVED['items'])
         for item, n in wares.items():
             self.assertEqual(carried.get(item, 0), n, item)
-        self.assertEqual(set(wares) - set(THUG_LOOT), {'iron battle axe', 'sc_taldamsscorcher'})
+        self.assertEqual(wares, {'iron battle axe': 1, 'sc_taldamsscorcher': 2})
+        self.assertFalse(set(carried) & set(THUG_LOOT))
         loot = ql.QUESTS[HULEEYA]['stages']
         fight = [s for s in loot if any('npcloot' in p for p, _ in s.get('lines') or ())]
         self.assertEqual(len(fight), 1)
         rows = dict(ledger(self.LAST))[RITE]
         got_rows = [c for st, c, _, _ in rows if st == 'gearsale']
         self.assertEqual(sum(got_rows), sum(sum(each) for _, _, each in stage_sales(RITE, 'gearsale')))
-        self.assertEqual(sum(got_rows), 162)
+        self.assertEqual(sum(got_rows), 63)
+        gear = [c for st, c, _, _ in dict(ledger(self.LAST))[HULEEYA] if st == 'thugsale']
+        self.assertEqual(sum(gear), 99)
+        self.assertLess(sum(gear), MERCHANT_GOLD['miun_gei'])
         # the merchant's gold covers it (his record's 600), and the stage's check is the ledger's purse after it
         self.assertLess(sum(got_rows), MERCHANT_GOLD["ra'virr"])
         sale = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_sell_ravirr_gear.awdbg')]
         self.assertIn('waitfor item gold_001 >= %d timeout 10' % ledger_points(RITE)[(RITE, 'gearsale')], sale)
 
+    def test_rung_10s_sale_pays_the_book_and_the_rides_after_it(self):
+        # in play the purse held 210 at Jobasha's, the book took 191 and the 19 left did not pay the ride to Balmora.
+        # The sale's check leaves 60 gold after the book at the highest price he asks (a weapon drawn), which pays the
+        # ride of rung 12; the 210 with the gear's gold hold it, without it they do not
+        floor, book = stage_floor(HULEEYA, 'thugsale'), WARES['jobasha']['bk_progressoftruth'][1]
+        highest = asked('jobasha', book, trades=int(TRADE['settings']['fDispWeaponDrawn']))
+        self.assertEqual((highest, floor - highest), (191, 60))
+        ride = -sum(c for st, c, _, _ in dict(ledger(self.LAST))[REPORT] if st == 'striderback')
+        self.assertLess(ride, 60)
+        self.assertLess(210 - highest, ride)
+        gear = sum(sum(each) for _, _, each in stage_sales(HULEEYA, 'thugsale'))
+        self.assertGreaterEqual(210 + gear, floor)
+        self.assertGreaterEqual(ledger_points(self.LAST)[(HULEEYA, 'huleeyakept')], floor)
+
     def test_the_lowest_purse_of_the_ladder(self):
-        # the purse never goes below nothing; its lowest is after rung 12's ride back to Caius, before his 200; from
-        # rung 15's sale on after rung 49's first ship, before its sale in Dagon Fel, and up to rung 48 after rung 18's
-        # two rides back to Caius, before his 800 (the margins the README names)
+        # the purse never goes below nothing; its lowest is after rung 49's first ship, before its sale in Dagon Fel,
+        # and up to rung 48 after rung 18's two rides back to Caius, before his 800; after rung 12's ride back to him,
+        # the lowest before rung 10 sold the thugs' gear, it is well above both (the margins the README names)
         rows = ledger(self.LAST)
         low = min((purse, name, st) for name, mine in rows for st, c, what, purse in mine)
-        self.assertEqual(low[1:], (REPORT, 'striderback'))
+        self.assertEqual(low[1:], (SINNAMMU, 'shipdagon'))
         self.assertGreaterEqual(low[0], 0)
         chain = [n for n, _ in rows]
+        report = [purse for st, c, what, purse in dict(rows)[REPORT] if st == 'striderback']
+        self.assertGreater(report[0], 60)
         later = min((purse, name, st) for name, mine in rows[chain.index(RITE):] for st, c, what, purse in mine)
-        self.assertEqual(later[1:], (SINNAMMU, 'shipdagon'))
-        self.assertGreater(later[0], low[0])
+        self.assertEqual(later, low)
         upto48 = min((purse, name, st) for name, mine in rows[chain.index(RITE):chain.index(SINNAMMU)]
                      for st, c, what, purse in mine)
         self.assertEqual(upto48[1:], (SIXTH, 'striderback'))
@@ -2873,6 +2927,9 @@ class GoldLedgerTests(unittest.TestCase):
         self.assertIn('There is no gap at the asked prices', para)
         sale = sum(c for st, c, _, _ in dict(rows)[RITE] if st == 'gearsale')
         self.assertIn("to Ra'Virr for %d gold" % sale, para)
+        gear = sum(c for st, c, _, _ in dict(rows)[HULEEYA] if st == 'thugsale')
+        self.assertIn('to Miun-Gei for %d gold' % gear, para)
+        self.assertIn('rung 10\'s sale asks %d' % stage_floor(HULEEYA, 'thugsale'), para)
         dagon_fel = sum(c for st, c, _, _ in dict(rows)[SINNAMMU] if st == 'sale')
         self.assertIn('to Heifnir in Dagon Fel for %d gold' % dagon_fel, para)
         tel_mora = sum(c for st, c, _, _ in dict(rows)[POTION] if st == 'sale')
@@ -2883,7 +2940,7 @@ class GoldLedgerTests(unittest.TestCase):
         self.assertIn('the Madstone to Elegnan there for %d gold' % madstone, para)
         self.assertIn("rung 51's five Bribe 10 for Hlireni Indavel, %d gold" % (
             BRIBES_PAID[(SAFE, 'hlireni')] * ql.BRIBE['persuade:bribe10']), para)
-        low = min(purse for _, mine in rows for _, _, _, purse in mine)
+        low = [purse for st, _, _, purse in dict(rows)[REPORT] if st == 'striderback'][0]
         self.assertIn("rung 12's ride back to Caius, at %d, before his 200" % low, para)
         chain = [n for n, _ in rows]
         later = min(purse for _, mine in rows[chain.index(RITE):] for _, _, _, purse in mine)
@@ -2973,6 +3030,8 @@ class GoldLedgerTests(unittest.TestCase):
                     want = keep_gold(name) if stage == kept_stage(name) else None
                     if want is None:
                         want = gold_floor(name, stage) if name in GOLD_FLOORS else points[(name, stage)]
+                    if stage_floor(name, stage) is not None:   # a sale's check that asks a later purchase's need
+                        want = stage_floor(name, stage)
                     key = (Path(path).relative_to(ROOT).as_posix(), no)
                     found.setdefault(key, (int(m.group(1)), []))[1].append(((played or name).split('/')[-1], stage,
                                                                             want))
@@ -2986,14 +3045,16 @@ class GoldLedgerTests(unittest.TestCase):
 
     def test_every_rung_headers_gold_expect_is_the_ledgers_purse_at_its_end(self):
         # an entry's `#% expect: ... item gold_001 >= N` is read when its run ends: the purse the ledger carries out of
-        # that rung (up to slice 4 two were typed: 800 and 1800, the second more than the run carries)
+        # that rung (up to slice 4 two were typed: 800 and 1800, the second more than the run carries); a rung of
+        # STAGE_FLOORS asks that floor
         found = []
         for name in ladder_chain(self.LAST):
             path = ROOT / 'tests' / 'macros' / (name + '.awdbg')
             for t in path.read_text(encoding='utf-8').split('\n'):
                 m = re.match(r'^#% expect: .*\bitem gold_001 >= (\d+)', t)
                 if m:
-                    end = [purse for _, _, _, purse in dict(ledger(name))[name]]
+                    end = [stage_floor(n, s) for n, s in STAGE_FLOORS if n == name] or [
+                        purse for _, _, _, purse in dict(ledger(name))[name]]
                     found.append((name.split('/')[-1], int(m.group(1)), end[-1] if end else None))
         self.assertTrue(found)
         self.assertEqual([f for f in found if f[1] != f[2]], [], found)

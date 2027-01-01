@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 31 December 2026, in v0.0.79-dev1, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.79-dev2 (bf58c051), 1 January 2027; not in a release yet. |
+| Status reason | The fix shipped in v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05), 1 January 2027; not confirmed in play yet. |
 | Filed | By the developer, on 31 December 2026 at 12:55 UTC, in v0.0.78 |
 | Closed | Not closed |
 | Where | Balmora, by the bridge over the canal (map balmora, Exterior, cell -3,-2, global -19014 -14901 -76); reproduced by the automated run of the macro quests/main/seg_sharn_errand (tests/macros/quests/main/seg_sharn_errand.awdbg, the step at line 51; page docs/macros/quest-main.md) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.79-dev2 (bf58c051) | 2027-01-01 | gate 18590 | A walk whose local search runs out plans the path grid again instead of keeping a partly searched way. (commit b31890b2b8) |
+| shipped | the v0.0.79-dev2 snapshot build | v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05) | 2027-01-01 03:34 +0200 | the delivered build's commit bf58c0514 holds the fix commit bf58c051 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-31: reported in v0.0.79-dev1
 - 2027-01-01: fixed in source: a gated commit, v0.0.79-dev2 (bf58c051); gate 18590: A walk whose local search runs out plans the path grid again instead of keeping a partly searched way.
+- 2027-01-01 03:34 +0200: shipped: the v0.0.79-dev2 snapshot build, v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05); the delivered build's commit bf58c0514 holds the fix commit bf58c051 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -84,6 +86,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74](DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74.md): dbg interact measures a hinged door in a room by the square its room keeps round the hinge for every pose, so beside the doorway it neither walks in front of the door nor aims at it, and the use meets the wall
 - [DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75](DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75.md): dbg interact and dbg goto look for a person moved by a script (PositionCell) at its first placement, in another room
 - [DBG-INTERACT-NOTICE-READS-NOTHING-74](DBG-INTERACT-NOTICE-READS-NOTHING-74.md): The debug interact command reports nothing happened when a use shows only a notice
+- [DBG-INTERACT-SEARCHES-BEFORE-USE-79](DBG-INTERACT-SEARCHES-BEFORE-USE-79.md): The console's interact command searches for a walk for 28 seconds although the door is already within reach
 - [DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75](DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75.md): The automated player's check for new magic effects misses a second effect of the same kind: a second identical potion reads as having done nothing
 - [DBG-NOCLIP-USE-PROMPT-HIDDEN-75](DBG-NOCLIP-USE-PROMPT-HIDDEN-75.md): With noclip on, the name and the use line of the aimed object are not shown, although the use key still opens it
 - [DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78](DBG-NPCATTACK-STRAIGHT-LINE-APPROACH-78.md): The automated fight walks in a straight line to a distant target and gives up at the first wall it cannot step round
@@ -105,6 +108,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-TP-ID-NO-FLOOR-STAIRS-73](DBG-TP-ID-NO-FLOOR-STAIRS-73.md): The person teleport finds no floor beside a person standing on stairs by the Balmora canal and leaves the player far away
 - [DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74](DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74.md): The debug teleport to an item can stand the player where the use key's line to it is blocked: under the table its book lies on, or behind an urn in front of a scroll
 - [DBG-TP-NO-FLOOR-FALLBACK-63](DBG-TP-NO-FLOOR-FALLBACK-63.md): dbg tp to a spot with no floor under it falls back to the frame centre
+- [DBG-TP-OPENING-WRONG-REASON-79](DBG-TP-OPENING-WRONG-REASON-79.md): dbg tp with coordinates during the opening says that no map holds the point, after a long wait
 - [DBG-TP-ROOM-NAME-COMMA-67](DBG-TP-ROOM-NAME-COMMA-67.md): dbg tp with a room name as the place list shows it, a comma in it, is refused as an unknown debug command
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
@@ -131,6 +135,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79](FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79.md): The automated fight waits behind its shield although the block is automatic
+- [FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79](FIGHT-SPARES-BYSTANDER-BEHIND-FOE-79.md): The automated fight holds back its blow for a bystander who stands behind the enemy
 - [FIGHT-WAITS-BLOCK-WITH-FISTS-79](FIGHT-WAITS-BLOCK-WITH-FISTS-79.md): With manual blocking on, the automated fighter with bare hands and a shield can wait for a block that never comes
 - [FIGHT-WALKS-AT-ARCHER-79](FIGHT-WALKS-AT-ARCHER-79.md): The automated fight walks at an archer and is shot before it comes within reach
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
@@ -225,6 +230,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - TP-PLACES-NO-DOOR-SEA-57 (no report page): Settlement list: Fields of Kummu arrives in the water (a place without a door used its cell middle)
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
 - [WALK-FALLS-OFF-RAMP-EDGE-78](WALK-FALLS-OFF-RAMP-EDGE-78.md): The automated walk can leave the open edge of a ramp and fall
+- [WALK-LEAVES-DECK-FOR-GROUND-BELOW-79](WALK-LEAVES-DECK-FOR-GROUND-BELOW-79.md): An automated walk leaves a raised deck for the ground under it and cannot get back up
 - [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
 - [WALK-ROUTE-LONG-PLAN-NO-ANSWER-75](WALK-ROUTE-LONG-PLAN-NO-ANSWER-75.md): The offline walk planner, asked for one 47,600-unit stretch over Red Mountain from Ghostgate to Citadel Vemynal, was still searching after 22 minutes with nothing printed, and was stopped
 - [WALK-ROUTE-RAMP-END-STEP-78](WALK-ROUTE-RAMP-END-STEP-78.md): The offline walk planner goes round a bridge whose ramp ends a step above the road, although it can be walked

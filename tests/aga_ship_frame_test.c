@@ -7,7 +7,9 @@
  *  - every pixel and every depth value is the same;
  *  - a switch changed in the middle of a frame counts from the next frame on;
  *  - the span switch on, alone and with the edge switch: again every pixel and every depth value.
- * Only the textures are made here: D_CacheSurface below hands out noise, one of eight sheets per face. */
+ * Only the textures are made here: D_CacheSurface below hands out noise, one of eight sheets per face.
+ * With SHIP_SCENE_ONLY the scene, its camera and emit() serve another test (aga_face_use_test.c), which brings its own
+ * Con_Printf and main. */
 #include "quakedef.h"
 #include "r_local.h"
 #include "d_local.h"
@@ -35,6 +37,7 @@ static byte pixels[2][W*H];static short depths[2][W*H];
 static texture_t texture;
 static mnode_t nodes[LEAVES-1];static mplane_t cuts[LEAVES-1];static mleaf_t leaves[LEAVES];
 static struct{surfcache_t head;byte rest[256*256+64];}sheets[8];
+static int crowd=MODELS; /* the models of this view: the first ones of the scene */
 static int narrow;      /* D_DrawSpans8 for this view; the game's own drawer is D_DrawSpans16 (d_subdiv16 1) */
 static long surfaces_drawn,edges_drawn,steps_left,steps_near;
 
@@ -47,7 +50,8 @@ surfcache_t *D_CacheSurface(msurface_t *f,int mip){
  assert((f->extents[0]>>mip)<=256 && (f->extents[1]>>mip)<=256);
  c->width=256;return c;
 }
-void S_ExtraUpdate(void){}
+static int updates;     /* R_ScanEdges calls it when it draws a full span list in the middle of a view */
+void S_ExtraUpdate(void){updates++;}
 /* the sky, the fog's far tests and the sea: other files', none of them reached by this scene */
 byte *r_skysource;int r_skymade,r_backgroundsky,aw_far_faces;drawsurf_t r_drawsurf;
 float aw_far_depth[4],aw_far_down[4],aw_far_view[4],aw_far_detail_pixels;
@@ -60,7 +64,9 @@ byte *d_flora_land;
 void D_FloraLandSpans(const espan_t *span){assert(0);}
 void D_FloraLandBegin(int enabled){assert(!enabled);}
 void Sys_Error(char *f,...){assert(!"Sys_Error");}
+#ifndef SHIP_SCENE_ONLY
 void Con_Printf(char *f,...){assert(!"Con_Printf");}
+#endif
 
 /* one face: count points in order round it, seen from outside clockwise; edges shared through the model's table */
 static void face(model_t *m,const int *point,int count){
@@ -160,7 +166,7 @@ static void emit(cvar_t *flip){
  currententity=&cl_entities[0];insubmodel=false;r_pcurrentvertbase=room.vertexes;
  for(i=0;i<room.numsurfaces;i++)if(DotProduct(modelorg,room.surfaces[i].plane->normal)>room.surfaces[i].plane->dist)R_RenderFace(&room.surfaces[i],15);
  insubmodel=true;
- for(i=1;i<=MODELS;i++){
+ for(i=1;i<=crowd;i++){
   if(flip && i==MODELS/2)flip->value=!flip->value;
   currententity=&cl_entities[i];VectorCopy(currententity->origin,r_entorigin);VectorSubtract(r_origin,r_entorigin,modelorg);
   r_pcurrentvertbase=currententity->model->vertexes;R_RotateBmodel();
@@ -175,6 +181,7 @@ static void draw(int into){
  d_viewbuffer=pixels[into];screenwidth=W;d_pzbuffer=depths[into];d_zwidth=W;d_zrowbytes=W*2;d_drawspans=narrow?D_DrawSpans8:D_DrawSpans16;
  R_ScanEdges();
 }
+#ifndef SHIP_SCENE_ONLY
 /* the rows as edge numbers: the first of each row, then each edge's right neighbour; the ending rows the same way */
 static int rows[2][2*H+2*EDGES];
 static int number(edge_t *e){return e?(int)(e-r_edges):-1;}
@@ -241,3 +248,4 @@ int main(void){
  assert(surfaces_drawn/views>400 && edges_drawn/views>1000 && steps_near*2<steps_left);
  return 0;
 }
+#endif

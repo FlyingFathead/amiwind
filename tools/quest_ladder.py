@@ -590,8 +590,9 @@ QUESTS['quests/main/from_puzzle_box_to_hasphat_notes'] = {
                    (r'^assert item misc_dwrv_ark_cube00 = 1$', 'the puzzle box misc_dwrv_ark_cube00 carried')),
          'master': 'the waypoint save puzzle_box of quests/main/chain_to_puzzle_box: A1_1_FindSpymaster 18, '
                    'A1_2_AntabolisInformant 7, misc_dwrv_ark_cube00 carried'},
-        # walked, every leg (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): out of the cells, out of Arkngthand
-        # (quests/main/seg_ark_out), the run to the guild's door, the door used, Hasphat
+        # walked, every leg (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): out of the cells
+        # (quests/main/seg_walked_door_leg), out of Arkngthand (quests/main/seg_ark_out), the run to the guild's door, the
+        # door used, Hasphat
         {'id': 'back', 'kind': 'road', 'legs': 5, 'walk_from': 1},
         {'id': 'boxgiven', 'kind': 'talk', 'speaker': 'hasphat antabolis', 'map': MAPS['fighters'], 'approach': True,
          'steps': (('topic:favor', 'favor'),),
@@ -758,6 +759,109 @@ QUESTS['quests/main/tomb_walk_to_llevule_skull'] = {
                {'id': 'crossroads', 'kind': 'road', 'legs': 2, 'walk_from': 1},
                {'id': 'tombroad', 'kind': 'road', 'legs': 5, 'walk_from': 1, 'foes': TOMB_FOES},
                ) + _SKULL_RUNG[2:],
+}
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the armour for the tomb, before it. The played rung above comes to the tomb with no
+# armour and about 33 gold left after the silver axe. This entry fetches gold as a player does: the rung's own start and
+# road up to the crossroads east of Seyda Neen, the axe bought on the way as there, then the walk round the village to
+# the body of Processus Vitellius (reference 288981, cell -3,-9, placed dead with 200 gold and his tax record) and its
+# search. Not a rung until it has been run: tests/macros/main-chain.json holds it aside and the chain stays as it is.
+TAX_BODY = {'body': 'processus vitellius', 'reference': 288981}
+TAX_GOLD = 200
+QUESTS['quests/main/from_sharn_errand_to_tax_gold'] = {
+    'title': 'the main quest from the waypoint save sharn_errand: the silver axe bought in Pelagiad, then the 200 gold of '
+             'the dead tax collector near Seyda Neen, for the armour the tomb needs (A1_4_MuzgobInformant stays at 12)',
+    'stages': QUESTS['quests/main/tomb_walk_to_llevule_skull']['stages'][:6] + (
+        # the walk is judged here and nowhere else: the search below proves nothing of it
+        {'id': 'taxroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        dict(TAX_BODY, id='taxgold', kind='loot', map='seyda', take=(('bk_seydaneentaxrecord', 1),), purse_rise=TAX_GOLD,
+             script=('MV_DeadTaxman', 10),
+             master='NPC processus vitellius (reference 288981, cell -3,-9, his record dead): gold_001 x200, '
+                    'bk_seydaneentaxrecord x1 (value 0) and his clothes; script processusScript: OnActivate with '
+                    'MV_DeadTaxman under 10: Journal MV_DeadTaxman 10, AddTopic "murder of Processus Vitellius"; '
+                    'Activate'),
+        {'id': 'goldkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save tax_gold)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A1_4_MuzgobInformant\): stage 12 now, active;', 'A1_4_MuzgobInformant read back active '
+                                                                           'at 12'))},
+        _HASPHAT[-1]),
+}
+# The armour itself, from the save tax_gold: the walk back to Seyda Neen, the pieces bought from Arrille in their order
+# while the purse keeps its reserve, put on, the armour rating of the inventory window read before and after. Aside in the
+# main chain like the entry before it.
+# The reserve: what the main quest still takes before its next reward leaves the purse lower than it is after the tomb, at
+# the lowest point 30 gold (LATER_COSTS below, the ladder's own ledger, tests/quest_ladder_data.py ledger), and 3 more.
+# The thugs' gear sold in rung 10 (since v0.0.79) is left out: the armour is bought before that fight is won. No
+# ride and no purchase lies between Arrille's and the tomb and back (rungs 5 to 8 are walked).
+ARMOUR_RESERVE = 33
+LATER_COSTS = (('quests/main/from_vivec_informants_to_mehra_milo', 'strider', 21),
+               ('quests/main/from_huleeya_to_addhiranirr', 'truthbook', 186),
+               ('quests/main/from_addhiranirr_to_caius_report', 'striderback', 23))
+LATER_REWARD = ('quests/main/from_blades_apprentice_to_vivec_informants', 'informants', 200)
+ARMOUR = ('imperial_chain_cuirass', 'iron_shield', 'imperial_chain_coif_helm', 'chitin boots', 'chitin pauldron - left',
+          'chitin pauldron - right', 'chitin guantlet - left', 'chitin guantlet - right')
+QUESTS['quests/main/from_tax_gold_to_armour'] = {
+    'title': 'the main quest from the waypoint save tax_gold: armour bought from Arrille in Seyda Neen with the tax '
+             'collector\'s gold, 33 of it kept, and worn (A1_4_MuzgobInformant stays at 12)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map seyda$', 'the save\'s place, by the body near Seyda Neen'),
+                   (r'^assert journal A1_4_MuzgobInformant = 12$', 'the journal A1_4_MuzgobInformant at 12'),
+                   (r'^assert item "silver war axe" >= 1$', 'the silver war axe carried'),
+                   (r'^assert item bk_seydaneentaxrecord = 1$', 'the tax record carried: the body was searched')),
+         'master': 'the waypoint save tax_gold of quests/main/from_sharn_errand_to_tax_gold: A1_4_MuzgobInformant 12, the '
+                   'silver war axe and bk_seydaneentaxrecord carried'},
+        {'id': 'shopway', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'armourbuy', 'kind': 'buy', 'speaker': 'arrille', 'from_map': room_map("Seyda Neen, Arrille's Tradehouse"),
+         'order': ARMOUR, 'merchant_gold': 800, 'reserve': ARMOUR_RESERVE,
+         'master': 'NPC arrille (reference 331473, a trader, gold 800), the owner of the crate 371117 and the basket 331661 '
+                   'in his tradehouse: ARMO imperial_chain_cuirass (medium, armour 12, value 90), iron_shield (heavy, 10, '
+                   '34), imperial_chain_coif_helm (medium, 10, 35), chitin boots (light, 10, 13), chitin pauldron - left '
+                   'and - right (light, 10, 16 each), chitin guantlet - left and - right (light, 10, 9 each)'},
+        {'id': 'armourwear', 'kind': 'armour', 'map': room_map("Seyda Neen, Arrille's Tradehouse"), 'from': 'armourbuy',
+         'pieces': ARMOUR,
+         'master': 'a worn piece rates its armour x the skill of its weight / iBaseArmorSkill 30 (Medium Armor 45: the chain '
+                   'cuirass 18, the coif 15; Light and Heavy Armor 15: the others 5), an empty slot Unarmored\'s 1.46; '
+                   'the cuirass counts 0.3, a gauntlet 0.05, each other slot 0.1'},
+        {'id': 'armourkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save armour_worn)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)^Condition: cuirass imperial_chain_cuirass ', 'the cuirass worn after the load'),
+                   (r'(?i)\(A1_4_MuzgobInformant\): stage 12 now, active;', 'A1_4_MuzgobInformant read back active '
+                                                                           'at 12'))},
+        _HASPHAT[-1]),
+}
+# A trial of the tomb in that armour, from the save armour_worn: its undead one at a time, a rest outside until his health
+# is its maximum before the first and after each (kind 'ready'), each foe killed by the player's own blow (kind 'foe'), then
+# the skull as the tomb rung has it. No rung: aside in the main chain, and the tomb rung stays as it is until this has run.
+TOMB_STAIRS = {441380: 'skeleton archer', 452515: 'skeleton_weak'}
+QUESTS['quests/main/tomb_trial_from_armour_worn'] = {
+    'title': 'a trial from the waypoint save armour_worn: the undead of Andrano Ancestral Tomb fought one at a time in the '
+             'armour bought, a rest outside before the first and after each, then the skull (A1_4_MuzgobInformant stays '
+             'at 12)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(room_map("Seyda Neen, Arrille's Tradehouse")),
+                    'the save\'s place, the tradehouse in Seyda Neen'),
+                   (r'^assert journal A1_4_MuzgobInformant = 12$', 'the journal A1_4_MuzgobInformant at 12'),
+                   (r'^assert item "silver war axe" >= 1$', 'the silver war axe carried'),
+                   (r'^assert item imperial_chain_cuirass = 1$', 'the chain cuirass carried')),
+         'master': 'the waypoint save armour_worn of quests/main/from_tax_gold_to_armour: A1_4_MuzgobInformant 12, the '
+                   'silver war axe and imperial_chain_cuirass carried'},
+        {'id': 'trialway', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'readyfirst', 'kind': 'ready'},
+        {'id': 'ghost', 'kind': 'foe', 'foes': {441377: 'ancestor_ghost'}, 'least': 1},
+        {'id': 'readyghost', 'kind': 'ready'},
+        {'id': 'stairsone', 'kind': 'foe', 'foes': TOMB_STAIRS, 'least': 1},
+        {'id': 'readyone', 'kind': 'ready'},
+        {'id': 'stairstwo', 'kind': 'foe', 'foes': TOMB_STAIRS, 'least': 2, 'shared': ('stairsone',)},
+        {'id': 'readytwo', 'kind': 'ready'},
+        {'id': 'hall', 'kind': 'foe', 'foes': {452516: 'skeleton_weak'}, 'least': 1},
+        {'id': 'readythree', 'kind': 'ready'},
+        {'id': 'bonewalker', 'kind': 'foe', 'foes': {331123: 'bonewalker'}, 'least': 1},
+        {'id': 'readyfour', 'kind': 'ready'},
+        {'id': 'tombroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        ) + _SKULL_RUNG[2:],
 }
 # The rung after it: from the save llevule_skull, the skull back to Sharn gra-Muzgob (errand), her notes on the
 # Nerevarine cult, the journal kept over the waypoint save sharn_notes. MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since
@@ -958,7 +1062,7 @@ _THUGS = {217852: 'urven davor', 217853: 'ethys savil', 217854: 'favel gobor'}
 QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
     'title': 'the main quest from the waypoint save mehra_milo: Huleeya met in the Black Shalk Cornerclub, the thugs '
              'who attack fought, Huleeya followed to Jobasha\'s Rare Books and asked about the Nerevarine cult '
-             '(A1_7HuleeyaInformant 1, 2, 18, 20 and 50)',
+             '(A1_7HuleeyaInformant 1, 2, 18, 20 and 50), the thugs\' gear sold to Miun-Gei',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
          'state': (('^assert map %s$' % re.escape(MAPS['library']), 'the save\'s place, the Library of Vivec'),
@@ -991,8 +1095,8 @@ QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
                    'Urven Davor and Ethys Savil, Goodbye); at 15 (the thugs talked round) INFO 11390266152058014181, '
                    'no attack'},
         {'id': 'thugs', 'kind': 'fight', 'foes': _THUGS, 'by_player': True,
-         # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): their gear searched on their bodies, for the sale in
-         # Balmora on rung 15 (gearsale of quests/main/from_urshilaku_orders_to_bonebiter_orders)
+         # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): their gear searched on their bodies, for the sale to
+         # Miun-Gei (stage thugsale below; up to v0.0.79-dev2 on rung 15, in Balmora)
          'lines': ((r'^dbg npcloot: OK: .*\(reference 217852\) looted ', 'Urven Davor\'s body searched (dbg npcloot)'),
                    (r'^dbg npcloot: OK: .*\(reference 217853\) looted ', 'Ethys Savil\'s body searched (dbg npcloot)'),
                    (r'^dbg npcloot: OK: .*\(reference 217854\) looted ', 'Favel Gobor\'s body searched (dbg npcloot)')),
@@ -1018,6 +1122,20 @@ QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
          'journal': ('A1_7HuleeyaInformant', 50),
          'master': 'DIAL "Nerevarine cult", speaker huleeya, A1_7HuleeyaInformant 20 or more: INFO 678171652181916488 '
                    '(Player->AddItem "bk_A1_7_HuleeyaInformant" 1, Journal A1_7HuleeyaInformant 50)'},
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.79): the gold for the book of rung 11 and the rides after it.
+        # Miun-Gei's shop is on the same level of the same canton; the sale waits for the delivery, since every door
+        # on the way is a place where a follower can be left behind. The cheapest first, as on rung 15
+        {'id': 'saleroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'thugsale', 'kind': 'sell', 'speaker': 'miun_gei', 'from_map': MAPS['miun-gei'],
+         'wares': (('common_shoes_02', 1), ('cloth bracer left', 1), ('cloth bracer right', 1),
+                   ('common_pants_02', 2), ('common_shirt_02_h', 1), ('common_shirt_02_hh', 1),
+                   ('netch_leather_boots', 2), ('steel dagger', 1), ('netch_leather_greaves', 1), ('steel tanto', 1),
+                   ('netch_leather_cuirass', 1), ('netch_leather_boiled_cuirass', 1), ('steel shortsword', 1)),
+         'purse': True,
+         'master': 'NPC miun_gei (reference 218883, Vivec, Miun-Gei: Enchanter), class Enchanter Service, autocalc level '
+                   '19, 1500 gold, trade services weapons, armour, clothing, books, magic items and more; sold: the '
+                   'gear searched on the three thugs (their NPC_ inventories, values 2 to 40)'},
+        {'id': 'shopback', 'kind': 'road', 'legs': 2, 'walk_from': 1},
         {'id': 'huleeyakept', 'kind': 'kept',
          'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save huleeya)'),
                    (r'^Game restored: ', 'the quicksave loaded'),
@@ -1295,7 +1413,7 @@ QUESTS['quests/main/from_urshilaku_orders_to_bonebiter_orders'] = {
                    (r'^assert item bk_a1_1_packagedecoded = 1$', 'the decoded package carried'),
                    # the gold checks hold the purse the main quest's gold ledger carries there at the asked prices
                    # (tests/test_quest_ladder_hortator.py GoldLedgerTests, since v0.0.75): the tribute's 200 and the rides in it
-                   (r'^assert item gold_001 >= 425$', 'the 425 gold the ladder carries, the tribute\'s 200 in it'),
+                   (r'^assert item gold_001 >= 524$', 'the 524 gold the ladder carries, the tribute\'s 200 in it'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save urshilaku_orders of quests/main/from_zainsubani_to_urshilaku_orders: '
                    'A2_1_MeetSulMatuul 1, bk_A1_1_PackageDecoded carried, level 3'},
@@ -1309,20 +1427,16 @@ QUESTS['quests/main/from_urshilaku_orders_to_bonebiter_orders'] = {
                    'chest_01_v_potion_h_03 (reference 332054): p_restore_agility_s x-3; no merchant carries Restore '
                    'Agility in its own record'},
         # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the gold the rides and the healing of rungs 16 and 18 need,
-        # earned on the way to the strider: the thugs' gear of rung 10 and the things no later rung uses, sold to
-        # Ra'Virr, whose lower door is on the street between the Guild of Mages and the strider; the cheapest first,
-        # since each accepted trade raises his disposition for the rest of the conversation
+        # earned on the way to the strider: the things no later rung uses, sold to Ra'Virr, whose lower door is on
+        # the street between the Guild of Mages and the strider; the cheapest first, since each accepted trade raises
+        # his disposition for the rest of the conversation (the thugs' gear of rung 10 was sold here too up to
+        # v0.0.79-dev2; since then in rung 10, stage thugsale)
         {'id': 'traderoad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
         {'id': 'gearsale', 'kind': 'sell', 'speaker': 'ra\'virr', 'from_map': 'bmravirr',
-         'wares': (('common_shoes_02', 1), ('cloth bracer left', 1), ('cloth bracer right', 1),
-                   ('common_pants_02', 2), ('common_shirt_02_h', 1), ('common_shirt_02_hh', 1),
-                   ('netch_leather_boots', 2), ('steel dagger', 1), ('netch_leather_greaves', 1), ('steel tanto', 1),
-                   ('netch_leather_cuirass', 1), ('netch_leather_boiled_cuirass', 1), ('steel shortsword', 1),
-                   ('iron battle axe', 1), ('sc_taldamsscorcher', 2)),
+         'wares': (('iron battle axe', 1), ('sc_taldamsscorcher', 2)),
          'master': 'NPC ra\'virr (reference 132059, Balmora, Ra\'Virr: Trader), class Trader Service, trade services '
-                   'weapons, armour, clothing, books, magic items and more, 600 gold; sold: the thugs\' gear searched in '
-                   'rung 10 (their NPC_ inventories, values 2 to 40), the iron battle axe of rung 2 (value 50; the '
-                   'silver war axe of rung 7 replaced it) and the two Scrolls of Taldam\'s Scorcher Sharn gra-Muzgob '
+                   'weapons, armour, clothing, books, magic items and more, 600 gold; sold: the iron battle axe of rung '
+                   '2 (value 50; the silver war axe of rung 7 replaced it) and the two Scrolls of Taldam\'s Scorcher Sharn gra-Muzgob '
                    'gives for her errand (BOOK sc_taldamsscorcher, value 74), which no rung reads'},
         {'id': 'portroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
         {'id': 'strider', 'kind': 'travel', 'speaker': 'selvil sareloth', 'from_map': 'balmora', 'row': 'Ald-ruhn',
@@ -4665,7 +4779,7 @@ QUESTS['quests/main/from_telvanni_kit_to_gothren_dead'] = {
                    'class Enchanter Service, Barter flags for weapons, armour, clothing, books, miscellaneous and magic '
                    'items, 1200 gold; sold: Gothren\'s WEAP "daedric dagger" (Daedric Dagger, value 10000) by Max Sale '
                    '(his offer is over his gold: the page sets it to his 1200); the guards\' levelled weapons stay on '
-                   'them (the coordinator\'s decision of 2026-12-20)'},
+                   'them (the coordinator\'s decision of 2026-12-20), but for a guard whose body lay on his'},
         # the Living Quarters' door back (315454), the Tower Entry's middle door out (315230), down the spiral ramp and
         # the road's points backwards to the shipmaster Daynas Darys (404164)
         {'id': 'back', 'kind': 'road', 'legs': 4, 'walk_from': 1},
@@ -7209,6 +7323,17 @@ CHART = (
          ('A1_4_MuzgobInformant', (1, 10, 12, 15, 20, 25, 30, 55)),
      ),
      'rungs': ('quests/main/from_sharn_errand_to_llevule_skull', 'quests/main/tomb_walk_to_llevule_skull',),
+     # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: not rungs yet (main-chain.json, aside)
+     'checks': (
+         {'id': 'armour', 'rungs': ('quests/main/from_sharn_errand_to_tax_gold', 'quests/main/from_tax_gold_to_armour'),
+          'what': 'armour before Andrano Ancestral Tomb: the silver axe bought in Pelagiad, the 200 gold on the body of '
+                  'Processus Vitellius near Seyda Neen, the purse read before and after, then armour bought from Arrille '
+                  'with 33 gold kept, worn, the armour rating read before and after'},
+         {'id': 'tombtrial', 'rungs': ('quests/main/tomb_trial_from_armour_worn',),
+          'what': 'Andrano Ancestral Tomb in the armour bought: the ghost, the two by the stairs, the second skeleton and the '
+                  'bonewalker by the skull one after the other, his health at its maximum before each and a rest outside after '
+                  'each, then the skull taken'},
+     ),
      },
     {'id': 'vivecinformants', 'part': 'caius', 'title': 'Vivec Informants',
      'reference': ('Morrowind:Vivec Informants', 3556933), 'order': '4 of 9',
@@ -7617,8 +7742,8 @@ CHART = (
 
 FAIL_STATES =('failed', 'timed-out', 'hang', 'cancelled', 'refused')
 # an interact run that reached its target and pressed use, without the change wanted (aw_interact.c fail()): the
-# approach held, the use did not take
-USED = ('failed: nothing happened', 'failed: refused')
+# approach held, the use did not take (obstructed: a hinged door's leaf held part way by somebody in its swing)
+USED = ('failed: nothing happened', 'failed: refused', 'failed: obstructed')
 KINDS = ('full gameplay', 'waypoint-assisted', 'teleport-assisted')
 # MSQ-ASSISTED-LANE-75: the words the engine puts at the end of a goto or interact start and done line while its run is
 # in the assisted lane (dbg lane assisted; engine/aga/src/aw_interact.c lane_words, after the route). In that lane a
@@ -7663,7 +7788,8 @@ def road_leg(stage):
 
 
 IX_DONE = re.compile(r'^(?P<verb>goto|interact): done: (?P<outcome>failed: (?:not found|missing reference|not reached|'
-                     r'no route|blocked|out of reach|refused|interrupted|nothing happened)|[a-z ]+?): (?P<rest>.*)$')
+                     r'no route|blocked|out of reach|refused|interrupted|nothing happened|obstructed)|[a-z ]+?): '
+                     r'(?P<rest>.*)$')
 AD_OPEN = re.compile(r'^Autodialogue: conversation open \((?P<who>.*)\), generation \d+$')
 # a step's id as the run prints it: the screen report's id, in lower case, with spaces where the macro wrote '_'
 AD_OK = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>.+?): OK: (?:topic "(?P<topic>[^"]*)", INFO entry '
@@ -7725,6 +7851,19 @@ DIED = re.compile(r'^Event: Death \(id: (?P<id>.+?), reference (?P<ref>\d+)\)')
 # harmful spell killed the actor (aw_combat.c's three player-kill places, through aw_mwhost.c were_kill_hook), by its
 # record id and placed reference; printed after its Death line
 PLAYER_KILL = re.compile(r'^Event: Killed by the player \(id: (?P<id>.+?), reference (?P<ref>\d+)\)$')
+# an attack on the player, its first line (dbg events attack, aw_events.c on_attack), and a blow or shot of his that took
+# health (aw_combat.c's readout, by the attacker's record id; a blocked or missed one takes none): what a fight cost is
+# counted from the attack on, and the fight's own summary counts from the player's first step toward the foe
+FOE_ACTS = re.compile(r'^Event: Attack \(attacker: (?P<id>.+?), reference (?P<ref>\d+)[,;]')
+FOE_HITS = re.compile(r'^Combat: (?P<id>.+?) -> you: .*?\bHIT\b(?: \(block [^)]*\))? (?P<lost>[0-9.]+) health\b')
+EFFECT_TOOK = re.compile(r'^Combat: .+? took (?P<lost>[0-9.]+) health from you\b')
+# what says that an actor lives: an attack of its own (FOE_ACTS), a reading of its state (dbg actorstate,
+# aw_actorhealth_dbg.c, read only), the fight's line that takes it on (ENEMY), or a trial's own line that leaves it open
+STATE_READ = re.compile(r'^actorstate (?P<ref>\d+) reading dead (?P<dead>[01]) alive (?P<alive>[01])\b')
+LEFT_OPEN = re.compile(r'^tomb trial ?: unresolved, the foe (?P<ref>\d+)\b')
+PLAYER_SWINGS = re.compile(r'^Combat: You -> (?P<id>.+?): ')
+# a health condition's step line (engine/aga/src/aw_exec.c): the health the player has with its maximum
+HEALTH_READ = re.compile(r'\(health (?P<now>-?[0-9.]+) of (?P<most>[0-9.]+)\)')
 # an escort's follower (rung 52 on, the follower spec of a road or escorted stage): what the engine says of it at each
 # door and map border (engine/aga/src/aw_ambient.c AW_AmbientFollowersOf: comes along, left behind farther than 200
 # units, 800 of the original's, not taken; its distance in the engine's units), and what the console reads of it
@@ -7905,6 +8044,8 @@ BUY_DONE = re.compile(r'^barter: buy: done: (?P<n>\d+) (?P<id>.+?) \("(?P<name>[
                       r'carried (?P<c0>-?\d+) -> (?P<c1>-?\d+), the merchant\'s gold (?P<m0>-?\d+) -> (?P<m1>-?\d+); the '
                       r'Barter page closed$')
 BUY_FAILED = re.compile(r'^barter: (?:(?:buy|close): )?(?:REFUSED|FAILED): ')
+# a row of dbg barter status: a ware the page shows and the gold it asks for it then (aw_barter_rules.c AW_BarterStatus)
+BUY_ROW = re.compile(r'^barter: ware \d+: (?P<id>.+?) "(?P<name>[^"]*)" \((?P<n>\d+)\), (?P<asked>\d+) gold\b')
 # The Barter page's lines print the merchant's shown name (the record's FNAM), while a stage's 'speaker' is the record
 # id that waitfor alive and the merchant tables take. QUEST-VERDICT-MERCHANT-ID-AS-NAME-75: the buy and sell stages
 # compared the two as one word, so rung 71's purchase from miun_gei, whom the page names Miun-Gei, would have failed
@@ -7965,6 +8106,10 @@ SELECT_DONE = re.compile(r'^magic: select: done: (?P<id>\S+) \("(?P<name>[^"]*)"
                          r'power), with the Magic window\'s own keys \(row (?P<row>\d+) of (?P<rows>\d+); Enter\); the '
                          r'window says "(?P<said>.*)"; the Magic window closed$')
 WINDOW_FAILED = re.compile(r'^(?:inventory: (?:use|equip)|magic: select|winkeys): (?:REFUSED|FAILED): ')
+# the armour rating as the open inventory window draws it, one text of a screen report (docs/DEBUG_SCREEN_REPORT.md), and
+# the console's answer to player->getblock
+ARMOUR_SHOWN = re.compile(r'^aw-screen 1 \{"r":"text","win":"inventory",.*"text":"Armor: (?P<n>\d+)"\}$')
+BLOCK_READ = re.compile(r'^getblock -> (?P<n>-?\d+)$', re.I)
 # rung 75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): a spell's effects on the player read from the console (engine/aga/src/
 # aw_mwhost.c console_spells, the original's GetSpellEffects: 1 while an effect of the spell is active), a script's
 # message box and the button pressed in it (dbg events on box, aw_events.c), and dbg inventory repair's own lines
@@ -10171,6 +10316,72 @@ class Verdict:
         self.yes(None, st.id, 'a body searched, outside the ladder: %s (reference %s) emptied: %s; %s (the master: %s)'
                  % (spec['body'], opened[0].group('ref'), looted[-1], outcome, spec['master']))
 
+    def stage_loot(self, spec, st, failed):
+        """A body the game places dead, searched for its gold and named things, outside the ladder like a purchase, played,
+        never an intervention (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the tax collector near Seyda Neen). It proves nothing of
+        the walk to the body, which is a road stage's. What it holds, each apart with its own words:
+          the search: dbg npcloot's first line names the body (spec 'body', its record id, and 'reference') and its OK
+            line says it was looted; the stage's place read (spec 'map', a completed assert map);
+          the things: for each of spec 'take' ((record id, count), ...) the stage's Item added lines (dbg events item)
+            adding up to exactly its count;
+          the gold: the player's purse read by getitemcount (GOLD_READ) before the search and after it rose by exactly
+            spec 'purse_rise', never by an Event line's word or a floor;
+          the journal: where the body's own script moves one on the use (spec 'script', (quest, index)), its Event line
+            and a completed waitfor journal of it, after the search began. The script takes the use before the body
+            opens, so the line alone says only that the use reached the body."""
+        lines = texts(st)
+        quest, index = spec.get('script') or (None, None)
+        moved = [i for i, t in enumerate(lines) if quest and JOURNAL.match(t)
+                 and JOURNAL.match(t).group('quest').casefold() == quest.casefold()
+                 and int(JOURNAL.match(t).group('index')) == index]
+        if failed is not None:
+            said = next((t for t in lines if t.startswith('dbg npcloot: FAILED')), None)
+            return self.no(None, st.id, 'step failed: %s%s%s%s' % (
+                failed.shown(), self.interrupted(failed), '; ' + said if said else '',
+                '; the use reached the body (%s), and its search did not end' % lines[moved[0]]
+                if moved and not any(LOOT_OK.match(t) for t in lines) else ''))
+        if not completed(st, 'assert map ' + spec['map']):
+            return self.no(None, st.id, 'no completed assert map %s' % spec['map'])
+        ref = str(spec['reference'])
+        first = [i for i, t in enumerate(lines) if LOOT_BODY.match(t) and LOOT_BODY.match(t).group('ref') == ref
+                 and LOOT_BODY.match(t).group('id').casefold() == spec['body'].casefold()]
+        if not first:
+            return self.no(None, st.id, 'no dbg npcloot line names the body of %s (reference %s)' % (spec['body'], ref))
+        looted = [i for i, t in enumerate(lines) if i > first[0] and LOOT_OK.match(t)
+                  and LOOT_OK.match(t).group('ref') == ref]
+        if not looted:
+            return self.no(None, st.id, 'no dbg npcloot OK line for the body of %s (reference %s): %s' % (
+                spec['body'], ref, next((t for t in lines if t.startswith('dbg npcloot: FAILED')), 'no FAILED line either')))
+        for item, count in spec['take']:
+            got = sum(int(m.group('n')) for m in (
+                re.match(r'^Event: Item added \(id: %s, count (?P<n>\d+)' % re.escape(item), t, re.I)
+                for t in lines[first[0]:]) if m)
+            if got != count:
+                return self.no(None, st.id, '%s taken %d of %d (Event: Item added lines)' % (item, got, count))
+        reads = [(i, int(r.group('gold'))) for i, r in ((i, GOLD_READ.match(t)) for i, t in enumerate(lines)) if r]
+        before = [g for i, g in reads if i < first[0]]
+        after = [g for i, g in reads if i > looted[-1]]
+        if not before or not after:
+            return self.no(None, st.id, 'the gold: the player\'s purse is not read before and after the search '
+                                        '(player->getitemcount gold_001)')
+        if after[0] - before[-1] != spec['purse_rise']:
+            return self.no(None, st.id, 'the gold: the player\'s purse went %d -> %d (getitemcount), %+d gold, not by '
+                                        'exactly the %d on the body' % (before[-1], after[0], after[0] - before[-1],
+                                                                        spec['purse_rise']))
+        journal = ''
+        if quest:
+            read = [s for s in completed(st, 'waitfor journal %s = %d' % (quest, index))]
+            if not [i for i in moved if i > first[0]] or not read:
+                return self.no(None, st.id, 'the journal: %s %d, which the body\'s own script writes on the use, has %s '
+                                            '(the gold holds apart from it: %d -> %d)' % (
+                                                quest, index, 'no Event line after the search began' if read or not moved
+                                                else 'no completed waitfor journal', before[-1], after[0]))
+            journal = '; the journal, apart from the gold: %s; %s' % (lines[moved[-1]], read[-1].shown())
+        self.yes(None, st.id, 'a body searched, outside the ladder, no proof of the walk to it: %s (reference %s): %s; the '
+                              'gold: the purse %d -> %d, exactly the %d on the body; taken: %s%s (the master: %s)' % (
+                                  spec['body'], ref, lines[looted[-1]], before[-1], after[0], spec['purse_rise'],
+                                  ', '.join('%d %s' % (n, i) for i, n in spec['take']), journal, spec['master']))
+
     def stage_bodies(self, spec, st, failed):
         """Bodies fought and emptied on a played levelling rung, outside the ladder like a fight stage, played, never an
         intervention (STORYLINE-SMOKE-STACK-73: the Manor District's Dark Brotherhood assassins, whose armour the next
@@ -10772,7 +10983,8 @@ class Verdict:
         'speaker', at least the count bought, and each line's own sums kept: the gold paid is the player's gold before
         less after, and the count carried went up by the count bought. Spec 'from_map': a merchant walked up to in the
         stage itself, so the stage holds the speaker alive, the place and the window its use opened, as a travel
-        stage's does."""
+        stage's does. Spec 'order' in place of 'wares': pieces bought one of each in that order while the purse keeps
+        spec 'reserve' after each, a piece that does not fit left and named (bought_in_order)."""
         lines = texts(st)
         if failed is not None:
             seen = [t for t in lines if BUY_FAILED.match(t)]
@@ -10781,8 +10993,9 @@ class Verdict:
         approach = self.merchant_approach(spec, st, lines)
         if approach is None:
             return None
-        wares = spec.get('wares') or ((spec['item'], spec.get('count', 1)),)
         done = [m for m in (BUY_DONE.match(t) for t in lines) if m]
+        wares = tuple((i, 1) for i in spec['order'] if i.casefold() in {m.group('id').casefold() for m in done}) \
+            if spec.get('order') else spec.get('wares') or ((spec['item'], spec.get('count', 1)),)
         for m in done:
             # the line's own sums: the gold paid is what left the player's purse, the count bought what came into it
             if int(m.group('g0')) - int(m.group('g1')) != int(m.group('paid')) or \
@@ -10793,7 +11006,16 @@ class Verdict:
                 return self.no(None, st.id, 'bought from %s, not %s: %s' % (m.group('who'), shown_name(spec['speaker']),
                                                                          m.group(0)))
         if spec.get('merchant_gold') is not None and done:
-            problem = self.merchant_purse(spec['merchant_gold'], done, lines)
+            problem = self.merchant_purse(spec['merchant_gold'], done)
+            if problem:
+                return self.no(None, st.id, problem)
+        if (spec.get('merchant_gold') is not None or spec.get('reserve') is not None) and done:
+            problem = self.player_purse(done, lines, spec.get('reserve'))
+            if problem:
+                return self.no(None, st.id, problem)
+        in_order = ''
+        if spec.get('order'):
+            problem, in_order = self.bought_in_order(spec, done, lines)
             if problem:
                 return self.no(None, st.id, problem)
         bought, said = [], []
@@ -10808,16 +11030,47 @@ class Verdict:
                            sum(int(m.group('paid')) for m in mine)))
             said += [m.group(0) for m in mine]
         self.purchases += bought
-        self.yes(None, st.id, 'a purchase played on the Barter page, outside the ladder: %s%s (the master: %s)' % (
-            approach, '; '.join(said), spec['master']))
+        self.yes(None, st.id, 'a purchase played on the Barter page, outside the ladder: %s%s%s (the master: %s)' % (
+            approach, '; '.join(said), in_order, spec['master']))
 
     @staticmethod
-    def merchant_purse(want, done, lines):
+    def bought_in_order(spec, done, lines):
+        """Spec 'order' of a buy stage (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the armour before the tomb): (problem, words).
+        The page's own list (dbg barter status) shows every piece with its price before the first trade; the pieces
+        bought are of the order, one of each, in it, the first among them; and each piece that was not bought did not
+        fit: with the price the page's last list asks for it, the purse at its turn would have fallen under spec
+        'reserve'. The words name the total, the purse and each piece left."""
+        order, reserve = [i.casefold() for i in spec['order']], spec['reserve']
+        at = [i for i, t in enumerate(lines) if BUY_DONE.match(t)]
+        rows = [(i, m) for i, m in ((i, BUY_ROW.match(t)) for i, t in enumerate(lines)) if m]
+        first = {m.group('id').casefold() for i, m in rows if not at or i < at[0]}
+        unseen = [i for i in order if i not in first]
+        if unseen:
+            return 'the page\'s list before the first trade (dbg barter status) shows no price for %s' % ', '.join(unseen), ''
+        got = [m.group('id').casefold() for m in done]
+        if order[0] not in got:
+            return '%s, the first of the order, was not bought (the pieces bought: %s)' % (order[0], ', '.join(got) or 'none'), ''
+        if got != [i for i in order if i in got] or [m for m in done if m.group('n') != '1']:
+            return 'the pieces were not bought one of each in the order %s: %s' % (', '.join(order), ', '.join(got)), ''
+        asked = {m.group('id').casefold(): int(m.group('asked')) for i, m in rows}   # the last list that shows it
+        purse, left = int(done[0].group('g0')), []
+        for item in order:
+            if item in got:
+                purse = int(done[got.index(item)].group('g1'))
+            elif purse - asked[item] >= reserve:
+                return '%s was left though it fits: the page asks %d, the purse held %d, and %d would have stayed, not under ' \
+                       'the %d kept' % (item, asked[item], purse, purse - asked[item], reserve), ''
+            else:
+                left.append('%s (asked %d of a purse of %d)' % (item, asked[item], purse))
+        return None, '; %d gold for %d pieces, the purse %s -> %d, the reserve %d; left, as they do not fit: %s' % (
+            sum(int(m.group('paid')) for m in done), len(done), done[0].group('g0'), purse, reserve, ', '.join(left) or 'none')
+
+    @staticmethod
+    def merchant_purse(want, done):
         """Spec 'merchant_gold' of a buy stage (rung 71, the coordinator's decision of 2026-12-20: a purchase is the
         release criterion's own path): the merchant's gold before the first trade is the master's figure WANT, each
         trade's gold went into his purse (his gold after it is his gold before it and the price) and the next trade
-        starts from it, and the player's purse read by getitemcount before the trades and after them (GOLD_READ) fell
-        by exactly what the page's lines took. The words of the first that does not hold, or None."""
+        starts from it. The words of the first that does not hold, or None. The player's side: player_purse."""
         if int(done[0].group('m0')) != want:
             return 'the merchant\'s gold before the first trade is %s, not the master\'s %d: %s' % (
                 done[0].group('m0'), want, done[0].group(0))
@@ -10826,6 +11079,17 @@ class Verdict:
                     (k and int(m.group('m0')) != int(done[k - 1].group('m1'))):
                 return 'the merchant\'s gold did not take the trade\'s price, or the trade did not start from his ' \
                        'gold after the one before: %s' % m.group(0)
+        return None
+
+    @staticmethod
+    def player_purse(done, lines, reserve=None):
+        """The player's purse over a buy stage's trades (spec 'merchant_gold' or 'reserve'), one unbroken run from the read
+        before them to the read after them (player->getitemcount gold_001, GOLD_READ, apart from the page's lines): it fell
+        by exactly what the page's lines took, the first trade starts from the read before, each later one from the purse
+        the trade before it left, and the last left the purse the read after shows. The sum alone let a trade start from a
+        purse no trade had left (240, then 241 -> 33, the reads 300 and 32: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the budget
+        review of 2026-12-31). RESERVE (spec 'reserve': the gold that must stay for what the quest still takes after this
+        stage): no trade leaves less. The words of the first that does not hold, or None."""
         at = [i for i, t in enumerate(lines) if BUY_DONE.match(t)]
         reads = [(i, int(r.group('gold'))) for i, r in ((i, GOLD_READ.match(t)) for i, t in enumerate(lines)) if r]
         before = [g for i, g in reads if i < at[0]]
@@ -10837,6 +11101,19 @@ class Verdict:
         if before[-1] - after[0] != paid:
             return 'the player\'s purse fell by %d gold (getitemcount %d -> %d), not by the %d the page\'s lines took' % (
                 before[-1] - after[0], before[-1], after[0], paid)
+        purse = before[-1]
+        for m in done:
+            if int(m.group('g0')) != purse:
+                return 'a trade does not start from the player\'s purse of %d gold that %s: %s' % (
+                    purse, 'getitemcount read before the trades' if m is done[0] else 'the trade before it left', m.group(0))
+            purse = int(m.group('g1'))
+        if purse != after[0]:
+            return 'the last trade left the player %d gold, and getitemcount reads %d after it: %s' % (
+                purse, after[0], done[-1].group(0))
+        for m in done:
+            if reserve is not None and int(m.group('g1')) < reserve:
+                return 'a trade left the player %s gold, under the reserve of %d this stage keeps: %s' % (
+                    m.group('g1'), reserve, m.group(0))
         return None
 
     def merchant_approach(self, spec, st, lines):
@@ -11077,6 +11354,49 @@ class Verdict:
         self.uses += played
         self.yes(None, st.id, 'used with the inventory window\'s own keys, outside the ladder: %s (the master: %s)' % (
             '; '.join(said), spec['master']))
+
+    def stage_armour(self, spec, st, failed):
+        """Armour bought in an earlier stage put on, outside the ladder like a use stage, played, never an intervention
+        (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75). What it holds: the place (a completed assert map of spec 'map'); every piece of
+        spec 'pieces' that the stage spec 'from' bought put on by dbg inventory equip (its done line, worn 0 -> 1), and at
+        least one; and the armour rating the inventory window shows (dbg screen's text "Armor: N") read before the first
+        and after the last of them, higher after. The pieces are named, and Block when the stage read it."""
+        lines = texts(st)
+        if failed is not None:
+            seen = [t for t in lines if WINDOW_FAILED.match(t)]
+            return self.no(None, st.id, 'step failed: %s%s%s' % (failed.shown(), self.interrupted(failed),
+                                                                 '; %s' % seen[-1] if seen else ''))
+        if not completed(st, 'assert map ' + spec['map']):
+            return self.no(None, st.id, 'no completed assert map %s' % spec['map'])
+        bought = [i for i in spec['pieces'] if ('%d %s' % (1, i)).casefold() in {
+            what.casefold() for stage, what, _, _ in self.purchases if stage == spec['from']}]
+        if not bought:
+            return self.no(None, st.id, 'no piece of the armour was bought in stage %s' % spec['from'])
+        worn = {}
+        for i, t in enumerate(lines):
+            m = USE_DONE.match(t)
+            if m and m.group('how') == 'equip' and m.group('what') == 'worn' and (m.group('c0'), m.group('c1')) == ('0', '1'):
+                worn.setdefault(m.group('id').casefold(), i)
+        missing = [i for i in bought if i.casefold() not in worn]
+        if missing:
+            return self.no(None, st.id, 'bought and not put on (no "inventory: equip: done:" line, worn 0 -> 1): %s' %
+                           ', '.join(missing))
+        at = [worn[i.casefold()] for i in bought]
+        rated = [(i, int(m.group('n'))) for i, m in ((i, ARMOUR_SHOWN.match(t)) for i, t in enumerate(lines)) if m]
+        before = [n for i, n in rated if i < min(at)]
+        after = [n for i, n in rated if i > max(at)]
+        if not before or not after:
+            return self.no(None, st.id, 'the armour rating of the inventory window is not read before and after the pieces '
+                                        'were put on (dbg screen, the text "Armor: N")')
+        if after[-1] <= before[-1]:
+            return self.no(None, st.id, 'the armour rating the inventory window shows did not rise: %d -> %d with %s' % (
+                before[-1], after[-1], ', '.join(bought)))
+        block = next((m.group('n') for m in (BLOCK_READ.match(t) for t in lines) if m), None)
+        self.uses += [(st.id, 'equip 1 %s' % i) for i in bought]
+        self.yes(None, st.id, 'armour put on with the inventory window\'s own keys, outside the ladder: %s; the armour rating '
+                              'the window shows %d -> %d%s (the master: %s)' % (
+                                  ', '.join(bought), before[-1], after[-1], '; Block %s' % block if block else '',
+                                  spec['master']))
 
     def stage_hours(self, spec, st, failed):
         """Hours passed between the rungs by the rest window's own rules, to the hour a quest waits for (Holamayan's
@@ -11361,6 +11681,197 @@ class Verdict:
         if t.startswith('waitfor screen'):
             return 3, why + '; no window from the follower\'s ForceGreeting'
         return 2, why     # a wait before the door (sleep), an event while it waited
+
+    @staticmethod
+    def health_reads(st):
+        """[(line number, health, maximum)] of the stage's completed "assert health" steps (> 0 in a leg, >= 100% after a
+        rest), whose line prints both, a health with its fraction ("16.4 of 55"). A step whose line shows no such pair
+        stands with None: unread, never left out, or an earlier reading would stand for it."""
+        out = []
+        for s in completed(st, 'assert health '):
+            m = HEALTH_READ.search(s.shown())
+            out.append((s.no,) + ((float(m.group('now')), float(m.group('most'))) if m else (None, None)))
+        return out
+
+    def stage_ready(self, spec, st, failed):
+        """The player ready for the next foe: his health is its maximum, read from the stage's last health line ("health N
+        of M") after the rests and after every fight in the stage. The run's own assert (health >= 100%) stops it below
+        that; the pair it prints is read here all the same, never the step's word alone. A rest that was cut short or
+        an attack in between is no fault as long as the last reading is whole."""
+        if failed is not None:
+            told = [t for t in texts(st) if 'tomb trial stopped: ' in t]
+            refused = [t for t in texts(st) if t.startswith('Rest refused: ') or t.startswith('dbg rest: REFUSED')]
+            return self.no(None, st.id, 'step failed: %s%s%s%s' % (
+                failed.shown(), self.interrupted(failed),
+                '; ' + told[-1][told[-1].index('tomb trial stopped: '):] if told else '',
+                '; the rest window: ' + refused[-1] if refused else ''))
+        reads = self.health_reads(st)
+        if not reads or None in reads[-1]:
+            return self.no(None, st.id, 'no completed assert health > 0 that prints the health with its maximum')
+        no, now, most = reads[-1]
+        cut = self.cut_short(st)
+        after = [t for n, t in st.lines if n > no and (ENEMY.match(t) or t.startswith('dbg npcattack: '))]
+        if after:
+            return self.no(None, st.id, 'a fight after the last health line: %s' % after[0])
+        if now != most:
+            return self.no(None, st.id, 'not ready: health %g of %g before the next foe%s' % (
+                now, most, '; the last rest was cut short: %s' % cut[-1] if cut and cut[-1] else ''))
+        if cut and cut[-1]:
+            return self.no(None, st.id, 'not rested: the last rest was cut short (%s), and no rest after it ran its hours '
+                                        'or found nothing to heal' % cut[-1])
+        rests, short = sum(1 for t in texts(st) if REST_AFTER.match(t)), [c for c in cut if c]
+        self.yes(None, st.id, 'ready: health %g of %g; rests: %d%s' % (
+            now, most, rests, ', cut short: %d (%s)' % (len(short), '; '.join(short)) if short else ''))
+
+    @staticmethod
+    def cut_short(st):
+        """The stage's rests in their order, each '' when it ran all its hours or found nothing to heal, else what cut it
+        short (its report's own words: "interrupted after 6 of 8 hours (the wilderness roll)"). dbg rest's OK line says
+        only that the window's rest was played; it follows a rest that was cut short as well."""
+        out = []
+        for t in texts(st):
+            m = REST_AFTER.match(t)
+            if m:
+                out.append('' if m.group('done') and m.group('done') == m.group('of') else m.group('end'))
+            elif t.startswith('dbg rest: OK: nothing to heal'):
+                out.append('')
+        return out
+
+    def met_hurt(self, st, ref):
+        """Whether the foe REF, killed in the stage, began its fight after another of the stage's fights had ended and before
+        the player was whole again: the words for it, else None. Two who come at once began before the first of them died."""
+        kills = [(n, int(m.group('ref'))) for n, t in st.lines for m in (PLAYER_KILL.match(t),) if m]
+        own = next(n for n, r in kills if r == ref)
+        act = next((n for n, t in st.lines for m in (FOE_ACTS.match(t),) if m and int(m.group('ref')) == ref), own)
+        before = [(n, r) for n, r in kills if n < act]
+        if not before:
+            return None
+        reads = [r for r in self.health_reads(st) if before[-1][0] < r[0] < act]
+        if reads and None not in reads[-1] and reads[-1][1] == reads[-1][2]:
+            return None
+        return 'reference %d killed before it, %s' % (before[-1][1], 'then health %g of %g' % reads[-1][1:]
+                                                      if reads and None not in reads[-1] else 'no health read after it')
+
+    @staticmethod
+    def fight_cost(st, ref, foe):
+        """What the player lost to the foe REF (record id FOE) in the stage, from its first act on (its Event: Attack line)
+        to its death: (words, {line number: health}). The words: '5 hits took 38.4 health, 38.4 of it before the first blow
+        at it'. The fight's own summary leaves out what came before the player turned to the foe. A spell's effect prints its
+        own line without its caster ("Damage Health took 7.0 health from you"); it is counted where it falls in that time and
+        named apart. Without the attack's line the stage's begin counts, and the words say so."""
+        end = next((n for n, t in st.lines for m in (PLAYER_KILL.match(t),) if m and int(m.group('ref')) == ref), None)
+        acts = [n for n, t in st.lines for m in (FOE_ACTS.match(t),)
+                if m and int(m.group('ref')) == ref and (end is None or n < end)]
+        during = [(n, t) for n, t in st.lines if (not acts or n > acts[0]) and (end is None or n < end)]
+        blows = [n for n, t in during for m in (PLAYER_SWINGS.match(t),) if m and m.group('id').casefold() == foe.casefold()]
+        hits = {n: float(m.group('lost')) for n, t in during for m in (FOE_HITS.match(t),)
+                if m and m.group('id').casefold() == foe.casefold()}
+        spells = {n: float(m.group('lost')) for n, t in during for m in (EFFECT_TOOK.match(t),) if m}
+        lost = {**hits, **spells}
+        early = sum(x for n, x in lost.items() if not blows or n < blows[0])
+        return '%d hit%s took %g health%s, %g of it before the first blow at it%s' % (
+            len(hits), '' if len(hits) == 1 else 's', round(sum(hits.values()), 1),
+            ' and spell effects %g' % round(sum(spells.values()), 1) if spells else '', round(early, 1),
+            '' if acts else '; no Event: Attack line of it, counted from the stage\'s begin'), lost
+
+    def foe_deaths(self, spec, st):
+        """([(reference, stage run)], [words]): the foes of the stage ST credited as killed by the player, and why others are
+        not. A kill counts when its line names the foe by its reference and by its record id, the death of that same one is
+        printed in the same stage (dbg events death: "Event: Death (id: ID, reference R)", "Event: Killed by the player (id:
+        ID, reference R)"), and nothing printed after it, up to the end of ST, says that it lives (no attack of its own, no
+        reading of its state as alive, no fight taken up with it, no line that leaves it open). A kill of another stage counts
+        only for a fight that spec 'shared' names as one with it (the two skeletons by the stairs; that stage was credited,
+        or the verdict had ended there); for any other leg the foe was not met in it."""
+        counted, said, seen = [], [], set()
+        mine = [s for s in self.run['stages'] if s is st or s.id in spec.get('shared', ())]
+        until = self.run['stages'].index(st) + 1
+        for at, s in enumerate(self.run['stages'][:until]):
+            for no, t in s.lines:
+                m = PLAYER_KILL.match(t)
+                if not m or int(m.group('ref')) not in spec['foes']:
+                    continue
+                ref = int(m.group('ref'))
+                ident, want = m.group('id'), spec['foes'][ref]
+                if ident.casefold() != want.casefold():
+                    said.append('the kill line of reference %d names %s, not %s' % (ref, ident, want))
+                    continue
+                if not any(d and int(d.group('ref')) == ref and d.group('id').casefold() == want.casefold()
+                           for d in (DIED.match(x) for _, x in s.lines)):
+                    said.append('no Event: Death line of %s %d beside its kill line' % (want, ref))
+                    continue
+                lives = next((x for r in self.run['stages'][at:until] for n, x in r.lines if (r is not s or n > no) and
+                              self.lives(x, ref)), None)
+                if lives:
+                    said.append('%s %d is alive or unread after its kill line: %s' % (want, ref, lives))
+                    continue
+                if s not in mine:
+                    said.append('%s %d was killed in the stage %s, which is no fight of this leg' % (want, ref, s.id))
+                    continue
+                if ref not in seen:
+                    seen.add(ref)
+                    counted.append((ref, s))
+        return counted, said
+
+    @staticmethod
+    def lives(text, ref):
+        """Whether the line TEXT says that the actor REF lives, or cannot be read as dead."""
+        m = STATE_READ.match(text)
+        if m:
+            return int(m.group('ref')) == ref and (m.group('dead'), m.group('alive')) != ('1', '0')
+        return any(m and int(m.group('ref')) == ref for m in (FOE_ACTS.match(text), ENEMY.match(text), LEFT_OPEN.match(text)))
+
+    def stage_foe(self, spec, st, failed):
+        """Foes met one at a time (spec 'foes', reference -> id, from the master): the player whole at the way in (the
+        stage's first health line, its maximum) and at least 'least' of the foes killed by his own blow by the end of the
+        stage (foe_deaths), each after the one before it with his health at its maximum read between them (met_hurt), in the
+        stage it died in; a teleport in the stage is no walk."""
+        if failed is not None:
+            return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+        reads = self.health_reads(st)
+        if not reads or any(None in r for r in reads):
+            return self.no(None, st.id, 'no completed assert health > 0 that prints the health with its maximum')
+        if reads[0][1] != reads[0][2]:
+            return self.no(None, st.id, 'not ready: health %g of %g at the way in' % reads[0][1:])
+        flown = [r[6] for r in ix_lines(texts(st)) if r[4] == 'teleport-assisted']
+        if flown:
+            return self.no(None, st.id, 'a teleport where the walk is played: %s' % flown[0])
+        killed, not_counted = self.foe_deaths(spec, st)
+        if len(killed) < spec['least']:
+            after = self.run['stages'][self.run['stages'].index(st) + 1:][:1]       # the rest outside, where the run stops
+            stop = [t[t.index('tomb trial stopped: unresolved'):].rstrip() for s in after for t in texts(s)
+                    if 'tomb trial stopped: unresolved' in t]
+            whole = [r for s in after for r in self.health_reads(s)][-1:]
+            blocked = [r[6] for r in ix_lines(texts(st), 'goto') if r[1].startswith('failed')]
+            away = [t[t.index('no one is within reach'):].rstrip() for t in texts(st)
+                    if t.startswith('tomb trial') and 'no one is within reach' in t]
+            return self.no(None, st.id, 'unresolved encounter: %d of at least %d killed by the player\'s own blow (Event: '
+                                        'Killed by the player): open: %s%s%s%s%s' % (len(killed), spec['least'], ', '.join(
+                                            '%s %d' % (i, r) for r, i in sorted(spec['foes'].items())
+                                            if r not in {k for k, _ in killed}),
+                                            '; not counted: ' + '; '.join(not_counted) if not_counted else '',
+                                            '; a walk of the stage failed: %s' % blocked[-1] if blocked else '',
+                                            '; who fought him was not reached: %s' % away[-1] if away else '',
+                                            '; %s, health %s' % (stop[-1], '%g of %g' % whole[0][1:] if whole and
+                                                                 None not in whole[0] else 'unread') if stop else ''))
+        for r, s in killed:
+            hurt = self.met_hurt(s, r)
+            if hurt:
+                return self.no(None, st.id, '%s %d was met after another fight of the leg with no health at its maximum read '
+                                            'between them: %s' % (spec['foes'][r], r, hurt))
+        self.fights.append((st.id, len(killed), len(spec['foes'])))
+        here, lost = [], {}
+        for r, s in killed:
+            if s is st:
+                words, took = self.fight_cost(st, r, spec['foes'][r])
+                here.append('%s (reference %d): %s' % (spec['foes'][r], r, words))
+                lost.update(took)
+        gone = reads[0][1] - reads[-1][1] - sum(lost.values())     # each line is rounded to a tenth
+        if here and abs(gone) > 0.1 * (len(lost) + 1):
+            here.append('the health read at the way in and out differs from these lines by %g' % round(gone, 1))
+        self.yes(None, st.id, 'health %g of %g at the way in, %g of %g at the way out; killed by the player: %s%s' % (
+            reads[0][1:] + reads[-1][1:] + (', '.join('%s (reference %d, stage %s)' % (spec['foes'][r], r, s.id)
+                                                      for r, s in killed),
+                                            '; from the foe\'s first act to its death: ' + '; '.join(here) if here else '')))
 
     def stage_rest(self, spec, st, failed):
         """A rest's stage (the main quest's dreams: a global script that wakes a sleeper in a town and moves the

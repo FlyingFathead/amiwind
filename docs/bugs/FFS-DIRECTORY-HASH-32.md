@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.35 (date not recorded) |
-| Last checked | 8 October 2026, in v0.0.32-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.32-dev (46 releases); the last look: first noticed, 8 October 2026. |
+| Status | Open, since 8 October 2026, in v0.0.32-dev |
+| Last checked | 1 January 2027 07:49 UTC, in v0.0.79-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 1 January 2027, in v0.0.79-dev2. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Flat maps/ directory in the disk layout (tools/build_aga.py) |
@@ -26,11 +26,20 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | review | - |
+| 2027-01-01 09:49 +0200 | v0.0.79-dev2 | seen again | - | - | - | - | session | Measured on the v0.0.79-dev2 disk image with the emulator's own disk trace, five loads in a row, the same engine and 160 buffers each time: 170,322 disk commands and 173.7 MB read with the large folders as they are, 80,836 commands and ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev
 - 2026-10-08: CHIM world-format follow-up findings: FFS sweep, walk replay and per-placement visibility (branch v0.0.33-chim-format).
 - 2026-10-08: Independent review of the open-world plan: All performance figures were taken with the emulator at host speed; flat directories are slow on real FFS; brush models may fragment down the terrain BSP; the loader stages lumps before decoding.
+- 2027-01-01 09:49 +0200: seen again in v0.0.79-dev2: Measured on the v0.0.79-dev2 disk image with the emulator's own disk trace, five loads in a row, the same engine and 160 buffers each time: 170,322 disk commands and 173.7 MB read with the large folders as they are, 80,836 commands and ...
 
 <!-- END GENERATED TIMELINE -->
 

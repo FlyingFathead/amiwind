@@ -30,7 +30,9 @@ GatepassLegFour (MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76): the sweep's one poin
 v0.0.76-dev2 build, the last road point of the walk through Ghostgate in rungs 76 and 80 (cell 2,5), typed off the
 master's land record and so 40 under the build's ground there (on that slope the floor the player's box rests on stands
 44 over the record's height). On the build its point now stands on the land, the only floor of its column, and both
-the sweep and the engine's rules count it; its old height both refuse.
+the sweep and the engine's rules count it; a height as far under the build's ground as the old one was, both refuse.
+The ground itself came down there in v0.0.76-dev3 (TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75: the converted ground
+follows the original land more closely, 1355.8 to 1348.2), so the old height, 1316, lies within a step of it since.
 
 The units: the macro's (the original's global units, the debug HUD's) and the map's (a quarter of them; vf0930's origin
 z is 0). The point's Z is a floor's height; dbg goto point takes it as the HUD gives a place, the box's middle
@@ -63,6 +65,7 @@ for _p in (ROOT / 'tools', ROOT / 'src'):          # src first: the package mwad
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import awpoint  # noqa: E402
 import road_point_check as R  # noqa: E402
 from player_hull import MAXS, MINS  # noqa: E402
 
@@ -70,6 +73,17 @@ SCALE = 0.25                                   # map units per original unit
 CELL = 8192.0                                  # an exterior cell, original units
 MACRO = ROOT / 'tests' / 'macros' / 'quests' / 'main' / 'chain_to_puzzle_box.awdbg'
 POINT = (-5648.0, -45488.0, 323.0)             # MACRO's leg 6, its fourth road point
+LEG = 'echo ladder road: leg %d of 9,'         # the line MACRO's legs of the road from Seyda Neen to Balmora begin with
+LEG6 = tuple((float(x), float(y), float(z)) for x, y, z in (   # leg 6's road points, in its order
+    (-4720, -52144, 889), (-5136, -51088, 1119), (-5520, -48048, 419), (-5648, -45488, 323), (-6576, -41520, 375),
+    (-6576, -37424, 434), (-5904, -35280, 694), (-5840, -34000, 518), (-5776, -33904, 495), (-5648, -33488, 536),
+    (-5616, -33328, 571), (-5296, -32592, 666), (-5360, -29840, 1695), (-5296, -28464, 2042), (-5488, -28208, 1892),
+    (-5552, -28144, 1841), (-5552, -27632, 1555), (-5648, -27632, 1481), (-5872, -27376, 1268), (-5904, -27344, 1239),
+    (-5904, -26768, 876), (-5968, -26768, 831), (-5968, -26672, 765), (-6000, -26672, 742), (-6000, -26608, 698),
+    (-6064, -26608, 653), (-6064, -26512, 589), (-6320, -26256, 389), (-6320, -26000, 362), (-6256, -25936, 367),
+    (-6000, -25936, 422), (-5968, -25968, 441)))
+# the waypoint file that took 77 road points' place in MACRO in v0.0.78-dev6
+ARK_ROUTE = 'guild_to_arkngthand'
 MAP = ('vf0930', 930)                          # the running map (its row in world/regions.awr)
 WINDOW_HELD = True                             # the run: "Scene ready: vf0931, 0 ms, streamed crossing (type 1),
 #                                                CHIM frame -1 -6" before the leg's walk (its console line 959)
@@ -84,7 +98,8 @@ GATEPASS_MACROS = tuple(ROOT / 'tests' / 'macros' / 'quests' / 'main' / (name + 
     'from_ghostgate_blessed_to_ghostfence', 'from_ghostgate_blessed_to_ghostfence_unmarked',
     'from_keening_sold_to_facility'))          # rung 76, its fallback without the Mark, rung 80
 GATEPASS_LEG4 = (20848.0, 41290.0)             # their stage gatepass's leg 4 end, x y (MACRO-ROAD-POINT-UNDER-LAND-...)
-GATEPASS_LEG4_WAS = 1316.0                     # its height until v0.0.76: 40 under the build's ground there
+GATEPASS_LEG4_WAS = 1316.0                     # its height until v0.0.76-dev3
+GATEPASS_LEG4_UNDER = 40.0                     # how far that lay under the ground of the v0.0.76-dev2 build there
 GATEPASS_CELL = (2, 5)                         # north of Ghostgate, inside the Ghostfence (Red Mountain Region)
 
 
@@ -130,6 +145,32 @@ def land_over(box_trace, ray_trace):
     return LAND_FN(land)
 
 
+def leg_points(text, leg):
+    """The road points TEXT (MACRO's) calls in leg LEG of the road, in its order"""
+    lines = text.splitlines()
+    first = next(i for i, line in enumerate(lines) if line.startswith(LEG % leg))
+    out = []
+    for line in lines[first + 1:]:
+        if line.startswith('echo ladder '):
+            break
+        m = R.CALL.match(line)
+        if m:
+            out.append(tuple(float(v) for v in m.groups()))
+    return out
+
+
+def walked_files(text):
+    """[(waypoint file, the points TEXT's walk of it goes to)] of every quests/main/seg_waypoint call of TEXT: all of
+    them, or the stretch its options name ("run path to 88", "run path from 89 to 137")"""
+    out = []
+    for m in re.finditer(r'^call quests/main/seg_waypoint (\S+) "([^"]*)"', text, re.M):
+        points = awpoint.read_file(ROOT / 'tests' / 'macros' / 'waypoints' / (m.group(1) + '.awpoint')).points
+        first, last = re.search(r'\bfrom (\d+)', m.group(2)), re.search(r'\bto (\d+)', m.group(2))
+        out.append((m.group(1), [tuple(float(v) for v in p) for p in points[
+            int(first.group(1)) - 1 if first else 0:int(last.group(1)) if last else len(points)]]))
+    return out
+
+
 def build(tmp):
     lib = Path(tmp) / 'librpw.so'
     cmd = ['cc', '-std=gnu89', '-O1', '-fPIC', '-shared', '-Wall', '-Wextra', '-Wno-unused-parameter', '-I' + str(SRC),
@@ -155,6 +196,8 @@ def build(tmp):
     lib.rpw_surface.argtypes = [ctypes.POINTER(ctypes.c_float), ctypes.c_float, ctypes.POINTER(ctypes.c_float),
                                 ctypes.POINTER(ctypes.c_float), ctypes.c_int, ctypes.POINTER(ctypes.c_float),
                                 ctypes.POINTER(ctypes.c_int)]
+    lib.AW_LocalSlopeFloor.argtypes = [ctypes.c_void_p, LAND_FN, ctypes.POINTER(ctypes.c_float), ctypes.c_float,
+                                       ctypes.c_float, ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float)]
     lib.rpw_land.argtypes = [LAND_FN]
     lib.rpw_land.restype = None
     lib.rpw_land(LAND_FN())
@@ -286,16 +329,26 @@ class LegSixRoadPoint(WorldCase):
         self.assertTrue(r['counts'], out[-1])
 
     def test_2_the_rungs_points_judged_as_the_engine_does(self):
-        """Every road point of the rung (AW_ROAD_POINT_MACROS: of every macro under that folder): the sweep's verdict
-        against the engine's for a walker standing on its ground at its x y (his middle a half height over the floor
-        the sweep takes as its ground)"""
-        n = R.engine_numbers()
+        """Every road point of the rung (AW_ROAD_POINT_MACROS: of every macro under that folder) and every point of the
+        waypoint files the rung walks: the sweep's verdict against the engine's for a walker standing on its ground at
+        its x y (his middle a half height over the floor the sweep takes as its ground). Leg 6's own points
+        (LEG6: SweepRules.test_the_rungs_macro_gives_leg_six_and_the_files_it_walks holds the macro to them) each have
+        ground here and each count.
+
+        Until v0.0.79 this read the road points alone and asked for more than 100 of them, before it compared any. The
+        macro had 149 up to v0.0.78-dev5 and has 72 since v0.0.78-dev6, whose walk to Arkngthand goes along a waypoint
+        file in place of 77 of them: the number had gone out of date, and the 77 points' ground was no longer judged"""
+        n, text = R.engine_numbers(), MACRO.read_text(encoding='utf-8')
         if os.environ.get('AW_ROAD_POINT_MACROS'):
             points = [p for _, _, p in R.road_points(os.environ['AW_ROAD_POINT_MACROS'])]
+            leg = ()
         else:
             points = [p for path, _, p in R.road_points(MACRO.parent) if path == MACRO]
-        self.assertGreater(len(points), 100)
-        differ, counted = [], 0
+            points += [p for _, walked in walked_files(text) for p in walked]
+            leg = LEG6
+        self.assertGreater(len(points), 0)
+        self.assertLessEqual(set(leg), set(points))
+        differ, counted, on_leg = [], 0, []
         for p in sorted(set(points)):
             r = R.judge(self.world.baked.trace, p, n)
             if r['ground'] is None or r['counts'] is None:
@@ -304,14 +357,17 @@ class LegSixRoadPoint(WorldCase):
             feet, _ref, nz = r['ground']
             j = self.judge((x, y, feet + HALF), nz, (x, y, z))
             counted += j['counts']
+            if p in leg and j['counts'] and r['counts']:
+                on_leg.append(p)
             if j['counts'] != r['counts']:
                 differ.append('%d %d %d: the sweep %s (%s), the engine %s' % (
                     *p, r['counts'], r['why'], j['words']))
-        self.out.append('%s: %d road points (%d distinct): %d counted by the engine\'s rules standing on their '
-                        'ground; %d judged otherwise by the sweep%s' % (
+        self.out.append('%s: %d points (%d distinct): %d counted by the engine\'s rules standing on their ground, %d of '
+                        'leg 6\'s %d among them; %d judged otherwise by the sweep%s' % (
                             os.environ.get('AW_ROAD_POINT_MACROS') or 'the rung', len(points), len(set(points)),
-                            counted, len(differ), ''.join('\n  ' + d for d in differ)))
+                            counted, len(on_leg), len(leg), len(differ), ''.join('\n  ' + d for d in differ)))
         self.assertEqual(differ, [], self.out[-1])
+        self.assertEqual(sorted(on_leg), sorted(leg), self.out[-1])
 
 
 @unittest.skipUnless(os.environ.get('AW_LOCALROUTE_WORLD'), 'AW_LOCALROUTE_WORLD names no build (its CHIM world)')
@@ -319,12 +375,35 @@ class GatepassLegFour(WorldCase):
     """MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76 on a build: the last road point of the walk through Ghostgate (stage
     gatepass, leg 4 of 4, out north of the gate building: map vf1185, Exterior, cell 2,5, Red Mountain Region) in rung
     76, its fallback without the Mark and rung 80 is one point; under it the land is the only floor, within a step of
-    it; the sweep and the engine's rules for a walker standing there count it. The height it had until v0.0.76 (1316,
-    typed off the master's land record, 1312 there) lies 40 under that ground on the v0.0.76-dev2 build: neither
-    counts it (the surface probe from its height finds another floor), so the rule this test leans on still refuses
-    the old point."""
+    it; the sweep and the engine's rules for a walker standing there count it. The height it had until then (1316,
+    typed off the master's land record, 1312 there) lay 40 under that ground on the v0.0.76-dev2 build. A height 40
+    under the ground of the build at hand neither counts (the surface probe from it finds another floor), so the rule
+    this test leans on still refuses such a point. 1316 itself is judged by where that build's ground lies: refused past
+    a step under it, counted within one, by the sweep and the engine alike.
 
-    def test_the_point_counts_stood_on_and_its_old_height_does_not(self):
+    Until v0.0.79 this asked that 1316 be refused on every build. The ground there came down by 7.5 in v0.0.76-dev3
+    (the land fit), which put 1316 32 under it, less than a step (34): counted since, and rightly.
+
+    Which of the engine's three looks answers is read off the trace. A height within a step under its ground: the first
+    one, from a step over it, is free and finds that ground. A height past a step: that one and the one from the height
+    itself both start in the land, and then the engine looks for a slope the box rests on (AW_LocalSlopeFloor), which
+    tools/road_point_check.py does not do. It finds none here, so both keep the point's own height and refuse it."""
+
+    def looks(self, x, y, z, n):
+        """The engine's looks at the place X Y Z (map units; aw_pathfind.c AW_PathfindPointSurface): the feet of the floor
+        found from a step over it and from its own height, 'solid' for one that starts in the land, and the look for a
+        slope, None when it finds none"""
+        said, bottom = [], z - n['AW_PF_POINT_FLOOR'] - HALF
+        for start in (z + n['AW_LR_STEP_HEIGHT'] + n['AW_LR_RISE_MARGIN'] + HALF, z):
+            hit = self.world.trace((x, y, start), (x, y, bottom))
+            said.append(None if hit is None else 'solid' if hit['fraction'] <= 0 else
+                        start + (bottom - start) * hit['fraction'] - HALF)
+        found = ctypes.c_float()
+        slope = self.lib.AW_LocalSlopeFloor(None, self.land, (ctypes.c_float * 2)(x, y), z, HALF, WIDE,
+                                            ctypes.byref(found))
+        return said + [found.value - HALF if slope else None]
+
+    def test_the_point_counts_stood_on_and_one_as_far_under_it_as_before_does_not(self):
         n, out = R.engine_numbers(), self.out
         step = n['AW_LR_STEP_HEIGHT']
         calls = [(path, i, p) for path, i, p in R.road_points(GATEPASS_MACROS[0].parent)
@@ -352,14 +431,26 @@ class GatepassLegFour(WorldCase):
             'counts' if r['counts'] else 'NOT COUNTED', r['why'], j['words']))
         self.assertTrue(r['counts'], out[-1])
         self.assertTrue(j['counts'], out[-1])
-        old = point[:2] + (GATEPASS_LEG4_WAS,)
-        r = R.judge(self.world.baked.trace, old, n)
-        j = self.judge((x, y, feet + HALF), nz, (x, y, old[2] * SCALE))
-        out.append('  its old height %d, %.0f under that ground: the sweep %s (%s); the engine: %s' % (
-            old[2], feet / SCALE - old[2], 'counts' if r['counts'] else 'NOT COUNTED', r['why'], j['words']))
-        self.assertFalse(r['counts'], out[-1])
-        self.assertIn('FLOOR: the surface probe finds another floor', r['why'])
-        self.assertFalse(j['counts'], out[-1])
+        for label, height in (('a height as far under it as before', feet / SCALE - GATEPASS_LEG4_UNDER),
+                              ('its old height', GATEPASS_LEG4_WAS)):
+            old = point[:2] + (height,)
+            r = R.judge(self.world.baked.trace, old, n)
+            j = self.judge((x, y, feet + HALF), nz, (x, y, height * SCALE))
+            out.append('  %s, %d, %.1f under that ground: the sweep %s (%s); the engine: %s' % (
+                label, height, feet / SCALE - height, 'counts' if r['counts'] else 'NOT COUNTED', r['why'], j['words']))
+            within = feet - height * SCALE <= step
+            self.assertEqual((bool(r['counts']), j['counts']), (within, within), out[-1])
+            above, own, slope = self.looks(x, y, height * SCALE, n)
+            out.append('    from a step over it: %s; from itself: %s; a slope under the box: %s' % tuple(
+                '%.1f' % (v / SCALE) if isinstance(v, float) else v or 'none' for v in (above, own, slope)))
+            self.assertEqual(own, 'solid', out[-1])
+            if within:
+                self.assertAlmostEqual(above, feet, delta=.05, msg=out[-1])
+            else:
+                self.assertEqual((above, slope), ('solid', None), out[-1])
+            if not within:
+                self.assertIn('FLOOR: the surface probe finds another floor', r['why'])
+        self.assertGreater(GATEPASS_LEG4_UNDER * SCALE, step)     # the first of the two is always past a step
 
 
 def body(text, head):
@@ -818,6 +909,22 @@ class SweepRules(unittest.TestCase):
                 if x.startswith(('call quests/side/seg_follower_road_point ', 'call quests/main/seg_road_point '))]
         self.assertEqual(len([p for path, _, p in lib if path == escort]), len(said))
         self.assertGreater(sum(1 for x in said if 'seg_follower_road_point' in x), 70)
+
+    def test_the_rungs_macro_gives_leg_six_and_the_files_it_walks(self):
+        """What the world test above compares, held here where it runs without a build: leg 6 is LEG6, POINT its fourth;
+        each of the road's legs 2 to 8 has points; every road point of the macro is one of theirs; and the waypoint
+        files it walks are read, the one to Arkngthand to its last walked point, 137"""
+        text = MACRO.read_text(encoding='utf-8')
+        self.assertEqual(leg_points(text, 6), list(LEG6))
+        self.assertEqual(LEG6[3], POINT)
+        legs = [leg_points(text, leg) for leg in range(2, 9)]
+        self.assertTrue(all(legs), [len(x) for x in legs])
+        self.assertEqual([p for leg in legs for p in leg],
+                         [p for path, _, p in R.road_points(MACRO.parent) if path == MACRO])
+        files = walked_files(text)
+        self.assertEqual(len(files), text.count('\ncall quests/main/seg_waypoint '))
+        self.assertTrue(all(points for _, points in files), [(name, len(points)) for name, points in files])
+        self.assertEqual([len(points) for name, points in files if name == ARK_ROUTE], [88, 49])
 
 
 if __name__ == '__main__':

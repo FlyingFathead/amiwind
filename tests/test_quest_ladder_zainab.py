@@ -29,7 +29,7 @@ from test_quest_ladder import (ADONDASI_REF, AHEMMUSA_WISE_DOOR, AZURA, BEHIND, 
 from quest_ladder_data import died  # noqa: E402
 
 
-ZAINAB_STEPS = 751   # tools/macro_library.py expands it to that many steps (each until's body once)
+ZAINAB_STEPS = 796   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 53's places (Morrowind.esm; the maps the dev7 build's world manifest and room table give): Berwen's door in Tel
 # Mora (to -228.1 -3.8 218.9 in her shop) and her door out (to 109003.5 118520.3 531.4 in cell 13,14), Elegnan's door
 # (to 164.1 -12.8 208.0) and hers out (to 109352.7 116543.7 584.1), the wickwheat in the Grazelands (cell 10,12, the
@@ -191,7 +191,7 @@ class ZainabTaskTests(unittest.TestCase):
                                  'topic:nerevarine', 'goodbye', 'topic:counsel', 'goodbye', 'topic:exquisite_shoes',
                                  'topic:nerevarine', 'choice:2', 'choice:1', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -374,7 +374,7 @@ class ZainabTaskTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/zainab_task.aws', 'Game restored: Hors.'])
 
 
-BRIDE_STEPS = 607   # tools/macro_library.py expands it to that many steps (each until's body once)
+BRIDE_STEPS = 637   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 54's places (Morrowind.esm; the maps the dev7 build's world manifest, world doors and room table give): the
 # wickwheat in the Grazelands on the way north (cell 9,12), Nerano Ancestral Tomb's door (cell 8,14; to -653.3 725.1
 # -106.7 in the tomb) and the tomb's door out (to 72480.2 117491.8 884.4, local 712 -323 238 in cell 8,14), the
@@ -616,7 +616,7 @@ class BrideTests(unittest.TestCase):
         asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['topic:nerevarine', 'choice:1', 'goodbye', 'topic:counsel', 'goodbye', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -858,7 +858,7 @@ class BrideTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/zainab_bride_asked.aws', 'Game restored: Hors.'])
 
 
-FALURA_STEPS = 510   # tools/macro_library.py expands it to that many steps (each until's body once)
+FALURA_STEPS = 545   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 55's places (Morrowind.esm; the maps the dev7 build's world manifest, world doors and room table give): Tel
 # Aruhn's Underground, its stone door above the dock's path (to 0.4 35.7 95.6 inside, facing W) and its door out by the
 # slave market (to -806.3 781.4 247.7 in cell 15,5, facing E); Maren Uvaren's door (to 38 -2 76.9, facing S) and hers
@@ -1031,7 +1031,7 @@ class FaluraTests(unittest.TestCase):
                                  'goodbye', 'goodbye', 'goodbye', 'topic:something_special', 'choice:1', 'goodbye',
                                  'topic:falura_llervu', 'choice:1', 'topic:some_presents', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -1460,7 +1460,7 @@ class ZainabNerevarineTests(unittest.TestCase):
                                  'topic:telvanni_bride', 'goodbye', 'topic:my_bridegroom', 'goodbye',
                                  'topic:telvanni_bride', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ',)) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
                               'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic', 'dbg barter'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -1636,7 +1636,7 @@ class ZainabNerevarineTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/zainab_nerevarine.aws', 'Game restored: Hors.'])
 
 
-ERABENIMSUN_TASK_STEPS = 582  # tools/macro_library.py expands it to that many steps (each until's body once)
+ERABENIMSUN_TASK_STEPS = 617  # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 57's places (Morrowind.esm; the maps the dev7 build's world manifest, world doors and room table give): the walk
 # to Wolverine Hall over the land (the coordinator's route of 2026-12-20): Hleras Gidren's House's door in Sadrith Mora
 # (cell 18,4, a waypoint), the Imperial Shrine's outer door in the fort's grounds (cell 18,3; to -16 -24 17 in the
@@ -1769,7 +1769,7 @@ class ErabenimsunTaskTests(unittest.TestCase):
         self.assertEqual(asked, ['service:travel', 'service:travel', 'service:travel', 'topic:nerevarine_prophecies',
                                  'choice:1', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
-                          and not t.startswith(('waitfor line "killed, ', 'assert journal ', 'dbg quest ',
+                          and not t.startswith(tql.FIGHT_READS + ('assert journal ', 'dbg quest ',
                                                 'waitfor line "(B4_KillWarLovers)', 'waitfor journal ',
                                                 'dbg screenshot journal-killwarlovers', 'echo ladder ')) or t.startswith((
                               'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
@@ -1931,7 +1931,7 @@ class ErabenimsunTaskTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/erabenimsun_task.aws', 'Game restored: Hors.'])
 
 
-WAR_LOVERS_STEPS = 563   # tools/macro_library.py expands it to that many steps (each until's body once)
+WAR_LOVERS_STEPS = 593   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 58's places (Morrowind.esm; the maps the dev7 build's world doors and room table give): the yurts of the
 # Erabenimsun camp (cell 13,-1, map vf2099): Manirai's door out (to -213 47 159 outside), Ranabi's yurt's door (to 39 -34
 # -11 inside) and his door out (to -340 233 158), Ashu-Ahhe's (to 23 95 -44; out to -378 274 158), the Ashkhan's (to
@@ -2416,7 +2416,7 @@ class WarLoversTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/war_lovers_dead.aws', 'Game restored: Hors.'])
 
 
-ERABENIMSUN_NEREVARINE_STEPS = 380   # tools/macro_library.py expands it to that many steps (each until's body once)
+ERABENIMSUN_NEREVARINE_STEPS = 410   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 59's places (Morrowind.esm; the maps the dev7 build's world doors and room table give): Han-Ammu's yurt in the
 # Erabenimsun camp, its door (to 25 93 -42 inside) and its door out (to -301 329 158 outside), Han-Ammu where the master
 # places him; the open world's locals the global less the cell's centre, over 4, the rooms' the master over 4

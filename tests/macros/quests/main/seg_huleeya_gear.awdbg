@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The gear of the three thugs in the Black Shalk Cornerclub: each body searched and disposed of, also one that lies under another, then what the player must carry
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217852 object "urven davor"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217853 object "ethys savil"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217854 object "favel gobor"
+#% expect: item netch_leather_boiled_cuirass >= 1; item netch_leather_boots >= 2; item common_pants_02 >= 2; health > 0
+#% budget: 700
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): then their gear is taken from their bodies (dbg npcloot: walked
+# to, opened with the use key, then its window's own Dispose of Corpse key, which takes all that is on it and removes the
+# body: quests/main/seg_huleeya_bodies), for the sale to Miun-Gei later in this rung (stage thugsale,
+# quests/main/seg_sell_miungei_gear; up to v0.0.79-dev2 they were carried to Ra'Virr in Balmora on rung 15), whose
+# gold pays Progress of Truth and the rides after it. Their NPC_ records carry no gold. Their throwing knives and
+# stars come along: the fight may have spent some, so their count is not known before the run.
+# Bodies can fall on one another, and the use key finds the upper one only (run huleeya1, v0.0.79-dev2: Favel Gobor lay under
+# Urven Davor). So each body is emptied and disposed of, and a second and third round reach the one that lay below.
+call quests/main/seg_huleeya_bodies
+call quests/main/seg_huleeya_bodies
+call quests/main/seg_huleeya_bodies
+dbg screenshot thugs-looted
+assert item netch_leather_boiled_cuirass >= 1
+assert item netch_leather_boots >= 2
+assert item common_pants_02 >= 2
+assert item "steel shortsword" >= 1
+assert item netch_leather_greaves >= 1
+assert item "cloth bracer left" >= 1
+assert item "cloth bracer right" >= 1
+assert item "steel tanto" >= 1
+assert item common_shirt_02_h >= 1
+assert item common_shoes_02 >= 1
+assert item "steel dagger" >= 1
+assert item netch_leather_cuirass >= 1
+assert item common_shirt_02_hh >= 1
+assert health > 0

@@ -909,19 +909,19 @@ class PuzzleBoxTests(unittest.TestCase):
                 'health': have, 'health_max': 55, 'enemies': near, 'items': {'p_restore_health_s': 0}}}})
             v = self.assertFails(log, 2, 'ark', 'leg 2 of 5', self.FULL, 'not true after 8 tries')
             self.assertEqual(v.as_json()['result'], 'FAIL')
-            self.assertEqual(sum(x == self.OPERATOR for x in log), 8)
+            self.assertEqual(sum(x == echo_printed(self.OPERATOR) for x in log), 8)
             self.assertEqual(sum(x == 'Rest refused: enemies near: ' + near for x in log), 8)
             self.assertFalse([x for x in log if self.OVER in x or 'inventory: use: ' in x], have)
         # the same in the Hall: its door to the cells is not used
         log = self.run_box(change={('dbg goto ref 369436 walk path', 1): {'game': {'health': 27, 'enemies': near}}})
         self.assertFails(log, 2, 'ark', 'leg 4 of 5', 'until map ri273ed45816', 'not true after 8 tries')
-        self.assertEqual(sum(x == self.OPERATOR for x in log), 8)
+        self.assertEqual(sum(x == echo_printed(self.OPERATOR) for x in log), 8)
         self.assertEqual(self.asked(log, self.CELLS), [])     # no use of it, asked or not
         # he comes while the run waits and is fought: the wounds are slept off, then the bridge
         log = self.run_box(change={
             (self.BRIDGE, 1): {'game': {'health': 30, 'enemies': near, 'fight_cost': 12}},
             ('echo ' + self.OPERATOR, 2): {'game': {'enemies': None, 'hostile': True}}})
-        self.assertEqual(sum(x == self.OPERATOR for x in log), 2)
+        self.assertEqual(sum(x == echo_printed(self.OPERATOR) for x in log), 2)
         self.assertEqual([re.search(r'before: health (\S+),', x).group(1) for x in log
                           if x.startswith('dbg rest healed: resting ')], ['18/80'])
         self.assertEqual(self.asked(log, self.OVER), ['80/80'])
@@ -2118,15 +2118,17 @@ class TombWalkTests(unittest.TestCase):
         self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('dbg give', 'aw_inventory give'))])
         self.assertIn('dbg interact ref 148757 walk', texts)
         self.assertEqual([t for t in texts if re.match(r'^dbg (goto|interact) ref \d+ (auto|tp)\b', t)], [])
-        # the walks inside fight back while they go: stopped, the attackers fought, walked on
+        # the walks inside fight back while they go: stopped, the attackers fought, walked on; when the fight brought
+        # nobody down the same walk is sent and waited for to its end (seg_tomb_fight_on, v0.0.79), not stopped again
         for ref in (332331, 332329, 376620):
             at = [i for i, (_, t) in enumerate(steps) if t == 'dbg goto ref %d walk path' % ref]
             # the skull's last steps walk too since v0.0.75 (seg_tomb_skull: never the auto way)
-            self.assertEqual(len(at), 3 if ref == 376620 else 2, ref)
-            self.assertEqual([t for _, t in steps[at[0] + 1:at[1] + 1]],
+            self.assertEqual(len(at), 4 if ref == 376620 else 3, ref)
+            walk = 'dbg goto ref %d walk path' % ref
+            self.assertEqual([t for _, t in steps[at[0] + 1:at[2] + 2] if not t.startswith('echo ')],
                              ['until line ": nothing runs" tries 90', 'sleep 2', 'if hostile', 'dbg goto stop',
                               'dbg fightallhostiles once', 'waitfor line "killed, " timeout 300',
-                              'dbg goto ref %d walk path' % ref])
+                              'if line ", 0 killed, "', walk, 'waitfor line "goto: done" timeout 600', 'else', walk, 'end'])
 
     def test_the_road_south_runs_its_points_where_the_engine_would_leave_the_line(self):
         # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): by the engine's own route rules (tools/walk_route.py
@@ -2201,11 +2203,15 @@ class TombWalkTests(unittest.TestCase):
                          ['(balmora to vf0940)', '(vf0940 to vf0939)', '(vf0939 to vf0930)', '(vf0930 to vf1017)',
                           '(vf1017 to seyda)'])
 
-    def test_a_door_found_open_is_opened_again(self):
-        # the first use closes a door that stood open; the loop uses it again and the leg ends opened
-        v, line = judge(self.run_tomb(open_doors=(332329,)))
+    def test_a_door_found_open_is_left_alone(self):
+        # a use would close a door that stands open: none is sent, and the leg ends with its walk
+        lines = self.run_tomb(open_doors=(332329,))
+        v, line = judge(lines)
         self.assertEqual(v.result(), 'PASS', '\n'.join(v.lines()))   # nothing stands in for the player since v0.0.75
-        self.assertEqual(v.legs[11 + 3]['tries'], 3)   # the walk, then two uses (dbg goto status and stop not counted)
+        self.assertEqual((v.legs[11 + 3]['tries'], v.legs[11 + 3]['outcome']), (1, 'reached'))
+        self.assertIn('tomb : the door 332329 stands open already ', lines)
+        self.assertFalse([x for x in lines if 'completed in' in x and 'dbg interact ref 332329' in x])
+        self.assertEqual(v.legs[11 + 2]['outcome'], 'door opened')
 
     def test_a_walk_attacked_on_the_way_is_stopped_fought_and_walked_on(self):
         v, line = judge(self.run_tomb(hostile=(), attacked=(332331, 332329, 376620)))
@@ -2300,7 +2306,8 @@ class TombWalkTests(unittest.TestCase):
         for ref in TOMB_HINGES:
             use = steps.index('dbg interact ref %d walk path' % ref)
             end = steps.index('end', use)
-            walk, reached, wait = steps[end + 1:end + 4]
+            self.assertEqual(steps[end + 1], 'end')   # a door that stands open is left alone
+            walk, reached, wait = steps[end + 2:end + 5]
             m = re.match(r'^dbg view walk (-?\d+) (-?\d+)$', walk)
             self.assertTrue(m, (ref, walk))
             self.assertEqual((reached, wait), ('waitfor line "Walk to: reached." timeout 30', 'sleep 2'))
@@ -2509,8 +2516,7 @@ class HuleeyaTests(unittest.TestCase):
 
     def test_the_rung_passes_with_the_thugs_fought_and_huleeya_followed(self):
         v, line = judge(self.run_huleeya())
-        self.assertEqual(line, 'QUEST RESULT PASS: evidence steps 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
-                               'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
+        self.assertEqual(line, HULEEYA_PASS, '\n'.join(v.lines()))
         rungs = {(s, r) for s, r, ok, _ in v.report if ok}
         for rung in (1, 2, 3, 6, 7, 8):
             self.assertIn(('arrival', rung), rungs)
@@ -2523,7 +2529,7 @@ class HuleeyaTests(unittest.TestCase):
             'link:travel together: topic "travel together", INFO entry 7103',
             'choice:1: topic "travel together", INFO entry 7104',
             'link:nerevarine cult: topic "Nerevarine cult", INFO entry 7105'])
-        self.assertEqual([lg['kind'] for lg in v.legs], ['waypoint-assisted'] * 7)
+        self.assertEqual([lg['kind'] for lg in v.legs], ['waypoint-assisted'] * 11)
         script = [d for s, r, ok, d in v.report if (s, r) == ('arrival', 6)][0]
         self.assertIn('Event: Journal updated (id: A1_7HuleeyaInformant, index 20), set after the door by huleeya\'s '
                       'script', script)
@@ -2564,48 +2570,152 @@ class HuleeyaTests(unittest.TestCase):
         self.assertIn('for ethys savil 217853', line)
 
     def test_the_thugs_bodies_are_looted_where_the_fight_left_them(self):
-        # slice 4 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): after the three are read dead, dbg npcloot takes their named
-        # gear off each body (at most four names a call, aw_fight.c AW_FIGHT_ITEMS), each call waiting for its OK, the
-        # thrown weapons left (their count after the fight unknown); what is taken is what rung 15 sells (THUG_LOOT)
+        # slice 4 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): after the three are read dead, three rounds over the bodies, each
+        # one whose gear is not carried yet searched and disposed of (dbg npcloot REF dispose: all that is on it, the
+        # thrown weapons too, and the body gone); then what the rung sells (THUG_LOOT) is read as carried
         texts = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (HULEEYA + '.awdbg'))]
         loots = [i for i, t in enumerate(texts) if t.startswith('dbg npcloot ')]
-        self.assertEqual(len(loots), 5)
+        self.assertEqual([texts[i] for i in loots], ['dbg npcloot %d dispose' % r for r in sorted(THUGS)] * 3)
         last_dead = max(texts.index('waitfor dead "%s" timeout 30' % n) for n in THUGS.values())
         self.assertLess(last_dead, loots[0])
-        taken = {}
         for i in loots:
-            ref, *items = shlex.split(texts[i][len('dbg npcloot '):])
-            self.assertIn(int(ref), THUGS)
-            self.assertLessEqual(len(items), 4)
-            for item in items:
-                self.assertIn(item, THUG_GEAR[int(ref)])
-                taken[item] = taken.get(item, 0) + THUG_GEAR[int(ref)][item]
-            self.assertEqual(texts[i + 1:i + 3], ['waitfor line "dbg npcloot: at map" timeout 120',
-                                                  'waitfor line "dbg npcloot: OK" timeout 1'])
-        self.assertEqual(taken, THUG_LOOT)
-        self.assertFalse([t for t in THUG_LOOT if t.startswith('steel throwing')])
+            ref = int(texts[i].split()[2])
+            # the thing that tells a body's search is on that body alone, and no save of the rung holds it before
+            item = re.match(r'^if item "?([^"]+?)"? < 1$', texts[i - 1]).group(1)
+            self.assertEqual([r for r, gear in THUG_GEAR.items() if item in gear], [ref], item)
+            self.assertNotIn(item, self.SAVED['items'])
+            # the search is waited for to its last line, FAILED as well as OK: a body under another is the next round's
+            self.assertEqual(texts[i + 1:i + 4], ['waitfor line "dbg npcloot: at map" timeout 120', 'sleep 1', 'end'])
+        checks = texts[loots[-1]:texts.index('dbg interact ref %d walk path' % CLUB_DOOR)]
+        held = {m.group(1): int(m.group(2)) for m in (re.match(r'^assert item "?([^"]+?)"? >= (\d+)$', t)
+                                                      for t in checks) if m}
+        self.assertEqual(held, THUG_LOOT)
         lines = self.run_huleeya()
-        for item, n in THUG_LOOT.items():
+        for item in {i for gear in THUG_GEAR.values() for i in gear}:
             self.assertTrue([x for x in lines if x.startswith('Event: Item added (id: %s, count ' % item)], item)
-        oks = [x for x in lines if x.startswith('dbg npcloot: OK: ')]
-        self.assertEqual(len(oks), 5, oks)
+        # three searches, each body's own OK line; the second and third round find nothing left to do
+        self.assertEqual(len([x for x in lines if x.startswith('dbg npcloot: OK: ')]), 3)
+        self.assertFalse([x for x in lines if x.startswith(('dbg npcloot: FAILED', 'dbg npcloot: REFUSED'))])
         v, line = judge(lines)
         self.assertTrue(line.startswith('QUEST RESULT PASS'), line)
 
-    def test_a_body_that_does_not_open_fails_the_fight_stage(self):
-        v, line = judge(self.run_huleeya(shut=(217853,)))
-        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage thugs, outside the ladder): step failed: waitfor '
-                                        'line "dbg npcloot: OK" timeout 1'), '\n'.join(v.lines()))
+    def sale(self, texts):
+        """The sale's lines in the rung's steps TEXTS: from its stage mark to the next one."""
+        a = next(i for i, t in enumerate(texts) if t.startswith('echo ladder thugsale:'))
+        b = next(i for i, t in enumerate(texts) if i > a and t.startswith('echo ladder '))
+        return texts[a:b]
 
-    def test_a_named_thing_not_on_the_body_fails_the_fight_stage(self):
+    def test_the_thugs_gear_is_sold_to_miun_gei_once_huleeya_is_delivered(self):
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: in play the purse was 19 after the book of rung 11, the ride of rung 12 is
+        # 22. After her notes are given, on foot to Miun-Gei in the same waistworks; the weapon put away before his
+        # window, the purse read before the first sale and after the last, everything the bodies gave (THUG_LOOT) sold
+        # on its own done line, the cheapest first; on foot back to Jobasha's before the save rung 11 starts from
+        texts = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (HULEEYA + '.awdbg'))]
+        given = texts.index('waitfor item bk_a1_7_huleeyainformant = 1 timeout 10')
+        doors = [texts.index('dbg interact ref %d walk path' % r) for r in (218155, 281812, MIUN_REF, 218895)]
+        back = max(i for i, t in enumerate(texts) if t == 'dbg interact ref %d walk path' % SHOP_DOOR)
+        kept = next(i for i, t in enumerate(texts) if t.startswith('echo ladder huleeyakept:'))
+        order = [given] + doors + [back, kept]
+        self.assertEqual(order, sorted(order))
+        sale = self.sale(texts)
+        wares = ql_stage(HULEEYA, 'thugsale')['wares']
+        self.assertEqual(dict(wares), THUG_LOOT)
+        sells = [i for i, t in enumerate(sale) if t.startswith('dbg barter sell ')]
+        thrown = [('steel throwing knife', 10), ('steel throwing star', 10)]
+        self.assertEqual([shlex.split(sale[i])[3:] for i in sells],
+                         [[item, str(n)] for item, n in list(wares) + thrown])
+        for i, (item, n) in zip(sells, list(wares) + thrown):
+            self.assertEqual(sale[i + 1], 'waitfor line "barter: sell: done: %d %s " timeout 30' % (n, item))
+        each = [sum(e) / n for _, n, e in stage_sales(HULEEYA, 'thugsale')]
+        self.assertEqual(each, sorted(each))
+        reads = [i for i, t in enumerate(sale) if t == 'player->getitemcount gold_001']
+        self.assertEqual(len(reads), 2)
+        self.assertLess(reads[0], sells[0])
+        self.assertGreater(reads[1], sells[-1])
+        self.assertLess(sale.index('dbg ready none'), sale.index('dbg interact ref %d walk path' % MIUN_REF))
+        self.assertEqual(sale[reads[1] + 1],
+                         'waitfor item gold_001 >= %d timeout 10' % stage_floor(HULEEYA, 'thugsale'))
+        v, line = judge(self.run_huleeya())
+        row = [d for s, r, ok, d in v.report if s == 'thugsale' and ok]
+        gold = saved_gold(HULEEYA)
+        self.assertTrue(row and 'the purse read %d before the first sale and ' % gold in row[0], row)
+        legs = [d for s, r, ok, d in v.report if s in ('saleroad', 'shopback') and ok]
+        self.assertEqual(legs, ['2 legs: 2 waypoint-assisted'] * 2)
+
+    def test_the_throwing_weapons_are_sold_by_tens_as_far_as_they_go(self):
+        # the fight may have spent some: the tens there are go after the gear, fewer than ten stay, none is needed
+        for knives, stars, sold in ((20, 20, 4), (17, 9, 1), (0, 4, 0)):
+            run = HuleeyaRun(quest=HULEEYA, total=HULEEYA_STEPS, saved=self.SAVED)
+            for ref, item, n in ((217852, 'steel throwing knife', knives), (217853, 'steel throwing star', stars)):
+                run.bodies[ref][item] = n
+                if not n:
+                    del run.bodies[ref][item]
+            lines = run.log()
+            self.assertEqual(len([x for x in lines if x.startswith('barter: sell: done: 10 steel throwing ')]), sold)
+            self.assertFalse([x for x in lines if x.startswith('barter: sell: REFUSED')])
+            v, line = judge(lines)
+            self.assertEqual(line, HULEEYA_PASS, '\n'.join(v.lines()))
+
+    def test_a_purse_that_will_not_last_stops_at_the_sale_by_name(self):
+        # the purse the check asks leaves 60 gold after the book at its highest price: one gold less stops here, with
+        # the reason, and not two rungs later at the silt strider
+        floor = stage_floor(HULEEYA, 'thugsale')
+        gear = sum(sum(e) for _, _, e in stage_sales(HULEEYA, 'thugsale'))
+        for start, passes in ((floor - gear, True), (floor - gear - 1, False)):
+            saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=start))
+            run = HuleeyaRun(quest=HULEEYA, total=HULEEYA_STEPS, saved=saved)
+            del run.bodies[217852]['steel throwing knife'], run.bodies[217853]['steel throwing star']
+            v, line = judge(run.log())
+            self.assertEqual(line.startswith('QUEST RESULT PASS'), passes, line)
+            if not passes:
+                self.assertTrue(line.startswith('QUEST RESULT FAIL (stage thugsale, outside the ladder): step failed: '
+                                                'waitfor item gold_001 >= %d timeout 10' % floor), line)
+
+    def test_a_body_under_another_is_reached_once_the_upper_one_is_gone(self):
+        # in play on v0.0.79-dev2 Favel Gobor lay under Urven Davor: the use key's focus finds the upper body only, and
+        # the search of the lower one ended FAILED after 13 s. Each way the bodies can lie is emptied in three rounds
+        one, two, three = sorted(THUGS)
+        for under in ({three: one}, {one: three}, {two: three}, {one: two, two: three}, {three: two, two: one},
+                      {one: three, three: two}, {two: one, one: three}):
+            lines = self.run_huleeya(under=under)
+            v, line = judge(lines)
+            self.assertTrue(line.startswith('QUEST RESULT PASS'), '%r\n%s' % (under, '\n'.join(v.lines())))
+            self.assertEqual(len([x for x in lines if x.startswith('dbg npcloot: OK: ')]), 3, under)
+        # the search by names, which leaves the bodies lying (the macro up to v0.0.79-dev2), passes only where none lies
+        # on another
+        for under, verdict in (({}, 'QUEST RESULT PASS'),
+                               ({three: one}, 'QUEST RESULT FAIL (stage thugs, outside the ladder): step failed: '
+                                              'waitfor line "dbg npcloot: OK" timeout 1')):
+            run = HuleeyaRun(quest=HULEEYA, total=HULEEYA_STEPS, saved=self.SAVED, under=under)
+            texts = [t for _, t in run.steps]
+            a, b = texts.index('if item "steel shortsword" < 1'), texts.index('dbg screenshot thugs-looted')
+            run.steps[a:b] = [(run.steps[a][0], x) for names in (
+                '217852 "steel shortsword" netch_leather_boiled_cuirass netch_leather_greaves netch_leather_boots',
+                '217852 "cloth bracer left" "cloth bracer right"',
+                '217853 "steel tanto" common_shirt_02_h common_shoes_02 common_pants_02',
+                '217854 "steel dagger" netch_leather_cuirass netch_leather_boots common_shirt_02_hh',
+                '217854 common_pants_02') for x in (
+                'dbg npcloot ' + names, 'waitfor line "dbg npcloot: at map" timeout 120',
+                'waitfor line "dbg npcloot: OK" timeout 1')]
+            run.total = sum(1 for _, t in run.steps if not t.startswith('on '))
+            v, line = judge(run.log())
+            self.assertTrue(line.startswith(verdict), '%r\n%s' % (under, '\n'.join(v.lines())))
+
+    def test_a_body_that_does_not_open_fails_the_fight_stage(self):
+        # tried in each of the three rounds, then the check of what is carried stops the run
+        lines = self.run_huleeya(shut=(217853,))
+        self.assertEqual(len([x for x in lines if x.startswith('dbg npcloot: FAILED: Ethys Savil ')]), 3)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage thugs, outside the ladder): step failed: assert item '
+                                        'common_pants_02 >= 2'), '\n'.join(v.lines()))
+
+    def test_a_thing_not_on_the_body_fails_the_fight_stage(self):
         # the thug's body already emptied of his boots (another hand took them): the loot is not counted as there
         run = HuleeyaRun(quest=HULEEYA, total=HULEEYA_STEPS, saved=self.SAVED)
         del run.bodies[217854]['netch_leather_boots']
-        lines = run.log()
-        self.assertTrue([x for x in lines if x == "dbg npcloot: netch_leather_boots is not on Favel Gobor's body"])
-        v, line = judge(lines)
-        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage thugs, outside the ladder): step failed: waitfor '
-                                        'line "dbg npcloot: OK" timeout 1'), '\n'.join(v.lines()))
+        v, line = judge(run.log())
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage thugs, outside the ladder): step failed: assert item '
+                                        'netch_leather_boots >= 2'), '\n'.join(v.lines()))
 
     def test_the_cornerclub_road_is_walked_door_by_door(self):
         # the macro's legs from the Library: each door used from the map before it, the map behind it waited for
@@ -2654,8 +2764,7 @@ class HuleeyaTests(unittest.TestCase):
         lines = self.run_huleeya(change=self.late_door())
         v, line = judge(lines)
         # the road walked door by door (five legs to the club, two of the escort; v0.0.74-questchart 945467db8)
-        self.assertEqual(line, 'QUEST RESULT PASS: evidence steps 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
-                               'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
+        self.assertEqual(line, HULEEYA_PASS, '\n'.join(v.lines()))
         self.assertEqual(sum(1 for x in lines if x.startswith('interact: start: door door, reference %d' % CLUB_DOOR)),
                          1)
         club = [lg for lg in v.legs if 'reference %d' % CLUB_DOOR in lg['what']]
@@ -2666,7 +2775,7 @@ class HuleeyaTests(unittest.TestCase):
                       'vqi007 timeout 300', road)
         # a door used on its done line is not marked
         v, line = judge(self.run_huleeya())
-        self.assertEqual([lg['scene'] for lg in v.legs], [''] * 7)
+        self.assertEqual([lg['scene'] for lg in v.legs], [''] * 11)
 
     def test_a_door_that_truly_did_nothing_still_fails_the_road(self):
         # the scene never changed: four tries, then the until's end fails naming the map, and no leg is called used
@@ -2689,8 +2798,7 @@ class HuleeyaTests(unittest.TestCase):
             'out': [start, late] + HuleeyaRun.journal(20, 'Huleeya has followed me to Jobasha\'s Rare Books.'),
             'game': {'map': 'vqi016', 'screen': 'dialogue', 'speaker': 'Huleeya'}}})
         v, line = judge(lines)
-        self.assertEqual(line, 'QUEST RESULT PASS: evidence steps 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
-                               'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
+        self.assertEqual(line, HULEEYA_PASS, '\n'.join(v.lines()))
         door = [d for s, r, ok, d in v.report if (s, r) == ('arrival', 2) and ok][0]
         # her greeting is open as the shop loads, so no map step completes there (the engine's map and loaded need the
         # game in play): the index her script sets only in the shop, after the use, is the room seen
@@ -2711,8 +2819,7 @@ class HuleeyaTests(unittest.TestCase):
             'out': [start] + HuleeyaRun.journal(20, 'Huleeya has followed me to Jobasha\'s Rare Books.') + [seen],
             'game': {'map': 'vqi016', 'screen': 'dialogue', 'speaker': 'Huleeya'}}})
         v, line = judge(lines)
-        self.assertEqual(line, 'QUEST RESULT PASS: evidence steps 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
-                               'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
+        self.assertEqual(line, HULEEYA_PASS, '\n'.join(v.lines()))
         # the door used but she did not come through it: her script never ran in the shop, rung 6 says so
         used = ('interact: done: door used: door (reference %d); at map vqi016, Interior, cell "Vivec, Jobasha\'s Rare '
                 'Books", local unknown, facing E; waypoint-assisted; route grid, 9 of 9 points walked, 0 seams, 0 side '
@@ -2796,7 +2903,10 @@ class HuleeyaTests(unittest.TestCase):
         # 57 since the Hall of Centrifuge's door is a segment of its own (seg_ark_hall, v0.0.78)
         # 54 since the first door legs of seg_caius_notes, seg_caius_promotion and seg_hasphat_favor are their callers'
         # calls of seg_door_leg (ROUTE-PIECES-NETWORK-77, v0.0.79)
-        self.assertEqual(legs, 54)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
+        # 56 since the tomb trial's way out to rest and in again between two foes (seg_tomb_trial_regroup,
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, v0.0.79)
+        # 57 since the trial's way out is a part of its own, which no foe out of his reach holds up (seg_tomb_trial_out)
+        self.assertEqual(legs, 57)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
         #                             seg_run_door_leg (rung 51: the same leg with the run key),
         #                             seg_escort_door_leg and seg_escort_door_in (rung 52: the same leg with
         #                             Sinnammu Mirpal following, her reads before or after the use),
@@ -2966,8 +3076,7 @@ class AddhiranirrTests(unittest.TestCase):
     cult (45), kept over addhiranirr."""
 
     SAVED = {'map': 'vqi016', 'journal': dict(HuleeyaTests.SAVED['journal'], A1_7HuleeyaInformant=50),
-             'items': dict(HuleeyaTests.SAVED['items'], gold_001=saved_gold(ADDHIRANIRR), bk_a1_7_huleeyainformant=1,
-                           **THUG_LOOT)}
+             'items': dict(HuleeyaTests.SAVED['items'], gold_001=saved_gold(ADDHIRANIRR), bk_a1_7_huleeyainformant=1)}
 
     def run_cat(self, **kw):
         return AddhiranirrRun(quest=ADDHIRANIRR, total=ADDHIRANIRR_STEPS, saved=self.SAVED, **kw).log()
@@ -3156,7 +3265,14 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(tuple(int(v) // 8192 for v in x.split()[3:5]), (3, -9), x)
         z = [int(x.split()[5]) for x in points]
         self.assertGreater(z[0], 452 + 300)                        # the first point already up the ramp
-        self.assertLess(math.dist([float(v) for v in points[-1].split()[3:5]], (32319.0, -72129.9)), 64)
+        # MACRO-ROAD-POINTS-STEEP-GROUND-79: one stretch of 864 units over the platform to a point by its edge was
+        # walked off the platform; its points keep to the platform's middle, at most 240 apart, and the caravaner
+        # stands within one such stretch of the last
+        deck = [[float(v) for v in x.split()[3:5]] for x in points if x.split()[5] == '912']
+        self.assertGreaterEqual(len(deck), 4)
+        for a, b in zip(deck, deck[1:] + [[32319.0, -72129.9]]):
+            self.assertLessEqual(math.dist(a, b), 240, (a, b))
+        self.assertEqual({y for _, y in deck}, {-72208.0})
         texts = [x for _, x in script_lines(ROOT / 'tests/macros' / (REPORT + '.awdbg'))]
         at = texts.index('call quests/main/seg_vivec_portway')
         self.assertTrue(texts[at + 1].startswith('echo ladder portway: leg 4 of 4, '))
@@ -3452,20 +3568,25 @@ class RiteTests(unittest.TestCase):
         way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
                                                 'player->getitemcount', 'dbg autodialogue guided service:'))]
         # since v0.0.75 the Balmora Guild of Mages on the way: Ajira's and Sharn gra-Muzgob's Restore Agility bought
-        # (seg_walked_door_leg: the walk, then again in its fight branch, then the use); since slice 4 Ra'Virr's shop
+        # (seg_walked_door_leg: the walk, again in each way its fight can end, the use); since slice 4 Ra'Virr's shop
         # down the street, in by his lower door 41148 and out by his own door 131950, the gear sold to him (132059)
-        self.assertEqual(way[:43], [
-            'dbg goto ref 57327 walk path', 'dbg goto ref 57327 walk path', 'dbg interact ref 57327 walk path',
+        self.assertEqual(way[:48], [
+            'dbg goto ref 57327 walk path', 'dbg goto ref 57327 walk path', 'dbg goto ref 57327 walk path',
+            'dbg interact ref 57327 walk path',
             'waitfor map balmora timeout 300',
-            'dbg goto ref 41147 walk path', 'dbg goto ref 41147 walk path', 'dbg interact ref 41147 walk path',
+            'dbg goto ref 41147 walk path', 'dbg goto ref 41147 walk path', 'dbg goto ref 41147 walk path',
+            'dbg interact ref 41147 walk path',
             'waitfor map bmmages timeout 300',
             'dbg interact ref 67618 walk path', 'dbg interact ref 67617 walk path',
-            'dbg goto ref 41910 walk path', 'dbg goto ref 41910 walk path', 'dbg interact ref 41910 walk path',
+            'dbg goto ref 41910 walk path', 'dbg goto ref 41910 walk path', 'dbg goto ref 41910 walk path',
+            'dbg interact ref 41910 walk path',
             'waitfor map balmora timeout 300',
-            'dbg goto ref 41148 walk path', 'dbg goto ref 41148 walk path', 'dbg interact ref 41148 walk path',
+            'dbg goto ref 41148 walk path', 'dbg goto ref 41148 walk path', 'dbg goto ref 41148 walk path',
+            'dbg interact ref 41148 walk path',
             'waitfor map bmravirr timeout 300',
             'dbg interact ref 132059 walk path',
-            'dbg goto ref 131950 walk path', 'dbg goto ref 131950 walk path', 'dbg interact ref 131950 walk path',
+            'dbg goto ref 131950 walk path', 'dbg goto ref 131950 walk path', 'dbg goto ref 131950 walk path',
+            'dbg interact ref 131950 walk path',
             'waitfor map balmora timeout 300',
             'dbg goto ref 270749 walk path', 'player->getitemcount gold_001', 'dbg interact ref 270749 walk path',
             'dbg autodialogue guided service:travel', 'dbg travel ride ald-ruhn', 'waitfor map vf0801 timeout 300',
@@ -3482,7 +3603,7 @@ class RiteTests(unittest.TestCase):
         v, line = judge(lines)
         rides = {s: d for s, r, ok, d in v.report if s in ('strider', 'striderkhuul')}
         # the four Restore Agility potions bought before the first ride (since v0.0.75), at the asked prices, and
-        # Ra'Virr's gold for the gear sold after them (slice 4)
+        # Ra'Virr's gold for the things sold after them (slice 4)
         gold = self.SAVED['items']['gold_001'] - paid('ajira', 'p_restore_agility_s', 1, RITE) - paid(
             'sharn gra-muzgob', 'p_restore_agility_s', 3, RITE) + sum(
             sum(each) for _, _, each in stage_sales(RITE, 'gearsale'))
@@ -3493,7 +3614,7 @@ class RiteTests(unittest.TestCase):
                       rides['striderkhuul'])
         self.assertTrue(any(x.startswith('goto: map border: vf0267 to vf0747 by the engine\'s handoff') for x in lines))
 
-    def test_the_gear_is_sold_to_ravirr_each_sale_on_its_done_line(self):
+    def test_the_spare_things_are_sold_to_ravirr_each_sale_on_its_done_line(self):
         # slice 4: down the street from the Guild of Mages in by Ra'Virr's lower door (41148, walked), his Barter page,
         # each thing sold on its own dbg barter sell and done line, the cheapest first, the purse the ledger carries
         # read after it, out by his own door (131950, walked) to the strider
@@ -3513,8 +3634,9 @@ class RiteTests(unittest.TestCase):
         row = [d for s, r, ok, d in v.report if s == 'gearsale' and ok]
         gold = ledger_points(RITE)[(RITE, 'sharnbuy')] - paid('sharn gra-muzgob', 'p_restore_agility_s', 3, RITE)
         sale = sum(sum(e) for _, _, e in stage_sales(RITE, 'gearsale'))
-        self.assertTrue(row and 'barter: sell: done: 1 common_shoes_02 ("Common Shoes") to Ra\'Virr (reference 132059) '
-                                'for 1 gold (each 1), gold %d -> %d' % (gold, gold + 1) in row[0], row)
+        axe = sum(stage_sales(RITE, 'gearsale')[0][2])
+        self.assertTrue(row and 'barter: sell: done: 1 iron battle axe ("Iron Battle Axe") to Ra\'Virr (reference 132059) '
+                                'for %d gold (each %d), gold %d -> %d' % (axe, axe, gold, gold + axe) in row[0], row)
         last = sum(stage_sales(RITE, 'gearsale')[-1][2])     # the two scrolls, sold last
         self.assertIn('gold %d -> %d' % (gold + sale - last, gold + sale), row[0])
         self.assertIn("the merchant's gold %d -> %d" % (MERCHANT_GOLD["ra'virr"] - sale + last,
@@ -4259,11 +4381,13 @@ class CavesTests(unittest.TestCase):
         # its door; the walk is never the auto way (which teleports where it cannot go on)
         for ref, (room, at, behind) in CAVE_DOORS.items():
             at = [i for i, t in enumerate(texts) if t == 'dbg goto ref %d walk path' % ref]
-            self.assertEqual(len(at), 2, ref)
-            self.assertEqual(texts[at[0] + 1:at[1] + 1],
+            self.assertEqual(len(at), 3, ref)
+            # since v0.0.79 a fight that brought nobody down is followed by a walk waited for to its end
+            walk = 'dbg goto ref %d walk path' % ref
+            self.assertEqual(texts[at[0] + 1:at[2] + 1],
                              ['until line ": nothing runs" tries 99', 'sleep 3', 'if hostile', 'dbg goto stop',
                               'dbg fightallhostiles once', 'waitfor line "killed, " timeout 300',
-                              'dbg goto ref %d walk path' % ref])
+                              'if line ", 0 killed, "', walk, 'waitfor line "goto: done" timeout 600', 'else', walk])
             self.assertIn('until map %s tries 4' % behind, texts[at[1]:])
             self.assertNotIn('dbg goto ref %d auto path' % ref, texts)
         # the save is made with no one fighting the player
@@ -4282,6 +4406,69 @@ class CavesTests(unittest.TestCase):
         self.assertEqual([lg['fights'] for lg in v.legs], [1, 1, 1])
         rungs = {(s, r) for s, r, ok, _ in v.report if ok}
         self.assertIn(('rattlekept', 9), rungs)
+
+    def test_who_fights_him_from_out_of_his_reach_holds_no_walk_up(self):
+        # a creature on another floor fights him all the way to the door and no fight gets at it: the walk is stopped for it
+        # once, then waited for to its end, and the door is used (up to v0.0.78 the walk was stopped every 3 s until the
+        # loop's 99 tries ran out)
+        for ref in CAVE_DOORS:
+            lines = self.run_caves(walled=(ref,), attacked=set(self.ATTACKED) - {ref}, hostile=())
+            v, line = judge(lines)
+            self.assertTrue(line.startswith('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 3 legs, 3 without a '
+                                            'teleport'), '\n'.join(v.lines()))
+            self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] * 3)
+            stops = [x for x in lines if x.startswith('goto: done: failed: interrupted: ') and 'by dbg goto stop' in x]
+            self.assertEqual(len(stops), 1 + len(set(self.ATTACKED) - {ref}))
+
+    def leg(self, lines, n):
+        """What the run did in leg N of the caves: its completed commands, in their order."""
+        at = [i for i, x in enumerate(lines) if 'echo ladder caves: leg ' in x and 'completed' in x] + [len(lines)]
+        found = [re.search(r'completed in \S+ s: (?:try \d+/\d+: )?(dbg .*?) at quests/main/', x) for x in lines[at[n - 1]:at[n]]]
+        return [m.group(1) for m in found if m]
+
+    def test_a_waited_walks_end_is_no_arrival(self):
+        """The one walk waited for ends blocked: the door is used from there, walked to once more by the use itself, and the
+        leg counts by the map behind it. With a door that lets nobody through the same leg fails, its done line or not."""
+        for ref, n in ((380133, 1), (380366, 2)):
+            lines = self.run_caves(walled=(ref,), ends='failed', attacked=set(self.ATTACKED) - {ref}, hostile=())
+            self.assertTrue(judge(lines)[1].startswith('QUEST RESULT PASS: '), judge(lines)[1])
+            did = self.leg(lines, n)
+            self.assertEqual(did.count('dbg goto ref %d walk path' % ref), 2)
+            self.assertEqual(did.count('dbg fightallhostiles once'), 1)
+            for ends in ('failed', 'reached'):
+                lines = self.run_caves(walled=(ref,), ends=ends, attacked=set(self.ATTACKED) - {ref}, hostile=(), shut_at=(ref,))
+                self.assertFails(lines, 2, 'caves', 'leg %d of 3' % n, 'until map %s tries 4' % CAVE_DOORS[ref][2])
+                self.assertEqual(self.leg(lines, n).count('dbg interact ref %d walk path' % ref), 4)
+
+    def test_a_waited_walk_that_never_ends_stops_the_run_by_name(self):
+        lines = self.run_caves(walled=(380133,), ends='never', attacked=(), hostile=())
+        self.assertFails(lines, 2, 'caves', 'leg 1 of 3', 'waitfor line "goto: done" timeout 600')
+        self.assertEqual(self.leg(lines, 1).count('dbg fightallhostiles once'), 1)
+        # and a fight whose end line never comes
+        lines = self.run_caves(change={('dbg fightallhostiles once', 1): {'out': ['dbg fightallhostiles: enemy 1: Ash Slave '
+                                                                                 '(reference 409988, creature), 410 units away']}})
+        self.assertFails(lines, 2, 'caves', 'leg 1 of 3', 'waitfor line "killed, " timeout 300')
+
+    def test_who_stops_him_to_talk_on_the_waited_walk_is_answered(self):
+        """A person opens his window over the walk: Goodbye first, then the door's use, and the leg stands."""
+        lines = self.run_caves(walled=(380133,), ends='greeted', attacked=(380366,), hostile=())
+        self.assertTrue(judge(lines)[1].startswith('QUEST RESULT PASS: '), judge(lines)[1])
+        did = self.leg(lines, 1)
+        bye = did.index('dbg autodialogue guided goodbye')
+        self.assertLess(did.index('dbg goto status'), bye)
+        self.assertLess(bye, did.index('dbg interact ref 380133 walk path'))
+
+    def test_a_kill_is_followed_by_the_walk_as_before(self):
+        """One who falls in each fight: the walk is taken up again at once and looked at every three seconds, never waited
+        for blindly, so the next one who attacks stops it as well."""
+        lines = self.run_caves()
+        for n in (1, 2, 3):
+            did = self.leg(lines, n)
+            self.assertFalse([x for x in lines if 'waitfor line "goto: done"' in x and 'completed' in x])
+            if 'dbg goto stop' in did:
+                a = did.index('dbg goto stop')
+                self.assertEqual([x.split(' ref ')[0] for x in did[a:a + 4]],
+                                 ['dbg goto stop', 'dbg fightallhostiles once', 'dbg goto', 'dbg goto status'])
 
     def test_no_kit_before_the_first_door_and_the_start_reads_agility(self):
         # the v0.0.75-dev2 run (2026-12-18) died in Marowak's Spine: two sleepers and an ash slave together, 31 of 64
@@ -4650,7 +4837,7 @@ class DivaythFyrTests(unittest.TestCase):
                           x.startswith(('tp ', 'dbg tp', 'dbg travel ride 1'))], [])
         way = [x for x in texts if x.startswith(('dbg interact ref ', 'waitfor map ', 'dbg travel ride', 'aw_inventory',
                                                 'dbg goto ref 102895', 'dbg goto ref 370589'))]
-        self.assertEqual(way[:18], [
+        self.assertEqual(way[:19], [
             'dbg interact ref 57327 walk path', 'waitfor map balmora timeout 300',
             'dbg interact ref 41147 walk path', 'waitfor map bmmages timeout 300',
             'dbg interact ref 67615 walk path', 'dbg travel ride sadrith mora wolverine hall mages guild',
@@ -4659,7 +4846,7 @@ class DivaythFyrTests(unittest.TestCase):
             'dbg interact ref 361236 walk path', 'waitfor map ri3b3af8cbbc timeout 300',
             'dbg interact ref 479561 walk path', 'waitfor map vf2380 timeout 300',
             'dbg goto ref 102895 run path', 'dbg goto ref 102895 walk path', 'dbg goto ref 102895 walk path',
-            'dbg interact ref 102895 walk path', 'waitfor map rie868f5df61 timeout 300'])
+            'dbg goto ref 102895 walk path', 'dbg interact ref 102895 walk path', 'waitfor map rie868f5df61 timeout 300'])
         fly = texts.index('dbg goto ref %d fly' % FYR_REF)
         drink = texts.index('dbg inventory use p_levitation_q')
         self.assertEqual(texts[drink + 1], 'waitfor line \"inventory: use: done: 1 p_levitation_q \" timeout 10')

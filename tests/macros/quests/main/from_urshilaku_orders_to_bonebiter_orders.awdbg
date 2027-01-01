@@ -39,7 +39,7 @@
 # own directions give it ("many footsteps east of the village of Khuul"); up to v0.0.74 one teleported leg from Balmora.
 # Since v0.0.75 also: guildroad, ajirabuy and sharnbuy (the Restore Agility for rung 16, seg_buy_guild_agility);
 # traderoad (out of the Guild of Mages and down the street in by Ra'Virr's lower door 41148, walked) and gearsale
-# (seg_sell_ravirr_gear: the thugs' gear of rung 10 and the things no later rung uses sold to him, the gold the
+# (seg_sell_ravirr_gear: two things no later rung uses sold to him, the gold the
 # ledger lacked for rungs 16 and 18); portroad leaves by his own door 131950.
 # tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death

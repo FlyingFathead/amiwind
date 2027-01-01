@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -19,6 +19,7 @@ _Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
 - [Wander packages, compiled (v0.0.54)](#wander-packages-compiled-v0054)
 - [Travel packages, from the scripts (v0.0.57)](#travel-packages-from-the-scripts-v0057)
 - [Package lists from the records (v0.0.76)](#package-lists-from-the-records-v0076)
+- [A fighter's way in a room (v0.0.79)](#a-fighters-way-in-a-room-v0079)
 - [The player's route for test runs (v0.0.73)](#the-players-route-for-test-runs-v0073)
 
 <!-- contents end -->
@@ -795,6 +796,41 @@ goes on after. Measured on the maintainer's `Morrowind.esm` (22 December 2026): 
 packages; the table is 8,216 bytes, read once, and the routes for the 32 placements whose list starts with a Travel
 add 57,644 bytes to `npc-ambient.lut`. Not yet: the list's place in a saved game (after a load or a new map the
 actor starts its list again), the expansions' records, the extra spacing of a second follower.
+
+## A fighter's way in a room (v0.0.79)
+
+Stage 3 of the plan above, for the rooms: a walking fighter whose target is on another floor and out of its sight, or
+whose straight walk is lost, walks the room's path grid (`engine/aga/src/aw_fightway.c`, asked by `aw_combat.c`
+`way_goal`). On as a game starts, `dbg combat ways off` takes it away; what it does in a fight is in
+[Combat](COMBAT.md#how-combat-works), "A target on another floor".
+
+- **The grid** is the table every build carries for the computed walks (`id1/path-grids.lut`, `tools/path_grid_lut.py`),
+  and the graph and the search are theirs too (`aw_pathfind_rules.c`). It is read when a fighter in the room asks for
+  the first time and freed with the map: 28 bytes a point and 3 a link, so 2 KB for a room of 58 points and about 8 KB
+  for the largest (217 points, 649 links). Fixed memory: about 970 bytes for the 16 fighters' ways, the
+  search under way and the counts.
+- **The start** is the nearest grid point on the fighter's own floor (within 32 map units of its feet) that it stands at
+  or that its box reaches on a clear line; **the end** is the point nearest the target among those on the target's floor
+  that the search reached. With no such point there is no way; after two ways in a row to the same end that did not bring
+  it into reach it asks no more until the end is another point, or until it was in reach or fled.
+- **Following:** up to 16 points are kept. At a point, when a second has passed since the last search, the rest of the
+  way is searched anew to where the target stands then; else the next kept point is taken. The path finder
+  (`aw_npcpath.c`) walks from point to point and round what stands between them, as it does on the straight walk.
+- **The cost** is spread over frames: all the fighters together search on from no more than 64 points in one. That is a
+  weight, not a bound on a frame's work: each plan also goes over the whole grid for its start, to clear the search and
+  for its end, which is only charged at a fixed rate (434 looks at the 217 points of the largest grid before the search
+  itself begins). A grid of up to
+  64 points is searched at once, two such searches in a frame at most; a larger one over several of its fighter's turns
+  (ten a second, one a frame at most; the largest over 4 or 5), one fighter's at a time. Until its way is found a fighter walks on as before, one whose walk is lost
+  stands, and one on its way goes on to the next kept point and is searched for from there; a fighter that falls or
+  asks no more leaves the search to the next, after half a second at most. Sixteen fighters who all ask at once in a
+  grid of 220 points have the last of their ways after 80 turns, 8 seconds. Counted on a grid of the largest room's size (217 points, 650
+  links): 325 square roots and 1,020 steps of the search's heap for a whole search; the box traces at its start (one to
+  seven) come on top. The time it takes has not been measured on a machine.
+  At 1.5 pictures a second the first way through the largest room is found after 7 frames, about 5 seconds, and the
+  last of sixteen after about a minute.
+- **Not covered:** the outdoors (the collision is held round the player only), and doors on the way (it opens none). Another
+  fighter on a narrow stair is in the way like any other thing there.
 
 ## The player's route for test runs (v0.0.73)
 

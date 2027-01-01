@@ -11,6 +11,7 @@ extern cvar_t aw_speech_envelope;
 void AW_SpeechStartPcm(int,int,const char *,int,int,int,int,const void *,int);
 int AW_SpeechEnvelope(const void *,int,int,int,byte *,int);
 int AW_SpeechTrack(int,int *,int *,const char **,int *,int *,int *,int *);
+void AW_SpeechShiftVoice(int,int,int);
 static int tracks_of(int entity){
     int k,n=0,e,c,s,count,index,level;const char *sound;
     for(k=0;k<4;k++)if(AW_SpeechTrack(k,&e,&c,&sound,&s,&count,&index,&level) && e==entity)n++;
@@ -74,6 +75,35 @@ static void pool_voice(void){
     soundtime=at_bin(start,3);assert(AW_SpeechPose(7,0,21,"progs/np_census.mdl")==11);
     AW_SpeechStop(-1,-1);cl_entities[7].model=cl_entities[8].model=NULL;
 }
+/* SOUND-BREAKS-UP-LOW-FPS-79: a voice that begins later than asked moves alone, its mouth and its end with it; another
+ * voice, a track that has ended or was stopped, and a speaker without one stay as they are. */
+static void shifted_voice(void){
+    available=1;AW_SpeechStop(-1,-1);soundtime=1000;
+    AW_SpeechStart(5,2,"intro/other.wav",600,11025,11025,0);
+    AW_SpeechStart(6,2,"intro/late.wav",1000,11025,11025,0);
+    AW_SpeechStart(6,3,"intro/third.wav",1000,11025,11025,0);
+    soundtime=1000+2205;AW_SpeechShiftVoice(6,2,2205);
+    assert(AW_SpeechPose(6,0,21,"progs/np_test.mdl")==8);              /* its first 40 ms: shut */
+    assert(AW_SpeechPose(5,0,21,"progs/np_test.mdl")==8+(2605*25/11025)%4);    /* the other goes on where it was */
+    soundtime+=441;assert(AW_SpeechPose(6,0,21,"progs/np_test.mdl")==9);
+    soundtime+=882;assert(AW_SpeechPose(6,0,21,"progs/np_test.mdl")==11);
+    AW_SpeechStop(6,3);
+    soundtime=600+11025;assert(AW_SpeechPose(5,3,21,"progs/np_test.mdl")==3);  /* the other ends at its own time */
+    soundtime=1000+2205+11024;assert(tracks_of(6)==1);
+    soundtime++;assert(!tracks_of(6) && AW_SpeechRemaining()==0);
+    /* ended, stopped, no such channel or speaker, no time: nothing moves and nothing comes back */
+    soundtime+=100;AW_SpeechShiftVoice(6,2,100);AW_SpeechShiftVoice(6,3,20000);AW_SpeechShiftVoice(5,2,100);
+    assert(!tracks_of(5) && !tracks_of(6) && AW_SpeechRemaining()==0);
+    /* a line shorter than the missed stretch was to end inside it, unheard: it moves, whole */
+    AW_SpeechStart(6,2,"intro/short.wav",soundtime,1102,11025,0);soundtime+=2205;assert(!tracks_of(6));
+    AW_SpeechShiftVoice(6,2,2205);assert(tracks_of(6)==1 && AW_SpeechRemaining()==1102.0/11025);
+    AW_SpeechStop(6,2);
+    AW_SpeechStart(6,2,"intro/late.wav",soundtime,11025,11025,0);
+    AW_SpeechShiftVoice(6,1,500);AW_SpeechShiftVoice(7,2,500);AW_SpeechShiftVoice(-1,2,500);AW_SpeechShiftVoice(6,2,0);
+    assert(AW_SpeechRemaining()==1);
+    AW_SpeechShiftVoice(6,2,11025);assert(AW_SpeechRemaining()==2);      /* the newest line: its time left too */
+    AW_SpeechStop(-1,-1);
+}
 int main(void){
     int i;memcpy(timing,"AWL1",4);timing[4]=25;timing[6]=25;
     timing[8]=11025&255;timing[9]=11025>>8;
@@ -99,6 +129,7 @@ int main(void){
     AW_SpeechStart(-1,0,"intro/test.wav",soundtime,11025,11025,0);
     assert(AW_SpeechRemaining()>0);
     AW_SpeechStop(-1,-1);assert(AW_SpeechRemaining()==0);
+    shifted_voice();
     pool_voice();
     return 0;
 }

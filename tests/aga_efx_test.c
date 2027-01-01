@@ -1011,6 +1011,55 @@ static void puff_width_setting(void)
     printf("puff width: 1 as before, 2 twice as wide ok\n");
 }
 
+/* MIST-STATIC-WHITE-SCREEN-79: the haze of the mist statics: which designs, its frames turned back into the cover, its
+ * share by depth, its colours by light, and its dots */
+static void haze_rules(void)
+{
+    static unsigned char raw[AW_EFX_IDSP_HEAD+2*(AW_EFX_IDSP_FRAME+32*16)],was[sizeof raw];static aw_efx_table_t h;
+    unsigned char *a=raw+AW_EFX_IDSP_HEAD+AW_EFX_IDSP_FRAME,*b=a+32*16+AW_EFX_IDSP_FRAME,see[256],shade[3];
+    static const unsigned char rgb[3]={200,100,50};aw_efx_design_t d;aw_efx_view_t v;aw_efx_count_t c,plain;int i,x,y,n,k;
+    memset(&d,0,sizeof d);d.kind=AW_EFX_MIST;d.look=AW_EFX_PLUME;assert(!AW_EfxHazes(&d) && !AW_EfxHazes(NULL));
+    d.variant=1;assert(AW_EfxHazes(&d));d.variant=2;assert(AW_EfxHazes(&d));
+    d.kind=AW_EFX_SPRAY;assert(!AW_EfxHazes(&d));d.kind=AW_EFX_MIST;d.look=AW_EFX_PUFFS;assert(!AW_EfxHazes(&d));
+    /* two frames of 32 x 16: a checker (half the cover) and a waterfall's, never turned */
+    for(y=0;y<16;y++)for(x=0;x<32;x++){a[y*32+x]=(x+y)&1?7:AW_EFX_HOLE;b[y*32+x]=(x+y)&1?7:AW_EFX_HOLE;}
+    memcpy(was,raw,sizeof raw);memset(&h,0,sizeof h);
+    h.frames=2;h.designs=3;
+    for(i=0;i<2;i++){h.frame[i].width=32;h.frame[i].height=16;h.frame[i].pixels=i?b:a;}
+    for(i=0;i<3;i++){h.design[i].kind=AW_EFX_MIST;h.design[i].look=AW_EFX_PLUME;h.design[i].frames=1;}
+    h.design[0].variant=1;h.design[1].frame0=1;h.design[2].variant=2;     /* the third shares the first's frame */
+    AW_EfxHazeFrames(&h,raw);
+    assert(!memcmp(was,raw,(size_t)(a-raw)) && !memcmp(b,was+(b-raw),32*16));
+    for(y=4;y<12;y++)for(x=8;x<24;x++)assert(a[y*32+x]==AW_EFX_HAZE_COVER/2);            /* no dither left: even */
+    for(y=0;y<16;y++)for(x=1;x<8;x++)assert(a[y*32+x]==AW_EFX_HOLE || (a[y*32+x]<=AW_EFX_HAZE_COVER/2 &&
+                                            (a[y*32+x-1]==AW_EFX_HOLE || a[y*32+x-1]<=a[y*32+x])));
+    assert(a[8*32]==AW_EFX_HOLE || a[8*32]<=4);assert(a[16]==AW_EFX_HOLE || a[16]<=4);
+    memset(a,AW_EFX_HOLE,32*16);AW_EfxHazeFrames(&h,raw);for(i=0;i<32*16;i++)assert(a[i]==AW_EFX_HOLE);
+    AW_EfxHazeFrames(NULL,raw);AW_EfxHazeFrames(&h,NULL);
+    /* the share: whole up to AW_EFX_HAZE_NEAR, then as 1 / depth, never none */
+    assert(AW_EfxHazeShare(1.0f/8)==AW_EFX_HAZE_COVER && AW_EfxHazeShare(1.0f/AW_EFX_HAZE_NEAR)==AW_EFX_HAZE_COVER);
+    assert(AW_EfxHazeShare(1.0f/512)==32 && AW_EfxHazeShare(1.0f/2048)==8 && AW_EfxHazeShare(1e-9f)==1);
+    /* the colours: four, brighter with the light, never past the particles' own */
+    for(i=k=0,n=-1;i<256;i++){
+        AW_EfxHazeShade(rgb,i,shade);assert(shade[0]>=n && shade[0]<=rgb[0] && shade[1]<=rgb[1] && shade[2]<=rgb[2]);
+        if(shade[0]!=n){k++;n=shade[0];}
+    }
+    assert(k==4);AW_EfxHazeShade(rgb,0,shade);assert(shade[0]==50 && shade[1]==25 && shade[2]==12);
+    /* the dots: of a whole cover near by one pixel of two, each through the table; without a table none; the plume's half
+     * of the pixels visited at every level */
+    memset(a,AW_EFX_HAZE_COVER,32*16);for(i=0;i<256;i++)see[i]=(unsigned char)(i+1);
+    clear();view(&v,0);memset(&c,0,sizeof c);sprites[0]=one(32,0,0,32,0);sprites[0].haze=1;sprites[0].kind=AW_EFX_MIST;
+    assert(AW_EfxDraw(&h,sprites,1,&v,0,&c)==0 && c.visited==0);
+    for(k=0;k<3;k++){
+        unsigned long budget=512UL>>k;                     /* the sprite's pixels: a level each */
+        clear();memset(&c,0,sizeof c);memset(&plain,0,sizeof plain);
+        sprites[0]=one(32,0,0,32,1);sprites[0].kind=AW_EFX_MIST;AW_EfxDraw(&h,sprites,1,&v,budget,&plain);
+        clear();sprites[0]=one(32,0,0,32,0);sprites[0].kind=AW_EFX_MIST;sprites[0].haze=1;sprites[0].blend=see;
+        n=(int)AW_EfxDraw(&h,sprites,1,&v,budget,&c);
+        assert(plain.visited==512UL>>k && !c.over && c.pixels==(unsigned long)n && c.visited==256UL>>k && c.pixels==c.visited);
+    }
+}
+
 int main(void)
 {
     table_rules();
@@ -1024,6 +1073,7 @@ int main(void)
     version_two_rules();
     thrown_apart();
     puff_width_setting();
+    haze_rules();
     printf("aga_efx_test: ok\n");
     return 0;
 }

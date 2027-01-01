@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The directory hash chains of a written FFS partition: how many header blocks each name lookup reads, the chain order
-that puts the entries the game passes most at the head, and the buffers a partition needs so that a repeated lookup is
-served from memory (IMAGE-LOADS-SLOWER-66, BUILD-HDF-BUFFERS-32).
+that puts the entries the game passes most at the head, and the buffers a partition needs so that a repeated lookup and
+the lists of the files being read are served from memory (IMAGE-LOADS-SLOWER-66, BUILD-HDF-BUFFERS-32).
 
 The Fast File System finds a name in a directory by hashing it to one of the directory block's 72 chains and reading
 the header block of every entry of that chain, head first, until the name matches; a path costs that at every level,
@@ -24,7 +24,10 @@ keeps its blocks and its data. 'as-written' keeps the writer's order (the method
 in the image step's environment selects it for an A/B build).
 
 partition_buffers sizes a partition's buffers to its longest name lookup (every file of it), so the repeated lookup of
-any file fits; AMIWIND_PARTITION_BUFFERS=N gives every partition N instead (30 = the buffers before, for an A/B build).
+any file fits, and never below BUFFERS_FLOOR: the same buffers hold the lists of the blocks of every file that is open (a
+list block per 36 KiB, read again whenever it was thrown out) and every sector that is read in part. Short lookups alone
+say nothing about those (FILE-LOOKUPS-FEWER-SHORTER-79). AMIWIND_PARTITION_BUFFERS=N gives every partition N instead
+(30 = the buffers up to v0.0.66-dev4, for an A/B build).
 
 Command line (read only): ffs_chains.py IMAGE [--partition NAME] [--order ORDER] [--json] prints the lookup costs of a
 partition image, or of one partition of an RDB drive.
@@ -43,10 +46,13 @@ _CHECKSUM, _TABLE, _CHAIN, _PARENT, _SECONDARY = 5, 6, 124, 125, 127   # long wo
 ORDERS = ('busiest-first', 'as-written')
 DEFAULT_ORDER = 'busiest-first'
 ORDER_ENV = 'AMIWIND_CHAIN_ORDER'
-# Buffers (BUILD-HDF-BUFFERS-32): never fewer than the 30 every partition had (rdbtool's default); the longest lookup
-# plus MARGIN blocks for what the file system reads between the two lookups of one open (the file's own header is part
-# of the walk; the margin covers the bitmap and extension blocks), in steps of 10; at most CAP (about 0.5 KiB each).
-BUFFERS_FLOOR = 30
+# Buffers (BUILD-HDF-BUFFERS-32): the longest lookup plus MARGIN blocks for what the file system reads between the two
+# lookups of one open (the file's own header is part of the walk; the margin covers the bitmap and extension blocks), in
+# steps of 10; at most CAP. Never fewer than FLOOR, whatever the lookups need: the open files' list blocks and the sectors
+# read in part lie in the same buffers. Measured with the crowded folders in subfolders (longest lookup 19), five loads in
+# the emulator, its log of the disk: 30 buffers gave 3.9 times the lines of 160, 60 gave 1.17 times, 320 two percent less.
+BUFFERS_FLOOR = 160
+BUFFER_BYTES = 560          # Fast RAM of one buffer, measured in the emulator (Kickstart 3.1): 512 of them are the block
 BUFFERS_MARGIN = 10
 BUFFERS_STEP = 10
 BUFFERS_CAP = 500
@@ -172,20 +178,24 @@ def summary(costs, buffers=BUFFERS_FLOOR):
 
 def partition_buffers(longest):
     """The buffers of a partition whose longest name lookup reads LONGEST header blocks: LONGEST + BUFFERS_MARGIN in
-    steps of BUFFERS_STEP, at least BUFFERS_FLOOR, at most BUFFERS_CAP."""
+    steps of BUFFERS_STEP, at least BUFFERS_FLOOR (the files' list blocks), at most BUFFERS_CAP."""
     want = -(-(int(longest) + BUFFERS_MARGIN) // BUFFERS_STEP) * BUFFERS_STEP
     return max(BUFFERS_FLOOR, min(BUFFERS_CAP, want))
 
 
 def buffer_plan(path, offset=0, size=None):
     """{'buffers', 'sized', 'longest', 'median', 'p95', 'longest_file', 'files', 'fit'} of the partition at OFFSET of
-    PATH as written: its buffers sized to its longest lookup (partition_buffers; sized 'the longest lookup'), or the
-    whole number AMIWIND_PARTITION_BUFFERS gives (sized 'AMIWIND_PARTITION_BUFFERS'), and how many lookups fit them."""
+    PATH as written: its buffers by partition_buffers (sized 'the longest lookup', or 'the least for the lists of the files'
+    blocks' where the lookups need fewer), or the whole number AMIWIND_PARTITION_BUFFERS gives (sized
+    'AMIWIND_PARTITION_BUFFERS'), and how many lookups fit them."""
     tree = read_tree(path, offset, size)
     costs = lookup_blocks(tree, ordered_chains(tree, 'as-written'))
     forced = os.environ.get(BUFFERS_ENV) or 'auto'
     if forced == 'auto':
-        buffers, sized = partition_buffers(max(costs.values(), default=0)), 'the longest lookup'
+        longest = max(costs.values(), default=0)
+        buffers = partition_buffers(longest)
+        sized = ('the longest lookup' if longest + BUFFERS_MARGIN > BUFFERS_FLOOR else
+                 "the least for the lists of the files' blocks")
     elif forced.isdigit() and 1 <= int(forced) <= BUFFERS_CAP:
         buffers, sized = int(forced), BUFFERS_ENV
     else:

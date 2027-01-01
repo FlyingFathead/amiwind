@@ -39,7 +39,8 @@ An A1200 with 16 MiB of Fast RAM holds, from the bottom up:
   plus 3 MiB of free Fast RAM (14 MiB) and the heap plus 16 bytes in one block.
 - **The rest of Fast RAM**: the program itself, the screen and z buffers, the surface cache (2 MiB
   since v0.0.57: the heaviest measured view, the prison ship's hold, draws 1.62 MB of surface texels in one
-  frame; before, 512 KB; `-surfcachesize KB` overrides it, and when 2 MiB is not free the game falls back to
+  frame; before, 512 KB; `-surfcachesize KB` overrides it (512 to 16384; [where start
+  arguments go](../../REAL_HARDWARE.md#start-arguments)), and when 2 MiB is not free the game falls back to
   512 KB and says so; RENDER-SURFCACHE-THRASH-32; its 1.5 MiB past the old size come out of the margin left to the
   system, not out of the automatic CHIM cache below),
   short-lived copies (alias model staging up to 512 KiB, the world map screen's 250 KB map, movie
@@ -184,7 +185,7 @@ whole game needs 32 MiB, the safe minimum, where the heap grows to 13 MiB by its
 records it in `engine-build.json` (`heap_mb`, `heap_mb_selected_by`, `heap_warning`), the boot check
 prints a `Game heap: ... [!] WARN` row and the engine says so at start. The map heap gates use the
 size you chose. To try a size for one start without rebuilding, start the game with `-heapmb N`
-(same warning).
+(same warning; [where start arguments go](../../REAL_HARDWARE.md#start-arguments)).
 
 What 12 MiB does on the 16 MiB profile (same route as the table above, plus save and load):
 

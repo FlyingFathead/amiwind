@@ -14,21 +14,24 @@
  },
  "totals": {
   "commands": {
-   "count": 388,
-   "hunk_bytes": 12416
+   "count": 396,
+   "hunk_bytes": 12672
   },
   "cvars": {
-   "count": 463,
-   "static_bytes": 11112,
-   "zone_bytes": 15112
+   "count": 478,
+   "static_bytes": 11472,
+   "zone_bytes": 15600,
+   "count": 479,
+   "static_bytes": 11496,
+   "zone_bytes": 15624
   },
   "tables": {
    "count": 2,
    "bytes": 3212
   },
   "growing": {
-   "count": 50,
-   "worst_bytes": 14727596
+   "count": 51,
+   "worst_bytes": 14760364
   }
  },
  "reasons": [
@@ -148,7 +151,9 @@
   "2026-12-24: two console variables for the inventory's style 2 (INVENTORY-ITEM-INFO-STYLE2-66, INVENTORY-HOVER-NO-ITEM-INFO-73): aw_inventory_style (the style, 2 by default) and aw_key_inv_close (style 2's close key, Q), 48 structure bytes and 64 zone bytes, under the cvars cap, so no raise; the item tip itself is heap only while it is shown. With them the cvars totals re-counted from the v0.0.76-dev4 line's engine with tools/resident_registry.py: 443 -> 463 (the other 18 added under the cap by earlier lines without being recorded here), every one now in the entries list; the other groups unchanged.",
   "2026-12-25: one growing pool for a stored copy's own condition, charge and enchantment charge in the save (SAVE-STATE-PARITY-73, CONTAINER-ITEM-OWN-STATE-LOST-72; OpenMW keeps an item's own state with the container's reference): 52 bytes an entry, grown 16 at a time and only when a copy with its own state is put into a container, 1,024 at most as a damaged-file guard (53,248 bytes worst; a game stores tens, under 2 KB); growing count 47 -> 48. Small resident growth within what the earlier optimizations saved (v0.0.76-dev1: 59,392 bytes of renderer tables and start buffer), by the maintainer's standing decision of 2026-12-24",
   "2026-12-31: STORAGE-AUDIT-SINGLE-PARTITION-77, the maintainer-requested version that fits one 2 GB partition: packed files on the disk need their decoder in memory, one growing block of 109900 bytes (its tables, one packed block, one unpacked block and the four blocks last read in part). It is taken when the first packed file opens and never on an image without packed files.",
-  "2026-12-31: WALK-STUCK-NEAREST-ROAD-77: one block while a debug walk (dbg goto, dbg interact, with the word path) to a far target plans over the roads that passed in play: 43692 bytes with 151 routes, 78376 with three times as many as the repository began with, 131072 the most a plan may take. Taken at the walk's first plan, given back before the walk goes on; playing by hand never takes it."
+  "2026-12-31: WALK-STUCK-NEAREST-ROAD-77: one block while a debug walk (dbg goto, dbg interact, with the word path) to a far target plans over the roads that passed in play: 43714 bytes with 151 routes, 78376 with three times as many as the repository began with, 131072 the most a plan may take. Taken at the walk's first plan, given back before the walk goes on; playing by hand never takes it. A smaller one after it, 16116 bytes, while the way's ground is checked, given back as well.",
+  "2026-12-31: +1 console variable aw_arena_baud (MULTIPLAYER-ARENA-DUEL-76), the maintainer-requested saved serial speed of the Vivec Arena cable duel, chosen on Extras > Vivec Arena > Setup. The recount also takes up the 8 commands and 14 variables that earlier changes added under the caps without one.",
+  "2027-01-01: SOUND-PROMPT-EFFECTS-LONG-LEAD-79: one growing block of 32,768 bytes, the prepared sound a second time without its effects, so that a short sound can join it a tenth of a second from now and be taken out again when it is stopped; taken once when the sound starts, never in Chip RAM's ring, and not to be had it is done without (sounds then join after all that is prepared). And aw_prompt_effects, one saved console variable (1 by default, dbg prompteffects), 24 structure bytes, 32 zone bytes, under the cvars' cap; the table of 16 sounds being heard is static (512 bytes). Growing count 50 -> 51. With it the totals re-counted with tools/resident_registry.py: 8 commands and 15 console variables that earlier lines added under the caps without recording them here. Raised on the worker branch v0.0.79-soundprompt; the maintainer is told at the merge."
  ],
  "entries": {
   "commands": [
@@ -215,6 +220,7 @@
    "aw_atmos_status",
    "aw_autodialogue",
    "aw_autoheal",
+   "aw_autorest",
    "aw_barter",
    "aw_batch",
    "aw_bench",
@@ -351,10 +357,14 @@
    "aw_palette_set_status",
    "aw_photomode",
    "aw_pickcompanion",
+   "aw_pit",
    "aw_placed",
    "aw_player_footsteps_cmd",
+   "aw_playstate",
    "aw_pointer",
    "aw_pos",
+   "aw_printinventory",
+   "aw_printstats",
    "aw_probe",
    "aw_quick_help",
    "aw_quick_start",
@@ -393,6 +403,7 @@
    "aw_shroomtracker",
    "aw_sky_type_set",
    "aw_skyspeed_set",
+   "aw_smite",
    "aw_sound_event",
    "aw_soundlog",
    "aw_speech_status",
@@ -411,6 +422,7 @@
    "aw_text_box",
    "aw_timeofday",
    "aw_title_credits",
+   "aw_title_menu",
    "aw_topic_colours",
    "aw_torch",
    "aw_torch_flame_set",
@@ -440,6 +452,7 @@
    "aw_winkeys",
    "aw_worldbounds",
    "aw_worldmap",
+   "aw_writemap",
    "ban",
    "begin",
    "bf",
@@ -573,6 +586,7 @@
    "aw_animate_item_pickups",
    "aw_animkit",
    "aw_area_sounds",
+   "aw_arena_baud",
    "aw_arena_player",
    "aw_arena_taunt_seconds",
    "aw_arrival_clear",
@@ -767,12 +781,15 @@
    "aw_player_stances",
    "aw_poly_budget_over_cap",
    "aw_pose16",
+   "aw_prompt_effects",
    "aw_puff_width",
    "aw_quickchar_voice",
    "aw_rain_look",
    "aw_rcount",
    "aw_reading_font_option",
    "aw_reading_font_session",
+   "aw_recorder_key",
+   "aw_recorder_mark_key",
    "aw_red_tint_floor",
    "aw_redmountain",
    "aw_region_loading",
@@ -786,6 +803,8 @@
    "aw_seek_same",
    "aw_seethrough_material",
    "aw_seethrough_placed",
+   "aw_serial_debug",
+   "aw_serial_poll",
    "aw_show_speaker_name_during_voiceovers",
    "aw_showdisk",
    "aw_skip_census",
@@ -802,6 +821,7 @@
    "aw_static_flames",
    "aw_static_flames_nearest",
    "aw_step_rules",
+   "aw_stolenhint",
    "aw_stormfx",
    "aw_stormfx_count",
    "aw_stuck_follower",
@@ -818,6 +838,13 @@
    "aw_test_start",
    "aw_text_box_type",
    "aw_timescale",
+   "aw_title_box_bar",
+   "aw_title_box_bottom",
+   "aw_title_box_place",
+   "aw_title_box_rows",
+   "aw_title_version_font",
+   "aw_title_version_place",
+   "aw_title_version_shown",
    "aw_torch_depth_bob",
    "aw_torch_flame_style",
    "aw_torch_radius",
@@ -1041,6 +1068,7 @@
    "made spells (Spellmaking)",
    "merchants' gold (TRANSACTIONS-AS-ORIGINAL-75)",
    "own states of the copies put into containers (SAVE-STATE-PARITY-73)",
+   "packed files: the decoder, one block on its way and the kept blocks (STORAGE-AUDIT-SINGLE-PARTITION-77)",
    "placed items (WORLD-OBJECT-PLACEMENT-59)",
    "places revealed by ShowMap",
    "places' container refill times (CELL-CHANGES-59 slice 7)",
@@ -1060,6 +1088,7 @@
    "stolen items by owner (CELL-CHANGES-59)",
    "the NPCs' crime marks (CRIME-SAVE-PURSUERS-62)",
    "the item table: kinds carried (INVENTORY-ORIGINAL-LIMITS-61)",
+   "the prepared sound without its effects (SOUND-PROMPT-EFFECTS-LONG-LEAD-79)",
    "world change list positions and drops (CELL-CHANGES-59)",
    "world change list rows (CELL-CHANGES-59)",
    "worn items' ids met, for the save (SAVE-ITEM-SCRIPT-LOCALS-66)"

@@ -1575,6 +1575,19 @@ float ChimRoom_RayRef (unsigned reference, const float *eye, const float *dir)
 	}
 	return best;
 }
+/* MIST-STATIC-WHITE-SCREEN-79 (aw_efx_world.c, which declares it): the light level of the loaded room's placement of
+ * REFERENCE (1 to 255, the room's ambient and lights at it: tools/chim/interior.py), 0 for none, no level or no room. */
+int ChimRoom_RefLight (unsigned reference);
+int ChimRoom_RefLight (unsigned reference)
+{
+	int i;
+	if (!room.on || !reference)
+		return 0;
+	for (i=0 ; i<room.count ; i++)
+		if (RoomRefIs (i, reference))
+			return room.places[i].ent.aw_light;
+	return 0;
+}
 /* MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68 (aw_objpose.c): a placement whose group's end pose draws nothing is out of the
  * room (ROOM_POSE_HIDDEN) apart from a script's Disable (ROOM_DISABLED): an Enable does not bring back a placement its
  * pose hides, a pose that draws again does not bring back a disabled one. Run-time bits above the record's flags and

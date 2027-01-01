@@ -45,6 +45,12 @@
    "note": "a comment on the local route's search (GOTO-LOCAL-SEARCH-PROBE-CAP-77): the widest lattice has 64 x 64 = 4096 points, a count of lattice points, not a position"
   },
   {
+   "file": "engine/aga/src/aw_localroute.h",
+   "contains": "#define AW_LR_LOOKS_TRACES 4096",
+   "class": "unrelated",
+   "note": "the most probes one search spends on looking for ledges along the whole of its route (WALK-STUCK-NEAREST-ROAD-77), a count of traces, not a position"
+  },
+  {
    "file": "engine/aga/src/aw_actorhealth_dbg.c",
    "contains": "AW_NPCTargetReach(sv_player,sv_player->v.v_angle,4096)",
    "class": "kept",

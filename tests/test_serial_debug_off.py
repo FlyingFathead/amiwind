@@ -72,6 +72,9 @@ START_OPTION_FILES = {'engine/aga/src/aw_serial_amiga.h', 'engine/aga/src/aw_ser
                       DEBUG_CATALOGUE, 'docs/EXPERIMENTAL-SERIAL.md',
                       'docs/EXPERIMENTAL_FLAGS.md', 'docs/performance/DEBUG_COST.md', 'tools/aw_serial.py',
                       'tools/aw_serial_run.py', 'tests/test_serial_debug_off.py'}
+# the unit that reads the start line has the list of the options a player may type (ENGINE-ARGS-32): start_line_refused
+START_LINE = 'engine/aga/src/sys_amiga.c'
+START_LINE_ROW = '{"%s", 0, 0, 0}' % START_OPTION
 # what the off branch of aw_serial_source.h must be: the stdio calls the script reader made before the link
 STDIO = {'script_open(path)': 'fopen(path,"rb")', 'script_missing(f,path)': '(!(f))', 'script_gets': 'fgets',
          'script_seek': 'fseek', 'script_tell': 'ftell', 'script_eof': 'feof', 'script_error': 'ferror',
@@ -82,6 +85,20 @@ NORMAL = ('!link_multiplayer()', '!serial_duel()', 'cls.state!=ca_dedicated', '!
 # the files a start option could be written in: scripts, sources, settings, launcher and emulator configurations
 TEXT_SUFFIXES = {'', '.py', '.c', '.h', '.s', '.asm', '.i', '.cfg', '.json', '.txt', '.sh', '.ini', '.uae', '.conf',
                  '.fs-uae', '.template', '.in', '.mk'}
+
+
+def start_line_refused(text):
+    """What is wrong in the start line's unit TEXT: it may name the start option once, as its row in the list of the options
+    a player may type, never the level, and a start without a line holds the game's name alone."""
+    table = re.search(r'aw_start_options\[AW_START_OPTIONS\] = \{\n(.*?)\n\};', text, re.S)
+    bad = []
+    if text.count(START_OPTION) != 1 or not table or table.group(1).count(START_LINE_ROW) != 1:
+        bad.append('the start option outside its one row')
+    if LEVEL in text:
+        bad.append('the level')
+    if not re.search(r'start_argv\[[^\]]*\] = \{"AmiWind", NULL\};', text):
+        bad.append('a start without a line holds more than the name')
+    return bad
 
 
 def unguarded(text, allowed=()):
@@ -361,9 +378,25 @@ class CompiledInByDefaultMinimalWithout(unittest.TestCase):
                     text = p.read_text(encoding='utf-8')
                 except (UnicodeDecodeError, OSError):
                     continue
-                if START_OPTION in text or LEVEL in text:
+                if rel == START_LINE:
+                    found += ['%s: %s' % (rel, bad) for bad in start_line_refused(text)]
+                elif START_OPTION in text or LEVEL in text:
                     found.append(rel)
         self.assertEqual(found, [])
+
+    def test_the_start_line_check_refuses_broken_samples(self):
+        good = read(START_LINE)
+        self.assertEqual(start_line_refused(good), [])
+        name = '= {"AmiWind", NULL};'
+        self.assertEqual(good.count(name), 1)
+        for bad in (good.replace(name, '= {"AmiWind", "%s", NULL};' % START_OPTION),
+                    good.replace(name, '= {"AmiWind", "-heapmb", "20", NULL};'),
+                    good.replace(START_LINE_ROW, '{"-other", 0, 0, 0}'),
+                    good.replace(START_LINE_ROW, '{"-other", 0, 0, 0}') + 'static char *x = "%s";\n' % START_OPTION,
+                    good + '/* %s */\n' % START_OPTION,
+                    good + 'void f(void) { Cvar_Set("%s", "1"); }\n' % LEVEL):
+            self.assertNotEqual(bad, good)
+            self.assertTrue(start_line_refused(bad))
 
     def test_the_debug_catalogue_names_the_level_in_its_serial_rows_only(self):
         # the catalogue may name the level only as the handler of "dbg serial" (typed by the player, never run at

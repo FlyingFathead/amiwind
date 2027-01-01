@@ -143,7 +143,7 @@ class CombatReachContractTests(unittest.TestCase):
         at = think.index('if(aw_chim_ground && !aw_chim_ground(s->e->v.origin)){')
         self.assertLess(at, think.index('if(AW_PathThink(&s->path,&io,self,goal,step,&heading)){'))
         self.assertIn('offground_move(s,p->v.origin[0],p->v.origin[1],p->v.origin[2]+p->v.mins[2],(float)step)', think)
-        self.assertIn('if(lost || s->path.mode==AW_PATH_LOST){', think)
+        self.assertIn('if((lost || s->path.mode==AW_PATH_LOST) && !way_goal(s,p,dz,1,goal)){', think)
         # the flyers and swimmers keep their own straight chase before it
         self.assertLess(think.index('if(AW_AmbientFlags(s->e)&(AW_AMBIENT_FLYER|AW_AMBIENT_SWIMMER)){'), at)
         move = function(combat, 'static int offground_move(slot_t *s,float tx,float ty,float tfeet,float step) {')

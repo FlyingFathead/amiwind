@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 31 December 2026, in v0.0.78 |
 | Last checked | 31 December 2026, in v0.0.78, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.79-dev2 (bf58c051), 1 January 2027; not in a release yet. |
+| Status reason | The fix shipped in v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05), 1 January 2027; not confirmed in play yet. |
 | Filed | By the developer, on 31 December 2026 at 17:35 UTC, in v0.0.79-dev1 |
 | Closed | Not closed |
 | Where | The box after the player's death that offers the most recent save; here after a death in the Balmora Guild of Mages, with a save made in Andrano Ancestral Tomb |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.79-dev2 (bf58c051) | 2027-01-01 | gate 18590 | The question after a death names the save as the save list does, and loads only the save it named. (commit 0d8a88903c) |
+| shipped | the v0.0.79-dev2 snapshot build | v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05) | 2027-01-01 03:34 +0200 | the delivered build's commit bf58c0514 holds the fix commit bf58c051 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-31: reported in v0.0.78
 - 2027-01-01: fixed in source: a gated commit, v0.0.79-dev2 (bf58c051); gate 18590: The question after a death names the save as the save list does, and loads only the save it named.
+- 2027-01-01 03:34 +0200: shipped: the v0.0.79-dev2 snapshot build, v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05); the delivered build's commit bf58c0514 holds the fix commit bf58c051 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -68,6 +70,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [BOOK-PICTURE-MARKER-SHOWN-67](BOOK-PICTURE-MARKER-SHOWN-67.md): A book shows a line with a literal picture marker where the original draws an image (seen in a book on the stars, page 3 of 15)
 - [BOOK-PICTURES-DROPPED-75](BOOK-PICTURES-DROPPED-75.md): Pictures inside books and notes are left out: the reader shows only their text
 - BOOK-TEXT-MACROS-58 (no report page): A book read where it lies shows the text defines as written (Name: %PCName Race: %PCRace Class: %PCClass)
+- [CAPTION-ENDS-BEFORE-LATE-VOICE-79](CAPTION-ENDS-BEFORE-LATE-VOICE-79.md): After one long frame the caption of a spoken line can disappear a moment before the voice ends
 - CHAR-CONFIRM-BORDER-29 (no report page): Character Go back / Choose actions lack OK-style frames
 - [CHARGEN-ABILITY-DESCRIPTIONS-65](CHARGEN-ABILITY-DESCRIPTIONS-65.md): The birthsign and race menus do not show what an ability or a special power does
 - [CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71](CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71.md): Character creation's class step opens the class list at once; the original first offers a choice of answering the officer's questions, picking from the list or making a custom class, and asks the questions one at a time

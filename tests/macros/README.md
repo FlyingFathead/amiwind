@@ -237,10 +237,12 @@ goodbye gives the old one back), so ten potions in one go cost a little less tha
 never set back to nothing: where it runs short, the shortfall is a named gap with the ledger's own size, to be covered
 by gold the run earns on its road (a counted sale of loot it picked up), never by gold given. Every gold check in the
 main quest's macros (`assert item gold_001 >= N`, or a wait for it) and every gold row of the verdict's start states
-holds the purse the ledger carries at that stage (from rung 53 on, the floor its next purchases need, below), never a
-typed figure; a model run's purchase and sale lines are
-checked against the same prices. There is no gap at the asked prices: rung 15 sells the thugs' gear of rung 10, the
-iron battle axe and two unread scrolls to Ra'Virr for 162 gold, and rung 49 the Bonebiter Bow and the two Scrolls of
+holds the purse the ledger carries at that stage (in rung 10 and from rung 53 on, the floor its next purchases need,
+below), never a typed figure; a model run's purchase and sale lines are
+checked against the same prices. There is no gap at the asked prices: rung 10 sells its three thugs' gear to Miun-Gei
+for 99 gold (rung 10's sale asks 251 in the purse after it, which leaves 60 once rung 11's Progress of Truth is paid
+at Jobasha's highest price), rung 15 the
+iron battle axe and two unread scrolls to Ra'Virr for 63 gold, and rung 49 the Bonebiter Bow and the two Scrolls of
 Vitality to Heifnir in Dagon Fel for 121 gold, before its second ship, and rung 50 the four Standard Restore Agility
 and the Corprus weepings to Daynali Dren in Tel Mora for 68 gold, which pays her Standard Potion of Invisibility and
 both boats and leaves the rung with more gold than it came with, for the bribes at Ald Daedroth, and rung 53 the four
@@ -252,9 +254,11 @@ the row's gold, and the ledger counts the model's run's successes (rung 51's fiv
 gold) where in play the game's rolls decide them, so the rungs that spend read the player's own gold from the console
 at their start and end, beside the ledger's figure, and from rung 53 on each gold check asks only what the rung's next
 purchases cost up to its next sale (a floor), with the ledger's figure echoed beside the console's real purse, so it
-fails only where the purse cannot pay what comes next; the purse is lowest after rung 12's ride back
-to Caius, at 20, before his 200; from the sale on it is lowest after rung 49's first ship, at 34, before its sale, and
-up to rung 48 after rung 18's two rides back to Caius, at 46, before his orders' 800; rung 20 leaves Folvys Andalor's
+fails only where the purse cannot pay what comes next; the purse is lowest after
+rung 49's first ship, at 34, before its sale, and
+up to rung 48 after rung 18's two rides back to Caius, at 46, before his orders' 800; after rung 12's ride back to
+Caius, at 119, before his 200, it was lowest up to v0.0.79-dev2 (at 20, and in play too low for the fare), when the
+thugs' gear was still carried to rung 15; rung 20 leaves Folvys Andalor's
 two Exclusive Restore Health on her page.
 
 ## Running one
@@ -746,8 +750,8 @@ yet.
 
 `quests/main/from_puzzle_box_to_hasphat_notes` is the next rung as a waypoint entry: it starts from the save
 `puzzle_box` (start `save puzzle_box from quests/main/chain_to_puzzle_box`), checks after the load what that save holds
-(stage `start`), takes the box back to Hasphat Antabolis (stage `back`, five legs, all walked: `seg_ark_out` out of
-the cells and out of Arkngthand, each door reached over the room's path grid with the bandits fought back on the way;
+(stage `start`), takes the box back to Hasphat Antabolis (stage `back`, five legs, all walked: `seg_walked_door_leg`
+out of the cells, `seg_ark_out` out of Arkngthand, each door reached over the room's path grid with the bandits fought back on the way;
 then the run over the map borders west to the guild's door in cell -3,-2 by the points `tools/walk_route.py` planned,
 in the entry's own lines, the door used, and Hasphat on the guild's
 lower floor; the open world outside Arkngthand is the map `vf1025`, cell 0,-2, as the build's door tables name
@@ -798,14 +802,16 @@ foot) is run to from there (leg 1: neither that cell nor the tomb's has a path g
 `seg_tomb_door`) and the skull reached (leg 5, `seg_tomb_skull`); the uses and the last steps walk, never the auto
 way's teleport. The walks inside fight back while they go: every 2 s, while someone fights the player, the walk is
 stopped (`dbg goto stop`), the attackers are fought and the walk starts again, until `dbg goto status` says nothing
-runs. Before each door's use the player walks with the forward key to a point in front of the door's leaf (`dbg view
+runs. When the fight brought nobody down, as with someone behind a wall or a shut door, the walk is sent and waited for
+to its end instead (`seg_tomb_fight_on`): it fights an attacker once itself and goes on. Before each door's use the player walks with the forward key to a point in front of the door's leaf (`dbg view
 walk X Y`, map local units, the walk stopping within 12 of it); the use turns the view to the leaf itself, as the
 mouse does (since v0.0.75, with no console facing before it, `dbg aim`, a forced target up to v0.0.74): a hinged
 door's room keeps a square round its hinge that holds every pose, the use measures the door by that square, and from
 beside the doorway inside it its aim points missed the leaf (DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74). After the use the
 player walks out of the leaf's swing to a point on the route beside the door and waits two seconds: the leaf turns a
 quarter turn into the side the route comes from and stops while the player stands in its way, so from inside its swing
-it stays across the doorway and the next walk is blocked there. Its verdict fails a leg of either road that
+it stays across the doorway and the next walk is blocked there. A door that stands open already, as `dbg door list`
+says, is not used: the use would close it. Its verdict fails a leg of either road that
 teleported, and a walk on which none of the tomb's eight undead (their references from the master) was fought; it
 names the ones fought. Then the same take and kept stages, and the same waypoint save `llevule_skull`. The kit keeps
 the result INTERVENED (given and equipped by the console) until the potions and the axe can be bought with the gold
@@ -877,15 +883,24 @@ The thugs are fought (stage `thugs`, `seg_huleeya_thugs`): a fight stage, outsid
 played, named in the verdict ("fights played: ..."); its evidence is a thug engaged by `dbg fightallhostiles`, by
 reference, and all three read dead with `waitfor dead`. Talking them round instead needs their disposition at 60 and
 the persuasion window, which `dbg autodialogue` has no step for yet, so the fight is the path played. Since v0.0.75
-their gear is then taken from their bodies (`dbg npcloot`, five searches, each named stack taken with the container's
-own keys; the stage also needs each body's OK line): armour, clothes and their swords, for the sale in rung 15; their
-records carry no gold, and their throwing knives and stars stay, since the fight may have spent some. Then the walk
-with her following (stage `escort`, two legs on foot, never the teleport, which would leave her behind: the club's
-door, then the Lower Waistworks to the door of Jobasha's Rare Books), a few seconds at each door for her to come up.
+their gear is then taken from their bodies (`seg_huleeya_gear`; the stage also needs each body's OK line): armour,
+clothes and their swords, for the sale later in the rung; their records carry no gold. Since v0.0.79 each body is searched and
+disposed of (`dbg npcloot REF dispose`: the window's own Dispose of Corpse takes all that is on it and removes the
+body), in up to three rounds (`seg_huleeya_bodies`): bodies fall on one another, and the use key finds the upper one
+only. Their throwing knives and stars come along; the fight may have spent some, so nothing counts on them. Then
+the walk with her following (stage `escort`, two legs on foot, never the teleport, which would leave her behind: the
+club's door, then the Lower Waistworks to the door of Jobasha's Rare Books), a few seconds at each door for her to come
+up.
 Through that door (stage `arrival`, `seg_huleeya_jobasha`) her script sets 20 and greets the player: an arrive stage,
 whose evidence is the index set after the door in the room it leads to (her script runs on her entity, which is there
 only when she came along) and then the window her greeting opens. Then the Nerevarine cult (stage `cult`, 50, her
-notes for Caius) and the journal over the waypoint save `huleeya`.
+notes for Caius). Since v0.0.79 the thugs' gear is then sold in the same waistworks: on foot to Miun-Gei's shop
+(stage `saleroad`, two legs) and a sale on his Barter page (stage `thugsale`, `seg_sell_miungei_gear`, a sell stage,
+played: the weapon put away, the cheapest first, each sale waiting for its done line, then the throwing knives and
+stars by tens as far as they go; the purse read before the first sale and after the last, higher by what the sales
+paid, and at least 251 then). It comes after the delivery, since every door on the way is a place where a follower can
+be left behind. Then on foot back to Jobasha's (stage `shopback`, two legs) and the journal over the waypoint save
+`huleeya`.
 
 `quests/main/from_huleeya_to_addhiranirr` is rung 11, the third of the three Vivec informants, from the save
 `huleeya`, which leaves the player in Jobasha's Rare Books: a copy of Progress of Truth bought on Jobasha's Barter
@@ -942,16 +957,16 @@ the waypoint save `urshilaku_orders`, where A2_1_MeetSulMatuul 1 reads active (t
 and A1_11_ZainsubaniInformant 50 finished.
 
 `quests/main/from_urshilaku_orders_to_bonebiter_orders` is rung 15, Meet Sul-Matuul in the Urshilaku camp, from the
-save `urshilaku_orders` (stage `start` also checks the 425 gold the ledger carries there, the tribute's 200 in it),
+save `urshilaku_orders` (stage `start` also checks the 524 gold the ledger carries there, the tribute's 200 in it),
 played from Caius's house to Sul-Matuul, no stage held by an intervention (since v0.0.75; up to v0.0.74 one teleported leg from Balmora), the way
 the game's own directions give it ("many footsteps east of the village of Khuul"). Out of the house into the Balmora
 Guild of Mages, walked (stage `guildroad`), and the four Restore Agility potions its merchants own bought on their
 Barter pages, one from Ajira's chest and three from Sharn gra-Muzgob's (stages `ajirabuy` and `sharnbuy`,
 `seg_buy_guild_agility`, played since v0.0.75: rung 16 drinks them after the Bonebiter Bow's wraith); out of the guild
 and down the street in by Ra'Virr's lower door, walked (stage `traderoad`), and a sale on his Barter page (stage
-`gearsale`, `seg_sell_ravirr_gear`, a sell stage, played since v0.0.75: the thugs' gear of rung 10, the iron battle
+`gearsale`, `seg_sell_ravirr_gear`, a sell stage, played since v0.0.75: the iron battle
 axe and the two Scrolls of Taldam's Scorcher no rung reads, the cheapest first, each sale waiting for its done line,
-272 gold before and 434 after, the gold the healing of rung 16 and the rides of rung 18 need); out by his own door
+371 gold before and 434 after, the gold the healing of rung 16 and the rides of rung 18 need); out by his own door
 and across Balmora to the silt strider, walked (stage `portroad`), the ride to Ald-ruhn (stage `strider`,
 `seg_ride_selvil_to_aldruhn`); Ald-ruhn's caravaner Navam Veran walked to (stage `navamroad`,
 `seg_strider_navam_to_khuul`) and the ride to Khuul (stage `striderkhuul`), each ride with the gold read before and
@@ -1055,7 +1070,8 @@ run died in Marowak's Spine after drinking eight of the ten Standard rung 16's k
 16 restored the Agility). Then three legs on foot through the rooms' load doors (the Carcass of the Saint to
 Marowak's Spine, then to the Blackened Heart, then to
 Soul's Rattle), each with `seg_walked_door_leg`: the walk over the room's path grid fights back while it goes, as the
-tomb walk's does (stopped while someone fights the player, the attackers fought, walked on), then the door used, its
+tomb walk's does (stopped while someone fights the player, the attackers fought, walked on; an attacker that the
+fight cannot reach stops the walk once, and the next walk goes to its end), then the door used, its
 room waited for. The stage `caves` is a played walk (no teleport from leg 1) and must fight at least one of the rooms'
 own sleepers or levelled creatures, which `dbg fightallhostiles` names by the placed reference (a levelled point's
 creature keeps the list reference's id). The run leaves `souls_rattle`, saved with no one fighting the player,
@@ -1270,7 +1286,8 @@ debug intervention); out of the Dome of Pollock's Eve by its door, walked, and a
 of Phisto (stage `ruins`, walked, never a teleport, its creatures fought on the way); through
 the Hall of Phisto and the Hall of Maki to the Vault of Aerode (stage `halls`, both legs walked over the rooms' path
 grids, fighting back); Dagoth Ulen walked to and fought to his death and his body searched for the Lower Kogoruhn Key
-(stage `ulen`, a fight stage holding the whole fight and the search). The key moves no journal index; it opens the Hall
+(stage `ulen`, a fight stage holding the whole fight and the search; since v0.0.79 a search without the key disposes of
+the bonelord's body, which may lie on his, and searches once more). The key moves no journal index; it opens the Hall
 of Maki's locked door to Nabith Waterway, the way down to the Shadow Shield. The journal, both tokens and the key over
 the waypoint save `kogoruhn_key`.
 

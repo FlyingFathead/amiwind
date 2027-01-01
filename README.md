@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.79-dev2 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev3 (1 January 2027)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -66,8 +66,8 @@ snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWi
 
 ## Current development version
 
-**v0.0.79-dev2**, the second snapshot of v0.0.79 (31 December 2026): [its notes](docs/releases/notes/RELEASE-v0.0.79-dev2.md).
-Its emulator presets are `AmiWind-v0.0.79-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev2-WinUAE.uae`, both with 32 MB of
+**v0.0.79-dev3**, the third snapshot of v0.0.79 (1 January 2027): [its notes](docs/releases/notes/RELEASE-v0.0.79-dev3.md).
+Its emulator presets are `AmiWind-v0.0.79-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev3-WinUAE.uae`, both with 32 MB of
 Fast RAM.
 
 **What v0.0.79 is for.** v0.0.79, "Slim Fit", is about the game's size: a smaller installation, with the whole game, both
@@ -78,7 +78,9 @@ the main quest played to its end by the automated playthrough.
 
 **New in v0.0.79 so far**: the whole game fits on one partition of 1841 MiB, with 100 MiB free for saves: its files are packed
 on the disk and unpacked as they are read, to exactly the bytes they were made from. The disk image is 1.93 GB instead of
-3.86 GB. The automated walk and fight keep off ledges. How long a load takes on a real Amiga is not measured yet.
+3.86 GB. Loading asks the disk for far less than it did, and the sound repeats much less when pictures take long. The game has
+been started on [a real THEA1200](docs/THEA1200.md), slowly for now. How long a load takes on a real Amiga is not measured
+yet.
 
 **Seen working in play**, by the automated playthrough, which uses the player's own keys and windows and a character
 set up by its script:
@@ -86,9 +88,11 @@ set up by its script:
 - **Without help:** one character, in one sitting of about 23 minutes, from a new game on the prison ship through Seyda
   Neen and Balmora to Caius Cosades and on to the Dwemer puzzle box in Arkngthand, the roads and the fights on the way
   included. Played on 31 December 2026 on v0.0.78-dev6. From its saves the same character went on without help on
-  v0.0.79 test builds: back to Hasphat Antabolis with the box, with his notes to Caius Cosades, and to Sharn
-  gra-Muzgob, who asks for Llevule Andrano's skull. It has died twice in Andrano Ancestral Tomb on the way to that
-  skull; this is where the run without help stands.
+  v0.0.79 test builds: back to Hasphat Antabolis with the box, with his notes to Caius Cosades, to Sharn gra-Muzgob,
+  after several deaths through Andrano Ancestral Tomb for Llevule Andrano's skull, to Vivec, where it has spoken with the
+  three informants Caius names, Mehra Milo, Huleeya and Addhiranirr, and back to Caius with their reports. One fight there is
+  not counted as its own: Huleeya, who walked with it, struck the last blow on one of three attackers. The next step, to
+  Hassour Zainsubani in Ald-ruhn, is where the run without help stands.
 - **With help** (teleports on the roads and other debug aids, each named in the run's record): most of the steps from
   there to the cure of corprus, one at a time, and the ending in one run, from the first chamber of Dagoth Ur's facility
   to the Ring of Azura.
@@ -189,7 +193,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.79**, in development as the snapshot v0.0.79-dev2; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.79**, in development as the snapshot v0.0.79-dev3; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind

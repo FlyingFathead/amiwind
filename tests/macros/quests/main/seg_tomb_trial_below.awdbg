@@ -1,0 +1,78 @@
+#% macro 1
+#% what: Three looks from the foot of the tomb's stairs: the skeleton archer fought by name when it shoots, else whoever is within 165 units; over at half his health or when no one fights him
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 103.2 1426.4 3440.1 ref 441380 object "skeleton archer"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 162.2 1401.3 3443.7 ref 452515 object skeleton_weak
+#% expect: in-play
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_below, after quests/main/seg_tomb_trial_down and by its
+# rule: at half of his own maximum or less he has not gone down, and nothing is done here either.
+# He stands at 208 1562 and sees the chamber (quests/main/seg_tomb_trial_piece). The archer shoots from up to 250 units away and
+# is fought by name then; anyone within 165 units, the chamber and its door, at once. The place under the corner, where the
+# archer stood in play, is 176 away in a straight line, and that line goes up the stairs: not within 165. From there to the
+# chamber it has 385 units to walk, some ten seconds: three looks here are ten, and the trial calls this twice.
+if hostile
+dbg cam fight
+end
+if hostile
+if health > 50%
+sleep 3
+if line "keleton archer shoots"
+dbg npcattack 441380 noloot limit 30
+waitfor line "dbg npcattack: " timeout 45
+if line "REFUSED"
+else
+waitfor line " swings, " timeout 45
+end
+else
+dbg fightallhostiles once 165 30
+waitfor line "killed, " timeout 60
+end
+end
+end
+if hostile
+if health > 50%
+sleep 3
+if line "keleton archer shoots"
+dbg npcattack 441380 noloot limit 30
+waitfor line "dbg npcattack: " timeout 45
+if line "REFUSED"
+else
+waitfor line " swings, " timeout 45
+end
+else
+dbg fightallhostiles once 165 30
+waitfor line "killed, " timeout 60
+end
+end
+end
+if hostile
+if health > 50%
+sleep 3
+if line "keleton archer shoots"
+dbg npcattack 441380 noloot limit 30
+waitfor line "dbg npcattack: " timeout 45
+if line "REFUSED"
+else
+waitfor line " swings, " timeout 45
+end
+else
+dbg fightallhostiles once 165 30
+waitfor line "killed, " timeout 60
+end
+end
+end
+if hostile
+if health > 50%
+echo tomb trial: three looks at the foot of the stairs, and who fights the player is still alive
+end
+end
+dbg cam fight off

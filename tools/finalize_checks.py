@@ -124,7 +124,7 @@ WORK = frozenset('''
     stair_rules_enabled rebind_marked_maps bind_heap_report heap_watcher_summary add_heap image_start
     image_content_fingerprint write_catalogue stage_catalogue legacy_maps_summary share_payload miniwind_hdf_tag
     disk_layout_settings pack_world_volumes add_chim_volume planned_mib plan_drives planned_partition
-    write_boot_partition compact_layout hash_files assemble_drives combat_summary miniwind_start digest
+    write_boot_partition compact_layout hash_files on_disk staged_rows assemble_drives combat_summary miniwind_start digest
     stage_excluded_content miniwind_receipt write_configs print_outputs write_world_coverage
     palette_sets_text image_store image_stores
 '''.split())

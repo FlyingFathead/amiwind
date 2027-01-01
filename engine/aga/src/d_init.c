@@ -28,8 +28,6 @@ cvar_t	d_subdiv16 = {"d_subdiv16", "1"};
 cvar_t	d_mipcap = {"d_mipcap", "0"};
 cvar_t	d_mipscale = {"d_mipscale", "1"};
 
-surfcache_t		*d_initial_rover;
-qboolean		d_roverwrapped;
 int				d_minmip;
 float			d_scalemip[NUM_MIPS-1];
 
@@ -137,9 +135,6 @@ void D_SetupFrame (void)
 		screenwidth = WARP_WIDTH;
 	else
 		screenwidth = vid.rowbytes;
-
-	d_roverwrapped = false;
-	d_initial_rover = sc_rover;
 
 	d_minmip = d_mipcap.value;
 	if (d_minmip > 3)

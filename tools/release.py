@@ -182,6 +182,12 @@ DEBUG_CATALOGUES = {"config/debug-commands.txt", "config/shroompicker.txt", "con
 SAVE_FIXTURE_SHA256 = {"config/hors-super.aws": "df8e92317eecd28b3ea21c91f5fadbf6c1d7e00f7eea6752aed43ad123cf1d38"}
 SAVE_FIXTURES = set(SAVE_FIXTURE_SHA256)
 SAVE_FIXTURE_LIMIT = 65536
+# The Duel page's picture (config/arena-duel.md; the engine's aw_arena_page.c, staged as id1/arena-duel.awb): project
+# artwork in the menus' own AWB2 format (320 x 200, one byte a pixel, its 256 colours), approved as it is. The exact name,
+# pinned to the SHA-256 of the approved file as the builder pins it (tools/build_aga.py ARENA_PICTURE_SHA256;
+# tests/test_arena_page.py holds the two equal): any other bytes are refused.
+MENU_PICTURE_SHA256 = {"config/arena-duel.awb": "e9f3397f5577761ae49460b4cb700ddc17fa6618235bbbace9d9aa47eaf6d9bd"}
+MENU_PICTURE_BYTES = 8 + 768 + 320 * 200
 # Plain-text world tables shipped to id1/world/ (maintainer-editable, no game data).
 WORLD_TABLES = {"config/fog-locations.txt", "config/large-rooms.txt"}
 # Project-authored CHIM texture effect definitions: plain-text .chimfx files of the public effects library
@@ -244,7 +250,7 @@ def allowed_files(root):
         p = PurePosixPath(name)
         if p.is_absolute() or ".." in p.parts or str(p) != name or "\\" in name:
             raise ValueError("Unsafe source file list entry")
-        preset = (p.suffix in (".uae", ".fs-uae") and p.parent == PurePosixPath("resources/emulators")) or name in ("config/keymaps.cfg", "config/game.cfg", THEA1200_PRESET) or name in DOCUMENTATION_IMAGES or name in DOCUMENTATION_CLIPS or name in PROJECT_MEDIA or name in DOCUMENTATION_SOURCE_GRAPHICS or name in DEBUG_CATALOGUES or name in SAVE_FIXTURES or name in WORLD_TABLES or (p.suffix == ".chimfx" and p.parent == CHIM_EFFECTS_DIR) or (p.suffix == ".txt" and p.parent in (TEST_SESSIONS_DIR, TEST_LOOKBOOK_DIR, TEST_BUILD_ETA_DIR)) or (p.suffix in MACRO_LIBRARY_SUFFIXES and MACRO_LIBRARY_DIR in p.parents) or (p.suffix == ".session" and p.parent == MAGIC_BATCHES_DIR) or name in (WAYPOINT_INDEX_FILE, ROUTE_STRETCH_TABLES_FILE)
+        preset = (p.suffix in (".uae", ".fs-uae") and p.parent == PurePosixPath("resources/emulators")) or name in ("config/keymaps.cfg", "config/game.cfg", THEA1200_PRESET) or name in DOCUMENTATION_IMAGES or name in DOCUMENTATION_CLIPS or name in PROJECT_MEDIA or name in DOCUMENTATION_SOURCE_GRAPHICS or name in DEBUG_CATALOGUES or name in SAVE_FIXTURES or name in MENU_PICTURE_SHA256 or name in WORLD_TABLES or (p.suffix == ".chimfx" and p.parent == CHIM_EFFECTS_DIR) or (p.suffix == ".txt" and p.parent in (TEST_SESSIONS_DIR, TEST_LOOKBOOK_DIR, TEST_BUILD_ETA_DIR)) or (p.suffix in MACRO_LIBRARY_SUFFIXES and MACRO_LIBRARY_DIR in p.parents) or (p.suffix == ".session" and p.parent == MAGIC_BATCHES_DIR) or name in (WAYPOINT_INDEX_FILE, ROUTE_STRETCH_TABLES_FILE)
         native_aux = name in ("tools/polycount_inspector.html", "amiwind-toolkit/map-inspector.html", "amiwind-toolkit/world-map.html", "amiwind-toolkit/index.html", "amiwind-toolkit/chim-head.js", "amiwind-toolkit/zebra.js", "amiwind-toolkit/chim-legend.js", "amiwind-toolkit/chim-inclusion.js", "amiwind-toolkit/panel-fold.js", "amiwind-toolkit/interior-tracker.js", "amiwind-toolkit/expansion-views.js", "amiwind-toolkit/completion-panel.js", "tests/test_completion_panel.js","amiwind-toolkit/header.js", "amiwind-toolkit/auto-refresh.js", "amiwind-toolkit/aw-version.js", "amiwind-toolkit/chim-reader.js", "amiwind-toolkit/monitor.html", "amiwind-toolkit/mesh-compare.html", "amiwind-toolkit/seam-check.html", "amiwind-toolkit/gallery.html", "amiwind-toolkit/faces.html", "amiwind-toolkit/live.html", "amiwind-toolkit/playtest.html", "amiwind-toolkit/tracker.html", "amiwind-toolkit/game.html", "amiwind-toolkit/view-camera.js", "amiwind-toolkit/map.html", "amiwind-toolkit/vivec.html", "tests/test_vivec_atlas.js", "amiwind-toolkit/map-core.js","amiwind-toolkit/map-layers.js", "amiwind-toolkit/map-layer-grid.js", "tests/test_toolkit_map.js", "tests/test_mesh_compare.js", "tests/test_cell_progress_legend.js", "tests/test_cell_progress_page_run.js", "tests/test_interior_tracker.js", "tests/test_expansion_views.js", "tests/test_toolkit_chim.js", "tests/test_toolkit_cell_to_inspector.js", "tests/test_toolkit_monitor.js", "tests/test_toolkit_fold.js", "tests/test_legend_groups.js", "tests/test_polycount_markup.js", "tests/test_chim_head_rows.js", "tests/test_toolkit_help.js", "tests/test_toolkit_now.js","tests/test_world_metrics_layer.js", "engine/aga/Makefile", "engine/aga/qc/progs.src", "engine/aga/src/progdefs.q1", "engine/aga/src/progdefs.q2", "docs/aga/COPYING.NEWLIB", ".github/workflows/source-check.yml")
         native_aux = native_aux or name in ("amiwind-toolkit/serial.html", "amiwind-toolkit/serial.js",
                                              "tests/test_toolkit_serial.js")
@@ -381,7 +387,8 @@ def check_source_whitespace(root, content):
     exempt = record['files'] if record else {}
     errors = []
     for name, data in content.items():
-        if name in DOCUMENTATION_IMAGES or name in DOCUMENTATION_CLIPS or name in PROJECT_MEDIA or name in SAVE_FIXTURES:
+        if (name in DOCUMENTATION_IMAGES or name in DOCUMENTATION_CLIPS or name in PROJECT_MEDIA or name in SAVE_FIXTURES
+                or name in MENU_PICTURE_SHA256):
             continue
         if name.startswith(INHERITED_PREFIXES) and exempt.get(name) == hashlib.sha256(data).hexdigest():
             continue
@@ -517,6 +524,13 @@ def inspect_source(root):
             if hashlib.sha256(data).hexdigest() != SAVE_FIXTURE_SHA256[name]:
                 raise ValueError(f"Invalid save fixture: {name} is not the reviewed file "
                                  f"(SHA-256 {SAVE_FIXTURE_SHA256[name]}); review a new conversion and update the digest")
+            content[name] = data
+            continue
+        if name in MENU_PICTURE_SHA256:
+            if not data.startswith(b'AWB2') or len(data) != MENU_PICTURE_BYTES or \
+                    hashlib.sha256(data).hexdigest() != MENU_PICTURE_SHA256[name]:
+                raise ValueError(f"Invalid menu picture: {name} is not the approved file "
+                                 f"(SHA-256 {MENU_PICTURE_SHA256[name]})")
             content[name] = data
             continue
         if len(data) > text_limit(name) or b"\0" in data:

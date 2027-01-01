@@ -97,6 +97,9 @@
     {"entry": "quests/main/sleeper_greets_at_night_after_corprus_orders", "after": 23, "why": "a sleeper's greeting by night and none by day, of Sleepers Awake, from the save the rung kept: a check beside the chain that keeps no save and joins nothing"}
   ],
   "aside": [
+    {"entry": "quests/main/from_sharn_errand_to_tax_gold", "why": "the gold for the armour before Andrano Ancestral Tomb (the dead tax collector near Seyda Neen), from the save rung 4 keeps; not played yet: it becomes a rung before the tomb once it has passed"},
+    {"entry": "quests/main/from_tax_gold_to_armour", "why": "the armour before Andrano Ancestral Tomb, bought from Arrille in Seyda Neen with the tax collector's gold, from the save the entry above keeps; not played yet: it becomes a rung before the tomb once it has passed"},
+    {"entry": "quests/main/tomb_trial_from_armour_worn", "why": "a trial of Andrano Ancestral Tomb in the armour of the entry above, its undead fought one at a time with a rest outside after each; not played yet: once it has passed, its order goes into the tomb's rung and this entry stays aside"},
     {"entry": "quests/main/probe_mehra_cell_return", "why": "a probe of the Mehra Milo rung's cell and its walk, kept as a diagnostic; it is no rung and keeps no save the chain uses"},
     {"entry": "quests/main/probe_mehra_fresh", "why": "a probe of the Mehra Milo rung's cell and its walk, kept as a diagnostic; it is no rung and keeps no save the chain uses"},
     {"entry": "quests/main/probe_mehra_s0_cold", "why": "a probe of the Mehra Milo rung's cell and its walk, kept as a diagnostic; it is no rung and keeps no save the chain uses"},

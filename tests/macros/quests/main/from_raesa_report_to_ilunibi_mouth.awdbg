@@ -36,7 +36,6 @@
 #% place: exterior base cell "-2,5" region "Ashlands Region" global -10704 47952 1977
 #% place: exterior base cell "-2,5" region "Ashlands Region" global -10672 47984 1952
 #% place: exterior base cell "-2,5" region "Ashlands Region" global -10768 48080 1849
-#% place: exterior base cell "-2,5" region "Ashlands Region" global -10736 48112 1824
 #% place: exterior base cell "-2,5" region "Ashlands Region" global -10768 48176 1771
 #% place: exterior base cell "-2,6" region "Ashlands Region" global -10800 49296 1783
 #% place: exterior base cell "-2,6" region "Ashlands Region" global -10800 50448 2304
@@ -100,6 +99,8 @@ call quests/main/seg_walked_door_leg fortout 1 1 352883 vf0876 "Buckmoth Legion 
 # point outside stands in a pocket of the temple's own pieces ringed by its raised steps, which the lattice
 # does not enter: the points end on the ground west of it, in Ald-ruhn, and the run key takes the town's
 # path grid the last 965 units.
+# MACRO-ROAD-POINTS-STEEP-GROUND-79: one point of the steep way down, -10736 48112 1824, did not count on the
+# v0.0.79-dev2 collision; it is left out: the 96 units between its neighbours are walked straight there.
 echo ladder templeroad: leg 1 of 2, north over the map border into Ald-ruhn to the Temple's door, reference 182778, cell -2,6
 dbg logtofile r20-templeroad-leg1
 call quests/main/seg_road_point -13488 43248 2543
@@ -121,7 +122,6 @@ call quests/main/seg_road_point -10672 47920 2011
 call quests/main/seg_road_point -10704 47952 1977
 call quests/main/seg_road_point -10672 47984 1952
 call quests/main/seg_road_point -10768 48080 1849
-call quests/main/seg_road_point -10736 48112 1824
 call quests/main/seg_road_point -10768 48176 1771
 call quests/main/seg_road_point -10800 49296 1783
 call quests/main/seg_road_point -10800 50448 2304

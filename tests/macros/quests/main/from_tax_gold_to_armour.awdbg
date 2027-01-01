@@ -1,0 +1,118 @@
+#% macro 1
+#% what: From the save tax_gold: the walk to Seyda Neen, armour bought from Arrille piece by piece with 33 gold kept, put on, the armour rating read before and after, kept over the save armour_worn
+#% title: Armour from Arrille
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save tax_gold from quests/main/from_sharn_errand_to_tax_gold
+#% place: map seyda exterior base cell "-3,-9" region "Bitter Coast Region" local -2063.2 1037.4 45.5 global -19516.9 -67530.4 181.9 ref 288981 object "processus vitellius"
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -18672 -66864 176
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -18480 -66864 197
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -18256 -66896 232
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -18032 -66768 285
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -17552 -66640 357
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -17424 -66512 367
+#% place: exterior base cell "-3,-9" region "Bitter Coast Region" global -16528 -65904 355
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -16336 -65712 366
+#% place: exterior base cell "-2,-8" region "Bitter Coast Region" global -13424 -65488 201
+#% place: exterior base cell "-2,-8" region "Bitter Coast Region" global -12752 -65520 156
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12688 -65584 141
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12656 -65616 130
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12528 -65744 86
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12496 -65776 73
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12464 -65904 18
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12432 -66256 18
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12208 -66608 98
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11888 -66992 149
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11632 -67376 214
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11568 -67440 227
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11408 -67728 288
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11408 -67888 325
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11408 -68848 217
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11376 -69168 217
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11408 -69904 218
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11632 -70288 230
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11664 -70320 257
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11696 -70352 289
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11728 -70384 321
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -11760 -70416 346
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12304 -70384 332
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12336 -70352 332
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12368 -70320 332
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12400 -70288 332
+#% place: exterior base cell "-2,-9" region "Bitter Coast Region" global -12400 -70064 332
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% expect: map tradehouse; journal A1_4_MuzgobInformant = 12; item gold_001 >= 33; item imperial_chain_cuirass = 1; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% saves: armour_worn
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the armour for Andrano Ancestral Tomb, bought with the gold of
+# quests/main/from_sharn_errand_to_tax_gold and worn, as a player does it. The character (a Nord Barbarian: Medium Armor
+# 45, Light Armor, Heavy Armor and Unarmored 15, Block 35) has worn no armour up to here. The stages:
+#   shopway      four legs from the body to Arrille's Tradehouse, every leg on foot by the run key: back north round the
+#                village, down to its first houses, through the village to the upper street door (113973), and in. No road
+#                of the waypoint library joins the two. tools/walk_route.py planned the walk on the v0.0.79-dev1 build's
+#                standing hull: 35 points, the steepest stretch 36 degrees (the steps up to the door), no stretch without a
+#                floor.
+#   armourbuy    quests/main/seg_buy_armour and seg_buy_armour_rest: the pieces in their order, each while the purse keeps 33 gold after it.
+#   armourwear   quests/main/seg_wear_armour: the pieces bought put on, the armour rating of the inventory window before
+#                and after.
+#   armourkept   quests/main/seg_kept_armour: the state over the waypoint save armour_worn.
+# tools/quest_ladder.py judges it (QUESTS).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_tax_gold
+echo ladder shopway: leg 1 of 4, back from the shore and north of Seyda Neen, global -13424 -65488 201, cell -2,-8
+call quests/main/seg_road_point -18672 -66864 176
+call quests/main/seg_road_point -18480 -66864 197
+call quests/main/seg_road_point -18256 -66896 232
+call quests/main/seg_road_point -18032 -66768 285
+call quests/main/seg_road_point -17552 -66640 357
+call quests/main/seg_road_point -17424 -66512 367
+call quests/main/seg_road_point -16528 -65904 355
+call quests/main/seg_road_point -16336 -65712 366
+call quests/main/seg_road_point -13424 -65488 201
+waitfor loaded timeout 300
+echo ladder shopway: leg 2 of 4, down to the first houses of Seyda Neen, global -11408 -67888 325, cell -2,-9
+call quests/main/seg_road_point -12752 -65520 156
+call quests/main/seg_road_point -12688 -65584 141
+call quests/main/seg_road_point -12656 -65616 130
+call quests/main/seg_road_point -12528 -65744 86
+call quests/main/seg_road_point -12496 -65776 73
+call quests/main/seg_road_point -12464 -65904 18
+call quests/main/seg_road_point -12432 -66256 18
+call quests/main/seg_road_point -12208 -66608 98
+call quests/main/seg_road_point -11888 -66992 149
+call quests/main/seg_road_point -11632 -67376 214
+call quests/main/seg_road_point -11568 -67440 227
+call quests/main/seg_road_point -11408 -67728 288
+call quests/main/seg_road_point -11408 -67888 325
+waitfor loaded timeout 300
+echo ladder shopway: leg 3 of 4, through Seyda Neen and up to the upper street door of the tradehouse, global -12400 -70064 332, cell -2,-9
+call quests/main/seg_road_point -11408 -68848 217
+call quests/main/seg_road_point -11376 -69168 217
+call quests/main/seg_road_point -11408 -69904 218
+call quests/main/seg_road_point -11632 -70288 230
+call quests/main/seg_road_point -11664 -70320 257
+call quests/main/seg_road_point -11696 -70352 289
+call quests/main/seg_road_point -11728 -70384 321
+call quests/main/seg_road_point -11760 -70416 346
+call quests/main/seg_road_point -12304 -70384 332
+call quests/main/seg_road_point -12336 -70352 332
+call quests/main/seg_road_point -12368 -70320 332
+call quests/main/seg_road_point -12400 -70288 332
+call quests/main/seg_road_point -12400 -70064 332
+waitfor loaded timeout 300
+call quests/main/seg_door_leg shopway 4 4 113973 tradehouse "into Arrille's Tradehouse through its upper street door, reference 113973"
+call quests/main/seg_buy_armour
+call quests/main/seg_buy_armour_rest
+call quests/main/seg_wear_armour
+call quests/main/seg_kept_armour
+call quests/main/seg_end

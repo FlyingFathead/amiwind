@@ -1,0 +1,37 @@
+#% macro 1
+#% what: Outside the tomb after a foe's leg and the rest: whether FOE, or OTHER where the leg has two, is dead; else the run stops here for a check, with his health and its maximum printed
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2591.6 1342.0 176.3 global -897.6 -66312.1 705.4 ref 148757 object ex_velothi_loaddoor_01
+#% expect: loaded; health >= 100%
+#% budget: 60
+#% last-pass: unrecorded
+#% args: FOE OTHER
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_resolved FOE OTHER, right after
+# quests/main/seg_tomb_trial_ready, so he is out of the tomb and rested until his health is its maximum. OTHER is the second
+# foe of a leg that asks for one of two; a leg of one foe gives its reference twice.
+# WHO CANNOT BE REACHED STAYS ALIVE. Whoever fought him from behind a wall, or was never met because a walk stopped, is still in
+# there, and every later leg goes past its place. So the run does not go in again: it stops here, in safety, and the log has
+# what a check needs, the foe, the walk or the fight that failed, and his health of its maximum.
+# DEAD IS THE GAME'S OWN RECORD OF IT (dbg actorstate, read only: "actorstate REF record ... dead 1 died 1"), which it keeps
+# for an actor of a room he has left; the line of the body itself ("reading dead 1 alive 0") needs the room loaded. A foe
+# with no record is not dead: the record is made when it is first hurt. Whose blow it was is tools/quest_ladder.py's to read.
+dbg actorstate $1
+if line "dead 1 died"
+echo tomb trial: the foe $1 of the leg before is dead, the next leg may begin
+else
+dbg actorstate $2
+if line "dead 1 died"
+echo tomb trial: the foe $2 of the leg before is dead, the next leg may begin
+else
+echo tomb trial stopped: unresolved, no death of $1 or $2 is on record after their leg, he is outside and rested, and the next leg is not begun
+assert health >= 100%
+assert screen stopped-for-a-check-a-foe-of-the-leg-is-not-dead
+end
+end

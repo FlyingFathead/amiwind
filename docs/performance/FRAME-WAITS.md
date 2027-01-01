@@ -1,6 +1,6 @@
 # Frame waits: disk, screen copy and buffer swap
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -42,6 +42,9 @@ Everything else in the frame is the processor's own work (game logic, drawing, s
   `Long frame run from f362516 ended: 32 slow frames in 20.0 s, worst 750 ms, mean 625 ms, most in screen 19750 ms, map sl0112`.
   Inside a run a frame still prints in full when it is on another map, when it takes at least twice the run's
   worst so far, or when `chim spikes MS` asks for it (the spike lines stay one per frame).
+- **When a scene is ready**: `Files since the last scene: 612 looked up by name, 240 handed on (the file closed last, asked
+  again)` (the numbers are an example). A file handed on is not looked up and not counted as a lookup; the line above it
+  counts the seeks that reached the file system and those the stream's own buffer answered.
 - **`chim spikes report`**: the longest frame since the last report with its waits, and
   `waits in N frames (T ms): disk ..., c2p ..., vbl ...; the rest R ms` over every frame since the last report.
 

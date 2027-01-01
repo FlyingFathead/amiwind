@@ -24,10 +24,7 @@ dbg goto ref 376620 walk path
 until line ": nothing runs" tries 90
 sleep 2
 if hostile
-dbg goto stop
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-dbg goto ref 376620 walk path
+call quests/main/seg_tomb_fight_on "ref 376620"
 end
 dbg goto status
 end

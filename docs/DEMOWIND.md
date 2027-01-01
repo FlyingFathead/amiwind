@@ -1,6 +1,6 @@
 # DemoWind: the effects test kit
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.79-dev3 (1 January 2027)._
 
 DemoWind is a test kit of cheap animated effects: no world and no game, only the effect, fullscreen on AGA, browsed
 one after another, each with its cost on screen (milliseconds a frame and bytes). Effects that win go into the game.
@@ -82,7 +82,7 @@ From v0.0.72-dev5 the game draws the effect kinds wherever the original places t
 | Where | What | From |
 | --- | --- | --- |
 | Rooms | the waterfall mist, the bubbles, the steam of the steam activators and the Dwemer pipes, the smoke of the lava vents: one row a plume, or one an emitter of the model | the room map's effect rows ([the rooms' effects](chim/INTERIOR_STORE.md#the-rooms-effects-v0072)), read with the map: nothing is opened on room entry |
-| Rooms, from v0.0.72 | the mist statics of tombs and caves, the censer lights, the steam of the cave pools and of the Dwemer pipes and machines (models the rooms keep as scenery): each look a variant of its kind, a design of its own; the falling sparks of the Sotha Sil lights, a variant of the spray whose design moves as the original's particles (thrown all round 30 degrees off straight down, pulled down, shrinking over their last second); the lava river steam's three spark systems, the same sparkle variants as outdoors (below) | the same effect rows, the variant a fifth number (the Sotha Sil sparks' and the lava river steam's sparks' rows at their emitters); DemoWind and a row without a variant draw the kind's own design |
+| Rooms, from v0.0.72 | the mist statics of tombs and caves, the censer lights, the steam of the cave pools and of the Dwemer pipes and machines (models the rooms keep as scenery): each look a variant of its kind, a design of its own; the falling sparks of the Sotha Sil lights, a variant of the spray whose design moves as the original's particles (thrown all round 30 degrees off straight down, pulled down, shrinking over their last second); the lava river steam's three spark systems, the same sparkle variants as outdoors (below) | the same effect rows, the variant a fifth number (the Sotha Sil sparks' and the lava river steam's sparks' rows at their emitters); DemoWind and a row without a variant draw the kind's own design. From v0.0.79 the mist statics are drawn as haze: scattered see-through dots in the mist's colour by the room's light at the mist, fewer towards its edges and with the distance |
 | Outdoors | the waterfalls' mist, the Mournhold pavilion's spray (effects of particles only) | the image's effect placement table (`id1/world/efxplace.dat`), the cells around the view, read when the view enters a cell |
 | Outdoors, from v0.0.72 | the ash mires' bubbles and the rising particles of the five Solstheim ritual parts: each a variant of the bubbles, a design of its own that moves as the original's particles (born across the system's start box, thrown up at its speed give or take its spread, pulled by its winds, shrinking over its fade; a mire's bubbles stop drawing once they fall back below their birth height, under the mud); the lava sparks (statics), two variants of the sparkle thrown all round far off their axis (72 degrees off straight down, 88 off straight up), pulled up by a wind, their additive dots drawn as glints: each dot of the texture bright enough is a texel of the frame, in its own colour; the lava river steam's three spark systems (its steam the smoke table's), three more sparkle variants each made from its own system, with no wind | the same placement table, a row at each placement's emitter carrying its variant (the mires' mud stays their drawn model; the lava river steam a row at each of its spark emitters); the effect table's version 2 holds the motion (version 1 is still read, its designs without motion; a throw past 45 degrees keeps its angle, byte 39's wide flag) |
 | Outdoors | the volcanoes' steam, the chimneys' smoke | their own smoke table: the same puff rule, the smoke's own frames, drawn see-through in each emitter's colour by the same drawing from v0.0.72 |
@@ -125,8 +125,8 @@ view is thinned as a whole, never cut to its nearest sprite. The first rule stay
 They are not saved; the image's default configuration states them. `dbg atmos status` prints the settings, the rows
 where the view is and the designs, then since the last status the frames, the time a frame, the rows emitting, the
 sprites drawn, thinned, left out and hidden, and the pixels visited and written a frame; then the thrown particles' line
-(the setting, the rows a frame emitting apart, the rows a frame past the depth where they show nothing) and the puffs'
-see-through colours.
+(the setting, the rows a frame emitting apart, the rows a frame past the depth where they show nothing) and the
+see-through colours of the puffs and the haze.
 
 The textures are drawn by the engine from seeded noise when DemoWind starts: our own, no picture from any game.
 A distance step bakes the new palette into the two layer tiles once, so the frame work of both effects is the same;

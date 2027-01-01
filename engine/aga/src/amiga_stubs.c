@@ -48,7 +48,9 @@ void timer(ULONG *clock) {
 // unlink through dos.library (ENGINE-UNLINK-STUB-35: the old stub deleted
 // nothing, so -condebug appended to the previous qconsole.log).
 #include <proto/dos.h>
+void AW_KeptDrop(void);		/* aw_fopenbuf.c: a file its reader closed is really closed before a delete */
 int unlink(const char *path) {
+    AW_KeptDrop();
     return DeleteFile((STRPTR)path) ? 0 : -1;
 }
 

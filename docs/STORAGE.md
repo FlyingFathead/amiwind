@@ -1,6 +1,6 @@
 # Storage profiles and disk-backed preprocessing
 
-_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -11,6 +11,10 @@ _Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 - [Drive size and IDE cylinders](#drive-size-and-ide-cylinders)
 - [The image layout gate](#the-image-layout-gate)
 - [Directory hash chains and disk buffers](#directory-hash-chains-and-disk-buffers)
+  - [Why at least 160 buffers](#why-at-least-160-buffers)
+  - [One disk command for one fill](#one-disk-command-for-one-fill)
+  - [Single rows through the partition's buffers](#single-rows-through-the-partitions-buffers)
+  - [Crowded folders in subfolders](#crowded-folders-in-subfolders)
 - [How the partitions are written](#how-the-partitions-are-written)
 - [Historical v0.0.25 single-HDF layout](#historical-v0025-single-hdf-layout)
 - [Preferred future content placement](#preferred-future-content-placement)
@@ -150,11 +154,17 @@ parent. On the v0.0.66-dev2 boot partition `id1/sound` was the 28th entry of 28 
 v0.0.66-dev1), and no lookup of a sound outside the sound pool fitted the partition's buffers any more
 (IMAGE-LOADS-SLOWER-66).
 
-Each partition keeps a number of block buffers. The engine opens a file twice in a row (once to check that it exists,
-then to read it), so each open looks the same name up twice. When the first lookup reads no more blocks than there are
-buffers, the second one is served from memory, and the next file of the same folder finds the folder's own blocks
-there too; when it reads more, every walk pushes out the blocks the next one starts with, and every block is read from
-the disk again.
+Each partition keeps a number of block buffers. When a lookup reads no more blocks than there are buffers, a second one of
+the same name is served from memory, and the next file of the same folder finds the folder's own blocks there too; when
+it reads more, every walk pushes out the blocks the next one starts with, and every block is read from the disk again.
+
+The engine asks for a name once (since v0.0.79). Before, a model was looked up three times, because three loaders each
+opened it to see whether it was theirs: the first read 124 bytes, the second 4, the third the model. Now the file closed
+last stays open until the engine opens anything else, until a file is written, renamed or deleted, or until the frame
+ends, whichever comes first; the same name asked again in between gets it back at its first byte. A file whose reading
+failed is closed at once and never handed on. A file's length comes from its header block. Before, the engine went to the
+end of the file for it, and the file system then reads one more block for every 36 KiB of the file: about 600 of them for
+the 22 MB `id1/areas.awa`.
 
 The image step now:
 
@@ -162,10 +172,10 @@ The image step now:
   file counts as one), and entries with as many keep the order they were written in. Only the chain links and their
   checksums change: no block moves and every file keeps its data (`tools/ffs_chains.py`, called by each partition
   writer, then read back);
-- gives every partition the buffers its longest name lookup needs: that lookup plus 10, in steps of 10, at least 30
-  (what every partition had before, the partition table's default) and at most 500. The value is written in the
-  partition table, read back with the drive and recorded in `build.json` (`disk_layout_plan`, each partition's
-  `buffers` and `lookup_blocks`). A buffer holds one 512-byte block, so 150 buffers take about 75 KiB of Fast RAM.
+- spreads the files of a crowded folder over subfolders ([below](#crowded-folders-in-subfolders));
+- gives every partition the buffers its longest name lookup needs: that lookup plus 10, in steps of 10, at least 160
+  and at most 500. The value is written in the partition table, read back with the drive and recorded in `build.json`
+  (`disk_layout_plan`, each partition's `buffers` and `lookup_blocks`). [Why at least 160](#why-at-least-160-buffers).
 
 Measured on the v0.0.66-dev4 boot partition (29,385 files), header blocks per lookup:
 
@@ -179,11 +189,131 @@ Measured on the v0.0.66-dev4 boot partition (29,385 files), header blocks per lo
 
 As written, 3,613 of the 29,385 lookups fit 30 buffers; busiest first, 16,306 do, and all of them fit the 150 buffers
 the partition gets. The relink changed 86 of the 4,559 chains (232 header blocks). The CHIM world partition (37,006
-files) was already short, its longest lookup 30 header blocks, and gets 40 buffers.
+files) was already short, its longest lookup 30 header blocks, and got 40 buffers (160 since v0.0.79).
 
 For an A/B build, the image step's environment selects the methods before: `AMIWIND_CHAIN_ORDER=as-written` keeps the
-writer's chain order, `AMIWIND_PARTITION_BUFFERS=30` gives every partition 30 buffers. `tools/ffs_chains.py IMAGE
---partition DH0` prints the lookup figures of a partition of a drive (read only).
+writer's chain order, `AMIWIND_PARTITION_BUFFERS=30` gives every partition 30 buffers, and `AMIWIND_FILE_FOLDERS=plain`
+splits no folder. `tools/ffs_chains.py IMAGE --partition DH0` prints the lookup figures of a partition of a drive (read
+only).
+
+### Why at least 160 buffers
+
+Name lookups are not the only use of the buffers. They also hold the list blocks of every file that is being read (a file
+keeps the places of its blocks in lists, one block for every 36 KiB), and every sector that is read in part. A seek in a
+large file walks its lists, so a list that was thrown out is read from the disk again. Once the crowded folders lay in
+subfolders, the longest lookup read 19 header blocks and the rule for lookups alone gave 30 buffers. That was far too few:
+
+| Buffers | Lines in the emulator's disk log, against 160 | Fast RAM |
+| --- | --- | --- |
+| 30 | 3.92 times | 16,800 bytes |
+| 60 | 1.17 times | 33,600 bytes |
+| 160 | 1 | 89,600 bytes |
+| 320 | 0.98 times | 179,200 bytes |
+
+Measured in the emulator with one engine on the v0.0.79-dev2 files: the game's start, Seyda Neen twice, Balmora, Vivec and
+Balmora again. The Fast RAM is measured too, as the free memory at the same place of the same start with each number: a
+buffer takes 560 bytes, of which 512 are the block it holds.
+
+### One disk command for one fill
+
+The engine reads a file through a buffer of 16 KiB, and a packed file's blocks start at any byte. The file system hands
+whole sectors over in one disk command, but only to an even address. Filled from an odd place of the file, the buffer got its
+whole sectors at odd addresses, and they came one at a time through the partition's buffers: 32 to 33 commands for one
+fill, and the list blocks those buffers held were thrown out. From an even place inside a sector a fill took two commands or
+three.
+
+Since v0.0.79 a seek of a file that is only read goes to the start of the place's sector, the buffer is filled from there
+and the reader moves on inside it: one seek, one read, one command, no memory (`AW_SeekStraight`,
+`engine/aga/src/aw_spike.h`). A place that lies in the buffer already costs nothing at all; the console counts those as
+kept when a scene is ready. What the engine sees of a seek (the place, the end of the file, errors, the bytes) is the C
+library's own; the tests compare the two at every place from 0 to past the end of a file of odd length.
+`aw_seek_same 0` in the console gives the C library's own seeks back.
+
+The C library would do much the same by itself, but it first asks for the file's status, and its call for that answers without
+filling anything in. Whether a seek kept the buffer, started at a whole kilobyte or started at the place itself hung on
+what lay on the stack.
+
+In the trace of the five loads above (split folders, 160 buffers) every fill from an odd place of a packed file was cut up
+(577 of 577), while 1,191 of the 1,270 files read from their first sector on gave 16 KiB in one command. Replayed with
+fills from a sector's start, the 75,464 commands from the first load on become about 37,900. That figure is a replay on a model of the partition's buffers, not a measurement.
+
+### Single rows through the partition's buffers
+
+The file of the compiled scripts also holds the tables of the actors, their items and the names, and the engine reads
+single rows of it: a person's row, its items, an item's row, a name. They lie far from each other, so nearly every read
+fills the stream's buffer again. With a buffer of 1 KiB each of those was a disk command, because whole sectors go past the
+partition's buffers: in the trace of the five loads 16,892 reads for about 1,060 different kilobytes, a fifth of all
+commands. Since v0.0.79 these two streams have 128 bytes (`ROW_BUFFER`, `engine/aga/src/aw_mwhost.c`). Less than a sector
+is served from the partition's buffers, which keep the sectors that are asked for in turns. 128 bytes hold the longest row
+(98 bytes) and all but 109 of the 25,712 strings of the v0.0.79-dev2 files.
+
+Replayed on the trace (from the first load on, fills from a sector's start, a model of the 160 buffers; the trace names the
+kilobyte of a row, the row itself is a stand-in):
+
+| Buffer of the row streams | Calls into the file system | Disk commands for rows | All disk commands | Copied in the buffers |
+| --- | --- | --- | --- | --- |
+| 1,024 bytes, past the buffers (before) | 34,210 | 17,726 | 37,860 | none |
+| 512 bytes from a sector's start | 35,040 | 2,971 | 23,946 | 9.0 MB |
+| 256 bytes from the row | 33,596 | 3,776 | 24,902 | 4.1 MB |
+| 128 bytes from the row | 33,704 | 3,163 | 24,163 | 2.1 MB |
+| 64 bytes from the row | 41,531 | 3,044 | 24,026 | 1.5 MB |
+
+The calls are what a fast disk would notice, and they stay the same. 512 bytes would go through the partition's buffers only
+from an odd address in memory.
+
+With both changes the replay gives about 24,200 commands from the first load on, and about 27,900 with the game's start,
+against the 80,830 measured before them. What a command costs depends on the machine: in the emulator the engine's own
+count of its disk wait fits 0.13 ms a command and 0.125 ms a sector (a fit over eight stretches of two runs, each within
+11 %). On a real machine it has not been measured.
+
+### Crowded folders in subfolders
+
+Relinking a chain does not make it shorter: with 7,986 files in `id1/progs` a chain holds about 110 entries, and a name
+that is not there costs all of them. Since v0.0.79 the image step writes the files that lie directly in a crowded folder
+one level down, into 72 subfolders, one for each hash chain of the folder (`tools/disk_folders.py`):
+`id1/progs/guar.mdl` is written as `id1/progs/ad/guar.mdl`. The two letters come from the file's name alone (FNV-1a of
+the name in upper case, its upper 16 bits modulo 72).
+
+- A folder is split when more than 200 files lie directly in it, and only if the engine opens its files through its
+  search path alone: models, maps, sounds, room stores, items, scenery, and the loose files `doors-*` and `harvest-*`.
+  Saves, music, recordings, the debug scripts and the configuration files are never split.
+- The image carries the list of the split folders, `id1/file-folders.txt`. The engine reads it at its start and looks for
+  a file of such a folder in its subfolder first, then at its plain path. It says so on the console:
+  `File folders: 13 crowded folders in subfolders`.
+- Only the boot partition is split. In the optional layout with more partitions, the others keep plain folders, and
+  their files are found at the plain path.
+- The data of the files lies on the disk in the same order as before. The staged folder, the receipts and the size
+  reports keep the plain paths.
+
+Header blocks per lookup, from the writer run on the names of the v0.0.79-dev2 image (99,541 files, all written empty,
+so this counts names and chains, not loading time):
+
+| | Plain folders | In subfolders |
+| --- | --- | --- |
+| Every file: average, longest | 18.1, 143 | 6.7, 19 |
+| `id1/progs`: average | 59.6 | 5.9 |
+| `id1/sound/pool`: average | 54.1 | 6.7 |
+| `id1/maps`: average | 51.7 | 5.7 |
+| Lookups that fit 30 buffers | 83,153 | all |
+| Folders | 2,991 | 3,847 (428 KiB more) |
+
+In the game, on the same files, engine and 160 buffers (five loads in the emulator, counted from its disk log):
+
+| | Plain folders | In subfolders |
+| --- | --- | --- |
+| Disk commands | 170,316 | 80,830 |
+| of them header blocks of files | 84,689 | 3,387 |
+| of them list blocks | 19,534 | 9,154 |
+| of them the files' data | 60,599 | 62,425 |
+| Read from the disk | 173.7 MB | 129.3 MB |
+| Loading time of the five loads | 57.5 s | 35.5 s |
+
+An engine of v0.0.79 or later runs an image of an earlier version as before: without the list every file is at its plain
+path. An engine of an earlier version does not find the split files of a newer image, so that combination does not work.
+
+To replace a game file on the disk yourself, put yours where `tools/disk_folders.py id1/file-folders.txt NAME` says,
+because the copy in the subfolder is found before one at the plain path; a file in the folder of a modification (`-game`)
+still wins over both.
 
 ## How the partitions are written
 

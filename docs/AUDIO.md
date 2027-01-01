@@ -1,10 +1,12 @@
 # Streamed music and speech
 
-_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
 
+- [How far ahead the sound is prepared (v0.0.79)](#how-far-ahead-the-sound-is-prepared-v0079)
+- [Short sounds do not wait for what is prepared (v0.0.79)](#short-sounds-do-not-wait-for-what-is-prepared-v0079)
 - [The sound log (v0.0.76)](#the-sound-log-v0076)
 - [Tomb ambience and the death music (v0.0.61)](#tomb-ambience-and-the-death-music-v0061)
 - [Sound events and the coverage line: 2 November 2026](#sound-events-and-the-coverage-line-2-november-2026)
@@ -29,6 +31,120 @@ _Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 - [RC1 Audio options candidate](#rc1-audio-options-candidate)
 
 <!-- contents end -->
+
+## How far ahead the sound is prepared (v0.0.79)
+
+The mixer writes sound into a ring of 1.486 seconds (at 11,025 Hz) ahead of the place that is playing. When the next
+mix comes later than what it has prepared, the ring runs dry and old sound is played again: the crackling of slow
+frames. Until v0.0.79 it prepared what `_snd_mixahead` says, 0.1 seconds, and no more, so below about ten frames a
+second it ran dry in every frame.
+
+**`_snd_mixahead` is the least that is prepared, not the whole.** What is prepared now follows the time between two
+mixes:
+
+- A frame has four to six mixes. Each frame's longest gap between two of them counts, and of the last 29 to 32 frames
+  the second longest decides. A quarter is added for frames that vary.
+- The longest gap itself counts for twice the second longest at most. In slow play one long frame (a file read) is the
+  sign of more to come, so the next one costs less; at 20 frames a second and more it changes nothing.
+- It rises at once, holds for those 29 to 32 frames and then comes down slowly, by a quarter of the time played. It is
+  frames that are counted, not seconds: at 60 a second a long frame is forgotten after half a second, at 30 after one,
+  and at two or three a second, where the next long one comes after five or ten seconds, only after ten and more.
+- It is never less than `_snd_mixahead`, and slow frames raise it to 1.3 seconds at most: an eighth of the ring stays
+  free of what is playing. A frame longer than what is prepared runs dry for the rest of its time, once; the next mix
+  plays on from the present place (a frame of two seconds: 1,900 ms dry at a normal frame rate, 1,375 ms at two frames
+  a second). Two frames of 1.5 seconds close together raise it to the most, and it then takes six seconds of play at
+  30 frames a second to come back to the setting.
+- A load keeps its second, a film its setting and the first scene its 1.25 seconds, and none of them is counted as a
+  gap.
+
+**A sound started while the ring is dry is heard from its first sample.** It begins with the mix that plays it, and its
+end, the speaker's mouth and the time left of the line move with it. Before, a sound shorter than the missed stretch
+was never heard (a menu click in one long frame) and a longer one lost its end. The line's text keeps the time it was
+given when the line was asked for, so after such a stretch it can go a moment before the voice ends.
+
+Measured with the real mixer and a device that plays the ring sample by sample, one mix a frame (the worst case),
+`_snd_mixahead 0.1`; the click is 50 ms long, starts 10 ms after a mix and waits for what is prepared, as a dialogue
+line does (`dbg prompteffects off`; by default a short sound is heard after 890 ms in the first row, after 590 in the
+second and as here in the others):
+
+| Frames a second | Sound played again, before | Now | Prepared ahead, before | Now | A click is heard, before | Now |
+| ---: | ---: | ---: | ---: | ---: | --- | --- |
+| 1.25 | 875 ms of each second | 0 | 100 ms | 1,000 ms | never | after 990 ms |
+| 2 | 800 ms of each second | 0 | 100 ms | 625 ms | never | after 615 ms |
+| 5 | 500 ms of each second | 0 | 100 ms | 250 ms | never | after 240 ms |
+| 10 | 0.5 ms of each second | 0 | 100 ms | 125 ms | after 90 ms | after 115 ms |
+| 15 | 0 | 0 | 100 ms | 100 ms | after 90 ms | after 90 ms |
+| 60 | 0 | 0 | 100 ms | 100 ms | after 90 ms | after 90 ms |
+
+Slow frames are seldom even. The same device played the frames of a recorded session: a room, `_snd_mixahead 0.3`, 0.1
+to 1.2 seconds a picture and 0.41 on average, a long one every three to fifteen seconds. In 79 seconds 47 mixes came late
+before and 6.3 seconds of sound were played again; now three mixes and 0.56 seconds. More frames remembered would leave
+less to be played again and make every new sound wait longer:
+
+| Frames remembered | Mixes that came late | Sound played again | Prepared ahead on average |
+| ---: | ---: | ---: | ---: |
+| none, before | 47 | 6,267 ms | 300 ms |
+| **32** | **3** | **559 ms** | **767 ms** |
+| 48 | 3 | 394 ms | 842 ms |
+| 64 | 1 | 158 ms | 900 ms |
+
+At normal frame rates every sample is what it was. The price at slow ones is the wait of a dialogue line, a loop and a
+change of music: they join behind what is already prepared, so they are heard up to 1.3 seconds late where long frames
+keep coming. Short sounds do not wait (the next section). A higher `_snd_mixahead` makes that wait longer at every frame
+rate; it should no longer be needed against the crackling. Not yet heard on a machine with slow frames.
+
+`soundinfo` prints the state on one line: what is ready, the least, what slow frames ask for, and how many mixes came
+too late with how much sound was played again since the start (`mixer: N ms ready, least N, slow frames ask N; late N
+times, N ms played again`). The table's figures come from tests/aga_audio_clock_mixer_test.c, cases
+`numbers-2` to `numbers-60`; they are not measurements on a machine.
+
+## Short sounds do not wait for what is prepared (v0.0.79)
+
+A click, a step, a hit, a door or a cry is heard 0.1 seconds after the mix that follows its start, however much is
+prepared, and one that is stopped (the dialogue closed, another map, the same mouth or hand with a new sound) is gone as
+soon. `dbg prompteffects off` (`aw_prompt_effects 0`, saved) lets them wait again, to compare by ear.
+
+- **Nothing can be added to a finished sum.** The ring holds 8-bit samples that are already rounded and clipped. So what
+  plays later than 0.1 seconds from now is kept a second time without the short sounds: the bed, with the music, the
+  dialogue lines, the loops, the area sounds. The ring there is always the bed plus the short sounds of a small table
+  (16 places), and when one joins or goes its stretch is written again from the two.
+- **What plays within 0.1 seconds is never written again.** It is mixed in full, as ever, and has no bed. With the
+  setting's 0.1 seconds and ordinary pictures nothing is prepared further ahead than that, so every sample is the one of
+  before and there is no added work.
+- **The music and the dialogue lines do not change.** Where no short sound lies on them every sample is the full mix's.
+  Where one does, the sum is the full mix's or one 8-bit step beside it (in about a quarter of those samples, as often
+  above as below; its power is the full mix's within 0.2 %), and it clips where the full mix clips. Only where the music alone is louder than 8 bits can hold,
+  with every volume at its most, one of 2,500 samples under a short sound was further off, 10 steps of 256 at the most.
+- **Short sounds are the ones that do not loop and are not of the Dialogue volume** (`npc/`, `intro/`). Greetings and
+  cries are of the Effects volume and count as short sounds; the speaker's mouth begins with them. A dialogue line, a
+  loop (a flying bolt) and the area sounds join behind what is prepared, and a stopped one plays on through it.
+- **A load** reads no sample: the short sounds of the map that is left end 0.1 seconds into it, the music goes on. In a
+  load or a picture longer than the ring the old sound comes round again, as before.
+- **Memory:** 32 KiB of Fast RAM, taken once when the sound starts. Without them, and with a sound output other than
+  Paula's 8 bits, every sound waits as before; the console says so in one line.
+
+`soundinfo` has a line for it: `effects: 100 ms after they start; N joined, N ms written again, N ms before it played at
+the least`. The last number is how far what was written again still was from the playing place, at its nearest: near 0 it
+would be too late. Off it reads `effects: after all that is ready`.
+
+**What it costs,** counted in the real mixer over the recorded session above (210 frames, 87 seconds, 70 short sounds), in
+sample pairs a second and in rough cycles of a 68040 read from the built loops:
+
+| A second of play | Before | Now |
+| --- | ---: | ---: |
+| Music and the full mix, sample pairs | 10,910 | 10,910 |
+| Short sounds mixed, sample pairs | 3,721 | 3,885 |
+| of them written over the bed | 0 | 3,692 |
+| The bed copied, sample pairs | 0 | 66 |
+| All of it, cycles | 1,459,000 | 1,508,000 |
+| The slowest frame of the session, cycles | 2,184,000 | 2,133,000 |
+
+A short sound over the bed costs about 20 cycles a sample pair more than in the full mix, and what is prepared of it is
+written in the one mix where it joins: a click of 50 ms about 17,000 cycles, a hit of 0.3 seconds 100,000, a door of 1.2
+seconds 400,000 at the most. Every sample pair of the mix costs about three cycles less than before, because one compare
+now finds both ends of an 8-bit sample. A sound started just before a frame's first mix was heard after 562 ms on average
+in that session and after 1,104 ms at the most; now after 97 and 100. The figures come from
+tests/aga_prompt_effects_test.c (`cost`, `loudness`) and a model of that session's mixes, not from a machine.
 
 ## The sound log (v0.0.76)
 

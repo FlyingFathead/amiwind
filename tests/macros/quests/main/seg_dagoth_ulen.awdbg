@@ -1,5 +1,5 @@
 #% macro 1
-#% what: In Kogoruhn's Vault of Aerode, Dagoth Ulen walked to and fought to his death, his body searched for the Lower Kogoruhn Key
+#% what: In Kogoruhn's Vault of Aerode, Dagoth Ulen walked to and fought to his death, his body searched for the Lower Kogoruhn Key, also when the bonelord beside him lies on it
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -8,8 +8,9 @@
 #% shortcuts: waypoint
 #% start: in-play
 #% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 1261.5 872.8 3424.8 ref 382401 object "dagoth ulen"
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" ref 382402 object "bonelord"
 #% expect: map ri601a4458a7; item key_kogoruhn_sewer = 1; health > 0
-#% budget: 1500
+#% budget: 1700
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's rung 36 (Morrowind.esm, quest A2_6_Incarnate: the Warrior's Test). The Shadow
@@ -22,6 +23,10 @@
 # still fighting fought again, and he is read dead. Then his body is searched for the key (dbg npcloot: walked to,
 # opened with the use key, the key taken in its own window), waited for by its last line (at map ...), as
 # quests/main/seg_bonebiter's search. Taking the key moves no journal index.
+# Bodies can fall on one another, and the use key finds the upper one only (seen in the Black Shalk Cornerclub,
+# quests/main/seg_huleeya_gear). So when the search brought no key, the bonelord's body is disposed of (the window's own
+# Dispose of Corpse, which takes all that is on it and removes the body) and his is searched once more. His own body is
+# never disposed of: that would bring his 6th House Amulet along, and the sale in rung 79 counts the one of Dagoth Vemyn.
 echo ladder ulen: Dagoth Ulen walked to and fought to his death in the Vault of Aerode, his body searched for the Lower Kogoruhn Key
 dbg logtofile r36-ulen
 assert map ri601a4458a7
@@ -49,7 +54,13 @@ waitfor dead "dagoth ulen" timeout 30
 dbg screenshot dead
 dbg npcloot 382401 key_kogoruhn_sewer
 waitfor line "dbg npcloot: at map" timeout 120
-waitfor line "dbg npcloot: OK" timeout 1
+if item key_kogoruhn_sewer < 1
+dbg npcloot 382402 dispose
+waitfor line "dbg npcloot: at map" timeout 120
+sleep 1
+dbg npcloot 382401 key_kogoruhn_sewer
+waitfor line "dbg npcloot: at map" timeout 120
+end
 waitfor item key_kogoruhn_sewer = 1 timeout 10
 dbg screenshot key-taken
 assert health > 0

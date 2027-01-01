@@ -58,5 +58,10 @@ void AW_CreatureBoxLoad(void);
  * enters its box, along the ground from the eye; -1 and NULL for none. LARGE selects the small creature fallback. */
 edict_t *AW_NPCMeleeTarget(edict_t *p, float drop, float limit, float reach, float angle_z, int (*dead)(edict_t *e),
                            float *near_hit,int large);
+/* DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79 (aw_scene.c, beside it): where the player P's blow looks from (EYE: his own eye, DROP
+ * lower while he sneaks) and along (ANGLES: the local player's own view, else the server's v_angle), whatever camera
+ * draws the picture. The one source of AW_NPCMeleeTarget and of the automated fight's crosshair (aw_inspect.c
+ * AW_InspectTargetPast). */
+void AW_PlayerBlowView(edict_t *p, float drop, float *eye, float *angles);
 
 #endif

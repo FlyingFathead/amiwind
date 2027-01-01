@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The directory hash chains the image step writes (tools/ffs_chains.py, IMAGE-LOADS-SLOWER-66) and the buffers it gives
-every partition (BUILD-HDF-BUFFERS-32): a lookup of a file in the sound folder must fit the buffers, also when the
-folder shares its chain with many loose files of its parent; the old order (the writer's, every folder at the tail of
-its chain) fails that check."""
+every partition (BUILD-HDF-BUFFERS-32): a lookup of a file in the sound folder must be short, also when the folder shares
+its chain with many loose files of its parent (the old order, the writer's, with every folder at the tail of its chain,
+fails that check); a partition whose lookups are all short still gets the buffers the lists of its files' blocks need
+(FILE-LOOKUPS-FEWER-SHORTER-79: sized by the lookups alone it got 30, and the game read from the disk four times as often)."""
 import hashlib
 import importlib.util
 import os
@@ -22,6 +23,7 @@ XDFTOOL = shutil.which('xdftool') or (TOOLS / 'xdftool' if (TOOLS / 'xdftool').i
 RDBTOOL = shutil.which('rdbtool') or (TOOLS / 'rdbtool' if (TOOLS / 'rdbtool').is_file() else None)
 AMITOOLS = importlib.util.find_spec('amitools') is not None
 SOUND = 'id1/sound/fx/door.wav'
+SHORT = 30      # header blocks: a lookup longer than this was read from the disk twice with the 30 buffers of v0.0.66-dev2
 
 
 def ffs_hash(name):
@@ -61,10 +63,13 @@ class OrderTests(unittest.TestCase):
 
     def test_buffers_fit_the_longest_lookup(self):
         self.assertEqual(fc.partition_buffers(0), fc.BUFFERS_FLOOR)
-        self.assertEqual(fc.partition_buffers(20), fc.BUFFERS_FLOOR)
-        self.assertEqual(fc.partition_buffers(21), 40)
-        self.assertEqual(fc.partition_buffers(140), 150)
+        self.assertEqual(fc.partition_buffers(150), 160)
+        self.assertEqual(fc.partition_buffers(151), 170)
         self.assertEqual(fc.partition_buffers(10 ** 6), fc.BUFFERS_CAP)
+
+    def test_short_lookups_keep_the_buffers_of_the_files_lists(self):
+        """Sized to the lookups alone, a partition with crowded folders in subfolders (longest lookup 19) got 30."""
+        self.assertEqual([fc.partition_buffers(longest) for longest in (5, 19, 21, 140)], [160] * 4)
 
     def test_the_order_comes_from_the_environment_or_the_default(self):
         with patch.dict(os.environ, {fc.ORDER_ENV: ''}):
@@ -78,13 +83,13 @@ class OrderTests(unittest.TestCase):
 
 @unittest.skipUnless(AMITOOLS and XDFTOOL, 'needs amitools (xdftool)')
 class WrittenChainTests(unittest.TestCase):
-    def boot(self, root):
-        """A boot payload whose id1/sound shares its chain with 40 loose files of id1 (written after it)."""
+    def boot(self, root, loose=40):
+        """A boot payload whose id1/sound shares its chain with LOOSE loose files of id1 (written after it)."""
         boot = root / 'boot'
         files = {SOUND: b'RIFF' * 300, 'id1/sound/fx/step.wav': b'W' * 700, 'id1/progs/m.mdl': b'M' * 2000,
                  'id1/default.cfg': b'bind x y\n', 's/startup-sequence': b'echo\n'}
         slot, n = ffs_hash('sound'), 0
-        while sum(1 for p in files if p.count('/') == 1 and p.startswith('id1/')) < 41:
+        while sum(1 for p in files if p.count('/') == 1 and p.startswith('id1/')) < loose + 1:
             name = 'x%04d.dat' % n
             if ffs_hash(name) == slot:
                 files['id1/' + name] = bytes([n % 256]) * (100 + n)
@@ -94,9 +99,9 @@ class WrittenChainTests(unittest.TestCase):
             (boot / rel).write_bytes(data)
         return boot, files
 
-    def write(self, root, order=None):
+    def write(self, root, order=None, loose=40):
         import world_volumes as W
-        boot, files = self.boot(root)
+        boot, files = self.boot(root, loose)
         part = root / ('p-%s.hdf' % (order or 'default'))
         part.parent.mkdir(parents=True, exist_ok=True)
         with patch.dict(os.environ, {fc.ORDER_ENV: order or ''}), patch('builtins.print'):
@@ -106,9 +111,25 @@ class WrittenChainTests(unittest.TestCase):
     def assertSoundLookupFits(self, part):
         t = fc.read_tree(part)
         cost = fc.lookup_blocks(t, fc.ordered_chains(t, 'as-written'))[SOUND]
-        self.assertLessEqual(cost, fc.BUFFERS_FLOOR, 'a lookup of %s reads %d header blocks, more than the %d buffers'
-                             % (SOUND, cost, fc.BUFFERS_FLOOR))
+        self.assertLessEqual(cost, SHORT, 'a lookup of %s reads %d header blocks, more than %d' % (SOUND, cost, SHORT))
         return cost
+
+    def test_short_lookups_and_a_large_world_file_get_the_least_buffers(self):
+        import world_volumes as W
+        with tempfile.TemporaryDirectory() as tmp:
+            boot = Path(tmp) / 'boot'
+            for rel, size in (('id1/areas.awa', 1500000), ('id1/maps/a.chim', 300000), ('s/startup-sequence', 5)):
+                (boot / rel).parent.mkdir(parents=True, exist_ok=True)
+                (boot / rel).write_bytes(b'\x5a' * size)
+            part = Path(tmp) / 'p.hdf'
+            with patch('builtins.print'):
+                W.write_boot_partition(XDFTOOL, part, boot, 4)
+            plan = fc.buffer_plan(part)
+            self.assertLess(plan['longest'], 10)
+            self.assertEqual(plan['buffers'], 160)
+            self.assertEqual(plan['sized'], "the least for the lists of the files' blocks")
+            with patch.dict(os.environ, {fc.BUFFERS_ENV: '30'}):        # asked for by number: that number, for an A/B
+                self.assertEqual(fc.buffer_plan(part)['buffers'], 30)
 
     def test_a_sound_lookup_fits_the_buffers(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -161,7 +182,7 @@ class WrittenChainTests(unittest.TestCase):
         import world_volumes as W
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            part, files = self.write(root)
+            part, files = self.write(root, loose=200)
             boot_files = [dict(path=rel, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
                           for rel, data in sorted(files.items())]
             mib = part.stat().st_size // W.MIB
@@ -169,12 +190,16 @@ class WrittenChainTests(unittest.TestCase):
                           members=[dict(partition='DH0', volume='AMIWIND', bytes=part.stat().st_size)])]
             out = root / 'out'
             out.mkdir()
-            with patch('builtins.print'):
+            with patch('builtins.print') as said:
                 layout, drives, _ = W.assemble_drives(RDBTOOL, plans, out, part, boot_files)
             want = fc.buffer_plan(part)
-            # the 40 loose files of id1 share one chain: its last entry is the longest lookup
+            # the 200 loose files of id1 share one chain: its last entry is the longest lookup
             self.assertGreater(want['longest'], fc.BUFFERS_FLOOR)
             self.assertEqual(want['buffers'], fc.partition_buffers(want['longest']))
+            self.assertEqual(want['sized'], 'the longest lookup')
+            self.assertTrue(any('partition DH0 buffers %d (%d bytes of Fast RAM; set by the longest lookup;'
+                                % (want['buffers'], want['buffers'] * 560) in str(call.args[0])
+                                for call in said.call_args_list if call.args), said.call_args_list)
             self.assertEqual(layout[0]['buffers'], want['buffers'])   # read back from the partition table
             self.assertEqual(layout[0]['lookup_blocks']['longest'], want['longest'])
             self.assertEqual(layout[0]['lookup_blocks']['fit'], len(files))

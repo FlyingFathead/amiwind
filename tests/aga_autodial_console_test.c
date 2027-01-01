@@ -8,7 +8,9 @@
  * read back. Quake's parser makes ':' and '\'' words of their own, so up to v0.0.74-dev3 topic:NAME reached the command
  * as 'topic' ':' 'NAME' and every such step was refused. The engine around the command (the window, the pointer, the
  * server) is stood in for here; the run's frames are tests/aga_autodial_test.c's. Argument 1: the config folder; the
- * others: lines every one of which must start a run (the quest macros' own dbg autodialogue lines). */
+ * others: lines every one of which must start a run (the quest macros' own dbg autodialogue lines).
+ * And the same way in for the catalogue's rows of more than one word (rows_keep_their_words): each reaches its command
+ * with its own word. */
 #include "quakedef.h"
 #include <assert.h>
 #include <stdarg.h>
@@ -151,6 +153,71 @@ static void refused(const char *why){
     assert(aw_autodial_frame==NULL);
     if(!strstr(printed,why)){printf("wanted: %s\n",why);assert(0);}
 }
+/* ---- the rows of more than one word ---- */
+static char reached[256];
+static int reaches;
+/* any other command of the catalogue: the line that reached it */
+static void reached_command(void){
+    int i;size_t n=0;
+    if(!strcmp(Cmd_Argv(1),"end-step"))return;      /* a script's end marker, aw_batch, is a row's command too */
+    reached[0]=0;reaches++;
+    for(i=0;i<Cmd_Argc() && n<sizeof reached-1;i++){
+        snprintf(reached+n,sizeof reached-n,"%s%s",i?" ":"",Cmd_Argv(i));n=strlen(reached);
+    }
+}
+/* LINE typed and as a script's step: both reach one command, with the same line, left in `reached` ("": none reached) */
+static void reach(const char *line){
+    char first[256];int n;
+    reached[0]=0;reaches=0;typed(line);n=reaches;snprintf(first,sizeof first,"%s",reached);
+    reached[0]=0;reaches=0;scripted(line);
+    if(n>1 || reaches!=n || strcmp(first,reached)){
+        printf("%s: typed %d \"%s\", as a script's step %d \"%s\"\n",line,n,first,reaches,reached);assert(0);}
+}
+static void reaches_as(const char *line,const char *want){
+    reach(line);
+    if(strcmp(reached,want)){printf("%s reaches \"%s\", not \"%s\"\n",line,reached,want);assert(0);}
+}
+/* A row whose words begin with another row's words (combat ways, beside combat) never does what the shorter row does with
+ * the same words after it, bare, with on and with off: a route that drops the row's own word makes dbg combat ways off
+ * the line of dbg combat off, which ends the fights. Read from the catalogue, so a new row is in it with no line here. */
+static void rows_keep_their_words(const char *config){
+    static char words[500][48],handler[500][48];
+    static const char *const after[]={""," on"," off"};
+    char line[512],*a,*b;int rows=0,i,k,t,pairs=0,lines=0;
+    FILE *f;
+    snprintf(line,sizeof line,"%s/debug-commands.txt",config);f=fopen(line,"rb");assert(f);
+    while(fgets(line,sizeof line,f)){
+        if(line[0]=='#' || !(a=strchr(line,'|')) || !(b=strchr(a+1,'|')) || !strchr(b+1,'|'))continue;
+        *b=0;*strchr(b+1,'|')=0;assert(rows<500);
+        snprintf(words[rows],sizeof words[0],"%s",a+1);snprintf(handler[rows],sizeof handler[0],"%s",b+1);
+        if(!Cmd_Exists(handler[rows]))Cmd_AddCommand(handler[rows],reached_command);
+        rows++;
+    }
+    fclose(f);
+    for(i=0;i<rows;i++)for(k=0;k<rows;k++){
+        size_t n=strlen(words[k]);
+        if(strncmp(words[i],words[k],n) || words[i][n]!=' ')continue;
+        /* dbg mwscript status takes no words (its help): what follows it is no word of its own */
+        for(t=0;t<(strcmp(words[i],"mwscript status")?3:1);t++){
+            char typed_line[160],own[256];
+            snprintf(typed_line,sizeof typed_line,"dbg %s%s",words[i],after[t]);reach(typed_line);
+            if(!*reached)continue;      /* the help's and the conversation's own commands, or a word the row refuses */
+            snprintf(own,sizeof own,"%s",reached);
+            snprintf(typed_line,sizeof typed_line,"dbg %s%s",words[k],after[t]);reach(typed_line);
+            if(!strcmp(own,reached)){
+                printf("dbg %s%s and dbg %s%s both reach \"%s\"\n",words[i],after[t],words[k],after[t],own);assert(0);}
+            lines++;
+        }
+        pairs++;
+    }
+    assert(pairs>=40 && lines>=100);
+    /* the fighters' ways over a room's path grid (ARCHER-WAITS-UNDER-PLAYER-79): on and off, and not the fights' own */
+    reaches_as("dbg combat ways on","aw_combat_cmd ways on");
+    reaches_as("dbg combat ways off","aw_combat_cmd ways off");
+    reaches_as("dbg combat ways","aw_combat_cmd ways");
+    reaches_as("dbg combat off","aw_combat_cmd off");
+    printf("rows that begin with another row's words keep their own: %d pairs, %d lines\n",pairs,lines);
+}
 int main(int count,char **values){
     int i;
     assert(count>=2);
@@ -246,5 +313,6 @@ int main(int count,char **values){
         autodial_reset(1);
     }
     printf("the macros' dbg autodialogue lines start their runs: %d\n",count-2);
+    rows_keep_their_words(values[1]);
     return 0;
 }

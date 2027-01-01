@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_inspect.h"
 #include "aw_cycleitems.h"
 #include "aw_facetrack.h"
+#include "aw_arena_menu.h"
 #include "r_local.h"
 int (*aw_fx_strip_lines)(void);   /* aw_fxrow.c: the debug HUD's lines for the active effects' icons (HUD-ACTIVE-EFFECTS-ROW-64) */
 
@@ -751,6 +752,10 @@ void SCR_LoadingUpdate (void)
 
 void SCR_BeginLoadingPlaque (void)
 {
+    /* MULTIPLAYER-ARENA-DUEL-76: every accepted load begins here, before the old map is dropped and
+     * before anything of the new one is allocated; no menu frame is drawn until it stands. The menu's picture page gives
+     * its memory back now (aw_menu.c). */
+    AW_MenuArenaLeave(1);
     S_LoadingBegin();
     aw_loading_music = true;
     D_EnableBackBufferAccess();
@@ -907,6 +912,9 @@ void (*aw_view_draw)(void);
 void (*aw_msgbox_draw)(void);
 /* aw_listbox.c: puts back the view kept behind an open list box (1) instead of the modal's black. */
 int (*aw_listbox_restore)(void);
+/* aw_ui.c, NAME-ENTRY-KEYS-SLOW-LOW-FPS-79: the view behind the ship's two windows, rendered once and put back */
+void AW_StillViewKeep (void);
+int AW_StillViewRestore (void);
 
 void SCR_UpdateScreen (void)
 {
@@ -916,6 +924,7 @@ void SCR_UpdateScreen (void)
     int			vanity;
     int			bare;		/* the full view with nothing to read over it: the orbit, not a death */
     int			over_window = 0;	/* a world window is open: the messages go over it */
+    int			world_drawn = 0;	/* this frame rendered the world */
 
     if (scr_skipupdate || block_drawing)
         return;
@@ -1032,6 +1041,7 @@ void SCR_UpdateScreen (void)
         VID_LockBuffer ();
         V_RenderView ();
         VID_UnlockBuffer ();
+        world_drawn = 1;
     }
 
     D_EnableBackBufferAccess ();	// of all overlay stuff if drawing directly
@@ -1041,10 +1051,12 @@ void SCR_UpdateScreen (void)
         aw_view_overlay ();
     AW_DemoWindDraw ();
     if(AW_ModalWorldHidden()) {
-        if(!(aw_listbox_restore && aw_listbox_restore ()))
+        if(!(aw_listbox_restore && aw_listbox_restore ()) && !AW_StillViewRestore ())
             AW_UIFill(0,0,vid.width,vid.height,AW_UIColor(0,0,0));
         scr_copyeverything=true;
     }
+    else if (world_drawn)
+        AW_StillViewKeep ();
 
     if (scr_drawdialog)
     {
@@ -1145,8 +1157,10 @@ void SCR_UpdateScreen (void)
         M_Draw ();
         /* the version line with (RECORDING) / (PLAYBACK) at the top (GAME-RECORDER-61), over the windows (the
          * dialogue, the inventory, the menu), so its state and the saved file's name show while one is open
-         * (GAME-RECORDER-HOTKEY-DIALOGUE-61); not over the console (AW_RecorderLineShown) */
-        AW_RecorderDraw();
+         * (GAME-RECORDER-HOTKEY-DIALOGUE-61); not over the console (AW_RecorderLineShown), and not over the Vivec
+         * Arena's picture in a frame that shows it (MULTIPLAYER-ARENA-DUEL-76): it is back on any other page */
+        if (!AW_ArenaPageDrawn ())
+            AW_RecorderDraw();
         if (over_window && key_dest != key_console) {   /* the messages over the world window (above) */
             /* not hidden by the idle camera's full view: the window is open over it (its HUD is not drawn anyway) */
             if (!AW_PhotoModeActive() || AW_PhotoNoticeShowing())

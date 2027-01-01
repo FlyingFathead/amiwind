@@ -43,8 +43,9 @@ typedef struct surfcache_s
 	int					dlight;
 	int					size;		// including header
 	unsigned			width;
-	unsigned			height;		// DEBUG only needed for debug
-	int					mip; // integer key for the owning surface's four mips
+	int					used;		// r_framecount of its last use (SC_Wanted, d_surf.c)
+	short				mip; // integer key for the owning surface's four mips
+	short				spare;		// bytes of size its surface does not need (SC_Pack takes them back)
 	int					light;		// the placement light level it was built with (0.12)
 	int					tint;		// and the light tint (0.13)
 	struct texture_s	*texture;	// checked for animating textures
@@ -61,9 +62,7 @@ extern cvar_t	d_subdiv16;
 
 extern float	scale_for_mip;
 
-extern qboolean		d_roverwrapped;
 extern surfcache_t	*sc_rover;
-extern surfcache_t	*d_initial_rover;
 
 extern float	d_sdivzstepu, d_tdivzstepu, d_zistepu;
 extern float	d_sdivzstepv, d_tdivzstepv, d_zistepv;

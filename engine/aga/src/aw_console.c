@@ -219,6 +219,8 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
     /* dbg help here|type|win|window (DBG-HELP-WINDOW-73): the help command's word, aw_console_help here ... */
     /* dbg inventory use|equip and dbg magic select (DBG-WINDOW-KEYS-75): the word after the window's, aw_winkeys use ...
      * (its rows' words "inventory use", "inventory equip", "magic select") */
+    /* dbg combat ways on|off (ARCHER-WAITS-UNDER-PLAYER-79): aw_combat_cmd ways, a row of its own: without its word it
+     * would turn the fights off */
     /* dbg gym cast|jump|menu|ring|run|spawn|stop (DBG-SUBWORD-ROUTE-DROPPED-62): the gym command's station word; in
      * v0.0.74-dev1 the route dropped it, so dbg gym spawn mudcrab reached the gym as aw_gym mudcrab (an unknown word) */
     if((!strcmp(r->command,"aw_camera") && !strncmp(r->words,"camera ",7)) ||
@@ -226,6 +228,7 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
        (!strcmp(r->command,"aw_cam") && !strncmp(r->words,"cam ",4)) ||
        (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat hit")) ||
        (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat melee")) ||
+       (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat ways")) ||
        (!strcmp(r->command,"aw_gym") && !strncmp(r->words,"gym ",4)) ||
        (!strcmp(r->command,"aw_winkeys") && strchr(r->words,' ')) ||
        (!strcmp(r->command,"aw_console_help") && !strncmp(r->words,"help ",5))){
@@ -407,6 +410,11 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
     if(!strcmp(r->command,"aw_goto") && !strcmp(r->words,"goto waypoint")){
         if(used+10>capacity)return 0;
         strcpy(out+used," waypoint");used+=9;
+    }
+    /* dbg goto roads [...] (WALK-STUCK-NEAREST-ROAD-77): the goto command's settings of its plans over the roads, the same */
+    if(!strcmp(r->command,"aw_goto") && !strcmp(r->words,"goto roads")){
+        if(used+7>capacity)return 0;
+        strcpy(out+used," roads");used+=6;
     }
     /* dbg date (LORE-DATE-FORMAT-62): the clock command's date report, no resident command of its own */
     if(!strcmp(r->command,"aw_set_time") && !strcmp(r->words,"date")){

@@ -14,6 +14,7 @@ _Last updated with AmiWind v0.0.78 (31 December 2026)._
 - [More Fast RAM: the memory settings that exist today](#more-fast-ram-the-memory-settings-that-exist-today)
   - [Extra RAM is used automatically](#extra-ram-is-used-automatically)
   - [The settings](#the-settings)
+  - [Start arguments](#start-arguments)
 - [Disk buffers and RAM disks](#disk-buffers-and-ram-disks)
 - [A cache test plan](#a-cache-test-plan)
 - [Compatibility roadmap](#compatibility-roadmap)
@@ -266,7 +267,7 @@ These are in the engine now ([CHIM engine](chim/ENGINE.md), [memory guide](chim/
 | --- | --- | --- |
 | `-chimcache KIB` (start argument) | Extra Fast RAM for CHIM's cache, by hand: an exterior's shared models and textures stay in memory across map changes instead of being read again (a room's are freed when it is left). Taken once at start; if the memory is not there, the console says so and the standard budget is used. Given, it replaces the automatic size (`-chimcache 0`: no cache bank at all). | automatic |
 | `aw_autoram` (Options > Video > Extra RAM, saved) | 1: free Fast RAM beyond the margin becomes CHIM's cache at the next start; 0: the standard memory always. | 1 |
-| `-heapmb N` (start argument) | The game heap in MiB for this start (1 to 2047), used as asked. | automatic: 11 (the built size), up to 24 with plenty of Fast RAM |
+| `-heapmb N` (start argument) | The game heap in MiB for this start (6 to 2047), used as asked. | automatic: 11 (the built size), up to 24 with plenty of Fast RAM |
 | `chim prefetch 0` / `1` (console, not saved) | 1: read the cells ahead into spare Fast RAM and keep the world index there (only with extra RAM); 0: every read from the disk, the first method. `chim prefetch` alone prints what it did. | 1 |
 | `chim prefetch mib N` / `kib N` | The most it reads ahead, in MiB (also at most a quarter of CHIM's cache); how much it reads per frame, in KiB (one 32 KiB block at least), only in frames where nothing else is read. | 24 / 32 |
 | `chim spikes MS` (console) | Prints one console line for every frame of MS milliseconds or more, naming what ran in it (map start, index, ring prime, reads, sounds); `chim spikes report` sums them. Each line, and every frame of half a second or more (a "Long frame" line, printed even with spikes off; a run of slow frames prints its first frame in full, then one summary line every 5 seconds and one when it ends), also shows the frame's disk, screen copy and buffer swap waits ([frame waits](performance/FRAME-WAITS.md)); `chim zone` prints the engine's small memory zone. For measurements. | 0 (off) |
@@ -275,6 +276,27 @@ These are in the engine now ([CHIM engine](chim/ENGINE.md), [memory guide](chim/
 | `chim_prefetch_room` | Prefetch only into free memory, so it never pushes out what is in use. | 1 |
 
 The chunk and model cache evicts what was used longest ago (LRU), and loading has a per-frame budget.
+
+### Start arguments
+
+A start argument goes behind the program's name on the line that starts the game from a shell: `SYS:AmiWind -heapmb 20`. In
+the disk's `S:startup-sequence` the lines are `SYS:AmiWind` and, on a disk with a 68060 program, `SYS:AmiWind060`. These four
+are taken, and no others:
+
+| Argument | What it does |
+|---|---|
+| `-heapmb N` | The game heap in MiB, 6 to 2047, in place of the size the game chooses by itself. The game does not start when that much is not free. |
+| `-surfcachesize N` | The cache of lit surfaces in KB, 512 to 16384 (built: 2048). When that much is not free, the built size is used, and 512 KB when that is not free either; the console names the size. |
+| `-chimcache N` | The cache beside the heap in KiB, 256 to 1048576; `0` turns it off. |
+| `-awserial` | The debug output on the serial port, from the start, in a build made with serial debug output (the released ones are). |
+
+The console then shows a line that begins with `Start options:`, so you can see that they arrived. A line that holds any other
+word, or an option without its number, is not used at all, and the shell and the console say why.
+
+**They work since v0.0.79-dev3.** Every earlier version ignored them without a word
+([ENGINE-ARGS-32](bugs/ENGINE-ARGS-32.md)). So look at scripts of your own that have carried one of these for a while: it starts
+to count now. And a comparison made with `-heapmb`, `-chimcache` or `-surfcachesize` on an earlier version compared the same
+settings twice. A start from a Workbench icon takes no arguments.
 
 On a machine with a lot of Fast RAM, for example an accelerator with 128 or 256 MiB, the cache is now sized by
 itself; `-chimcache` and `-heapmb 32` remain for comparisons, and the interesting part is how the numbers compare

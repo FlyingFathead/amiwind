@@ -1093,6 +1093,15 @@ int main(void){
         aw_combat_player_preset=&shieldp;
         run("+aw_alt");assert(AW_CombatGuarding() && aw_combat_guard_marker() && aw_combat_buttons(3)==2);  /* attack masked */
         run("-aw_alt");assert(!AW_CombatGuarding() && aw_combat_buttons(3)==3);
+        {   /* FIGHT-WAITS-BLOCK-WITH-FISTS-79: the same answer without the button; bare hands and two hands on a weapon raise
+             * nothing, and no swing is masked for them */
+            int was=shieldp.weapon;extern int AW_CombatGuardReady(void);
+            assert(AW_CombatGuardReady());
+            shieldp.weapon=0;run("+aw_alt");assert(!AW_CombatGuardReady() && !AW_CombatGuarding() && aw_combat_buttons(3)==3);
+            run("-aw_alt");shieldp.weapon=3;run("+aw_alt");
+            assert(!AW_CombatGuardReady() && !AW_CombatGuarding() && aw_combat_buttons(3)==3);run("-aw_alt");
+            shieldp.weapon=was;assert(AW_CombatGuardReady());
+        }
         assert(AW_CombatActorLoad("mevil molor",&brute));
         brute.skills[AW_SK_BLUNT]=100;brute.health=brute.health_max=100000;
         p->v.health=100000;p->v.angles[1]=180;                  /* facing the attacker on -X */

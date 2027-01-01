@@ -93,11 +93,16 @@ import struct
 # take a packed file's true bytes through aw_brush_stream_read when it is set, before their own seek and read. Checked
 # item by item against the base (brush_edge_items): the same 29 allocation calls, no edge, surface or edge-cache line,
 # table or size changes, so the packed-edge allocation is unchanged. Before: brush_edge_digest da54b0fe...
+# Re-pinned 2027-01-01 for PRISON-SHIP-RENDER-COST-56 (r_draw.c): a face that leaves the clipper with no edge is counted
+# while dbg rcount 5 is on (aw_faceuse.h AW_FACE_OFF); no edge-cache line, table or allocation changes.
+# Re-pinned 2027-01-01 for PRISON-SHIP-RENDER-COST-56 (r_draw.c): a face with no edge record is no longer put on the
+# surface list (r_edgemade). The cache's own lines (the offsets kept, the fully clipped mark, the test of whose edge it
+# is) and every table and allocation are unchanged.
 MODEL_C_WHOLE_SHA256='ea4aab42f3086311b07b65e12690c43f9291c81da4a251ce73d6ee3f449bf38f'
 SOURCE_HASHES={
     'model.c':'75622a72eaa447818888d3663b7a1612f217866aaffbf1d679e39abac383c43e',   # brush_edge_digest
     'model.h':'34d8a139baba066b2d775a591b35fc4cd1e8a7326d34ca7759d036a1654244f8',
-    'r_draw.c':'44d2522072ba7b3b5ea31ec5f1c327b4066247cbb307a61bc534272f4dae6045',
+    'r_draw.c':'f10437698d1e504b19147bdcd9c85bb4ce4d3f76ced705d165964fdd54adc8c7',
     'asm_draw.h':'15dafafe33898852972379fc48524346c287a342ba95f17c01becdc75926eba1',
 }
 

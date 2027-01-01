@@ -107,7 +107,7 @@ static union
 surfcache_t *D_CacheSurface (msurface_t *surface, int miplevel)
 {
 	(void)surface; (void)miplevel;
-	tile.s.width = tile.s.height = 16;
+	tile.s.width = 16;
 	memset (tile.s.data, TEXEL, 16*16);
 	return &tile.s;
 }

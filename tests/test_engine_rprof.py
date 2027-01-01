@@ -82,7 +82,7 @@ class RProfContractTests(unittest.TestCase):
         rows = [line.split('|') for line in (ROOT / 'config' / 'debug-commands.txt').read_text().splitlines()]
         rcount = [row for row in rows if row[:3] == ['DIAGNOSTICS', 'rcount', 'aw_rcount']]
         self.assertEqual(len(rcount), 1)
-        self.assertIn('[0/1/2/3/4]', rcount[0][3])
+        self.assertIn('[0/1/2/3/4/5]', rcount[0][3])
         self.assertNotIn('aw_rprof', [row[2] for row in rows if len(row) > 2])
         page = (ROOT / 'docs' / 'performance' / 'RENDERER-COUNTERS.md').read_text(encoding='utf-8')
         self.assertIn('## The brush-model profile (`dbg rcount 3`)', page)

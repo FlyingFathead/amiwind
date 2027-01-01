@@ -1,0 +1,35 @@
+#% macro 1
+#% what: One round over the three thugs' bodies in the Black Shalk Cornerclub: each one whose gear is not carried yet is searched and disposed of; a body under another is left to the next round
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217852 object "urven davor"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217853 object "ethys savil"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217854 object "favel gobor"
+#% expect: health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# Called three times by quests/main/seg_huleeya_gear. What a body alone carries tells whether it has been searched: the steel
+# shortsword (Urven Davor), the steel tanto (Ethys Savil), the shirt common_shirt_02_hh (Favel Gobor). A search that
+# finds another body in the way ends FAILED by itself after its tries and is no stop: the round goes on to the next body.
+if item "steel shortsword" < 1
+dbg npcloot 217852 dispose
+waitfor line "dbg npcloot: at map" timeout 120
+sleep 1
+end
+if item "steel tanto" < 1
+dbg npcloot 217853 dispose
+waitfor line "dbg npcloot: at map" timeout 120
+sleep 1
+end
+if item common_shirt_02_hh < 1
+dbg npcloot 217854 dispose
+waitfor line "dbg npcloot: at map" timeout 120
+sleep 1
+end
+assert health > 0

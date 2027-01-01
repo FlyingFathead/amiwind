@@ -1,0 +1,36 @@
+#% macro 1
+#% what: The armour bought from Arrille put on with the inventory window's own keys, the armour rating of the inventory window read before and after, the pieces worn and Block printed
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% expect: map tradehouse; item imperial_chain_cuirass = 1; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage armourwear of quests/main/from_tax_gold_to_armour: every piece armourbuy
+# bought put on, the armour rating the inventory window shows before and after, and Block, which decides how often the
+# shield stops a blow (this character 35). The silver war axe is one-handed, so the shield goes on beside it. dbg condition
+# prints every piece worn with its condition.
+echo ladder armourwear: the armour bought put on with the inventory window's own keys, the armour rating read before and after
+dbg logtofile armour-wear
+assert map tradehouse
+call quests/main/seg_armour_rating armour-before
+call quests/main/seg_wear_bought imperial_chain_cuirass
+call quests/main/seg_wear_bought iron_shield
+call quests/main/seg_wear_bought imperial_chain_coif_helm
+call quests/main/seg_wear_bought "chitin boots"
+call quests/main/seg_wear_bought "chitin pauldron - left"
+call quests/main/seg_wear_bought "chitin pauldron - right"
+call quests/main/seg_wear_bought "chitin guantlet - left"
+call quests/main/seg_wear_bought "chitin guantlet - right"
+call quests/main/seg_armour_rating armour-after
+dbg condition
+waitfor line "Condition: cuirass imperial_chain_cuirass " timeout 10
+player->getblock
+waitfor line "getblock -> " timeout 10
+assert health > 0

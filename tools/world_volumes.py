@@ -288,13 +288,16 @@ def write_boot_partition(xdftool, part, boot, mib, volume='AMIWIND', made=None, 
     busiest first (tools/ffs_chains.py, IMAGE-LOADS-SLOWER-66: xdftool puts each new entry at the head of its chain, so
     the folders made before their parent's files ended at the tail; no block moves). A partition with the same inputs
     as one an earlier build wrote is taken from the partition cache instead (tools/partition_cache.py; MADE: a list
-    given 'cache take' or 'write', partition_cache.reuse_or_write)."""
+    given 'cache take' or 'write', partition_cache.reuse_or_write). The files of a crowded folder go into its
+    subfolders when the payload carries the list of them (tools/disk_folders.py, id1/file-folders.txt)."""
+    import disk_folders
     import ffs_write
     import partition_cache
     ops = ffs_write.tree_ops(boot)
     if boot_world is not None:
         from chim.single_volume import add_world_ops
         ops = add_world_ops(ops, boot_world)
+    ops = disk_folders.split_ops(ops, disk_folders.staged_rows(boot))
 
     def write():
         receipt = ffs_write.write_volume(xdftool, part, mib, volume, ops, boot=True)
@@ -358,11 +361,12 @@ def assemble_drives(rdbtool, plans, out, boot_part, boot_files, jobs=1, images=N
     holds planned partitions), read it back (verify_combined, which also refuses a drive whose partition table
     would not start it as planned: require_boot_order) and gate it as written (require_mountable,
     require_disk_layout). A written partition whose size differs from its plan stops the build.
-    Every partition gets the buffers its longest name lookup needs, in the partition table (tools/ffs_chains.py
-    buffer_plan, BUILD-HDF-BUFFERS-32: rdbtool's default was 30 for every partition); the readback checks them.
+    Every partition gets the buffers its longest name lookup needs, and at least the 160 the lists of the files' blocks
+    need, in the partition table (tools/ffs_chains.py buffer_plan, BUILD-HDF-BUFFERS-32: rdbtool's default was 30 for
+    every partition); the readback checks them.
     Returns (partition receipts, drive receipts, disk_layout)."""
     import subprocess
-    from ffs_chains import buffer_plan
+    from ffs_chains import BUFFER_BYTES, buffer_plan
     run = run or (lambda command: subprocess.run(list(map(str, command)), check=True))
     out = Path(out)
     layout, drive_receipts, disk_layout = [], [], []
@@ -386,9 +390,11 @@ def assemble_drives(rdbtool, plans, out, boot_part, boot_files, jobs=1, images=N
                 raise ValueError('Partition %s is %d bytes, planned %d'
                                  % (member['partition'], source.stat().st_size, member['bytes']))
             lookups = buffers[member['partition']] = buffer_plan(source)
-            print('Image: partition %s buffers %d (set by %s; BUILD-HDF-BUFFERS-32): its longest name lookup reads %d '
+            print('Image: partition %s buffers %d (%d bytes of Fast RAM; set by %s; BUILD-HDF-BUFFERS-32): its longest name '
+                  'lookup reads %d '
                   'header blocks (%s), median %d, 95 %% %d; %d of %d files fit'
-                  % (member['partition'], lookups['buffers'], lookups['sized'], lookups['longest'],
+                  % (member['partition'], lookups['buffers'], lookups['buffers'] * BUFFER_BYTES, lookups['sized'],
+                     lookups['longest'],
                      lookups['longest_file'], lookups['median'], lookups['p95'], lookups['fit'], lookups['files']),
                   flush=True)
             command += ['+', 'addimg', source] + options + ['num_buffer=%d' % lookups['buffers']]
@@ -771,8 +777,8 @@ def require_partition_table(hdf, table, planned):
 
 def _verify_task(task):
     """Worker: one partition's header check (files=None) or the readback of a
-    slice of its files. Returns the partition geometry, or the first file with
-    the highest end offset in the slice (files in order, strictly greater)."""
+    slice of its files, each at its path on the disk ('disk', tools/disk_folders.py, else 'path'). Returns the
+    partition geometry, or the first file with the highest end offset in the slice (files in order, strictly greater)."""
     hdf, name, files = task
     from amitools.fs.blkdev.BlkDevFactory import BlkDevFactory
     from amitools.fs.ADFSVolume import ADFSVolume
@@ -791,10 +797,11 @@ def _verify_task(task):
                         boot_priority=device.part_blk.dos_env.boot_pri,rdb_flags=device.part_blk.flags)
         highest=0;highest_file=None
         for entry in files:
-            data=volume.read_file(FSString(entry['path']))
+            written=FSString(entry.get('disk') or entry['path'])
+            data=volume.read_file(written)
             if len(data)!=entry['bytes'] or hashlib.sha256(data).hexdigest()!=entry['sha256']:
                 raise ValueError('Final HDF readback mismatch: '+entry['path'])
-            node=volume.get_file_path_name(FSString(entry['path']))
+            node=volume.get_file_path_name(written)
             end=(device.blk_off+max(node.get_block_nums())+1)*device.block_bytes
             if end>highest:highest=end;highest_file=entry['path']
         return highest,highest_file

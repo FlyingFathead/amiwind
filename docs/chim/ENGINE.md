@@ -1,6 +1,6 @@
 # CHIM engine: shared models, chunk placements and the ring loader
 
-_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -316,15 +316,18 @@ requirement](../WORLD_STREAMER.md#memory-placement-requirement)):
   handle opens only while the largest free Fast RAM block is at least 512 KiB
   (its 16 KiB read buffer comes from a 32,760-byte block of the C library's
   allocator). `4` or less keeps one handle to a file.
-- **Seeks to the same place.** The engine's C library drops its 16 KiB read
-  buffer and asks the file system on every seek, a seek to the place the
-  stream already stands at included (a streamed model's next lump, a
-  texture's pixels after its header). With `aw_seek_same 1` (the default)
-  such a seek on a stream opened for reading only is kept: the read goes on
-  from the buffer. A stream at its end, with an error or with a pushed-back
-  byte, and every other seek, go to the library as before. The console
-  states, when a scene is ready, how many seeks went to the file system and
-  how many were kept since the last one. `0` passes every seek on.
+- **Seeks to the same place.** The engine's C library can drop its 16 KiB
+  read buffer and ask the file system on a seek to the place the stream
+  already stands at (a streamed model's next lump, a texture's pixels after
+  its header). With `aw_seek_same 1` (the default) such a seek on a stream
+  opened for reading only is kept, and since v0.0.79 a seek to any place the
+  buffer holds: the read goes on from the buffer. A seek elsewhere starts at
+  the place's sector, so the buffer is filled by one disk command
+  ([One disk command for one fill](../STORAGE.md#one-disk-command-for-one-fill)).
+  A stream with an error or a pushed-back byte, and a seek from the current
+  place or from the file's end, go to the library. The console states, when a
+  scene is ready, how many seeks went to the file system and how many were
+  kept since the last one. `0` passes every seek on.
 - **Cache banks (automatic).** At start-up the free Fast RAM beyond a margin
   (2 MiB plus an eighth of all Fast RAM) is taken as one or more banks that
   survive map changes, largest free block first, each under 2 GiB

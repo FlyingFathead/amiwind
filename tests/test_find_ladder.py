@@ -355,7 +355,7 @@ class SendCheck(unittest.TestCase):
         self.assertIn('focus=focus_on_target(p,&name,&opening);', gate)   # the face's own reading
 
     def test_a_dropped_key_ends_refused_before_any_change_is_watched(self):
-        used = function(self.glue, 'static void used_frame(edict_t *p){')
+        used = function(self.glue, 'static void used_frame(edict_t *p,usercmd_t *cmd){')
         self.assertIn('if(ix.send_refused){', used)
         self.assertLess(used.index('if(ix.send_refused){'), used.index('if(host_framecount<ix.used_frame+2)return;'))
         self.assertLess(used.index('if(ix.send_refused){'), used.index('look(&now);'))
@@ -367,7 +367,7 @@ class Proof(unittest.TestCase):
     VERIFIED is the target's own result, never a change that could be another's."""
     def setUp(self):
         self.glue = uncommented(code('aw_interact.c'))
-        self.used = function(self.glue, 'static void used_frame(edict_t *p){')
+        self.used = function(self.glue, 'static void used_frame(edict_t *p,usercmd_t *cmd){')
 
     def test_one_line_a_use_before_its_done_line(self):
         finish = function(self.glue, 'static void finish(const char *outcome,const char *detail){')
@@ -465,7 +465,7 @@ class GymBox(unittest.TestCase):
         self.assertIn('s->gym=ix.gym && AW_GymBoxNow(&g);', look)
         now = function(self.gym, 'int AW_GymBoxNow(aw_gym_box_now_t *out){')
         self.assertIn('out->opens=box.opens;out->tokens=box.tokens;out->carried=(long)AW_StateGet(&aw_state,AW_ITEM,id);', now)
-        used = function(self.glue, 'static void used_frame(edict_t *p){')
+        used = function(self.glue, 'static void used_frame(edict_t *p,usercmd_t *cmd){')
         self.assertIn('!(ix.bits&AW_IX_DOOR_USED) && !now.gym) ||', used)
         over = used.index('if(ix.before.gym && !now.gym){fail("interrupted",')
         self.assertLess(over, used.index('ix.bits|=AW_InteractChanges('))

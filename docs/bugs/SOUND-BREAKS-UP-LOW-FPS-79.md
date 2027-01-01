@@ -134,6 +134,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 
 Related bugs in other categories:
 
+- [CAPTION-ENDS-BEFORE-LATE-VOICE-79](CAPTION-ENDS-BEFORE-LATE-VOICE-79.md): After one long frame the caption of a spoken line can disappear a moment before the voice ends
 - [PRISON-SHIP-RENDER-COST-56](PRISON-SHIP-RENDER-COST-56.md): The prison ship's hold draws slower than the Vivec Arena Pit: frame rate dips in the opening room
 
 <!-- END GENERATED CATEGORY -->

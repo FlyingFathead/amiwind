@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 11 December 2026, in v0.0.73-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev2 (5 releases); the last look: first noticed, 11 December 2026. |
+| Status | Open, since 11 December 2026, in v0.0.73-dev2 |
+| Last checked | 1 January 2027 01:29 UTC, in v0.0.79-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 1 January 2027, in v0.0.79-dev1. |
 | Filed | By a worker, on 11 December 2026 at 03:45 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
 | Where | Seyda Neen, with the inventory open on the Weapons tab, after the census quick start |
@@ -26,6 +26,25 @@
 | Platform or emulator | emulator |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-11 | v0.0.73-dev2 | noticed | v0.0.73-dev2 | `seyda` (exterior, the base game) | cell Seyda Neen, after the census quick start; no HUD in the picture and no position line in the session; from a session report | - | test | - |
+| 2026-12-11T03:45Z | v0.0.73-dev3 | filed | - | - | - | - | a worker | - |
+| 2027-01-01 03:29 +0200 | v0.0.79-dev1 | seen again | - | `balmora` (exterior, the base game) | global -21246 -18137 1151; local -191 -1462 287; facing S 173, tilt P:11; cell -3,-3; from a session report | - | - | Seen once more in v0.0.79-dev1, with another file: one frame of about 7.3 seconds at the first greeting of a walk through Balmora, 7.1 seconds of it while the table of voices was read. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev2
+- 2027-01-01 03:29 +0200: seen again in v0.0.79-dev1: Seen once more in v0.0.79-dev1, with another file: one frame of about 7.3 seconds at the first greeting of a walk through Balmora, 7.1 seconds of it while the table of voices was read.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

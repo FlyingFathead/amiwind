@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.78-dev4 (30 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -632,7 +632,10 @@ individual disk operations can still exceed a playback deadline.
 
 `soundinfo` also prints the live sound channels (sample name, emitter gain,
 left/right volume and playback position), plus the loading-music flag. This helps
-separate a missing loop from a quiet or distant one. Ship waves now use the
+separate a missing loop from a quiet or distant one. Its `mixer:` line says how far
+ahead the sound is prepared and how often a mix came too late, its `effects:` line whether
+short sounds join that (`dbg prompteffects`) and how near to the playing place they were written
+([AUDIO.md](AUDIO.md#how-far-ahead-the-sound-is-prepared-v0079)). Ship waves now use the
 converted source gain; the earlier extra 5 dB reduction is removed.
 
 ## Dialogue, target names and time

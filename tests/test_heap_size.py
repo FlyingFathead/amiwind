@@ -443,7 +443,10 @@ class StartArgumentTests(unittest.TestCase):
     def run_parser(self, *args):
         text = (ROOT / 'engine/aga/src/sys_amiga.c').read_text(encoding='utf-8')
         body = re.search(r'static int Sys_HeapArgument\(int argc, char \*\*argv\) \{.*?\n\}\n', text, re.S).group(0)
-        harness = ('#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n'
+        quakedef = (ROOT / 'engine/aga/src/quakedef.h').read_text(encoding='utf-8', errors='replace')
+        bound = (re.search(r'^#define\s+MINIMUM_MEMORY\s.*$', quakedef, re.M).group(0) + '\n' +
+                 re.search(r'^#define AW_HEAP_LEAST_MB .*$', text, re.M).group(0) + '\n')
+        harness = ('#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n' + bound +
                    'static void PutStr(const char *s){fputs(s,stdout);}\n' + body +
                    'int main(int argc,char **argv){printf("heap %d\\n",Sys_HeapArgument(argc,argv));return 0;}\n')
         with tempfile.TemporaryDirectory() as tmp:
@@ -455,12 +458,13 @@ class StartArgumentTests(unittest.TestCase):
 
     def test_the_start_argument_is_used_as_asked(self):
         self.assertIn('heap 0', self.run_parser())
+        self.assertIn('heap 6', self.run_parser('-heapmb', '6'))     # the smallest that Host_Init starts with (MINIMUM_MEMORY)
         self.assertIn('heap 12', self.run_parser('-heapmb', '12'))
         self.assertIn('heap 64', self.run_parser('+map', 'prison', '-heapmb', '64'))
         self.assertIn('heap 2047', self.run_parser('-heapmb', '2047'))
 
     def test_a_bad_start_argument_falls_back_to_the_built_size(self):
-        for value in ('0', '2048', '12x', 'big', '99999999999'):
+        for value in ('0', '1', '5', '2048', '12x', 'big', '99999999999'):
             out = self.run_parser('-heapmb', value)
             self.assertIn('heap 0', out)
             self.assertIn('-heapmb takes a whole number', out)

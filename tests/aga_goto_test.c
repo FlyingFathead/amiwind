@@ -1600,6 +1600,18 @@ static void change_checks(void){
     assert(bits==AW_IX_CLOSED && !strcmp(AW_InteractOutcome(bits),"door closed"));
     b.door=-1;n.door=1;assert(!AW_InteractChanges(&b,&n));
     b.door=1;assert(!AW_InteractChanges(&b,&n));b.door=n.door=0;assert(!AW_InteractChanges(&b,&n));   /* as it was */
+    /* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: a leaf that turns, or is held part way, is neither: no change until it rests
+     * (seen: "door opened" told with the leaf held against the player at the start of its turn) */
+    assert(AW_InteractLeaf(0,0)==AW_IX_LEAF_SHUT && AW_InteractLeaf(.5f,0)==AW_IX_LEAF_SHUT);
+    assert(AW_InteractLeaf(90,0)==AW_IX_LEAF_OPEN && AW_InteractLeaf(89.5f,0)==AW_IX_LEAF_OPEN);
+    assert(AW_InteractLeaf(.6f,0)==AW_IX_LEAF_PART && AW_InteractLeaf(89.4f,0)==AW_IX_LEAF_PART);
+    assert(AW_InteractLeaf(0,1)==AW_IX_LEAF_PART && AW_InteractLeaf(90,-1)==AW_IX_LEAF_PART);   /* at its turn's start */
+    assert(AW_InteractLeaf(13.5f,1)==AW_IX_LEAF_PART && AW_InteractLeaf(76.5f,-1)==AW_IX_LEAF_PART);
+    b.door=AW_IX_LEAF_SHUT;n.door=AW_IX_LEAF_PART;assert(!AW_InteractChanges(&b,&n));
+    b.door=AW_IX_LEAF_OPEN;assert(!AW_InteractChanges(&b,&n));b.door=AW_IX_LEAF_PART;assert(!AW_InteractChanges(&b,&n));
+    n.door=AW_IX_LEAF_OPEN;assert(AW_InteractChanges(&b,&n)==AW_IX_OPENED);   /* used while it stood part way */
+    n.door=AW_IX_LEAF_SHUT;assert(AW_InteractChanges(&b,&n)==AW_IX_CLOSED);
+    b.door=AW_IX_LEAF_NONE;n.door=AW_IX_LEAF_PART;assert(!AW_InteractChanges(&b,&n));
     /* a load in progress: nothing yet */
     b=seen(AW_IX_SCREEN_GAME,"seyda-chim",-1,0,0,-1);
     n=b;n.scene=AW_InteractHash("bmcaius");n.loading=1;assert(!AW_InteractChanges(&b,&n));
@@ -2643,6 +2655,13 @@ static void proof_checks(void){
     b.door=1;n.door=0;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_VERIFIED && !strcmp(why,"it stands closed now, was open"));
     n.door=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED && strstr(why,"did not move"));
     n.door=-1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED);
+    /* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: its leaf part way proves nothing, and the reason says how far it is */
+    b.door=AW_IX_LEAF_SHUT;n.door=AW_IX_LEAF_PART;n.degrees=13;n.held=1;
+    assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED &&
+           !strcmp(why,"its leaf is at 13 of 90 degrees, held against the player, not at rest open or shut"));
+    n.held=0;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED && !strcmp(why,"its leaf is at 13 of 90 degrees, not at rest open or shut"));
+    b.door=AW_IX_LEAF_PART;n.door=AW_IX_LEAF_OPEN;
+    assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_VERIFIED && !strcmp(why,"it stands open now, was part way"));
     BOTH();n.scene=8;n.by_it=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_VERIFIED);
     n.by_it=0;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED && strstr(why,"not by this door"));
     b.door=0;n.door=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED);

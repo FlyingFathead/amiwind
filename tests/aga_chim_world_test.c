@@ -2060,6 +2060,7 @@ static void roomtrack(void){
  * ChimRoom_Hide): the plain box (reference 1002) leaves the room, not solid
  * and its efrags gone, only once; a reference with a cut piece's bits matches
  * its source; Enable brings it back solid; another reference changes nothing. */
+int ChimRoom_RefLight(unsigned reference);
 static void roomtake(void){
     int before;
     reset_engine();Chim_Init();
@@ -2078,10 +2079,15 @@ static void roomtake(void){
      * (2^22 + 1003); the use table and the object state name it by its stable id (2^20 + 1003): both forms find it,
      * the base game's own 1003 does not */
     assert(ChimRoom_Has((1u<<20)|1003)==1 && ChimRoom_Has((1u<<22)|1003)==1 && ChimRoom_Has(1003)==0);
+    /* MIST-STATIC-WHITE-SCREEN-79: a placement's own light level by its reference, in either form; none for a placement
+     * without one, another reference, no reference and (below) no room */
+    assert(ChimRoom_RefLight(1002)==25 && ChimRoom_RefLight((1u<<20)|1003)==76 && ChimRoom_RefLight((1u<<22)|1003)==76);
+    assert(!ChimRoom_RefLight(1001) && !ChimRoom_RefLight(1003) && !ChimRoom_RefLight(4242) && !ChimRoom_RefLight(0));
     assert(door_solid(-100,60) && ChimRoom_Hide((1u<<20)|1003,1)==1 && !door_solid(-100,60));
     assert(ChimRoom_Hide((1u<<22)|1003,0)==1 && door_solid(-100,60));
     end_map();
     assert(ChimRoom_Hide(1002,1)==0);               /* no room */
+    assert(ChimRoom_RefLight(1002)==0);
     printf("roomtake ok%c",10);
 }
 

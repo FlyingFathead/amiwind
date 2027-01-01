@@ -3,6 +3,7 @@
 #include <string.h>
 #include "aw_skel.h"
 #include "aw_skel16.h"
+#include "aw_posegrid.h"
 
 static unsigned U16 (const unsigned char *p) {return (unsigned)p[0] << 8 | p[1];}
 static unsigned long U32 (const unsigned char *p)
@@ -579,6 +580,106 @@ void AW_SkelPoseVerts16 (const unsigned char *verts, const unsigned char *normal
 		out->lightnormalindex = normals[v * normal_stride];
 		out->pad = 0;
 	}
+}
+
+/* DEAD-CREATURES-PRESSED-FLAT-79 (aw_posegrid.h): the box of a pose before its rounding. The transform is
+ * AW_SkelPoseVerts' own; the folded matrices are on the stack here (3 KB), so the method adds no static memory. */
+void AW_SkelPoseRange (const unsigned char *verts, int n, float rest_scale, const float world[][3][4],
+	const float origin[3], const float scale[3], int head, float lo[3], float hi[3])
+{
+	float			folded[AW_SKEL_MAX_BONES][3][4], inv[3];
+	unsigned char	ready[AW_SKEL_MAX_BONES];
+	float			l0 = 1e9f, l1 = 1e9f, l2 = 1e9f, h0 = -1e9f, h1 = -1e9f, h2 = -1e9f;
+	int				j, k;
+	for (k=0 ; k<3 ; k++)
+		inv[k] = 1.0f / scale[k];
+	memset (ready, 0, sizeof(ready));
+	for ( ; n>0 ; n--, verts += AW_SKEL_VERT_BYTES)
+	{
+		int		i = verts[0], second = verts[1] != AW_SKEL_NONE && verts[2] ? verts[1] : -1;
+		float	x, y, z, a0, a1, a2;
+		if (i == head && second < 0)
+			continue;			/* AW_RigidHeadVert */
+		for (;;)
+		{
+			if (!ready[i])
+			{
+				for (k=0 ; k<3 ; k++)
+				{
+					for (j=0 ; j<3 ; j++)
+						folded[i][k][j] = world[i][k][j] * rest_scale * inv[k];
+					folded[i][k][3] = (world[i][k][3] - origin[k]) * inv[k];
+				}
+				ready[i] = 1;
+			}
+			if (second < 0 || i == second)
+				break;
+			i = second;
+		}
+		x = (float)SKEL_I16 (verts + 4); y = (float)SKEL_I16 (verts + 6); z = (float)SKEL_I16 (verts + 8);
+		{
+			const float (*m)[4] = (const float (*)[4])folded[verts[0]];
+			a0 = m[0][0]*x + m[0][1]*y + m[0][2]*z + m[0][3];
+			a1 = m[1][0]*x + m[1][1]*y + m[1][2]*z + m[1][3];
+			a2 = m[2][0]*x + m[2][1]*y + m[2][2]*z + m[2][3];
+		}
+		if (second >= 0)
+		{
+			const float (*m)[4] = (const float (*)[4])folded[second];
+			float w = (float)verts[2] * (1.0f / 255.0f);
+			x = (float)SKEL_I16 (verts + 10); y = (float)SKEL_I16 (verts + 12); z = (float)SKEL_I16 (verts + 14);
+			a0 += (m[0][0]*x + m[0][1]*y + m[0][2]*z + m[0][3] - a0) * w;
+			a1 += (m[1][0]*x + m[1][1]*y + m[1][2]*z + m[1][3] - a1) * w;
+			a2 += (m[2][0]*x + m[2][1]*y + m[2][2]*z + m[2][3] - a2) * w;
+		}
+		if (a0 < l0) l0 = a0;
+		if (a0 > h0) h0 = a0;
+		if (a1 < l1) l1 = a1;
+		if (a1 > h1) h1 = a1;
+		if (a2 < l2) l2 = a2;
+		if (a2 > h2) h2 = a2;
+	}
+	lo[0] = l0; lo[1] = l1; lo[2] = l2;
+	hi[0] = h0; hi[1] = h1; hi[2] = h2;
+}
+
+/* An axis whose points all round onto the model's 0..255 keeps the model's grid. Another starts on a whole step of its
+ * own at or below the pose's lowest point, so at most 254 steps of the pose and one of the start lie in the 255; its step
+ * is the model's while the pose is no longer than that, else the next quarter of a model step that holds it. */
+int AW_PoseGridFit (const float lo[3], const float hi[3], float edge, aw_posegrid_t *g)
+{
+	int k;
+	g->own = 0;
+	for (k=0 ; k<3 ; k++)
+	{
+		float span = hi[k] - lo[k], step = 1.0f, origin = 0.0f;
+		if (span >= 0 && (lo[k] < -edge || hi[k] > 255.0f + edge))
+		{
+			if (span > 254.0f)
+				step = (float)ceil (span * (4.0f / 254.0f)) * 0.25f;
+			origin = (float)floor (lo[k] / step) * step;
+			g->own = 1;
+		}
+		g->step[k] = step;
+		g->origin[k] = origin;
+	}
+	return g->own;
+}
+
+int AW_PoseGridOf (aw_skel_block_t *block, int n, const float world[][3][4], int head, float edge, aw_posegrid_t *g)
+{
+	float	lo[3], hi[3];
+	int		k;
+	AW_SkelPoseRange (block->data, n, block->rest_scale, world, block->pose_origin, block->pose_step, head, lo,
+		hi);
+	if (!AW_PoseGridFit (lo, hi, edge, g))
+		return 0;
+	for (k=0 ; k<3 ; k++)
+	{
+		block->pose_origin[k] += g->origin[k] * block->pose_step[k];
+		block->pose_step[k] *= g->step[k];
+	}
+	return 1;
 }
 
 /* the STILL bones' local transforms of the table last posed, keyed by its bones' base keys and kinds themselves (a

@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -68,15 +68,37 @@ quit the current game, warning that unsaved progress will be lost, and on Yes
 leaves for the title menu; New Game asks whether to start a new game and lose the
 current one; loading a saved game asks whether to load it and lose the current
 game. The title menu keeps its own rows and questions: New game, Load game,
-Options, Credits, a greyed Extras row, and Exit game as the bottom row (since
-v0.0.78). Extras is where the Vivec Arena Pit will be: the scroll shows it, but
-the keys, the wheel, the pointer and a click never select it. Credits opens a choice of credits: Morrowind plays
+Options, Credits, Extras, and Exit game as the bottom row (since v0.0.78). Extras
+opens the [Vivec Arena's pages](#extras-and-the-vivec-arena) (since v0.0.79); the
+menu of a running game has the same row above Exit Game, and its other rows are
+the original game's. Credits opens a choice of credits: Morrowind plays
 the game's credits video with the title music under it (Esc ends it), and
 AmiWind shows AmiWind's credits pages. Left, Right and Tab move between the two
 buttons, Enter or a click picks one, and Esc goes back to the title menu with
 Credits selected. On the pages, Up, Down, Page Up, Page Down, Home, End, the
 mouse wheel and the scrollbar scroll the text; Left, Right, Tab or a click on a
 page's tab changes the page; Esc, Enter, Backspace or Back returns to the choice.
+
+<a id="extras-and-the-vivec-arena"></a>**Extras and the Vivec Arena (since v0.0.79, experimental).** Extras has one
+entry, Vivec Arena, with Practice fight, Host duel, Join duel and Setup. Up, Down,
+Tab and the mouse wheel move, Enter or a click picks, Esc, Backspace or Back goes
+up one page, to the row that opened the page. TCP/IP is planned: it is shown greyed
+and nothing selects it. Practice fight, Host duel and Join duel need a game in
+progress: from the title menu, or when something else stands in the way, a box says
+what it is and Back returns to the page. The pages never load, start or save a game.
+
+Host duel and Join duel open the Duel page, a full-screen picture with four buttons:
+Host Duel, Join Duel, Setup and Back, the chosen one lit. Tab takes them in turn, Left
+and Right the two of a line, Up, Down and the wheel the other line; the pointer lights
+the button under it. Host Duel and Join Duel show the cable warning, with Cancel
+selected, and Cancel comes back to the picture. While a duel is open, or when the image
+has no picture or no memory for it, the two rows do this at once.
+
+Setup has the serial speed of the cable duel: Left,
+Right, Enter or a click switches between 38400 baud (the speed at first) and 19200.
+Both players must select the same speed. It is saved when the page is left, and
+cannot be changed while a duel is open. See
+[the cable duel](NETWORKING.md#the-cable-duel-in-v0078-dev1).
 
 The title menu's box shows four rows at a time and keeps the same height at
 every UI font size, so it stays clear of the game's title art; the rows scroll

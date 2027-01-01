@@ -1,0 +1,50 @@
+#% macro 1
+#% what: When someone still fights the player after the wait at the corner: above half his health down the stairs after it, whoever meets him on them fought; else he walks on
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 513.0 1616.0 3504.0
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 103.2 1426.4 3440.1 ref 441380 object "skeleton archer"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 162.2 1401.3 3443.7 ref 452515 object skeleton_weak
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_tomb_trial_down, after quests/main/seg_tomb_trial_corner; then
+# quests/main/seg_tomb_trial_below twice and quests/main/seg_tomb_trial_pass 513 1616, back up. Half is half of his own
+# maximum as it is at that moment (health > 50%): a fixed 27, half of the 55 in the save armour_worn, lets 28 of 60 down.
+# WHO STANDS BELOW THE CORNER CANNOT BE FOUGHT FROM IT: dbg npcattack goes straight at its target, and a floor is between them.
+# From the foot of the stairs the way between them is open again, so he goes down by the points he came by.
+# The walks are followed by a pause and not by a wait for their end: someone on the stairs stops them, and is fought there.
+# At half his health or less he does not go: he walks on, out to rest. Nothing here is a kill by itself: tools/quest_ladder.py
+# credits the leg only when the foe is dead by his own blow, and names it open otherwise.
+if hostile
+echo tomb trial: someone fights the player and no one is within reach of the corner or fell there
+if health > 50%
+echo tomb trial: above half his health, down the stairs after it
+dbg view walk 513 1577
+sleep 2
+dbg view walk 396 1566
+sleep 3
+dbg cam fight
+dbg fightallhostiles once 60 30
+waitfor line "killed, " timeout 60
+dbg cam fight off
+dbg view walk 248 1571
+sleep 4
+dbg cam fight
+dbg fightallhostiles once 60 30
+waitfor line "killed, " timeout 60
+dbg cam fight off
+dbg view walk 208 1562
+sleep 2
+else
+echo tomb trial: at half his health or less, he walks on and fights who comes to him
+end
+end
+assert map ri8c361151ce
+assert health > 0

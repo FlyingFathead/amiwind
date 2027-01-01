@@ -275,6 +275,31 @@ class Stacked(unittest.TestCase):
         self.assertEqual((table(110, -192), table(76, -192)), ((2, 1), (2, 1)))
         self.assertEqual((table(110, -64), table(76, -64)), ((1, 0), (1, 0)))    # near enough: the walk goes on
 
+    def test_one_routes_two_walks_at_a_point_a_step_apart_and_one_unit_more(self):
+        """The step is the line, whichever way the two legs were walked and whichever of them is the higher: the walk to the
+        point ends at it, the walk on from it begins 64 to 256 short of it on the far side and runs under or over the first.
+        34 apart they stay one way, 35 apart they are none, and the table is written either way."""
+        def joined(rise, offset, back, higher):
+            z = [76 + rise * (higher == k) for k in (0, 1)]
+            ways = [fr.line(-640, 0, 0, 0, z[0], 64), fr.line(0, -offset, 0, 640, z[1], 64)]
+            legs = [{'stem': 'road_a', 'from': k + 1 + back, 'to': k + 2 - back,
+                     'samples': [list(s) for s in (way[::-1] if back else way)]} for k, way in enumerate(ways)]
+            raw = L.digest_text(L.digest_of(legs, {'road_a': {'fnv1a': 1, 'bytes': 9, 'points': 3}}))
+            report = T.table_of(L.table_of_digest(raw)[0])[1]     # which refuses a table that breaks a rule
+            return report['chains'] - report['joins'] == 1        # one chain, or two and the join between them
+        wrong = []
+        for offset in range(64, 257, 32):
+            for back in (0, 1):
+                for higher in (0, 1):
+                    for rise, wanted in ((34, True), (35, False)):
+                        try:
+                            got = joined(rise, offset, back, higher)
+                        except ValueError as e:
+                            got = str(e)
+                        if got != wanted:
+                            wrong.append((rise, offset, back, higher, got))
+        self.assertEqual(wrong, [], '%d of 56' % len(wrong))
+
     def test_a_crossing_where_two_legs_meet_a_step_apart(self):
         """The first leg ends 34 up and the next begins 68 up, over the same spot: the table keeps the second, which the
         road under it does not reach. The way's next sample does."""

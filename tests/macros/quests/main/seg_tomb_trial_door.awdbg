@@ -1,0 +1,65 @@
+#% macro 1
+#% what: A hinged door of Andrano Ancestral Tomb used from X Y Z, a place its leaf does not sweep, until the leaf at the hinge HX HY HZ stands open, attackers fought (REF X Y Z HX HY HZ)
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332331 object "in_velothismall_ndoor_01"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332329 object "in_velothismall_ndoor_01"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: REF X Y Z HX HY HZ
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: quests/main/seg_tomb_door without its leg's marker, for a stage that is a fight and no
+# road.
+# OPEN MEANS THE LEAF RESTS AT 90 DEGREES, read from dbg door list (read only). A row there is "REF KIND 90/90 deg lock 0 at
+# HX HY HZ". KIND is CHIM for a door of a converted room, as all seven of this tomb are, and edict for one of a map's own, so
+# the door is known by its hinge and not by the kind (a check for "edict" never came true here, and each further use closed
+# the open door again). While the leaf turns or waits, "opening" stands between the degrees and the lock: not open yet. On
+# v0.0.79-dev1 the use's "door opened" comes as soon as the leaf begins to turn. A leaf that stands open is not used: the
+# use would close it.
+# X Y Z IS OUT OF THE SWING. The leaf turns a quarter round its hinge, clockwise from above, and reaches 32.5 units from it; it
+# stops against a player in its way ("The door is obstructed. Step aside."). From the side it swings into he stands beside
+# the doorway, off the leaf's free end: 222 1433 3456 for 332331 (13 units clear of the leaf at its nearest), 604 1241 3336
+# for 332329 (15). From the other side any place before the leaf is clear: 250 1377 3456 (22) and 630 1187 3328 (20). A walk
+# ends up to 12 units from its point, and every such place is clear of the leaf too. The places of all seven doors, and the
+# sum behind them: tests/quest_ladder_data.py (TOMB_DOORS). The walk goes to that place and not to the door: a walk to the
+# shut door aims behind its leaf from here, stood against it and gave up after 100 seconds.
+# The fight is drawn from outside for the film of the run (dbg cam fight, docs/CAMERA_MARKS.md): it moves only the picture;
+# what he hits, where he aims and what sees him stay the game's (quests/main/seg_tomb_trial_corner).
+dbg goto point $2 $3 $4 walk path
+until line ": nothing runs" tries 90
+sleep 2
+if hostile
+dbg cam fight
+call quests/main/seg_tomb_fight_on "point $2 $3 $4"
+dbg cam fight off
+end
+dbg goto status
+end
+dbg door list
+if line "90/90 deg lock 0 at $5 $6 $7"
+echo tomb trial: the door $1 stands open already
+else
+until line "90/90 deg lock 0 at $5 $6 $7" tries 6
+if hostile
+dbg cam fight
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg cam fight off
+end
+dbg view walk $2 $3
+waitfor line "Walk to: reached." timeout 30
+dbg interact ref $1 walk path
+waitfor line "interact: done" timeout 600
+sleep 2
+dbg door list
+end
+echo tomb trial: the door $1 stands open
+end
+assert map ri8c361151ce
+assert health > 0

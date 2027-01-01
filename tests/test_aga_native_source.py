@@ -311,7 +311,7 @@ class NativeSourceTests(unittest.TestCase):
             cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
 
     def test_brightness_controls_six_steps_independent_sliders_and_return(self):
-        self.compile_run('aga_brightness_menu_test.c', [Path(SOURCE)/'src/aw_menu.c'],
+        self.compile_run('aga_brightness_menu_test.c', [Path(SOURCE)/'src/aw_menu.c', Path(SOURCE)/'src/aw_arena_page.c'],
             defines=['AMIWIND_DEBUG_LUMA=1'],
             cflags=['-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all'])
 
@@ -319,7 +319,7 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run('aga_luma_disabled_test.c', [Path(SOURCE)/'src/r_light.c'])
 
     def test_audio_options_keyboard_mouse_and_return_selection(self):
-        self.compile_run('aga_audio_menu_test.c', [Path(SOURCE)/'src/aw_menu.c'],
+        self.compile_run('aga_audio_menu_test.c', [Path(SOURCE)/'src/aw_menu.c', Path(SOURCE)/'src/aw_arena_page.c'],
             cflags=['-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all'])
 
     def test_audio_bus_levels_actual_pcm_and_archived_settings(self):
@@ -371,8 +371,14 @@ class NativeSourceTests(unittest.TestCase):
 
     def test_ship_name_entry_and_movement_box_hold_the_world(self):
         # SHIP-PROMPTS-WORLD-NOT-HELD-72: held like every window, drawn over the frozen view
+        # NAME-ENTRY-KEYS-SLOW-LOW-FPS-79: the view behind them is rendered once, kept and put back
+        # for each opening of a window anew, not while a voice line plays, and its memory is given back at once
         self.compile_run('aga_modal_intro_test.c', [Path(SOURCE)/'src/aw_ui.c'],
-            cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
+            cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-Wl,--wrap=malloc', '-Wl,--wrap=free'])
+        intro = (Path(SOURCE)/'src/aw_intro.c').read_text(encoding='utf-8')
+        opened = [part for part in re.findall(r'prompt=[12];.{0,20}', intro) if 'prompt_opened++' not in part]
+        self.assertEqual(opened, [])
+        self.assertIn('aw_ui_still_opening=still_opening;', intro[intro.index('void AW_IntroInit(void)'):])
 
     def test_modal_policy_host_services_and_client_clock(self):
         for client in (False, True):
@@ -1695,9 +1701,11 @@ class NativeSourceTests(unittest.TestCase):
         import test_credits_text
         with tempfile.TemporaryDirectory() as cases:
             args = test_credits_text.native_argument_sets(cases)
-            self.compile_run("aga_menu_test.c", [ROOT/"engine/aga/src/aw_menu.c"], argument_sets=args)
-            self.compile_run("aga_menu_test.c", [ROOT/"engine/aga/src/aw_menu.c"],
-                             defines=["AW_PIT_LINK=1"], argument_sets=args[:1])
+            # MULTIPLAYER-ARENA-DUEL-76: the whole menu has the Duel page's picture too
+            args[0] = [*args[0], str(ROOT/"config/arena-duel.awb")]
+            menu = [ROOT/"engine/aga/src/aw_menu.c", ROOT/"engine/aga/src/aw_arena_page.c"]
+            self.compile_run("aga_menu_test.c", menu, argument_sets=args)
+            self.compile_run("aga_menu_test.c", menu, defines=["AW_PIT_LINK=1"], argument_sets=args[:1])
 
     def test_coordinate_toggle_and_reserved_strip(self):
         self.compile_run("aga_hud_test.c", [ROOT/"engine/aga/src/aw_hud.c"])

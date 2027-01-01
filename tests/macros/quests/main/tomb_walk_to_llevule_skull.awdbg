@@ -141,12 +141,13 @@
 # Then the tomb (stage tombroad, five legs): the tomb's door outside (leg 1, run from the crossroads: neither cell 0,-9
 # nor -1,-9 has a path grid, so the run is straight), through it (leg 2, a straight walk), the two hinged doors on the
 # path grid's route opened (legs 3 and 4, seg_tomb_door: each from a point in front of its leaf, walked to and faced,
-# then the player walked out of the leaf's swing so that it opens all the way: the map local X Y, the facing and the
-# point out of the swing given here; 201 1440 is the grid's point 49, 560 1253 lies on its link from point 34 to point
-# 33) and the skull reached (leg 5, seg_tomb_skull), every leg on foot, the undead that attack fought during the walks
-# (stopped, fought, walked on); then the skull taken (stage skull) and the state kept over the save (stage skullkept,
-# seg_kept_skull: the waypoint save llevule_skull, the same state as the rung's other entry leaves).
-# tools/quest_ladder.py has it in QUESTS: both roads fail a leg that teleported, and the tomb's a walk on which none of
+# then the player walked out of the leaf's swing so that it opens all the way: the map local X Y, the hinge and the
+# point out of the swing given here, a door that stands open left alone; 201 1440 is the grid's point 49, 560 1253
+# lies on its link from point 34 to point 33) and the skull reached (leg 5, seg_tomb_skull), every leg on foot, the
+# undead that attack fought during the walks (stopped, fought, walked on); then the skull taken (stage skull) and the
+# state kept over the save (stage skullkept, seg_kept_skull: the waypoint save llevule_skull, the same state as the
+# rung's other entry leaves). tools/quest_ladder.py has it in QUESTS: both roads fail a leg that teleported, and the
+# tomb's a walk on which none of
 # its eight undead was fought; the kit's equip keeps the result INTERVENED (console-equip) until the inventory
 # window's Equip has a word.
 # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): legs 3, 4 and 7 of the road south, the run to the shop's
@@ -330,8 +331,8 @@ call quests/main/seg_road_point 336 -65712 458
 call quests/main/seg_road_point -112 -65712 494
 call quests/main/seg_road_point -752 -66160 650
 call quests/main/seg_tomb_entrance
-call quests/main/seg_tomb_door 3 332331 "the first hinged door on the route down, reference 332331" 256 1426 270 201 1440
-call quests/main/seg_tomb_door 4 332329 "the door of the skull's room, reference 332329" 634 1236 270 560 1253
+call quests/main/seg_tomb_door 3 332331 "the first hinged door on the route down, reference 332331" 256 1426 "272 1409 3440" 201 1440
+call quests/main/seg_tomb_door 4 332329 "the door of the skull's room, reference 332329" 634 1236 "656 1217 3312" 560 1253
 call quests/main/seg_tomb_skull
 call quests/main/seg_kept_skull
 call quests/main/seg_end

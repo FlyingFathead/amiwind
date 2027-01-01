@@ -47,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 for p in (ROOT / 'tools', ROOT / 'src'):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
+import disk_folders  # noqa: E402
 
 MIB = 1024 * 1024
 BLOCK = 512                      # classic FFS block (xdftool format ... ffs): 512 data bytes per data block
@@ -152,9 +153,11 @@ def size_mib(used_blocks, headroom_bytes):
 
 
 class Part:
-    """One planned partition: its files (path, bytes), the blocks they take and the size it needs."""
+    """One planned partition: its files (path, bytes), the blocks they take and the size it needs. FOLDERS: the crowded
+    folders whose files it holds in subfolders (tools/disk_folders.py; the boot partition), counted with its directories."""
 
-    def __init__(self, partition, volume, role, headroom_mib):
+    def __init__(self, partition, volume, role, headroom_mib, folders=()):
+        self.folders = tuple(folders)
         self.partition, self.volume, self.role = partition, volume, role
         self.headroom_mib = int(headroom_mib)
         self.files, self.maps, self.dirs = [], [], set()
@@ -167,12 +170,16 @@ class Part:
 
     def cost(self, files):
         """Blocks FILES add to this partition (their blocks and the directories new to it)."""
-        return sum(file_blocks(size) for _, size in files) + len(directories([p for p, _ in files]) - self.dirs)
+        return sum(file_blocks(size) for _, size in files) + len(self.directories(files) - self.dirs)
+
+    def directories(self, files):
+        """The directories FILES lie in on the disk."""
+        return directories([disk_folders.disk_path(p, self.folders) for p, _ in files])
 
     def add(self, files, maps=()):
         files = list(files)
         self.blocks += self.cost(files)
-        self.dirs |= directories([p for p, _ in files])
+        self.dirs |= self.directories(files)
         self.files += files
         self.maps += list(maps)
 
@@ -183,6 +190,7 @@ class Part:
         mib = self.mib_with()
         entries = {}
         for path, _ in self.files:
+            path = disk_folders.disk_path(path, self.folders)
             parent = path.rsplit('/', 1)[0] if '/' in path else '/'
             entries[parent] = entries.get(parent, 0) + 1
         crowded = max(entries.items(), key=lambda item: (item[1], item[0]), default=('/', 0))
@@ -230,10 +238,11 @@ def plan_compact(boot_files, maps=(), chim_files=None, headroom_mib=DEFAULT_HEAD
     if headroom_mib < 0 or boot_headroom_mib < 0:
         raise ValueError('Partition headroom must be zero or more MiB')
     maps = sorted(((str(p), int(b)) for p, b in maps), key=lambda row: row[0])
-    boot = Part('DH0', 'AMIWIND', 'boot', boot_headroom_mib)
     boot_rows = sorted((str(p), int(b)) for p, b in boot_files.items() if str(p) != VOLUMES_FILE)
+    folders = disk_folders.rows_for([p for p, _ in boot_rows] + [p for p, _ in maps])
+    boot = Part('DH0', 'AMIWIND', 'boot', boot_headroom_mib, folders)
     units = unit_rows(boot_rows)
-    probe = Part('DH0', 'AMIWIND', 'boot', boot_headroom_mib)
+    probe = Part('DH0', 'AMIWIND', 'boot', boot_headroom_mib, folders)
     probe.add(boot_rows + [(VOLUMES_FILE, VOLUMES_BYTES)])
     largest_first = sorted(units, key=lambda k: (-unit_blocks(units[k]), k))
     planned, chosen = {}, []

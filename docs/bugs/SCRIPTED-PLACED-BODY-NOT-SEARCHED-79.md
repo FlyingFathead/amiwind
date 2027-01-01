@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 31 December 2026, in v0.0.78 |
 | Last checked | 31 December 2026, in v0.0.78, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.79-dev2 (bf58c051), 1 January 2027; not in a release yet. |
+| Status reason | The fix shipped in v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05), 1 January 2027; not confirmed in play yet. |
 | Filed | By the developer, on 31 December 2026 at 19:38 UTC, in v0.0.79-dev1 |
 | Closed | Not closed |
 | Where | Processus Vitellius, the tax collector who lies dead near Seyda Neen |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.79-dev2 (bf58c051) | 2027-01-01 | gate 18590 | A body the game data places dead opens when its own script passes the use on. (commit cbd3c8e62d) |
+| shipped | the v0.0.79-dev2 snapshot build | v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05) | 2027-01-01 03:34 +0200 | the delivered build's commit bf58c0514 holds the fix commit bf58c051 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-31: reported in v0.0.78
 - 2027-01-01: fixed in source: a gated commit, v0.0.79-dev2 (bf58c051); gate 18590: A body the game data places dead opens when its own script passes the use on.
+- 2027-01-01 03:34 +0200: shipped: the v0.0.79-dev2 snapshot build, v0.0.79-dev2 (bf58c0514, build 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2_bf58c05); the delivered build's commit bf58c0514 holds the fix commit bf58c051 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
