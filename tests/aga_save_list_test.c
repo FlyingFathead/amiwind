@@ -80,6 +80,7 @@ int COM_FOpenFile(char *name,FILE **out)
     fseek(f,0,SEEK_END);size=ftell(f);fseek(f,0,SEEK_SET);*out=f;return (int)size;
 }
 /* the engine around the writer, as aga_autosave_safety_test.c has it */
+void (*aw_view_restored)(float *angles);   /* cl_parse.c: the view after a load */
 int AW_CharacterActive(void){return 0;}
 int AW_ReaderActive(void){return 0;}
 int AW_ModalWorldFrozen(void){return 0;}

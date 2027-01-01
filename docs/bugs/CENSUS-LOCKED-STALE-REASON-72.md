@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (6 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 4 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | every full build's world object census, the containers' usable column |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev2 |
 | Severity | low: a report shows a wrong count; play is not affected |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Feature | Locked and keyed doors (`locked-doors`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev3 (23f5c421, after v0.0.72-dev2) | 2026-12-04 | gate 15241 | The container count opens a locked container by its key or, when the best lockpick can pick its level, by a lockpick or the Open spell; a lock past every pick is its own class (none in the game data) |
 | shipped | the v0.0.72-dev2 snapshot build | v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | 2026-12-04 15:39 +0200 | the delivered build's commit 15f8132db holds the fix commit 23f5c421 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_container_census.py ContainerCensusTests.test_a_lock_a_pick_can_open_opens and test_outdoors_drawn_is_what_every_stores_frames_draw on the current development line in an isolated container: 2 cases, all passed | the first case asserts that a locked container a pick can open is counted as opening; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (23f5c421, after v0.0.72-dev2); gate 15241: The container count opens a locked container by its key or, when the best lockpick can pick its level, by a lockpick or the Open spell; a lock past every pick is its own class (none in the game data)
 - 2026-12-04 15:39 +0200: shipped: the v0.0.72-dev2 snapshot build, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132); the delivered build's commit 15f8132db holds the fix commit 23f5c421 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_container_census.py ContainerCensusTests.test_a_lock_a_pick_can_open_opens and test_outdoors_drawn_is_what_every_stores_frames_draw on the current development line in an isolated container: 2 cases, all passed: the first case asserts that a locked container a pick can open is counted as opening; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

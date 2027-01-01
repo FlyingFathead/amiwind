@@ -73,7 +73,11 @@ class PlansOnce(unittest.TestCase):
         keys = function(glue, 'static void keys_frame(edict_t *p){')
         # PLAYTHROUGH-HEALTH-CHECK-REST-77 round 3: the walk that did not set out (hurt, fb_sets_out) plans nothing
         self.assertIn('if(start_walk(p) && ix.path)plan_route(p);\n}', keys)
-        self.assertEqual(glue.count('AW_PathfindPlan('), 1)
+        # the walk's own plan, and the one that a plan over the roads is weighed against (WALK-STUCK-NEAREST-ROAD-77),
+        # which is given back on both ways out
+        self.assertEqual(glue.count('AW_PathfindPlan('), 2)
+        weighed = function(glue, 'static int rd_begin(')
+        self.assertEqual((weighed.count('AW_PathfindPlan('), weighed.count('AW_PathfindFree();')), (1, 2))
         plan = function(glue, 'static void plan_route(edict_t *p){')
         self.assertIn('kind=AW_PathfindPlan(feet,goal,goal_global,&plan,ix.route_why,sizeof(ix.route_why),about,'
                       'sizeof(about));', flat(plan))

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.75 at 2026-12-22 14:56 +0200: Reproduced on the v0.0.75 release code: with Pillow 13.0.0 the resized scenery textures differ from Pillow 12.3.0, the sampled palette's fingerprint no longer matches, the two colour ramps are skipped with only a warning, and the image assembly stops at the last stage.
 - Reported with v0.0.76-dev1 at 2026-12-23 01:08 +0200: The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 does not yet carry the builder's own resampling, which the next snapshot does.
@@ -13,11 +13,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.76-dev1 |
-| Last checked | 22 December 2026 23:08 UTC, in v0.0.76-dev1, a report |
-| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.76-dev1 and v0.0.76-dev1. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a tester, on 22 December 2026 at 11:50 UTC, in v0.0.76-dev1 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Reopened | &bull; 22 December 2026, 23:08 UTC, version v0.0.76-dev1 |
 | Where | the builder: the scene palette (tools/prepare_quake.py) and the image step's palette set check (tools/palette_sets.py) |
 | Map | not recorded |
@@ -25,7 +25,7 @@
 | First noticed | 22 December 2026, in v0.0.75-dev2 |
 | Reproduction | once |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev1 (last seen) |
+| Persists in | fixed in v0.0.76-dev2 |
 | Severity | critical: Regressed in v0.0.76-dev1 (was high): a from-scratch build stopped after 58 hours in its last stage with no image; the same code is in the v0.0.75 builder |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -49,6 +49,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | the v0.0.76-dev2 line merge | v0.0.76-dev2 (762e004d3) | 2026-12-22 18:20 +0000 | the fix commit 762e004d3 is in the v0.0.76-dev2 line head 84e7854ae (git merge-base --is-ancestor) | the fix is merged into the v0.0.76-dev2 line; it reaches players with the next snapshot build that holds it |
 | fixed in source | a worker's sandbox commit, merged into the development line | v0.0.76-dev2 line (84e7854aea) | 2026-12-23 | the fix commits 378f5e834f and 762e004d36 are ancestors of the dev2 line head 84e7854aea, which the dev2 image build is building now | the dev1 kit lacked them, which reopened the entry; the dev2 line carries them |
 | shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commits 762e004d3, 84e7854ae (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_scene_palette_ramps.py FingerprintMismatchTests.test_another_pillow_resampling_no_longer_reaches_the_palette on the current development line in an isolated container: passed. Asserting line: self.assertNotIn('thumbnail-lanczos', args.scene_palette_check['differs']) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -59,6 +60,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-22 14:56 +0200 | v0.0.75 | seen again | - | - | - | - | - | Reproduced on the v0.0.75 release code: with Pillow 13.0.0 the resized scenery textures differ from Pillow 12.3.0, the sampled palette's fingerprint no longer matches, the two colour ramps are skipped with only a warning, and the image ... |
 | 2026-12-23 01:08 +0200 | v0.0.76-dev1 | seen again | - | - | - | - | - | The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 does not yet carry the builder's own resampling, which the next snapshot does. |
 | 2026-12-22T23:08Z | v0.0.76-dev1 | came back | not recorded | - | - | - | the developer | Came back between v0.0.76-dev1 (20e33df) and v0.0.76-dev1 (commit not recorded). |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
@@ -78,13 +80,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-23 01:08 +0200: seen again in v0.0.76-dev1: The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 does not yet carry the builder's own resampling, which the next snapshot does.
 - 2026-12-23 01:08 +0200: v0.0.76-dev1: Came back in v0.0.76-dev1 after its fix (v0.0.76-dev1, closed internally) did not hold: The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 ...
 - 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commits 762e004d3, 84e7854ae (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_scene_palette_ramps.py FingerprintMismatchTests.test_another_pillow_resampling_no_longer_reaches_the_palette on the current development line in an isolated container: passed. Asserting line: self.assertNotIn('thumbnail-lanczos', args.scene_palette_check['differs']): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

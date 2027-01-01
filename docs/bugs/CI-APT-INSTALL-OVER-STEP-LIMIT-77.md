@@ -32,7 +32,7 @@
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75](CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75.md) (open): The release CI job that bootstraps every public tool from nothing hung for its whole 60-minute limit on the v0.0.75 tag. Why: the same CI setup step time limit, set by that fix, stopped this run
+- Possibly related: [CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75](CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75.md) (fixed in v0.0.76-dev2): The release CI job that bootstraps every public tool from nothing hung for its whole 60-minute limit on the v0.0.75 tag. Why: the same CI setup step time limit, set by that fix, stopped this run
 
 ## Bugs in the same category
 

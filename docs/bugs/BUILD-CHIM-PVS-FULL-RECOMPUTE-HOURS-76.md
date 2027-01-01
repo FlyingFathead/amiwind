@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 24 December 2026, in v0.0.76-dev3 |
-| Last checked | 24 December 2026 04:54 UTC, in v0.0.76-dev3, a report |
-| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 24 December 2026 at 01:42 UTC, in v0.0.76-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the chim stage, CHIM world: visibility rows (tools/chim/world.py) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 24 December 2026, in v0.0.76-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev3 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | medium: the development build takes about ten hours longer, and no early estimate warns of it |
 | Family | Build speed (`build-speed`) |
 | Feature | Speed and memory on the Amiga (`performance`) |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the v0.0.76-pvskey branch, not yet gated | v0.0.76 (86cd286dd) | 2026-12-24 | tests/test_chim_pvs_reach_key.py and the chim and build test modules; a re-key count on 200 frames of the v0.0.76-dev3 build | Each visibility unit is keyed by the ground tiles, occluder cells and chunk tops its sight lines read, so one changed ground tile re-keys 21 to 28 percent of a region frame's units instead of all 64; a change spread over the whole frame, such as the land fit, still re-keys most of them (87 percent on the sampled triangle-ground frames). The start-up plan now names the units the stage may make again and their cost, and the progress record paces the visibility phase by the frames done. |
 | shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 86cd286dd (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_chim_pvs_reach_key.py ReachKeyTests.test_a_ground_change_out_of_sight_keeps_the_key on the current development line in an isolated container: passed. Asserting line: self.assertEqual(holder(after, 'pvs', (0, 0)), holder(before, 'pvs', (0, 0))) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -44,6 +45,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-24 | v0.0.76-dev3 | noticed | 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try3_31a9c92 | - | - | - | developer | - |
 | 2026-12-24T01:42Z | v0.0.76-dev3 | filed | - | - | - | - | the developer | - |
 | 2026-12-24 06:54 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | build | In a development build the world stage again recomputed the visibility of every exterior cell, about 18 times its usual time, and its last units ran on a third of the cores. |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -51,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-24: fixed in source: a commit on the v0.0.76-pvskey branch, not yet gated, v0.0.76 (86cd286dd); tests/test_chim_pvs_reach_key.py and the chim and build test modules; a re-key count on 200 frames of the v0.0.76-dev3 build: Each visibility unit is keyed by the ground tiles, occluder cells and chunk tops its sight lines read, so one changed ground tile re-keys 21 to 28 percent of a region frame's units instead of all 64; a change spread over the whole frame ...
 - 2026-12-24 06:54 +0200: seen again in v0.0.76-dev3: In a development build the world stage again recomputed the visibility of every exterior cell, about 18 times its usual time, and its last units ran on a third of the cores.
 - 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 86cd286dd (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_chim_pvs_reach_key.py ReachKeyTests.test_a_ground_change_out_of_sight_keeps_the_key on the current development line in an isolated container: passed. Asserting line: self.assertEqual(holder(after, 'pvs', (0, 0)), holder(before, 'pvs', (0, 0))): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

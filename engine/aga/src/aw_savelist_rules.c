@@ -140,6 +140,18 @@ int AW_SaveTitleDefault(char *out,int size,const char *name,const char *place,co
     parts[0]=name;parts[1]=place;parts[2]=date;
     return join(out,size,parts,3);
 }
+int AW_SaveNamePick(char *out,int size,const char *title,const char *name,const char *place,const char *date,
+                    int (*fits)(const char *name))
+{
+    int i,n;
+    for(i=title && title[0]?0:1;i<4;i++){
+        const char *parts[3];
+        parts[0]=i?name:title;parts[1]=i==1 || i==2?place:NULL;parts[2]=i==1?date:NULL;
+        if((n=join(out,size,parts,3))>0 && (!fits || fits(out)))return n;
+    }
+    if(out && size>0)out[0]=0;
+    return 0;
+}
 int AW_SaveFactsLine(char *out,int size,const char *name,int level,const char *place,const char *date)
 {
     char who[64];const char *parts[3];

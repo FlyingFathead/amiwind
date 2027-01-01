@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 30 December 2026, in v0.0.78-dev3 |
-| Last checked | 30 December 2026 17:17 UTC, in v0.0.78-dev3, a report |
-| Status reason | The fix shipped in v0.0.78-dev4 (44a1f0909, build 2026_12_30_v0.0.78-dev4_full-v0.0.78-dev4-try2_44a1f09), 30 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.76-dev3 and v0.0.78-dev3. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 23 December 2026 at 11:09 UTC, in v0.0.76-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Reopened | &bull; 30 December 2026, 17:17 UTC, version v0.0.78-dev3 |
 | Where | the debug interact walk, Vivec, Foreign Quarter (the Lower Waistworks door); reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 52; page none) |
 | Map | not recorded |
@@ -16,7 +16,7 @@
 | First noticed | 23 December 2026, in v0.0.76-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.78-dev3 (last seen) |
+| Persists in | fixed in v0.0.78-dev4 |
 | Severity | critical: Regressed in v0.0.78-dev3 (was high): the automated main-quest run stops before Huleeya, so every later rung of that chain is never played |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.78-dev4 (44a1f090) | 2026-12-30 | gate 18572 | An automatic walk to a door ends as soon as the player stands where the door can be used, so it no longer turns away at the Waistworks door. |
 | shipped | the v0.0.78-dev4 snapshot build | v0.0.78-dev4 (44a1f0909, build 2026_12_30_v0.0.78-dev4_full-v0.0.78-dev4-try2_44a1f09) | 2026-12-30 22:11 +0200 | the delivered build's commit 44a1f0909 holds the fix commit 44a1f090 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_local_route.py UseBoxBehindItsDoorway and tests/test_goto_interact.py on the current development line in an isolated container: 68 cases, all passed | the native door checks of the waistworks run with the source assertions; no report is newer than the shipped build. This is a check of the debug walk rules only; nothing was replayed in the emulator |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +50,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-23T11:09Z | v0.0.76-dev2 | filed | - | - | - | - | the developer | - |
 | 2026-12-30 19:17 +0200 | v0.0.78-dev3 | seen again | - | - | - | - | - | Arkngthand's outer door, reference 83130: an automatic walk ends 65 units off and cannot open it (use reach 56). |
 | 2026-12-30T17:17Z | v0.0.78-dev3 | came back | v0.0.78-dev3 | - | - | - | the developer | Came back between v0.0.76-dev3 (2170415) and v0.0.78-dev3 (79142c9). |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
@@ -66,6 +68,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-30 19:17 +0200: v0.0.78-dev3: Came back in v0.0.78-dev3 after its fix (v0.0.76-dev3, v0.0.76-vivecdoor, closed internally) did not hold: Arkngthand's outer door, reference 83130: an automatic walk ends 65 units off and cannot open it (use reach 56).
 - 2026-12-30 22:11 +0200: shipped: the v0.0.78-dev4 snapshot build, v0.0.78-dev4 (44a1f0909, build 2026_12_30_v0.0.78-dev4_full-v0.0.78-dev4-try2_44a1f09); the delivered build's commit 44a1f0909 holds the fix commit 44a1f090 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-30T17:17Z: came back in v0.0.78-dev3 (closed internally in v0.0.76-dev3 before): Arkngthand's outer door, reference 83130: an automatic walk ends 65 units off and cannot open it (use reach 56).
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_local_route.py UseBoxBehindItsDoorway and tests/test_goto_interact.py on the current development line in an isolated container: 68 cases, all passed: the native door checks of the waistworks run with the source assertions; no report is newer than the shipped build.
 
 <!-- END GENERATED TIMELINE -->
 

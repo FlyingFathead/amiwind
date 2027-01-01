@@ -60,6 +60,7 @@ waitfor line "goto: done" timeout 900
 end
 assert health > 0
 call quests/main/seg_strider_to_balmora
+call quests/main/seg_waypoint strider_to_caius "run path"
 call quests/main/seg_caius_vivec_report
 call quests/main/seg_kept_report
 call quests/main/seg_end

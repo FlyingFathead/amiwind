@@ -65,7 +65,7 @@ class SarethiTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the journal from Sarethi's own answer, asked by his topic row and his choice: no item given, journal set or
         # teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'topic:redoran_hortator', 'choice:2', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('dbg give', 'aw_inventory give'))])
         self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
@@ -187,7 +187,7 @@ class VenimTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the journal from the people's own answers and Varvur's own script: no item given, journal set, lock opened or
         # teleport by the console; the key taken where it lies, by the use key
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:travel_together', 'choice:1', 'goodbye', 'topic:redoran_hortator', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or t.startswith((
             'player->', 'dbg give', 'aw_inventory give'))])
@@ -413,7 +413,7 @@ class CouncilTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # each journal from the councilor's own answer to the topic row: no choice row, no persuasion, no item given,
         # journal set or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:redoran_hortator', 'goodbye'] * 3)
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or t.startswith((
             'player->', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition'))])
@@ -550,7 +550,7 @@ class ChallengeTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # each journal from the speaker's own answer to the topic row: no choice row, no persuasion, no item given,
         # journal set, lock opened or teleport by the console; the hinged door opened with the use key
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:redoran_hortator', 'goodbye'] * 2)
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or t.startswith((
             'player->', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition'))])
@@ -696,7 +696,7 @@ class DuelTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the two rides by the caravaners' Travel rows; no conversation else, no item given, journal set, lock opened,
         # kill or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel'] * 2)
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
                           and not t.startswith('waitfor line "killed, ') or t.startswith((
@@ -840,7 +840,7 @@ class HortatorTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the two rides by the caravaners' Travel rows and Athyn Sarethi's topic row and its one choice; no item given,
         # journal set, lock opened, kill or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'service:travel', 'topic:redoran_hortator', 'choice:1', 'goodbye'])
         # (a road leg's own fight with a hostile met on the way, dbg fightallhostiles: the player's attack path)
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
@@ -984,7 +984,7 @@ class BeroTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the Barter page's goodbye, the two rides by the caravaners' Travel rows and Dram Bero's topic row and its
         # second choice; no item given, journal set, lock opened, kill or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['goodbye', 'service:travel', 'service:travel', 'topic:hlaalu_hortator', 'choice:2',
                                  'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
@@ -1171,7 +1171,7 @@ class NamingTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the three rides by the caravaners' Travel rows and Sul-Matuul's rows in the order his answers name them; no
         # item given, journal set, lock opened, kill or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel'] * 3 + [
             'topic:counsel_of_sul-matuul', 'choice:1', 'topic:urshilaku_nerevarine', 'topic:need',
             'topic:curse_of_dagoth_ur', 'topic:false_gods', 'topic:moon-and-star', 'topic:duty',
@@ -1366,7 +1366,7 @@ class SinnammuTests(unittest.TestCase):
         # the three boats by the shipmasters' Travel rows, Heifnir's Barter page closed by its goodbye, Dutadalk's
         # Nerevarine, Sinnammu Mirpal's rows in the order her answers name them; no item given, journal set, lock
         # opened, kill, persuasion, disposition or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'goodbye', 'service:travel', 'service:travel', 'topic:nerevarine',
                                  'goodbye', 'topic:nerevarine', 'choice:2', 'topic:safe_place', 'topic:make_it_safe',
                                  'goodbye'])
@@ -1606,7 +1606,7 @@ class PotionTests(unittest.TestCase):
             'p_restore_agility_s', 'ingred_corprus_weepings_01')])
         # the two boats by the shipmasters' Travel rows, each Barter page closed by its goodbye; no item given, journal
         # set, lock opened, kill, persuasion, disposition, cast or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'goodbye', 'goodbye', 'service:travel'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
                           and not t.startswith('waitfor line "killed, ') or t.startswith((
@@ -1789,7 +1789,7 @@ class SafeTests(unittest.TestCase):
         # Hlireni Indavel's rows: the bribe on the Persuasion window, the Player of the Game and her first choice; Drores
         # Arvel's: who he is by the greeting's link and his second choice; no item given, journal set, lock opened,
         # kill, disposition, console cast or teleport
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['persuade:bribe10 until 90 max 99', 'topic:player_of_the_game', 'choice:1', 'goodbye',
                                  'link:who_are_you', 'choice:2', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
@@ -2031,7 +2031,7 @@ class EscortTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # her rows: accompany you and its first answer in the yurt, the naming by her greeting's link by the statue;
         # no item given, journal set, lock opened, kill, persuasion, disposition, console cast or teleport
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:accompany_you', 'choice:1', 'link:name_you_nerevarine', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
                           and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((

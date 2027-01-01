@@ -5709,6 +5709,14 @@ int AW_CombatAggro(edict_t *e,const aw_fighter_t *sheet,const char *layout,int d
     return 1;
 }
 int AW_CombatActorFleeing(edict_t *e) {slot_t *s=e?slot_of(e):NULL;return s && s->state==S_FLEE && !s->f.dead;}
+/* FIGHT-WALKS-AT-ARCHER-79: E is in the fight and its next action works from afar (a bow, a crossbow, something
+ * thrown, a spell or a magic item cast at a distance). Declared in aw_fight.c, not in aw_combat.h (the CHIM world
+ * stage keys that header) */
+int AW_CombatActorFromAfar(edict_t *e);   /* its prototype here, as AW_CombatSwingClock's */
+int AW_CombatActorFromAfar(edict_t *e) {
+    slot_t *s=e?slot_of(e):NULL;
+    return s && !s->f.dead && s->state!=S_FLEE && action_ranged(s);
+}
 void AW_CombatCost(float *per_second,float *ms_mean,float *ms_max,int *fighters) {
     double span=sv.time-totals.started;
     if(span<.001)span=.001;

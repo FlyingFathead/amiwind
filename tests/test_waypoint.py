@@ -917,7 +917,10 @@ class Library(unittest.TestCase):
         body = [s['text'] for s in ml.Library(ROOT).get('quests/main/seg_waypoint')['steps']]
         self.assertEqual(body, [
             'dbg goto waypoint $1 $2', 'waitfor line "goto: done" timeout 1800', 'if line "goto: done: failed"',
-            'assert line "resume walks"', 'until line "goto: done: reached" tries 8', 'if hostile',
+            'assert line "resume walks"', 'until line "goto: done: reached" tries 8',
+            # (since v0.0.79) someone who stopped the player to talk is said goodbye to first
+            'if screen dialogue', 'dbg autodialogue guided goodbye', 'waitfor line "Autodialogue: done" timeout 120', 'end',
+            'if hostile',
             'dbg fightallhostiles once', 'waitfor line "killed, " timeout 300', 'end',
             'dbg goto waypoint $1 run path resume', 'waitfor line "goto: done" timeout 1800',
             'if line "goto: done: failed"', 'assert line "resume walks"', 'end', 'end', 'end'])

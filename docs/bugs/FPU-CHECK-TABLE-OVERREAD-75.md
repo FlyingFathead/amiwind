@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 19 December 2026, in v0.0.75-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev6 (3 releases); the last look: first noticed, 19 December 2026. Its last fix step: shipped, v0.0.75-dev6 (d02ec1eb5, build 2026_12_19_v0.0.75-dev6_full-v0.0.75-dev6_d02ec1e), 19 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 19 December 2026 at 16:58 UTC, in v0.0.75-dev5 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the builder's engine check for the 68060 (tools/check_fpu_unimplemented.py, --cpu 68060) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 19 December 2026, in v0.0.75-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev6 (last seen) |
+| Persists in | fixed in v0.0.75-dev6 |
 | Severity | medium: A correct engine fails its build check, which stops the snapshot until the check is fixed; the game itself is not affected. |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.75-dev6 (d02ec1eb) | 2026-12-19 | gate 18132 | The engine instruction check reads each jump table only to its real end, so code after a table is no longer taken for cases; the v0.0.75-dev6 engine passes the 68060 and 68040 checks in its gate. |
 | shipped | the v0.0.75-dev6 snapshot build | v0.0.75-dev6 (d02ec1eb5, build 2026_12_19_v0.0.75-dev6_full-v0.0.75-dev6_d02ec1e) | 2026-12-19 22:56 +0200 | the delivered build's commit d02ec1eb5 holds the fix commit d02ec1eb (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_check_fpu_unimplemented.py GraphTests.test_a_switch_jump_table_is_data on the current development line in an isolated container: passed. The case checks that the jump table of a switch is read as data, so that the code after it is still read as code. It is a tool check on the build instruction checker. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-19: reported in v0.0.75-dev6
 - 2026-12-19: fixed in source: a gated commit, v0.0.75-dev6 (d02ec1eb); gate 18132: The engine instruction check reads each jump table only to its real end, so code after a table is no longer taken for cases; the v0.0.75-dev6 engine passes the 68060 and 68040 checks in its gate.
 - 2026-12-19 22:56 +0200: shipped: the v0.0.75-dev6 snapshot build, v0.0.75-dev6 (d02ec1eb5, build 2026_12_19_v0.0.75-dev6_full-v0.0.75-dev6_d02ec1e); the delivered build's commit d02ec1eb5 holds the fix commit d02ec1eb (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_check_fpu_unimplemented.py GraphTests.test_a_switch_jump_table_is_data on the current development line in an isolated container: passed. The case checks that the jump table of a switch is read as data, so that the code after it is still read as code. It is a tool check on the build instruction checker.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -53,7 +55,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
 - Possibly related: [ENGINE-FPU-JUMP-TABLE-DECODE-63](ENGINE-FPU-JUMP-TABLE-DECODE-63.md) (fixed in v0.0.63-dev2): The engine build's FPU check reads a switch's jump table as FPU instructions. Why: the table rule of that fix (words up to the first case) over-reads here
-- Possibly related: [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md) (open): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have. Why: the text that rule drops is reached here through a false case
+- Possibly related: [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md) (fixed in v0.0.73-dev9): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have. Why: the text that rule drops is reached here through a false case
 
 ## Bugs in the same category
 

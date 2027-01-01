@@ -28,7 +28,12 @@ stands for the range of its leg's two heights and the rise is the gap to that ra
 of its points was judged by (drawn, map ground, leg ends). With --map, a join whose line runs into a
 placed object (map_paths.crossings: a wall, a gate, a building, stairs from the side) is not made, nor one with a point
 on the ground under a deck while the other lies more than a step higher (one may be on the deck), nor a crossing on a
-deck (which of the two legs is on it is not known). Every join that is not made is listed with why.
+deck (which of the two legs is on it is not known). A join that climbs more than a step is not made either where the one
+road lies over the other: where, no further than OVER_UNITS (512) along both from its ends, the two come within
+BESIDE_UNITS (128) of each other on the level, more than a step apart in height and more steeply than can be walked
+(tools/route_road_lut.py over, the roads table's own rule; the heights those of the spots there as above). A line from a
+bridge to the road under it, drawn long enough, is a gentle slope through the air, with a map or without. Every join that
+is not made is listed with why.
 
 THE PLACES. A route's first point is named by its index line's from, its last point by its to; with --map also by the
 named place whose cells hold it (the map's places.json: the game's own world map markers) and, for a FIND door at its
@@ -81,6 +86,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_scratch  # noqa: E402
 import map_paths  # noqa: E402
 import route_checks  # noqa: E402
+import route_road_lut  # noqa: E402
 import waypoint_index  # noqa: E402
 from waypoint_presets import place_words  # noqa: E402
 
@@ -90,6 +96,8 @@ JOIN_UNITS = 256.0               # level units: a point this near another route'
 JOIN_SLOPE = route_checks.STEEP_DEGREES      # 30: a join no steeper than a leg the route check passes unlisted
 STEP_UNITS = map_paths.STEP_UNITS            # 34: a rise climbed whatever the run (the engine's step)
 WALK_LIMIT = route_checks.WALK_LIMIT         # 46.4: steeper than this a leg is not climbed
+OVER_UNITS = route_road_lut.OVER_UNITS       # 512: how far along two routes from a join's ends one is looked for over the other
+OVER_STEP = 128.0                # a long leg is looked at in parts of at most this (the map's own heights are so far apart)
 NEAR_UNITS = 2048.0              # a route end this near a route it does not join is a near miss
 PIECES = 'pieces'
 CUT = 'cut'
@@ -376,6 +384,30 @@ class Network:
 
     # ---- the joins ----
 
+    def _about(self, rid, pos):
+        """[(a spot, the next one, route, its position, the next one's)]: the ways of route RID within OVER_UNITS along it
+        of POS, a long leg in parts."""
+        pts, reach, out = self.routes[rid]['points'], max(OVER_UNITS, 2 * self.join), []
+        for way in (-1, 1):
+            here, left = pos, reach
+            while left > EPS and (here > EPS if way < 0 else here < len(pts) - 1 - EPS):
+                k = min(len(pts) - 2, split(here)[0]) if way > 0 else int(math.ceil(here - EPS)) - 1
+                end, leg = float(k + (way > 0)), level(pts[k], pts[k + 1])
+                units = leg * abs(end - here)
+                if units > left:
+                    end, units = here + way * left / leg, left
+                parts = max(1, int(math.ceil(units / OVER_STEP)))
+                spots = [here + (end - here) * i / parts for i in range(parts + 1)]
+                out += [(at(pts, p), at(pts, q), rid, p, q) for p, q in zip(spots, spots[1:])]
+                here, left = end, left - units
+        return out
+
+    def _apart(self, one, t, two, u):
+        """How far apart in height two spots of the ways ONE and TWO (_about) are at the least, by what is known of each
+        one's height (height)."""
+        (alo, ahi, _), (blo, bhi, _) = (self.height(w[2], round(w[3] + s * (w[4] - w[3]), 6)) for w, s in ((one, t), (two, u)))
+        return max(0.0, blo - ahi, alo - bhi)
+
     def _pairs(self, grow):
         """(A, B) of every two routes in the same place (A before B in the index) whose boxes come within GROW."""
         boxes = {rid: box_of(r['points'], grow) for rid, r in self.routes.items()}
@@ -397,6 +429,9 @@ class Network:
             pa, pb = self.at(ra['id'], pa_pos), self.at(rb['id'], pb_pos)
             ha, hb = self.height(ra['id'], pa_pos), self.height(rb['id'], pb_pos)
             rise, why = judge(pa, ha[:2], pb, hb[:2], units, self.objects, crossing)
+            if not why and rise > STEP_UNITS + EPS and \
+                    route_road_lut.over(self._about(ra['id'], pa_pos), self._about(rb['id'], pb_pos), self._apart):
+                why = 'a rise of %d where the one road lies over the other' % round(rise)
             (a, apos), (b, bpos) = key
             if (a, apos) != (ra['id'], pa_pos):
                 pa, pb, ha, hb = pb, pa, hb, ha

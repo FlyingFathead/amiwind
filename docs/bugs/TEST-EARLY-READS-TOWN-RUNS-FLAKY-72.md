@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 12 times; something has to be done
+## Reported 12 times before the fix
 
 - Reported with v0.0.72-dev8 at 2026-12-08 02:11 +0200: The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended.
 - Reported with v0.0.72-dev8 at 2026-12-08 07:20 +0200: Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files.
@@ -23,18 +23,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 11 December 2026 06:00 UTC, in v0.0.73-dev2, a report |
-| Status reason | Not seen or checked since v0.0.73-dev2 (5 releases); the last look: a sighting, 11 December 2026. Its last fix step: shipped, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a worker, on 7 December 2026 at 19:59 UTC, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | tests/test_build_early_reads.py Scheduler.test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting (subtest: a town runs in this build) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 7 December 2026, in v0.0.72-dev7 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev7 (last seen) |
+| Persists in | fixed in v0.0.73-dev4 |
 | Severity | low: a gate stop that a rerun clears; whether the scheduler itself can hand the library early copies of a town that runs in the build is not yet checked |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -56,6 +56,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev3 (9dc89d9c, after v0.0.73-dev2) | 2026-12-11 | gate 17618 | the test asserts the scheduler's rule (never before the town that runs in this build has ended) instead of an order, and forces the early start in its own case |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 9dc89d9c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_build_early_reads.py Scheduler.test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting on the current development line in an isolated container: passed. Asserting line: self.assertGreaterEqual(library['started_seconds'], after_both) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -75,6 +76,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 05:48 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | Seen again in a gate of a branch that does not touch the build scheduler: the same subtest failed at the same assertion (the actor library's record carried early inputs of both towns). |
 | 2026-12-11 07:22 +0200 | v0.0.73-dev2 | seen again | gate 17615 | - | - | - | gate | Seen again in a gate on a branch with no builder change: the library's step record named the two town inputs as read early in the subtest where a town runs in the build. |
 | 2026-12-11 08:00 +0200 | v0.0.73-dev2 | seen again | gate 17617 | - | - | - | gate | A gate on a branch that does not touch the builder stopped again in the same subtest: the library's step record named early copies of both towns. |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -93,13 +95,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11 07:22 +0200: seen again in v0.0.73-dev2: Seen again in a gate on a branch with no builder change: the library's step record named the two town inputs as read early in the subtest where a town runs in the build.
 - 2026-12-11 08:00 +0200: seen again in v0.0.73-dev2: A gate on a branch that does not touch the builder stopped again in the same subtest: the library's step record named early copies of both towns.
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 9dc89d9c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_build_early_reads.py Scheduler.test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting on the current development line in an isolated container: passed. Asserting line: self.assertGreaterEqual(library['started_seconds'], after_both): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 12 times; something has to be done](#persisting-reported-12-times-something-has-to-be-done)
+- [Reported 12 times before the fix](#reported-12-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

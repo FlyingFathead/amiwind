@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
-| Last checked | 22 October 2026, in v0.0.48-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.48-dev2 (30 releases); the last look: first noticed, 22 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | tools/build_aga.py write_content_fingerprint |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.48-dev2 (last seen) |
+| Persists in | fixed in v0.0.57 |
 | Severity | high: every build with --interior-format chim stops in the image step |
 | Family | CHIM world streamer (`chim-streamer`) |
 | Feature | Interiors (`interiors`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit | v0.0.57 (7348e5afbb) | 2026-10-22 | commit 7348e5afbb of 2026-10-22, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
 | shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 7348e5afbb (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_harvest_fingerprint.py HarvestFingerprintTests.test_a_room_map_made_into_a_chim_room_map_is_fingerprinted_by_its_file on the current development line in an isolated container: passed. Asserting line: self.assertEqual(self.fingerprint(root), expected.digest()) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-22: reported in v0.0.48-dev2
 - 2026-10-22: fixed in source: a commit, v0.0.57 (7348e5afbb); commit 7348e5afbb of 2026-10-22, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
 - 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 7348e5afbb (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_harvest_fingerprint.py HarvestFingerprintTests.test_a_room_map_made_into_a_chim_room_map_is_fingerprinted_by_its_file on the current development line in an isolated container: passed. Asserting line: self.assertEqual(self.fingerprint(root), expected.digest()): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -182,6 +184,7 @@ Family: CHIM world streamer (`chim-streamer`). The CHIM streamer keeps Quake's v
 - [OCEAN-APRON-EXPANSION-HEIGHTLESS-68](OCEAN-APRON-EXPANSION-HEIGHTLESS-68.md): The world build stops on an expansion land record without heights next to the open sea
 - [OUTDOOR-DISABLE-NOT-HIDDEN-68](OUTDOOR-DISABLE-NOT-HIDDEN-68.md): Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light
 - [SEYDA-WORLD-VANISH-FALL-33](SEYDA-WORLD-VANISH-FALL-33.md): In Seyda Neen the land and buildings vanish and the player falls through the ground near the silt strider and the bridge, while the console repeats that the CHIM frame world was repacked full
+- [SURFACE-CACHE-TOO-SMALL-SHIP-79](SURFACE-CACHE-TOO-SMALL-SHIP-79.md): The prison ship's surfaces are painted again in every frame because the view needs slightly more than the surface cache
 - [WORLD-REGION-NAMES-VF-ONLY-64](WORLD-REGION-NAMES-VF-ONLY-64.md): The open-world region directory accepts only Vvardenfell region names
 - [WORLDMAP-ONE-ISLAND-64](WORLDMAP-ONE-ISLAND-64.md): The in-game world map covers Vvardenfell only
 

@@ -72,6 +72,8 @@ static int head_with_value(const char *id,int32_t v,aw_save_head_t *h)
     assert(n>AW_SAVE_HEAD_BYTES);put_u32(named(raw,id),(uint32_t)v);
     return AW_SaveHeadRead(raw,AW_SAVE_HEAD_BYTES,0,h);
 }
+static int room;
+static int name_fits(const char *name){return (int)strlen(name)<=room;}
 int main(void)
 {
     aw_save_t s,back;aw_save_head_t h;int n,i;char out[128],title[AW_SAVE_TITLE_BYTES];int fresh;
@@ -176,6 +178,21 @@ int main(void)
     assert(AW_SaveFactsLine(out,sizeof(out),"Hors",1,"Molag Amur Region","18 Last Seed 5 a.m.") &&
            !strcmp(out,"Hors, level 1, Molag Amur Region, 18 Last Seed 5 a.m."));
     assert(AW_SaveFactsLine(out,sizeof(out),"Hors",2,"",NULL) && !strcmp(out,"Hors, level 2"));
+    /* DEATH-BOX-SAVE-MAP-ID-79: a save's name for a short text: its title, else the longest default that fits */
+    room=99;
+    assert(AW_SaveNamePick(out,sizeof(out),"Before the talk","Hors","Balmora","16 Last Seed 5 a.m.",name_fits)==15 &&
+           !strcmp(out,"Before the talk"));
+    assert(AW_SaveNamePick(out,sizeof(out),"","Hors","Balmora","16 Last Seed 5 a.m.",name_fits) &&
+           !strcmp(out,"Hors, Balmora, 16 Last Seed 5 a.m."));
+    room=20;
+    assert(AW_SaveNamePick(out,sizeof(out),NULL,"Hors","Balmora","16 Last Seed 5 a.m.",name_fits)==13 &&
+           !strcmp(out,"Hors, Balmora"));
+    room=12;
+    assert(AW_SaveNamePick(out,sizeof(out),"","Hors","Balmora","16 Last Seed 5 a.m.",name_fits)==4 && !strcmp(out,"Hors"));
+    assert(AW_SaveNamePick(out,sizeof(out),"Before the talk","Hors","Balmora","",name_fits)==4 && !strcmp(out,"Hors"));
+    room=3;assert(!AW_SaveNamePick(out,sizeof(out),"","Hors","Balmora","",name_fits) && !out[0]);
+    room=99;assert(AW_SaveNamePick(out,14,"","Hors","Balmora","16 Last Seed 5 a.m.",name_fits)==13 && !strcmp(out,"Hors, Balmora"));
+    assert(AW_SaveNamePick(out,sizeof(out),"","Hors","","",NULL)==4 && !AW_SaveNamePick(out,sizeof(out),"","","","",NULL));
     /* the field: the first key replaces the offer, the first erase clears it; then one character at a time */
     strcpy(title,"Old title");fresh=1;
     assert(AW_SaveTitleType(title,&fresh,'N',0) && !strcmp(title,"N") && !fresh);

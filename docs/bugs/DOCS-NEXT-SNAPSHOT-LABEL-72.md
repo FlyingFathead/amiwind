@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 5 December 2026, in v0.0.72-dev5 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (3bceb41), 24 December 2026. |
 | Filed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (5f696ee) |
 | Where | docs/DEMOWIND.md, docs/README.md, docs/chim/INTERIOR_STORE.md, docs/performance/WORLD_PARITY.md, engine/aga/src/aw_efx.h, tools/chim/room_effects.py, config/room-effects.json |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 5 December 2026, in v0.0.72-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev5 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | low: wrong version labels on pages and comments; no effect on the game or the build |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The documents (`docs`) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | a worker check of the docs | v0.0.76-dev4 line (3bceb41) | 2026-12-24 | a search of docs/DEMOWIND.md and the release notes in the v0.0.76-dev4 line | no v0.0.72-dev6 label is left as the version of a v0.0.72-dev5 change; it was corrected in the v0.0.72-dev5 line on 2026-12-05 |
+| shipped | a release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2027-01-01 | the commit the recorded check ran on, 3bceb41, is in the history of the release's source commit 5f696ee31 | The delivered build contains the repair. The recorded test confirms it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.72-dev5
 - 2026-12-24: confirmed by a test: a worker check of the docs, v0.0.76-dev4 line (3bceb41); a search of docs/DEMOWIND.md and the release notes in the v0.0.76-dev4 line: no v0.0.72-dev6 label is left as the version of a v0.0.72-dev5 change; it was corrected in the v0.0.72-dev5 line on 2026-12-05
+- 2027-01-01: shipped: a release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the commit the recorded check ran on, 3bceb41, is in the history of the release's source commit 5f696ee31: The delivered build contains the repair.
 
 <!-- END GENERATED TIMELINE -->
 

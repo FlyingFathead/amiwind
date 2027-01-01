@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 9 October 2026, in v0.0.33-dev |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (5f696ee) |
 | Where | tests/test_build_profile.py test_cpu_and_wall_of_a_stage_and_all_its_children |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.33-dev, v0.0.46-dev1 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | low: No effect on the game or builds; a gate failure without a defect (1.99606 s summed samples against a 1.996 s bound). |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -31,6 +31,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | with src, tools and tests on the import path: python3 -B -m unittest tests.test_build_profile.MeasuredStageTests.test_cpu_and_wall_of_a_stage_and_all_its_children, 11 runs: 2 idle, 3 under 4 and 6 under 8 busy-loop processes. | 11 of 11 runs ok; the bound on the sampled processor time (its line 127: the time plus the larger of 0.4 s and 35 percent) held in every run. |
+| shipped | a release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2027-01-01 | the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31 | The delivered build contains the repair. The recorded test confirms it. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -39,6 +40,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-09 | v0.0.33 | filed | - | - | - | - | a build check | - |
 | 2026-10-09 | v0.0.33-dev | noticed | - | - | - | - | gate:suite | - |
 | 2026-10-20 16:59 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | gate 3336 on a host running a 24-core build: timeline sum 2.179 s against CPU 2.163 + 0.2 bound; allowance now scales with the CPU |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | 5f696ee | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -47,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-17: BUILD-PROFILE-REAPED-CHILD-DOUBLE-COUNT-42: BUILD-PROFILE-REAPED-CHILD-DOUBLE-COUNT-42: the build profiler's sampled timeline counted a child process twice when the child ended between two readings of the stage's process tree (gates 2519 ...
 - 2026-10-20 16:59 +0300: seen again in v0.0.46-dev1: gate 3336 on a host running a 24-core build: timeline sum 2.179 s against CPU 2.163 + 0.2 bound; allowance now scales with the CPU
 - 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); with src, tools and tests on the import path: python3 -B -m unittest tests.test_build_profile.MeasuredStageTests.test_cpu_and_wall_of_a_stage_and_all_its_children, 11 runs: 2 idle, 3 under 4 and 6 under 8 busy-loop processes.: 11 of 11 runs ok; the bound on the sampled processor time (its line 127: the time plus the larger of 0.4 s and 35 percent) held in every run.
+- 2027-01-01: shipped: a release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31: The delivered build contains the repair.
 
 <!-- END GENERATED TIMELINE -->
 

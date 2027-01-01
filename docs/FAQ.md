@@ -239,9 +239,9 @@ experiment remains in the repository, alongside the current accelerated AGA
 track. See the [engine build settings](../engine/aga/Makefile),
 [startup checker](../engine/aga/boot/bootcheck.asm) and
 [project overview](ABOUT.md). An Amiga 500 with a PiStorm accelerator (an RTG
-screen, or AGA emulation through AGA-STORM) and the announced THEA1200 are looked
-at in two studies: [PiStorm on an Amiga 500](PISTORM_RTG_STUDY.md) and
-[the THEA1200](THEA1200_STUDY.md).
+screen, or AGA emulation through AGA-STORM) is looked at in a
+[study](PISTORM_RTG_STUDY.md). On a real THEA1200 AmiWind starts and plays, at about one
+to two frames a second in the opening: [AmiWind on the THEA1200](THEA1200.md).
 
 Bringing the experience down to lower specifications is planned work. A
 particular physical accelerator, memory configuration or minimum frame rate

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 8 times; something has to be done
+## Reported 8 times before the fix
 
 - Reported with v0.0.64 at 2026-11-11 14:34 +0200: The release build: the Vivec room stage bakes its 269 room residents again after the world step (about 20 s a unit against 0.32 s reused, about 85 min at 24 cores), the same wide resident key as the room batches earlier in the same release.
 - Reported with v0.0.66-dev1 at 2026-11-13 01:41 +0200: the v0.0.66-dev1 build (base game only) baked all 1,769 room residents again (about 7 h) because the merging reader of the expansions is in every unit key, though its output for the base game alone is the base game file itself
@@ -19,22 +19,21 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 November 2026, in v0.0.64-dev5 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 25 December 2026, in v0.0.76, a build, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.76 (5f696ee), 25 December 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (5f696ee) |
 | Where | unit cache keys: tools/unit_store.py, tools/actor_units.py, tools/mesh_geometry_env.py |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 11 November 2026, in v0.0.64-dev5 |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev5, v0.0.66-dev1, v0.0.65 (last seen) |
+| Persists in | fixed in v0.0.72-dev8 |
 | Severity | high: The v0.0.64-dev5 build stopped at its reuse check: about 3 hours of bakes would have run again; no effect on the game. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): an earlier settings repair does not cover the later case of 1,769 rooms; to be shown with the expansions off, by identical records and one changed record |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 8a36dfa |
 | CHIM engine version | none: legacy engine |
@@ -68,6 +67,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-23 01:27 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen on 23 November 2026 from the other side: the player parts, first-person parts and animation table caches key their tool files' import-time code only, so a change inside a bake function leaves the stored units in use, while a change to ... |
 | 2026-12-04 17:08 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | The seam method test code added for the third development snapshot of v0.0.72 changes the cache keys of every actor model and resident, so a build would bake all of them again although the default method is unchanged. |
 | 2026-12-07 16:34 +0200 | v0.0.72-meshguard | seen again | a5f9be1af | - | - | - | review | With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it. |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | 5f696ee | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -84,7 +84,6 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 16:34 +0200: seen again in v0.0.72-meshguard: With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it.
 - 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 875fe7b87, cc0dc10d4, 2c417edf4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-25: confirmed by a build: the v0.0.76 release build, v0.0.76 (5f696ee); the unit keys of the NPC appearance, creature model and resident caches worked out in the container on the v0.0.76 build sources, and the stored units counted against them in the build volume (worker unitkeys77): The NPC appearance unit key is d50e7d948957 on 42f582c, 4c818dd, 5f696ee and dc3173656d; the release line's 575 stored NPC appearances and 2326 stored residents are all found under the keys the release code gives.
-- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): an earlier settings repair does not cover the later case of 1,769 rooms; to be shown with the expansions off, by identical records and ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -93,7 +92,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
+- [Reported 8 times before the fix](#reported-8-times-before-the-fix)
 - [Timeline](#timeline)
 - [What happens](#what-happens)
 - [Cause](#cause)

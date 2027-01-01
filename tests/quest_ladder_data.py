@@ -31,12 +31,12 @@ MACRO = ROOT / 'tests' / 'macros' / (QUEST + '.awdbg')
 HANDLER = ROOT / 'tests' / 'macros' / 'quests' / 'main' / 'stop_on_event.awdbg'
 ORIGIN = QUEST + '.awdbg'
 CHAIN = 'quests/main/opening_chain_to_hasphat'
-CHAIN_STEPS = 818    # chain_lines expands it to that many steps (296 before rung 1's legs 6 and 7 had road points,
+CHAIN_STEPS = 1128    # chain_lines expands it to that many steps (296 before rung 1's legs 6 and 7 had road points,
                      # 624 before legs 3, 4, 5, 8 and 9 had theirs; 900 before leg 9's points on the stairs into
                      # Balmora gave way to one below them and the hasphat talk waited once per line, v0.0.77; 873
                      # before leg 9 walked the waypoint file balmora_east_to_caius, WALK-WEDGED-BALMORA-CAIUS-77)
 BOX = 'quests/main/chain_to_puzzle_box'
-BOX_STEPS = 1207     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
+BOX_STEPS = 1648     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
                      # reserve; 560 before rung 1's legs 6 and 7 had road points, 888 before the ark road's points,
                      # 1789 before leg 9's stairs into Balmora and the hasphat talk (v0.0.77, as CHAIN_STEPS)
                      # and its crank, 1497 before rung 1's legs 3, 4, 5, 8 and 9 and the ark road's cut stretch had
@@ -54,8 +54,9 @@ ROAD = ((363698, 363600, ((-2, -9), (-1, -9))),                        # rung 1'
 # since v0.0.78 the file is signpost_to_caius, every leg checked on the collision (balmora_east_to_caius before it);
 # the cells its points lie in (Balmora's map: east of the town, the south bridge, the west gate, the upper town)
 LEG9 = (323901, 32637, 'signpost_to_caius', ((-2, -3), (-3, -3), (-3, -2), (-2, -2)))
-INTERACT_WAITS = 5   # the box's use is the fifth 'waitfor line "interact: done" timeout 300' of the chain (the
-                     # two shops' conversations before it since v0.0.75)
+INTERACT_WAITS = 4   # the box's use is the fourth 'waitfor line "interact: done" timeout 300' of the chain (the
+                     # two shops' conversations before it since v0.0.75; Caius's talk waits for "dialogue opened"
+                     # since v0.0.79)
 # what the other roads stand in for when a leg teleports (their stages' 'needs' in tools/quest_ladder.py)
 ROAD_NEEDS = 'the walk across map borders'
 # what the opening's preset character stands in for (its start stage's 'needs'): the opening's road is walked since
@@ -67,21 +68,22 @@ START_NEEDS = 'the ship, the docks and the census office played'
 SEYDA_RELEASED = {'map': 'seyda', 'journal': {'A1_1_FindSpymaster': 1},
                   'items': {'bk_a1_1_caiuspackage': 1, 'gold_001': 87, 'chargen dagger': 1}}
 NOTES = 'quests/main/from_puzzle_box_to_hasphat_notes'
-NOTES_STEPS = 679    # tools/macro_library.py expands it to that many steps (150 before the road back's points, 670
-                     # before its cut stretch east of Balmora)
+NOTES_STEPS = 179    # tools/macro_library.py expands it to that many steps (150 before the road back's points, 670
+                     # before its cut stretch east of Balmora, 679 before leg 3 walked the library's road
+                     # arkngthand_to_fighters, v0.0.79)
 # what the waypoint save puzzle_box holds (the state at the end of the box chain's run, as its kept rung checks it)
 # (the gold below is set from the ledger after it; rung 2's iron battle axe is carried from here to rung 15's sale)
 PUZZLE_BOX = {'map': 'ri273ed45816', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_AntabolisInformant': 7},
               'items': {'misc_dwrv_ark_cube00': 1, 'gold_001': 287, 'bk_a1_1_caiuspackage': 0,
                         'iron battle axe': 1}}
 SHARN = 'quests/main/from_hasphat_notes_to_sharn_orders'
-SHARN_STEPS = 103    # tools/macro_library.py expands it to that many steps
+SHARN_STEPS = 127    # tools/macro_library.py expands it to that many steps
 # what the waypoint save hasphat_notes holds (as the notes rung's kept stage checks it)
 HASPHAT_NOTES = {'map': 'bmfighters', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_AntabolisInformant': 15},
                  'items': {'misc_dwrv_ark_cube00': 0, 'bk_a1_2_antabolistocosades': 1, 'gold_001': 287,
                            'iron battle axe': 1}}
 ERRAND = 'quests/main/from_sharn_orders_to_sharn_errand'
-ERRAND_STEPS = 100    # tools/macro_library.py expands it to that many steps
+ERRAND_STEPS = 125    # tools/macro_library.py expands it to that many steps (100 before the library's road, v0.0.79)
 # what the waypoint save sharn_orders holds (as the orders rung's kept stage checks it)
 SHARN_ORDERS = {'map': 'bmcaius', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_AntabolisInformant': 20,
                                               'A1_4_MuzgobInformant': 1},
@@ -95,7 +97,7 @@ SHARN_ERRAND = {'map': 'bmmages', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_An
                 'items': {'fireblade': 1, 'sc_taldamsscorcher': 2, 'sc_vitality': 2, 'gold_001': 287,
                           'iron battle axe': 1}}
 CULT = 'quests/main/from_llevule_skull_to_sharn_notes'
-CULT_STEPS = 729     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
+CULT_STEPS = 1017     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
                      # legs 5 and 6 of the road back had road points, 511 before legs 2, 3, 4, 7 and 8 had theirs,
                      # 808 before leg 8's four points on the stairs into Balmora gave way to one below them (v0.0.77),
                      # 784 before leg 8 walked the waypoint file balmora_east_to_caius (WALK-WEDGED-BALMORA-CAIUS-77)
@@ -493,7 +495,7 @@ ERRAND_TALKS = (
     (None, -1, []),
 )
 APPRENTICE = 'quests/main/from_sharn_notes_to_blades_apprentice'
-APPRENTICE_STEPS = 101 # tools/macro_library.py expands it to that many steps (each until's body once)
+APPRENTICE_STEPS = 125 # tools/macro_library.py expands it to that many steps (each until's body once)
 # the waypoint run from sharn_notes: the notes given under orders (the promotion), the scrolls, goodbye
 APPRENTICE_TALKS = (
     ('orders', 4230, [
@@ -555,6 +557,28 @@ def leg_points(entry, stage, n):
     a = next(i for i, x in enumerate(texts) if x.startswith('echo ladder %s: leg %d of ' % (stage, n)))
     b = next(i for i, x in enumerate(texts) if i > a and x.startswith(('dbg goto ref ', 'dbg interact ref ')))
     return [x for x in texts[a:b] if x.startswith('dbg goto point ')]
+
+
+WALK_GOODBYE = ['if screen dialogue', 'dbg autodialogue guided goodbye', 'waitfor line "Autodialogue: done" timeout 120', 'end']
+
+
+def without_walk_goodbyes(texts):
+    """The macro steps TEXTS without the Goodbye the shared walks say to a person who stops them to talk (since v0.0.79:
+    seg_waypoint, seg_door_leg, seg_walked_door_leg, seg_road_point, seg_sharn_road). It is the first thing in the
+    walk's own loop, right after its until; a rung's own goodbye stands after its talk's lines and stays."""
+    out, at = [], 0
+    while at < len(texts):
+        if texts[at:at + 4] == WALK_GOODBYE and at and texts[at - 1].startswith('until '):
+            at += 4
+        else:
+            out.append(texts[at])
+            at += 1
+    return out
+
+
+def answers_asked(texts):
+    """The guided answers of the macro steps TEXTS in order, without the shared walks' Goodbye (without_walk_goodbyes)."""
+    return [t.split(' ', 3)[3] for t in without_walk_goodbyes(texts) if t.startswith('dbg autodialogue guided ')]
 
 
 def script_lines(path):
@@ -2169,12 +2193,12 @@ class MadeRun:
         executor plays them (engine/aga/src/aw_exec.c): an if's body skipped when it is false, a waitfor that holds
         once its screen is up and times out at its bound, the handler stopped at its first step that does not
         complete, the waiting step failed with it. The death box (MACRO-DEATH-CHECK-BEFORE-BOX-76): the game state
-        'death_box' is the seconds after the death the box comes (the model's 1.7: the fall of the v0.0.76-dev3 body,
-        1.667 s, aw_view.c death_seconds), None for none (no save to load and no retry: the main menu); until then
+        'death_box' is the seconds after the death the box comes (the model's 3.2: the fall of the v0.0.76-dev3 body,
+        1.667 s, aw_view.c death_seconds, and the 1.5 s pause after it, aw_death_pause), None for none (no save to load and no retry: the main menu); until then
         the screen reads game, in play, and a sleep or a wait moves the handler's clock."""
         name, words = self.handlers[event]
         bid, hsteps = 'q1.on-%s-1' % event, [(hno, ht.replace('$1', words)) for hno, ht in script_lines(HANDLER)]
-        box = self.game.get('death_box', 1.7)
+        box = self.game.get('death_box', 3.2)
         self.lines.append('batch q1 event %s: handler %s' % (event, name))
         self.lines.append('batch %s accepted: %d steps, the handler of %s for step %d/64 of q1, within 3000 s'
                           % (bid, len(hsteps), event, (self.k % 64) + 1))
@@ -2182,7 +2206,7 @@ class MadeRun:
         def screen(t):
             if event != 'death':
                 return event
-            return 'death' if box is not None and t >= box else 'menu' if box is None and t >= 1.7 else 'game'
+            return 'death' if box is not None and t >= box else 'menu' if box is None and t >= 3.2 else 'game'
 
         def seen(t):
             s = screen(t)
@@ -2670,10 +2694,11 @@ class LevelRun(MadeRun):
 
 
 TOMB = 'quests/main/tomb_walk_to_llevule_skull'
-TOMB_STEPS = 1095    # tools/macro_library.py expands it to that many steps (each until's body once); 264 up to
+TOMB_STEPS = 1354    # tools/macro_library.py expands it to that many steps (each until's body once); 264 up to
                      # v0.0.74, with a console facing before each hinged door; 326 before legs 5 and 6 of the road
                      # had road points, 750 before legs 3, 4 and 7, the shop's road, the crossroads' and the tomb
-                     # door's had theirs
+                     # door's had theirs, 1095 before legs 2 and 3 walked the library's road out of Balmora
+                     # (guild_to_arkngthand, v0.0.79)
 # DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: each hinged door's leaf closed, in map local units (the door model's box,
 # tools/mesh_convert.py, placed by the master's position and yaw, divided by four): X from, X to, the Y of its face on
 # the side the route comes from (the leaf is 2 units thick behind it)
@@ -2856,7 +2881,7 @@ class TombRun(MadeRun):
 
 
 MILO = 'quests/main/from_vivec_informants_to_mehra_milo'
-MILO_STEPS = 185     # tools/macro_library.py expands it to that many steps (each until's body once); 113 up to
+MILO_STEPS = 217     # tools/macro_library.py expands it to that many steps (each until's body once); 113 up to
                      # v0.0.74, its one teleported leg from Balmora
 MILO_REF = 294923
 # the silt striders' travel menus (engine/aga/src/aw_scene.c travel_command, the caravaner's own destinations in the
@@ -3058,7 +3083,7 @@ MILO_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5 
 
 
 HULEEYA = 'quests/main/from_mehra_milo_to_huleeya'
-HULEEYA_STEPS = 231 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
+HULEEYA_STEPS = 247 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
                     # door by door, and four seg_door_leg calls with the scene's sleep and load in each try; 199 since
                     # Jobasha's door waits on her journal (FOLLOWER-ARRIVES-IN-PLAYER-WAY-74, the 2026-12-17 fix5 run
                     # ended 199 of 199 steps); 211 before the thugs' bodies were looted (five dbg npcloot, each with
@@ -3270,7 +3295,7 @@ class HuleeyaRun(MadeRun):
 
 
 DREAM = 'quests/main/dream_three_from_mehra_milo'
-DREAM_STEPS = 129        # tools/macro_library.py expands it to that many steps (each until's body once); five
+DREAM_STEPS = 149        # tools/macro_library.py expands it to that many steps (each until's body once); five
                          # seg_door_leg calls with the scene's sleep and load in each try
 UNDERWORKS_REF = 294918  # Addhiranirr, the St. Olms Underworks (map voi016)
 
@@ -3344,7 +3369,7 @@ class DreamRun(LevelRun):
 
 
 ADDHIRANIRR = 'quests/main/from_huleeya_to_addhiranirr'
-ADDHIRANIRR_STEPS = 268 # tools/macro_library.py expands it to that many steps (each until's body once); nine
+ADDHIRANIRR_STEPS = 304 # tools/macro_library.py expands it to that many steps (each until's body once); nine
                         # seg_door_leg calls with the scene's sleep and load in each try; 250 up to v0.0.74,
                         # without the book bought at its start and kept
 CAT_REF = 294918         # Addhiranirr, the St. Olms Underworks
@@ -3422,7 +3447,7 @@ class AddhiranirrRun(MadeRun):
 
 
 REPORT = 'quests/main/from_addhiranirr_to_caius_report'
-REPORT_STEPS = 195 # tools/macro_library.py expands it to that many steps (each until's body once); 87 up to
+REPORT_STEPS = 243 # tools/macro_library.py expands it to that many steps (each until's body once); 87 up to
                    # v0.0.74, its one teleported leg from Vivec; 172 with the book given here; 169 before the walk to
                    # the caravaner had its road points
 # the waypoint run from addhiranirr: the report under orders (the promotion), goodbye
@@ -3456,7 +3481,7 @@ REPORT_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 6 legs, 
 
 
 ZAINSUBANI = 'quests/main/from_caius_report_to_zainsubani'
-ZAINSUBANI_STEPS = 243 # tools/macro_library.py expands it to that many steps (each until's body once); 130 up to
+ZAINSUBANI_STEPS = 279 # tools/macro_library.py expands it to that many steps (each until's body once); 130 up to
                        # v0.0.74, its one teleported leg from Balmora; 198 with the book given, no bookshop
 HASSOUR_REF = 294909   # Hassour Zainsubani, the Ald Skar Inn
 PLACES[HASSOUR_REF] = ('person', 'hassour zainsubani', 'ri62eedf6bdd', None, None, '188 -376 -57', None)
@@ -3499,7 +3524,7 @@ class ZainsubaniRun(StriderRun):
 
 
 URSHILAKU = 'quests/main/from_zainsubani_to_urshilaku_orders'
-URSHILAKU_STEPS = 145  # tools/macro_library.py expands it to that many steps (each until's body once); 84 up to
+URSHILAKU_STEPS = 168  # tools/macro_library.py expands it to that many steps (each until's body once); 84 up to
                        # v0.0.74, its one teleported leg from Ald-ruhn
 TITLES['A2_1_MeetSulMatuul'] = 'Meet Sul-Matuul'
 # the waypoint run from zainsubani: orders and its three Continue choices, goodbye
@@ -3519,7 +3544,7 @@ URSHILAKU_TALKS = (
 
 
 RITE = 'quests/main/from_urshilaku_orders_to_bonebiter_orders'
-RITE_STEPS = 450       # tools/macro_library.py expands it to that many steps (each until's body once); 148 up to
+RITE_STEPS = 538       # tools/macro_library.py expands it to that many steps (each until's body once); 148 up to
                        # v0.0.74, its one teleported leg from Balmora; 350 before Ra'Virr's two legs and his sale
 ZABAMUND_REF, SUL_MATUUL_REF = 130268, 146607
 PLACES[ZABAMUND_REF] = ('person', 'zabamund', 'ri46df5625c0', None, None, '11 150 -58', None)
@@ -3617,7 +3642,7 @@ RITE_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 13 legs, 1
 
 
 BOW = 'quests/main/from_bonebiter_orders_to_bonebiter'
-BOW_STEPS = 368        # tools/macro_library.py expands it to that many steps (each until's and if's body once); 109 up
+BOW_STEPS = 428        # tools/macro_library.py expands it to that many steps (each until's and if's body once); 109 up
                        # to v0.0.74, its one teleported leg into Juno Burial; 240 with the kit given; 287 before the run
                        # to the caverns had its road points
 WRAITH_REF = 372238
@@ -3694,7 +3719,7 @@ class BowRun(CampRun):
 
 
 NIBANI = 'quests/main/from_bonebiter_to_nibani_test'
-NIBANI_STEPS = 492     # tools/macro_library.py expands it to that many steps (each until's body once); 216 up to
+NIBANI_STEPS = 580     # tools/macro_library.py expands it to that many steps (each until's body once); 216 up to
                        # v0.0.74, its one teleported leg from Juno Burial; 362 before the run to the camp had its
                        # road points
 NIBANI_REF = 130071
@@ -3731,7 +3756,7 @@ NIBANI_TALKS = (
 
 
 SIXTH = 'quests/main/from_nibani_test_to_sixth_house_orders'
-SIXTH_STEPS = 253      # tools/macro_library.py expands it to that many steps (each until's body once); 141 up to
+SIXTH_STEPS = 277      # tools/macro_library.py expands it to that many steps (each until's body once); 141 up to
                        # v0.0.74, its one teleported leg from the camp
 TITLES['A2_2_6thHouse'] = 'Sixth House Base'
 
@@ -3770,7 +3795,7 @@ SIXTH_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5
 
 
 RAESA = 'quests/main/from_sixth_house_orders_to_raesa_report'
-RAESA_STEPS = 184      # tools/macro_library.py expands it to that many steps (each until's body once); 81 up to
+RAESA_STEPS = 212      # tools/macro_library.py expands it to that many steps (each until's body once); 81 up to
                        # v0.0.74, its one teleported leg from Balmora
 RAESA_REF = 352879
 PLACES[RAESA_REF] = ('person', 'raesa pullia', 'rib1fd0c30b5', None, None, '0 126 -30', None)
@@ -3789,7 +3814,7 @@ RAESA_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5
 
 
 MOUTH = 'quests/main/from_raesa_report_to_ilunibi_mouth'
-MOUTH_STEPS = 762      # tools/macro_library.py expands it to that many steps (each until's body once); 105 up to
+MOUTH_STEPS = 982      # tools/macro_library.py expands it to that many steps (each until's body once); 105 up to
                        # v0.0.74, its two teleported legs; 257 without the Ald-ruhn Temple's healers; 363 with her two
                        # Exclusive bought; 361 before the runs to the Temple's door and to Ilunibi had their road points
 BALAN_REF, ILUNIBI_DOOR = 113180, 83166
@@ -3840,7 +3865,7 @@ MOUTH_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 11 legs, 
 
 
 CAVES = 'quests/main/from_ilunibi_mouth_to_souls_rattle'
-CAVES_STEPS = 132      # tools/macro_library.py expands it to that many steps (each until's and if's body once);
+CAVES_STEPS = 144      # tools/macro_library.py expands it to that many steps (each until's and if's body once);
                        # 138 with the thirty potions given
 # the caves' load doors (Morrowind.esm, door_cavern_doors10): the door's room, its placement, the room behind it
 CAVE_DOORS = {380133: ('rie27652d0e2', '-68 -842 828', 'rif29f92c26d'),
@@ -4040,7 +4065,7 @@ class GaresRun(LevelRun):
 
 
 CURE = 'quests/main/from_dagoth_gares_to_corprus_orders'
-CURE_STEPS = 546       # tools/macro_library.py expands it to that many steps (each until's body once); 95 up to
+CURE_STEPS = 690       # tools/macro_library.py expands it to that many steps (each until's body once); 95 up to
                        # v0.0.74, its one teleported leg from Soul's Rattle; 337 before the run over the shallows
                        # had its road points
 TITLES['A2_3_CorprusCure'] = 'Corprus Cure'
@@ -4073,7 +4098,7 @@ CURE_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 9 legs, 9 
 
 
 FYR = 'quests/main/from_corprus_orders_to_divayth_fyr'
-FYR_STEPS = 807        # tools/macro_library.py expands it to that many steps (each until's body once); 98 up to
+FYR_STEPS = 1087        # tools/macro_library.py expands it to that many steps (each until's body once); 98 up to
                        # v0.0.74, its one teleported leg from Balmora; 314 before its leg 3 was written out as the
                        # stairs' points, the drop off the dock and the planned swim (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75);
                        # 627 before it left Wolverine Hall by its Imperial Shrine and the land, not by the dock
@@ -4219,7 +4244,7 @@ CURED_PASS = held_by([], 'the road 4 legs, 4 without a teleport')
 
 
 RECALLED = 'quests/main/from_corprus_cured_to_caius_recalled'
-RECALLED_STEPS = 826   # tools/macro_library.py expands it to that many steps (each until's body once); 90 up to
+RECALLED_STEPS = 1122   # tools/macro_library.py expands it to that many steps (each until's body once); 90 up to
                        # v0.0.74, its one teleported leg from Tel Fyr; 301 up to v0.0.75-dev11, its one run from Tel
                        # Fyr's door to Wolverine Hall's ground door (now 62 points and the shrine's door, its 6 legs)
 TITLES.setdefault('A2_4_MiloGone', 'Mehra Milo and the Lost Prophecies')
@@ -4255,7 +4280,7 @@ RECALLED_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 10 leg
 # rung's saves): Caius's scroll cast in the Hall of Fyr to Wolverine Hall's DivineMarker, the rung's last three legs from
 # there, its guild guide, the scroll bought again from Galbedir in Balmora
 DIVINE = RECALLED + '_divine'
-DIVINE_STEPS = 318     # tools/macro_library.py expands it to that many steps (each until's body once)
+DIVINE_STEPS = 358     # tools/macro_library.py expands it to that many steps (each until's body once)
 DIVINE_MARKER = 270723
 # where each intervention leads from the Hall of Fyr, as the image's table lands it (tools/intervention_markers.py
 # landing: the marker's feet in the original's units lifted 32, the marker's rotation 0 as the engine's yaw 90; the
@@ -4308,7 +4333,7 @@ class DivineRun(ZainsubaniRun):
 
 
 MINISTRY ='quests/main/from_caius_recalled_to_ministry_key'
-MINISTRY_STEPS = 611   # tools/macro_library.py expands it to that many steps (each until's body once); 604 with
+MINISTRY_STEPS = 723   # tools/macro_library.py expands it to that many steps (each until's body once); 604 with
                        # the Canon Offices' way alone, 552 with the screen read after the load alone (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75); 551 before
                        # the Canon Offices' way round the Hall of Wisdom's held corridor (seg_wisdom_milo_door and
                        # seg_wisdom_out_south, INTERACT-WALK-BLOCKED-BY-WANDERER-75, 17 and 36 steps more); 203
@@ -4892,7 +4917,7 @@ class BackRun(ProphecyRun):
 
 
 TOLD = 'quests/main/from_ebonheart_back_to_prophecies_told'
-TOLD_STEPS = 286     # tools/macro_library.py expands it to that many steps (each until's body once)
+TOLD_STEPS = 302     # tools/macro_library.py expands it to that many steps (each until's body once)
 # the rooms of the way north as the build ships them (tools/quest_ladder.py room_map), and its doors (Morrowind.esm;
 # the image's door banks): the door's object, the map it stands in, its place there, the map behind it and the arrival
 ROOMS['vqi008'] = 'Vivec, Foreign Quarter Plaza'
@@ -4997,7 +5022,7 @@ class ToldRun(BackRun):
 
 
 KOGORUHN = 'quests/main/from_prophecies_told_to_kogoruhn_orders'
-KOGORUHN_STEPS = 181   # tools/macro_library.py expands it to that many steps (each until's body once)
+KOGORUHN_STEPS = 185   # tools/macro_library.py expands it to that many steps (each until's body once)
 WISE_EXIT, ASHKHAN_DOOR = 130027, 124311
 GETLOCAL_NIBANI = 'dbg mwscript call getlocal %d' % NIBANI_REF
 # the waypoint run from prophecies_told: Nibani Maesa's judgement (a link of her greeting, two Choices), goodbye; Sul-Matuul's
@@ -5054,7 +5079,7 @@ class KogoruhnRun(ToldRun):
 
 
 TOKENS = 'quests/main/from_kogoruhn_orders_to_kogoruhn_cup'
-TOKENS_STEPS = 319   # tools/macro_library.py expands it to that many steps (each until's body once); 136 up to
+TOKENS_STEPS = 327   # tools/macro_library.py expands it to that many steps (each until's body once); 136 up to
                      # v0.0.74, its one teleported leg from the camp, 243 before the potions were bought in it
 # the ruins of Kogoruhn (Morrowind.esm): the door of the Dome of Pollock's Eve in cell 0,14 (frame vf1050), Dagoth Girer
 # inside and the two tokens beside him
@@ -5139,7 +5164,7 @@ class TokensRun(KogoruhnRun):
 
 
 KEY = 'quests/main/from_kogoruhn_cup_to_kogoruhn_key'
-KEY_STEPS = 194   # tools/macro_library.py expands it to that many steps (each until's body once); 194 with the
+KEY_STEPS = 206   # tools/macro_library.py expands it to that many steps (each until's body once); 194 with the
                   # potions given (up to v0.0.74)
 # Kogoruhn's upper halls (Morrowind.esm): the Dome of Pollock's Eve's door out, the ruins' door of the Hall of Phisto
 # (cell 0,14, frame vf1050), the Hall of Phisto's door down to the Hall of Maki and the Hall of Maki's door to the Vault
@@ -5224,7 +5249,7 @@ class KeyRun(KogoruhnRun):
 
 
 SHIELD = 'quests/main/from_kogoruhn_key_to_shadow_shield'
-SHIELD_STEPS = 301   # tools/macro_library.py expands it to that many steps (each until's body once)
+SHIELD_STEPS = 317   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Kogoruhn's lower halls (Morrowind.esm): the Vault of Aerode's hinged door 382405 and its door back up to the Hall of
 # Maki, the Hall of Maki's hinged door 381726 and its locked door to Nabith Waterway, a light half way along the
 # waterway's west sewer, its door to Charma's Breath, Charma's Breath's door to the Bleeding Heart, Dagoth Elam there and
@@ -5341,7 +5366,7 @@ class ShieldRun(KeyRun):
 
 
 RIDDLE = 'quests/main/from_kogoruhn_shield_to_cavern_orders'
-RIDDLE_STEPS = 410   # tools/macro_library.py expands it to that many steps (each until's body once)
+RIDDLE_STEPS = 434   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Kogoruhn's halls back up (Morrowind.esm): the Bleeding Heart's door back to Charma's Breath, Charma's Breath's door
 # back to Nabith Waterway (at its west end), a light at the east end of the waterway's sewer stretch with no points, its
 # door up to the Hall of Maki, the Hall of Maki's hinged door from below, its door up to the Hall of Phisto and the Hall
@@ -5484,7 +5509,7 @@ class CavernRun(RiddleRun):
 
 
 TRIALS = 'quests/main/from_moon_and_star_to_trials_orders'
-TRIALS_STEPS = 406   # tools/macro_library.py expands it to that many steps (each until's body once)
+TRIALS_STEPS = 410   # tools/macro_library.py expands it to that many steps (each until's body once)
 # the road back from the Needle to the Urshilaku camp (Morrowind.esm): out of the Cavern of the Incarnate by its door
 # (DOOR in_ci_door_01_indoor, no script: it sets the player down at the foot of the Needle, global 52026 109388 6146),
 # rung 39's runs the other way to the scathecraw north of the ruins of Kogoruhn, rung 35's road the other way to the
@@ -5540,7 +5565,7 @@ class TrialsRun(CavernRun):
 
 
 SARETHI = 'quests/main/from_trials_orders_to_sarethi_orders'
-SARETHI_STEPS = 203   # tools/macro_library.py expands it to that many steps (each until's body once)
+SARETHI_STEPS = 211   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's Manor District and Sarethi Manor (Morrowind.esm): the door in the Skar's shell from the street (DOOR
 # in_ar_door_01, cell -2,7, DODT to the Manor District -78 -2188 -356), the door of Sarethi Manor in the District (DODT
 # 0 256 0), and Athyn Sarethi in his manor; the map ids of the image's own lists (the open world's frame of cell -2,7,
@@ -5568,7 +5593,7 @@ SARETHI_TALKS = (
 
 
 VENIM = 'quests/main/from_sarethi_orders_to_sarethi_vote'
-VENIM_STEPS = 368   # tools/macro_library.py expands it to that many steps (each until's body once)
+VENIM_STEPS = 388   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's Venim Manor (Morrowind.esm): Sarethi Manor's door out (DODT to the Manor District), Venim Manor's door in
 # the District, the Entrance's door to the Right Wing, the Right Wing's key on the bench (key_venimmanor, owner malsa
 # ules, value 300), the door behind the tapestry (in_r_s_door_01, lock 50, its key key_venimmanor), Varvur Sarethi
@@ -5699,7 +5724,7 @@ class VenimRun(TrialsRun):
 
 
 COUNCIL = 'quests/main/from_sarethi_vote_to_councilor_votes'
-COUNCIL_STEPS = 465   # tools/macro_library.py expands it to that many steps (each until's body once)
+COUNCIL_STEPS = 513   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's manors (Morrowind.esm): Ramoran Manor's door in the Manor District, its door down to the Private Quarters,
 # Hlaren Ramoran there, the Quarters' door back and the manor's door out; Llethri Manor's door in the District, its
 # Entrance's door to the Private Quarters, Garisa Llethri there, the Quarters' door back and the Entrance's door out; the
@@ -5759,7 +5784,7 @@ COUNCIL_TALKS = (
 
 
 CHALLENGE = 'quests/main/from_councilor_votes_to_venim_challenge'
-CHALLENGE_STEPS = 532   # tools/macro_library.py expands it to that many steps (each until's body once)
+CHALLENGE_STEPS = 584   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn (Morrowind.esm): Brara Morvayn's Quarters' door to the Council Hall, the Hall's door up to the Council
 # Entrance, the Entrance's door to the Manor District, Arobar Manor's door, its Entrance's door to the Guard Quarters,
 # theirs to the Private Quarters, theirs to the Bedrooms, the Bedrooms' hinged door 79996 on the path grid's route to
@@ -5861,7 +5886,7 @@ class ChallengeRun(TrialsRun):
 
 
 DUEL = 'quests/main/from_venim_challenge_to_venim_duel'
-DUEL_STEPS = 294   # tools/macro_library.py expands it to that many steps (each until's body once)
+DUEL_STEPS = 314   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Selvil Sareloth's travel menu for the runs from ToldRun on (as Seldus Nerendus's for rung 41)
 RIDES['Selvil Sareloth'] = tuple(STRIDER_ROWS['Selvil Sareloth'])
 # Ald-ruhn and Vivec (Morrowind.esm): Venim Manor's Private Quarters' door to the Entrance, the Manor District's door
@@ -5943,7 +5968,7 @@ class DuelRun(TrialsRun):
 
 
 HORTATOR = 'quests/main/from_venim_duel_to_redoran_hortator'
-HORTATOR_STEPS = 296   # tools/macro_library.py expands it to that many steps (each until's body once)
+HORTATOR_STEPS = 312   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Vivec (Morrowind.esm): the Arena Pit's north door up to the Arena Waistworks, the Waistworks' north door out to Vivec
 PIT_UP, WAISTWORKS_OUT = 466190, 219153
 PLACES[PIT_UP] = ('door', 'ex_velothi_loaddoor_01', PIT, None, None, '4 222 -91', None)
@@ -5975,7 +6000,7 @@ FINISHED.add(('B5_RedoranHort', 70))
 
 
 BERO = 'quests/main/from_redoran_hortator_to_bero_vote'
-BERO_STEPS = 429   # tools/macro_library.py expands it to that many steps (each until's body once)
+BERO_STEPS = 453   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn and Vivec (Morrowind.esm): the Manor District's door to Llether Vari's shop and his shop's door back, Llether
 # Vari, St. Olms' upper canton door (cell 4,-12; the vivec_city town map's local: the master's position less the map's
 # centre 32768 -92160, over 4), St. Olms Plaza's door down to the Haunted Manor, the manor's inner door (lock 50, no key,
@@ -6113,7 +6138,7 @@ class BeroRun(TrialsRun):
 
 
 NAMING = 'quests/main/from_bero_vote_to_urshilaku_nerevarine'
-NAMING_STEPS = 402   # tools/macro_library.py expands it to that many steps (each until's body once)
+NAMING_STEPS = 414   # tools/macro_library.py expands it to that many steps (each until's body once)
 # St. Olms (Morrowind.esm): the Haunted Manor's back-rooms door (a load door into the same room, to its front part at
 # 702 -314 -424), its front door up to the Plaza (to 1523 -570 -1806), and the Plaza's west door out to the canton's
 # top (to 34636 -93316 2134 in cell 4,-12); the rooms' places the rule's, the town map's local the master less the
@@ -6176,7 +6201,7 @@ class NamingRun(BeroRun):
 
 
 SINNAMMU = 'quests/main/from_urshilaku_nerevarine_to_sinnammu_asked'
-SINNAMMU_STEPS = 474   # tools/macro_library.py expands it to that many steps (each until's body once)
+SINNAMMU_STEPS = 494   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 49's places (Morrowind.esm): Dagon Fel's and Tel Mora's shipmasters, Heifnir's door in Dagon Fel (to -140 -66 -46
 # in his shop) and his door out (to 60505.8 180714.6 663.2 in cell 7,22), Vos' signpost on the road north (cell 11,14),
 # Dutadalk's yurt's door in the Ahemmusa camp (to -48 375 -173) and his door out (to 95389.5 135632.7 1033.6), the Wise
@@ -6251,7 +6276,7 @@ class SinnammuRun(NamingRun):
 
 
 POTION = 'quests/main/from_sinnammu_asked_to_potion_bought'
-POTION_STEPS = 286   # tools/macro_library.py expands it to that many steps (each until's body once)
+POTION_STEPS = 298   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 50's places (Morrowind.esm): the Wise Woman's yurt's door out (to 94263.6 134918.2 951.4 in cell 11,16), Vos'
 # shipmaster Sedyni Veran (cell 12,13), the Lower Tower's door in Tel Mora (to -298.4 -96.2 209.2 in the tower), the
 # alchemist Daynali Dren and the tower's door out (to 108313.6 119655.4 627.0 in cell 13,14); the open world's locals
@@ -6285,7 +6310,7 @@ class PotionRun(SinnammuRun):
 
 
 SAFE = 'quests/main/from_potion_bought_to_ald_daedroth_safe'
-SAFE_STEPS = 435   # tools/macro_library.py expands it to that many steps (each until's body once)
+SAFE_STEPS = 439   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 51's places (Morrowind.esm): the kreshweed on the first island (cell 11,17) and on Ald Daedroth's island (cell
 # 11,20), the shrine's door (to -172.3 379.0 368.9 in the Outer Shrine), the Outer Shrine's door to the Inner Shrine (to
 # 4440 2512 48), the Inner Shrine's door to the Antechamber (to 32 0 96), Hlireni Indavel, the doors back (to 4448 5568
@@ -6426,7 +6451,7 @@ class SafeRun(PotionRun):
 
 
 NEREVARINE = 'quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine'
-NEREVARINE_STEPS = 473   # tools/macro_library.py expands it to that many steps (each until's body once)
+NEREVARINE_STEPS = 477   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 52's places (Morrowind.esm): the great statue of the Inner Shrine, active_dae_sheogorath_ad (4414 3537 50, the
 # room's local the master over 4); Sinnammu Mirpal's walk, her naming (the model's INFO numbers; the master's text of
 # each journal index, cut)

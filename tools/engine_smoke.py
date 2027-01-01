@@ -906,7 +906,10 @@ bulk_run(){ bm=$1; bn=$2; bt=$3; w=bulk-$bt; k=1; : > $R/awctl/cmd.txt.tmp
 # looks first (DBG-READMAP-ROUTE-77).
 # "script NAME [timeout S] [continue]": "dbgscript run NAME" as typed at the console; a refusal of it, a run that does
 # not end "done: completed" or no end within S seconds (600) and a minute fails the run. The game's result file
-# (awctl/NAME.awdbg.result, "/" written as "-") is copied to logs/script-NAME.result and its done line logged.
+# (awctl/NAME.awdbg.result, "/" written as "-") is copied to logs/script-NAME.result and its done line logged. A result
+# an earlier run of the same name left is moved aside first (NAME.awdbg.result.before-LINE), and that second run is then
+# judged by its new result file only: the console is written apart from the file, so the first run's done line can still
+# come after the second was sent (SESSION-SCRIPT-STALE-RESULT-79).
 macro_name(){ case "$1" in ''|/*|*/|*..*|*//*|*[!A-Za-z0-9_/-]*) return 1;; esac; [ ${#1} -le 57 ]; }
 awdbg_file(){ an=$1; ac=$2; ax=${3:-awdbg}; macro_name "$an" || finish "FAIL awdbg: not a script name: $an"
   case "$ac" in ''|*[!0-9]*) finish "FAIL awdbg $an: the line count is not a number: $ac";; esac
@@ -921,11 +924,16 @@ script_run(){ mn=$1; shift; mto=600; mco=; macro_name "$mn" || finish "FAIL scri
     continue) mco=" --continue"; shift;;
     *) finish "FAIL script $mn: not an option: $1";; esac; done
   mf=$(printf '%s' "$mn" | tr / -); mr=$R/awctl/$mf.awdbg.result; mm=$(clines); mt0=$(date +%s); md=
+  mown=
+  if [ -e "$mr" ]; then mown=1; mb=$mr.before-$mm; mi=2
+    while [ -e "$mb" ]; do mb=$mr.before-$mm-$mi; mi=$((mi+1)); done
+    mv "$mr" "$mb" 2>/dev/null
+    [ ! -e "$mr" ] || finish "FAIL script $mn: the result of its earlier run could not be moved aside"; fi
   rc "dbgscript run $mn$mco"; log "script $mn sent (timeout $mto s)"; s=0
   while [ $s -lt $(( (mto+60)*K )) ]; do alive || finish "FAIL emulator exited running script $mn"
     mx=$(since "$mm" | grep -m 1 -e '^dbgscript: not ' -e '^dbgscript: a script or batch is running' -e "^dbgscript $mn.awdbg refused: ")
     [ -n "$mx" ] && { shot "script-$mf-refused"; finish "FAIL script $mn: $mx"; }
-    md=$(since "$mm" | grep -m 1 "^dbgscript $mn.awdbg done: ")
+    if [ -z "$mown" ]; then md=$(since "$mm" | grep -m 1 "^dbgscript $mn.awdbg done: "); fi
     [ -n "$md" ] && break
     if grep -q '^end$' "$mr" 2>/dev/null; then md=$(grep -m 1 "^dbgscript $mn.awdbg done: " "$mr"); break; fi
     sleep 1; s=$((s+1)); done

@@ -21,7 +21,14 @@
 # where he ends up. A run that cannot get there ends blocked or not reached with what was in the way and is tried
 # again from where it stopped; someone fighting the player is fought first. The points are planned offline by
 # tools/walk_route.py on the standing hull of a build's world (the collision the engine walks against), never guessed.
+# Someone may stop the player to talk on the way (since v0.0.79: the 14 Sleepers in the towns, at night from Hasphat's
+# favor on, sleeperScript's ForceGreeting within 150 units; seen in Balmora). The walk ends there, "interrupted", so the
+# next try says Goodbye first, as a player clicks it, and walks on.
 until line "goto: done: reached" tries 4
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+end
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300

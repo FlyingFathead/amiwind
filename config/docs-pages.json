@@ -235,6 +235,7 @@
   {"path": "docs/SUBCELL_REDUNDANCY.md", "kind": "reference"},
   {"path": "docs/TERRAIN_SURFACE_PACKING_PROPOSAL.md", "kind": "reference"},
   {"path": "docs/TERRAIN_VISUAL_CULL.md", "kind": "reference"},
+  {"path": "docs/THEA1200.md", "kind": "reference"},
   {"path": "docs/THEA1200_STUDY.md", "kind": "reference"},
   {"path": "docs/THIRD_PARTY_COMPILERS.md", "kind": "reference"},
   {"path": "docs/THIRD_PERSON.md", "kind": "reference"},

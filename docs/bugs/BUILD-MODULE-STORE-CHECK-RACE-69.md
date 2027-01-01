@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev5 (6 releases); the last look: a confirmation (confirmed by a test), 5 December 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 28 November 2026, time not recorded, in v0.0.69-dev9 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the build's early check of the expansion stores, after the Mournhold, Solstheim and Solstheim sea stages |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 28 November 2026, in v0.0.69-dev8 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev8 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | high: a full build stops an hour in whenever two expansion world stages are rebuilt at the same time |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
 | confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_presented_data_stage.py::TheModulesMapsAreTriedRightAfterItsStage.test_only_the_stage_the_phase_names_is_checked passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 2aa7b52aa | A builder fault (a race between stages that run side by side): the test checks that only the stage the phase names is checked, never one still writing; the game is not involved, so no play check applies. |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_presented_data_stage.py TheModulesMapsAreTriedRightAfterItsStage.test_only_the_stage_the_phase_names_is_checked on the current development line in an isolated container: all passed | the fault does not always show, so one recorded run was not enough; the named test passed in 3 of 3 runs. Shipment: the published v0.0.72-dev1 snapshot (kit head d47fca208) holds the repair; the build named by the earlier shipped step was a proof build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -44,6 +45,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-03: shipped: a numbered build, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557); the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it: a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
 - 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_presented_data_stage.py::TheModulesMapsAreTriedRightAfterItsStage.test_only_the_stage_the_phase_names_is_checked passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix 2aa7b52aa: A builder fault (a race between stages that run side by side): the test checks that only the stage the phase names is checked, never one still writing; the game is not involved, so no play check applies.
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_presented_data_stage.py TheModulesMapsAreTriedRightAfterItsStage.test_only_the_stage_the_phase_names_is_checked on the current development line in an isolated container: all passed: the fault does not always show, so one recorded run was not enough; the named test passed in 3 of 3 runs.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -178,7 +178,8 @@ static void endpoint(int host,int input,int output,int visitor){
             guard=i<103;cmd.forwardmove=cmd.sidemove=0;
         }
         assert(AW_PitGameMove(&cmd,(i>=40 && i<103) || (host!=visitor && i>=110)));
-        draw();if(arm_busy)arm_busy--;
+        aw_hud_hidden=i==30;draw();                          /* the hidden HUD: no line of the fight */
+        assert(i!=30 || !drawn[0]);if(arm_busy)arm_busy--;
         /* the rival's frames: walking to the middle, a swing seen by the one who is hit, the fall by the winner */
         frame=(int)edicts[5].v.frame;assert(frame>=0 && frame<31);
         if(frame>=4 && frame<10)walked++;

@@ -382,18 +382,14 @@ assert item bk_a1_1_caiuspackage = 1
 # below and its wait (tools/macro_library.py part_start_line_waits; the road points of leg 2 moved the cut there)
 assert health > 0
 dbg interact ref 67647 walk path
-waitfor line "interact: done" timeout 300
-waitfor line "interact: done: dialogue opened" timeout 1
+waitfor line "interact: done: dialogue opened" timeout 300
 dbg autodialogue guided topic:report_to_caius_cosades
-waitfor line "Autodialogue: done" timeout 120
-waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "Autodialogue: done: OK" timeout 120
 dbg autodialogue guided choice:1
-waitfor line "Autodialogue: done" timeout 120
-waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "Autodialogue: done: OK" timeout 120
 waitfor item bk_a1_1_caiuspackage = 0 timeout 10
 dbg autodialogue guided choice:1
-waitfor line "Autodialogue: done" timeout 120
-waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "Autodialogue: done: OK" timeout 120
 waitfor journal A1_1_FindSpymaster = 14 timeout 10
 echo ladder orders: the first orders, 200 gold and a cover identity
 dbg autodialogue guided topic:orders

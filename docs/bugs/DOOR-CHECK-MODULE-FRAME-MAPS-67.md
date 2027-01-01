@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 21 November 2026 06:13 UTC, in v0.0.68-dev3, a report |
-| Status reason | Not seen or checked since v0.0.68-dev3 (10 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.69 (d70955cf99), 28 November 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | tools/door_engine_check.py neighbour_walks and job_lines, called by the image step's last part (tools/build_aga.py write_door_check) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.69 |
 | Severity | high: a build with Mournhold's districts stopped in the image step's last part, 1 h 34 min after it started and 26 min 49 s into the image step, with every stage before it done |
 | Family | Town and interior import (`town-import`) |
 | Feature | Doors and load doors (`doors-travel`) |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps) | 2026-11-18 14:05 +0200 | a door in a frame outside the walked directory gets a row with its reason; the first-minute check builds the image's last tables from the module's frame map names; tests/test_presented_data_stage.py holds both, and the fault as the build met it | a table the image builds last must be tried on a new kind of map before the stages run |
 | shipped | the v0.0.69 release | v0.0.69 (d70955cf99) | 2026-11-28 | the pushed v0.0.69 release is the tree of d70955cf99, which holds the fix commits d063bde682, d5d06ffe56 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_door_engine_check.py LayerDirectory.test_the_directory_holds_the_rows_of_the_lands_with_their_own_store on the current development line in an isolated container: passed. Asserting line: self.assertEqual(names, ['vf0000', 'vf0001', 'sl0000', 'sl0001', 'mh0000']) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -44,6 +45,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-18 | v0.0.67-dev2 | noticed | source | - | - | - | build | - |
 | 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
 | 2026-11-21 08:13 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | Seen again in v0.0.68-dev3: with Solstheim's cells in the image the door audit reports all 95 Solstheim entrances and Mournhold's 28 as not usable, because it runs before the expansions' stores and frame maps are installed and the engine ... |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -51,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18 14:05 +0200: fixed in source: developer, v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps); a door in a frame outside the walked directory gets a row with its reason; the first-minute check builds the image's last tables from the module's frame map names; tests/test_presented_data_stage.py holds both, and the fault as the build met it: a table the image builds last must be tried on a new kind of map before the stages run
 - 2026-11-21 08:13 +0200: seen again in v0.0.68-dev3: Seen again in v0.0.68-dev3: with Solstheim's cells in the image the door audit reports all 95 Solstheim entrances and Mournhold's 28 as not usable, because it runs before the expansions' stores and frame maps are installed and the engine ...
 - 2026-11-28: shipped: the v0.0.69 release, v0.0.69 (d70955cf99); the pushed v0.0.69 release is the tree of d70955cf99, which holds the fix commits d063bde682, d5d06ffe56 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_door_engine_check.py LayerDirectory.test_the_directory_holds_the_rows_of_the_lands_with_their_own_store on the current development line in an isolated container: passed. Asserting line: self.assertEqual(names, ['vf0000', 'vf0001', 'sl0000', 'sl0001', 'mh0000']): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

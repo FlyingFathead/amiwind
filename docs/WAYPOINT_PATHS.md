@@ -1,6 +1,6 @@
 # Waypoint paths
 
-_Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -17,6 +17,7 @@ _Last updated with AmiWind v0.0.78-dev6 (31 December 2026)._
 - [Where the routes are](#where-the-routes-are)
 - [The validated stretches](#the-validated-stretches)
   - [What a walk does with it](#what-a-walk-does-with-it)
+  - [The roads](#the-roads)
 - [Trying a route in a playtest](#trying-a-route-in-a-playtest)
 - [From a drawn route to a verified one](#from-a-drawn-route-to-a-verified-one)
 - [The road network](#the-road-network)
@@ -522,6 +523,66 @@ allocated at the first Consult, freed when the point is handed back or the walk 
 file's 1 KB buffer. Nothing is read or kept before a walk stalls. A missing, older, newer or damaged table is reported
 once a session, and every walk then ends as it does without one.
 
+### The roads
+
+Beside it the build writes `id1/route-roads.lut`: which stretch leads to which, and how long each is, so that a walk can
+be planned over several routes. The build makes it from the stretches table alone (`tools/route_road_lut.py`), and its
+header carries that table's hash: the engine refuses a pair that does not belong together.
+
+A **chain** is a run of one route's legs whose walked samples follow each other. A **place** is a spot on it where a plan
+can begin or end: every point a validated walk counted, and one at least every 1024 units. A **junction** is a place
+where a plan can turn: a chain's end, a join, or an end of a way that goes one way only. A chain may be taken both ways,
+except where the walk fell further than it could climb back (more than a step, and steeper than 46.4 degrees). Only the
+way the walk went has been seen; that a road goes back as well is concluded from its slopes, so a plan counts what of it
+goes against the walks and its line says so. A **join**
+leads from a point of one route to the nearest spot of another by the rules of [the road network](#the-road-network):
+within 256 units, over a rise of at most a step or a slope of at most 30 degrees. A slope is no join where one of the two
+roads lies over the other: where they come within 128 units of each other, up to 512 units along both from the join, more
+than a step apart in height and more steeply than can be walked. So a bridge never joins the road under it, however low
+it is, also not by a long slanted line. Where two routes run side by side, only the first join, the last and one every
+2048 units are kept. A join says that two roads come near each other, not that the ground between them is open.
+
+The file is big-endian. Every number is unsigned unless it says i16.
+
+| Part | Bytes | What it holds |
+|---|---|---|
+| Header | 40 | `AWVR`; u16 version (1); u16 what a join counts more than its length (256); u32 places, junctions, join rows, chains, and stretches of the stretches table; u32 that table's own hash; u32 FNV-1a of the junction rows and the join rows as stored; u32 FNV-1a of the place rows |
+| Junction row | 8 | u16 its place row; u16 the units to the chain's next junction (0 at a chain's end); u16 its first join row, which run to the next junction's first; u16 marks of the way to the next junction (1: it goes that way only, 2: only back) |
+| Join row | 4 | u16 the junction it leads to; u16 what it costs: its length and the header's 256 more. Every join is there from both its junctions, sorted by them |
+| Place row | 12 | i16 x and i16 y, the original's units over 16; i16 z, as in the samples; u16 the units walked to the next place (0 at a chain's end); u16 stretch; u16 the sample it stands at (bits 0 to 10) and marks (0x0800: the chain runs against the stretch as it was walked, 0x1000: the way to the next place goes one way only, 0x2000: the walk swam here, 0x4000: the chain's end) |
+
+The size is 40 + 8 x junctions + 4 x join rows + 12 x places bytes. A plan holds the junctions and the joins in one block
+of 18 bytes a junction, 4 a join row, a buffer of 4092 bytes, through which it reads the places once, a piece a frame,
+and 4344 bytes of its own: the places near both spots, the other way's points, the answer. A table whose block would take
+more than 128 KB is refused, by the build first.
+
+**The plan** (`engine/aga/src/aw_roadplan.h`) goes from one spot to another over the roads. While the places are read
+past, it keeps the nearest place of each road round both spots, within 8192 units; then it searches the junctions, 64 a
+frame, for the cheapest way between them. Both that way and the one the walk would take without the roads are priced by
+the same rule:
+
+- A unit over ground a walk has passed counts 1.
+- A unit over ground no walk has passed counts 2.5: the way to the first place, the way from the last one, and every part
+  of the other way that is not beside a road (within 128 units, on its floor, in a direction it may be taken). A bridge
+  over the other way is not its floor, however few points that way is known by.
+- A join counts its length and 256 more.
+
+The roads are taken only when they are the cheaper. So a long way round is taken where the straight way is unknown
+ground, and not where walks have passed the shorter way too. A way that goes one way only is never taken against it. What
+a walk finds shut, a piece of road, a join, the way to a road or the way from it to the target, is left out of its next
+plan in the direction it was walked; the other direction stays open.
+
+**Who asks for a plan** (`engine/aga/src/aw_interact.c`): `dbg goto` and `dbg interact` with the word `path`, once a run,
+at the first plan, when the target is in the open world and more than 2048 units away. A run that has its points given (a
+waypoint file, `dbg goto route`) does not ask, nor one that may teleport. The other way in the comparison is the path
+grid's route from here to the target. The player stands with the keys let go while the plan is searched, a few frames to a
+few dozen, and the run's clocks do not count them. The block is asked for in one piece and given back before the walk goes
+on. A fight takes it from a plan, which is made anew from where the player stands afterwards, at most 6 plans a run.
+
+Whatever says no leaves the run as it was without the roads, and the log says which it was: a table that is missing,
+older, newer or damaged (once a session), no free block of that size, no plan within 600 frames, no road that leads there,
+or a way that is not the cheaper. A plan that finds the roads cheaper is only said so far; the walk does not take them yet.
+
 ## Trying a route in a playtest
 
 `python3 tools/waypoint_presets.py try FILE [--start START] [--saves DIR] [--place X Y Z] [--how walk|run] [--no-path]
@@ -735,6 +796,12 @@ How the routes join:
   height is its own. A point put on a leg takes, with the map, the ground's height there (or the water's surface over
   it) when its leg is drawn on the ground at both ends and the spot is on no deck; otherwise it stands for the range of
   its leg's two heights. The report says which height each such point was judged by.
+- A join that climbs more than a step is not made where the one road lies over the other: where, up to 512 units along
+  both from the join, the two come within 128 units of each other, more than a step apart in height and more steeply than
+  can be walked. A line from a bridge to the road under it, drawn long enough, is a gentle slope through the air. This is
+  the rule of [the roads](#the-roads) in the game's own table, asked of the same code, with the map or without. Between
+  two points of a long leg the heights are those of the paragraph above, so a leg whose height there is not known refuses
+  nothing.
 - With the map, a join is not made when it runs into a placed object (a wall, a gate, a building, stairs from the side),
   when one of its points lies on the ground under a deck and the other more than a step higher, or when two legs cross
   on a deck (which of them is on it is not known).
@@ -803,6 +870,7 @@ and a link between two routes only when its own walk passed.
 | `python3 tools/route_links.py SAVED --stitch FILE --spans FILE --world BUILD --data-files DIR --queue DIR [--out FILE]` | Each contact and gap, in each direction, as a short walk from the incoming route onto the outgoing one, checked on the build's collision, and the ones to walk in the game written as a queue of waypoint files. |
 | `python3 tools/route_samples.py select SPANS [--out FILE]`, `... near FILE X Y Z [--owed X Y Z]` | The walked samples that feed the recovery's network (docs/ROUTE_RECOVERY.md): the stretches validated walks passed, one walk per leg, the newest, samples at least 64 units apart with each credited point kept, by exterior cell, with their counts and sizes; assisted walks apart. `near` lists the stretches a stalled walk could join round a place, best first, and why the others were passed over (another floor, a stretch that ends there). |
 | `python3 tools/route_stretch_lut.py digest --spans SPANS --saved DIR --out config/route-stretches-walks.json`, `... write --digest FILE --out route-stretches.lut [--report FILE]`, `... check FILE` | The validated stretches table the recovery reads (`id1/route-stretches.lut`, version 1, `engine/aga/src/aw_routenet.h`): each stretch one leg of a route as the newest validated walk walked it, by exterior cell, a route named by its stem and its points (docs/ROUTE_RECOVERY.md). `digest` writes the repository's evidence, the kept legs only, which the image builds the table from; `check` makes the reader's checks and names a refusal by the reader's code. A stem over 39 bytes, a walked file the saved routes do not hold, a route whose points have changed since the walk and a leg too short to keep are left out with the reason. |
+| `python3 tools/route_road_lut.py write --stretches route-stretches.lut --out route-roads.lut [--report FILE]`, `... check FILE --stretches route-stretches.lut [--json]` | The roads table (`id1/route-roads.lut`, version 1, `engine/aga/src/aw_roadplan.h`): the stretches joined into one graph ([The roads](#the-roads)). `write` prints its places, junctions and joins, how many groups the roads fall into and what one plan takes; `check` makes the reader's checks, then compares every place, length, one-way mark and join with the stretches table. |
 
 A contact the drawing finds is only a candidate. The verified graph takes what the walks showed: each run of one
 walk's validated spans (never assisted) is a trace of the places the player walked through, in the walk's order,

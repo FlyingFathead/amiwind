@@ -363,9 +363,23 @@ class JourneySmoke(unittest.TestCase):
         flight = [line(*map(float, m.groups())) for m in map(walkto.fullmatch, step[noclip[0]:noclip[1]]) if m]
         for p, q in zip(flight, flight[1:]):
             self.assertGreater(room(p, q) - stop, reach, (p, q))
-        # it lands on the plank's upper half, where the box stands on the plank wherever the walk ended
-        t, l = flight[-1]
-        self.assertTrue(plank_foot + stop < t < plank_top - stop and abs(l) + stop <= plank_half, flight[-1])
+        # it lands on the plank's upper half with the whole box over the plank, wherever the walk ended: from STOP units
+        # short of its point to 8 past it, the last step's length less STOP (aw_debug.c walkto_move looks at the distance
+        # before it steps: 200 units a second, a frame of at most 0.1 s). JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68: with the
+        # point on the middle line of a leg across the plank the box could end 20 units off it, past the plank's edge at
+        # 18, and stood in the plank in some runs
+        (t0, l0), (t1, l1) = flight[-2:]
+        leg = ((t1 - t0) ** 2 + (l1 - l0) ** 2) ** 0.5
+        box = hx * abs(uy) + hy * abs(ux)
+        past = 200 * 0.1 - stop
+        self.assertGreater(past, 0)
+        for short in (-past, 0.0, stop):
+            t, l = t1 - (t1 - t0) * short / leg, l1 - (l1 - l0) * short / leg
+            self.assertTrue(plank_foot + stop < t < plank_top - stop and abs(l) + box <= plank_half, (short, t, l, box))
+        # the way back into the docks flies the same legs
+        other = (JOURNEY.parent / 'journey_room_return.txt').read_text(encoding='utf-8').splitlines()
+        back = other[other.index('cmd noclip on'):other.index('cmd noclip off')]
+        self.assertEqual([line(*map(float, m.groups())) for m in map(walkto.fullmatch, back) if m], flight)
         # on foot from there: up to the deck and back to the plank's top, every point past his reach on the ship's side
         landed = [line(*map(float, m.groups())) for m in map(walkto.fullmatch, step[noclip[1]:]) if m]
         self.assertTrue(landed, step[noclip[1]:])

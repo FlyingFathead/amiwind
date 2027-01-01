@@ -373,10 +373,9 @@ hands, weapon and torch (Quake's `r_drawviewmodel`; the torch light stays, so
 the lighting does not change), door and pickup prompts, names, subtitles, the
 compass, the gold frame, the `dbg hud` overlays (title, coordinates, FPS,
 console notify lines), test-room and gallery text and the `dbg lightgallery`
-strip (its keys keep working), and the 3D view uses the whole screen. By default it
-also switches the fog off (`aw_photomode_nofog 1`) and gives a free noclip
-camera (`aw_photomode_noclip 1`); set either to 0 to keep the fog or to stay on
-foot. `aw_photomode_hands 1` keeps the hands in view (default 0: hidden).
+strip (its keys keep working), and the 3D view uses the whole screen. The fog stays as it is in
+play (from v0.0.79; `aw_photomode_nofog 1` switches it off on entry, the default before), and by
+default you get a free noclip camera (`aw_photomode_noclip 1`; 0 to stay on foot). `aw_photomode_hands 1` keeps the hands in view (default 0: hidden).
 A short notice in the game's message box says how to leave; it disappears
 after a few seconds, so the following frames are clean.
 
@@ -399,7 +398,7 @@ while it is on, however long the view is held. In photo mode alone a held view
 turns into the slow idle orbit after the game's delay (`fVanityDelay`, 30
 seconds), as it does in play. `dbg vanish photo off` ends both: photo mode
 first, which restores its settings and puts you back where it began, then
-vanish. The fog is photo mode's own setting (`aw_photomode_nofog`); `dbg fog`
+vanish. The fog stays on unless `aw_photomode_nofog` is 1; `dbg fog`
 and Ctrl+F work beside it. Either part's own off (`dbg photomode off`,
 `dbg vanish off`) ends that part and the hold on the idle orbit, and the other
 stays on. `dbg vanitycamera on` still starts an orbit by hand. It is not saved:

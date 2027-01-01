@@ -83,6 +83,11 @@ int AW_SaveTitleClean(const char *in,char *out,int size);
 /* The default title, "character, place, time" ("Hors, Molag Amur Region, 18 Last Seed 5 a.m."): the parts that are not
  * empty, joined by ", ". Returns the length, 0 when it does not fit in SIZE or nothing is known. */
 int AW_SaveTitleDefault(char *out,int size,const char *name,const char *place,const char *date);
+/* DEATH-BOX-SAVE-MAP-ID-79: a save's name for one short text (the question after a death): its typed TITLE, else as
+ * much of the default as FITS says yes to: character, place and time; character and place; the character. Into OUT:
+ * its length, 0 when none of them fits in SIZE and in the text. */
+int AW_SaveNamePick(char *out,int size,const char *title,const char *name,const char *place,const char *date,
+                    int (*fits)(const char *name));
 /* A row's second line, "Hors, level 1, Molag Amur Region, 18 Last Seed 5 a.m.": the character and level, the place and
  * the game time, the parts that are known. Returns the length, 0 when it does not fit in SIZE. */
 int AW_SaveFactsLine(char *out,int size,const char *name,int level,const char *place,const char *date);

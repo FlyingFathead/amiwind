@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 31 December 2026, in v0.0.78 |
 | Last checked | 31 December 2026, in v0.0.78, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 31 December 2026, in v0.0.78. |
+| Status reason | Fixed in source in v0.0.79-dev2 (bf58c051), 1 January 2027; not in a release yet. |
 | Filed | By the developer, on 31 December 2026 at 19:38 UTC, in v0.0.79-dev1 |
 | Closed | Not closed |
 | Where | Processus Vitellius, the tax collector who lies dead near Seyda Neen |
@@ -26,6 +26,23 @@
 | Platform or emulator | FS-UAE, 32 MB Fast RAM |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.79-dev2 (bf58c051) | 2027-01-01 | gate 18590 | A body the game data places dead opens when its own script passes the use on. (commit cbd3c8e62d) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-31: reported in v0.0.78
+- 2027-01-01: fixed in source: a gated commit, v0.0.79-dev2 (bf58c051); gate 18590: A body the game data places dead opens when its own script passes the use on.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

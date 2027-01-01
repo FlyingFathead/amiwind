@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 21 December 2026, in v0.0.75-dev12, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev12 (3 releases); the last look: first noticed, 21 December 2026. Its last fix step: shipped, v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957), 21 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a worker, on 21 December 2026 at 10:23 UTC, in v0.0.75-dev12 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the quest checker, tools/quest_ladder.py stage_buy and stage_sell; the macro quests/main/from_hlaalu_hortator_to_saryoni_keys, scrolls bought in Vivec, Miun-Gei: Enchanter; found by reading the source, not in a run; no HUD in the picture (no picture) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 21 December 2026, in v0.0.75-dev12 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev12 (last seen) |
+| Persists in | fixed in v0.0.75-dev13 |
 | Severity | medium: A run that played the purchase correctly ends with a failed verdict, and the tests did not show it because their model built the name from the id |
 | Family | Debug commands and remote control (`debug-commands`) |
 | Feature | The main quest (`quest-main`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.75-dev13 (923a9575) | 2026-12-21 | gate 18153 | The playthrough's trade verdicts know a merchant by the name the game shows (commit 57a830cb4). |
 | shipped | the v0.0.75-dev13 snapshot build | v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957) | 2026-12-21 20:20 +0200 | the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_quest_ladder_vivec.py SaryoniKeysTests (the two merchant name cases) on the current development line in an isolated container: 2 cases, all passed | a merchant is named by the shown name, not the record id; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-21: reported in v0.0.75-dev12
 - 2026-12-21: fixed in source: a gated commit, v0.0.75-dev13 (923a9575); gate 18153: The playthrough's trade verdicts know a merchant by the name the game shows (commit 57a830cb4).
 - 2026-12-21 20:20 +0200: shipped: the v0.0.75-dev13 snapshot build, v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957); the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_quest_ladder_vivec.py SaryoniKeysTests (the two merchant name cases) on the current development line in an isolated container: 2 cases, all passed: a merchant is named by the shown name, not the record id; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -77,6 +79,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
+- [DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79](DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79.md): With the fight camera on, the automated fight does not strike, because it takes its aim from the camera's place
 - [DBG-FIGHT-FISTS-WEAPON-CARRIED-76](DBG-FIGHT-FISTS-WEAPON-CARRIED-76.md): The automated fight swings bare fists while the character carries a weapon, so a rat on the road from Seyda Neen wins
 - [DBG-GOTO-AVOIDS-DISABLED-ACTOR-75](DBG-GOTO-AVOIDS-DISABLED-ACTOR-75.md): dbg goto steps aside round a creature that a console Disable took out of the world
 - [DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75](DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75.md): dbg goto walk path from the centre of Seyda Neen to the Census and Excise Office's pier-side door ends on the town's path grid short of it, and the straight walk from there stops against the building
@@ -132,6 +135,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79](FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79.md): The automated fight waits behind its shield although the block is automatic
+- [FIGHT-WAITS-BLOCK-WITH-FISTS-79](FIGHT-WAITS-BLOCK-WITH-FISTS-79.md): With manual blocking on, the automated fighter with bare hands and a shield can wait for a block that never comes
 - [FIGHT-WALKS-AT-ARCHER-79](FIGHT-WALKS-AT-ARCHER-79.md): The automated fight walks at an archer and is shot before it comes within reach
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
 - [FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74](FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74.md): The automatic fight command never swings while a dead body lies in its crosshair in front of its target

@@ -3094,6 +3094,10 @@ def write_world_doors(args, id1, out, chim_frames):
     # GOTO-VALIDATED-ROUTE-RECOVERY-77): id1/route-stretches.lut from the repository's digest of the walked legs
     from route_stretch_lut import image_step as route_stretch_step
     route_stretch_step(id1, out)
+    # and the roads between them, which a debug walk plans over (tools/route_road_lut.py,
+    # WALK-STUCK-NEAREST-ROAD-77): made from that table's bytes, checked against them here
+    from route_road_lut import image_step as route_road_step
+    route_road_step(id1, out)
     # and one outdoor row for every district this build presents outdoors (Mournhold's), at its console name's arrival
     # (else a door's into it), from the build's own presentation (DBG-TP-ALL-NAMED-PLACES-68); none without that stage
     import expansion_arrivals

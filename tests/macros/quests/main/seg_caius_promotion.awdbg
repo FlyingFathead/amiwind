@@ -28,19 +28,8 @@
 # leg, dbg goto's auto way, which teleported from the guild): the guild's street door, reference 41910 (down the
 # guild's path grid from Sharn, out to cell -3,-2), the door of Caius's house across Balmora, reference 32637, then
 # Caius in his house; each door used as the player uses it (dbg interact ... walk path), each leg ending by its scene.
-echo ladder caiusagain: leg 1 of 3, the Balmora Mages Guild's door to the street, reference 41910
-until map balmora tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg interact ref 41910 walk path
-waitfor line "interact: done" timeout 600
-sleep 1
-waitfor loaded timeout 300
-end
-waitfor loaded timeout 300
-waitfor map balmora timeout 300
+# Since v0.0.79 the caller walks the way here first (the door out, then mages_to_caius), by the Map page's own roads of
+# Balmora: this segment begins at leg 2, with the player beside it.
 echo ladder caiusagain: leg 2 of 3, the door of the house of Caius Cosades, reference 32637, cell -2,-2
 until map bmcaius tries 4
 if hostile

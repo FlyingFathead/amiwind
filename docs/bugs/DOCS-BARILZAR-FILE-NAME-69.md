@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 November 2026, in v0.0.69-dev7 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By the maintainer, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (5f696ee) |
 | Where | the public docs: the v0.0.69-dev7 release notes, CHANGELOG.md, ROADMAP.md, ACTOR_RECORDS.md and CREATURE-OWN-TABLE-NO-ITEM-BONES-69 |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 27 November 2026, in v0.0.69-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev7 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | low: a wrong creature name in the public text |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The documents (`docs`) |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | grep -n -i barilzar on `RELEASE-v0.0.69-dev7.md`, `CHANGELOG.md`, `ROADMAP.md`, `ACTOR_RECORDS.md` and the register page. | Every mention leads with the game name: the release notes lines 53 and 130 and the changelog line 3310 read the lich Barilzar with `lich_barilzar` after it, `ACTOR_RECORDS.md` line 686 the same; the roadmap has no mention. |
+| shipped | a release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2027-01-01 | the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31 | The delivered build contains the repair. The recorded test confirms it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev7
 - 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); grep -n -i barilzar on `RELEASE-v0.0.69-dev7.md`, `CHANGELOG.md`, `ROADMAP.md`, `ACTOR_RECORDS.md` and the register page.: Every mention leads with the game name: the release notes lines 53 and 130 and the changelog line 3310 read the lich Barilzar with `lich_barilzar` after it, `ACTOR_RECORDS.md` line 686 the same; the roadmap has no mention.
+- 2027-01-01: shipped: a release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31: The delivered build contains the repair.
 
 <!-- END GENERATED TIMELINE -->
 

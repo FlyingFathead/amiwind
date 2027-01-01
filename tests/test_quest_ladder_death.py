@@ -5,7 +5,8 @@ Every quest macro answers a death with tests/macros/quests/main/stop_on_event.aw
 quests/main/stop_on_event death). On v0.0.76-dev3 that handler read the screen at the death and asserted one second
 later. The game draws the death box only once the body's fall has run, so the report read "game" and the run's verdict
 could not say whether the box came. The tests here cover four things. The handler's own steps are played against the
-engine's timing: the fall's length comes from the body's death group (engine/aga/src/aw_view.c death_seconds); the fall
+engine's timing: the fall's length comes from the body's death group (engine/aga/src/aw_view.c death_seconds), and the
+pause before the question follows it (aw_death_pause, 1.5 s by default, since v0.0.79); the fall
 counts game time, at most 0.1 s a frame (host.c Host_FilterTime); the executor's sleep and wait count real time, and it
 runs one such step a frame (aw_exec.c). At every frame rate the bound covers, the steps read the box. The v0.0.76-dev3
 steps, kept here as they were, read the screen before the box came. The engine rules the bound rests on are read from
@@ -39,19 +40,21 @@ DEV3_STEPS = [(20, 'dbg screen'), (21, 'sleep 1'),
 FALLS = {'assembled body': (14, 0.1282), 'baked body of 2 frames': (2, 1.0417), 'baked body of 5 frames': (5, 0.4167),
          'baked body of 2 long frames': (2, 1.6667)}
 NO_BODY = 1.5
+LATE = 2                   # the frames after the death in which the body does not move yet (tests/test_death_camera.py)
+PAUSE = 1.5                # aw_view.c aw_death_pause, its default: the seconds between the fall and the question
 GAME_FRAME = 0.1           # host.c Host_FilterTime: a frame's game time, at most
-# the frame times the bound is claimed for (52 fps: the v0.0.76-dev3 run at its death; 1.76 s: 17 frames of the
-# longest fall inside 30 s)
-FRAMES = (1 / 60, 1 / 52, 1 / 25, 1 / 10, 0.5, 1.0, 1.5, 1.76)
+# the frame times the bound is claimed for (52 fps: the v0.0.76-dev3 run at its death; 0.88 s: 34 frames, those
+# before the body moves, the longest fall and its pause, inside 30 s)
+FRAMES = (1 / 60, 1 / 52, 1 / 25, 1 / 10, 0.25, 0.5, 0.75, 0.88)
 
 
 def fall_seconds(frames, step):
-    """aw_view.c death_seconds: (count - 1) x step of the body's death group."""
-    return (frames - 1) * step
+    """aw_view.c begin_death: (count - 1) x step of the body's death group, and the pause after it."""
+    return (frames - 1) * step + PAUSE
 
 
 def falls():
-    return [(name, fall_seconds(*g)) for name, g in FALLS.items()] + [('no body', NO_BODY)]
+    return [(name, fall_seconds(*g)) for name, g in FALLS.items()] + [('no body', NO_BODY + PAUSE)]
 
 
 def play(steps, fall, frame, box=True, words='death'):
@@ -62,6 +65,7 @@ def play(steps, fall, frame, box=True, words='death'):
     with no BOX (no save to load and no retry), "menu". Returns what the report and the assert read, the step that
     ended the handler, its state and the real seconds since the death."""
     game = min(frame, GAME_FRAME)
+    fall += LATE * game
 
     def screen(f):
         if f * game + 1e-9 < fall:
@@ -165,9 +169,9 @@ class HandlerTimingTests(unittest.TestCase):
         waits = [t for _, t in handler_steps() if t.startswith('waitfor screen death')]
         self.assertEqual(waits, ['waitfor screen death timeout 30'])
         longest = max(fall for _, fall in falls())
-        self.assertAlmostEqual(longest, 1.6667, places=3)
-        frames = math.ceil(longest / GAME_FRAME - 1e-9)
-        self.assertEqual(frames, 17)
+        self.assertAlmostEqual(longest, 3.1667, places=3)
+        frames = LATE + math.ceil(longest / GAME_FRAME - 1e-9)
+        self.assertEqual(frames, 34)
         self.assertLessEqual(frames * max(FRAMES), 30)
         steps = [t for _, t in handler_steps()]
         self.assertLess(steps.index('waitfor screen death timeout 30'), steps.index('dbg screen'))
@@ -182,16 +186,20 @@ class EngineRulesTests(unittest.TestCase):
         part = body(code('aw_view.c'), 'static float death_seconds(void) {')
         self.assertIn('if(body_model && g->present && g->count>1)return (g->count-1)*g->step;', part)
         self.assertIn('return 1.5f;', part)
-        self.assertIn('AW_DeathBegin(&death,death_seconds(),retry,saved);', code('aw_view.c'))
+        self.assertIn('AW_DeathBegin(&death,death_seconds(),death_pause(),retry,saved);', code('aw_view.c'))
+        self.assertIn('static cvar_t death_pause_cvar={"aw_death_pause","%.1f",true};' % PAUSE,
+                      (SRC / 'aw_view.c').read_text(encoding='utf-8'))
 
     def test_the_box_comes_when_the_fall_has_run_in_the_frames_game_time(self):
-        step = body(code('aw_view_rules.c'), 'int AW_DeathStep(aw_death_t *d,float dt) {')
-        self.assertIn('if(dt>0)d->time+=dt;', step)
-        self.assertIn('if(d->stage==AW_DEATH_FALLING && d->time>=d->fall)d->stage=d->count?AW_DEATH_ASK:'
+        step = body(code('aw_view_rules.c'), 'int AW_DeathStep(aw_death_t *d,float dt,int body) {')
+        self.assertIn('d->time+=dt;', step)
+        self.assertIn('if(d->lain)d->lying+=dt;', step)
+        self.assertIn('if(d->stage==AW_DEATH_FALLING && d->lain && d->lying>=d->pause)d->stage=d->count?AW_DEATH_ASK:'
                       'AW_DEATH_MAIN_MENU;', step)
         frame = body(code('aw_view.c'), 'void AW_ViewFrame(void) {')
         self.assertIn('float dt=(float)host_frametime;', frame)
-        self.assertIn('if(!death_arena && !acted && AW_DeathStep(&death,dt)==AW_DEATH_MAIN_MENU)choose(AW_DEATH_MENU);',
+        self.assertIn('else if(dead && !acted && !(death.stage==AW_DEATH_FALLING && AW_ModalWorldFrozen()) &&\n'
+                      '            AW_DeathStep(&death,dt,death_body())==AW_DEATH_MAIN_MENU && !death_arena)choose(AW_DEATH_MENU);',
                       frame)
         host = re.sub(r'\s+', ' ', code('host.c'))
         self.assertIn('if (host_frametime > 0.1) host_frametime = 0.1;', host)

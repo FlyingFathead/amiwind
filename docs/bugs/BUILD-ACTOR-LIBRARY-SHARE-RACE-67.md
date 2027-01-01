@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 7 December 2026 01:18 UTC, in v0.0.72-dev7, a report |
-| Status reason | Not seen or checked since v0.0.72-dev7 (6 releases); the last look: a return, 7 December 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. Came back 1 time; last between v0.0.67-dev2 and v0.0.72-dev7. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Reopened | &bull; 7 December 2026, 01:18 UTC, version v0.0.72-dev7 |
 | Where | tools/actor_library.py NpcAllowance.write (the NPC pool's share file beside the stage's allowance file) |
 | Map | not recorded |
@@ -16,7 +16,7 @@
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev7 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | medium: Regressed in v0.0.72-dev7 (was low): the build went on: the failed write was in a callback and the next half-second write put the value right; the same tempo... |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -39,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (5764533f) | 2026-12-07 | gate 16701 | The actor library stage's exit now removes the NPC pool's share file under the writers' lock and closes the share, so a finishing write in progress completes first and a later write does nothing; a new test fails on the old code with the build's error and passes |
 | shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit 5764533f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_actor_library.py SideBySideTests.test_the_stage_exit_waits_for_a_write_in_progress_and_a_later_write_does_nothing on the current development line in an isolated container: passed. By the review, against three source exports: failed 3 of 3 on 6d65849, passed 3 of 3 on a7fbc6886 and passed 3 of 3 on e0a672bc98. | the case checks the stage exit, where the fault came back: the stage waits for a write in progress and a later write does nothing. It is a build check; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -48,6 +49,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
 | 2026-12-07 03:18 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev7 with the earlier fix in place: the creature pool's finishing step can run after the stage has already started removing its progress file, and that removal does not wait for a write in progress. |
 | 2026-12-07T01:18Z | v0.0.72-dev7 | came back | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_6d65849 | - | - | - | the developer | Came back between v0.0.67-dev2 (commit not recorded) and v0.0.72-dev7 (6d65849). |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
@@ -64,6 +66,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 03:18 +0200: v0.0.72-dev7: Came back in v0.0.72-dev7 after its fix (v0.0.67-dev2, closed internally) did not hold: Seen again in v0.0.72-dev7 with the earlier fix in place: the creature pool's finishing step can run after the stage has already started removing its ...
 - 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit 5764533f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-07T01:18Z: came back in v0.0.72-dev7 (closed internally in v0.0.67-dev2 before): Seen again in v0.0.72-dev7 with the earlier fix in place: the creature pool's finishing step can run after the stage has already started removing its progress file, and that removal does not wait for a write in progress.
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_actor_library.py SideBySideTests.test_the_stage_exit_waits_for_a_write_in_progress_and_a_later_write_does_nothing on the current development line in an isolated container: passed. By the review, against three source exports: failed 3 of 3 on 6d65849, passed 3 of 3 on a7fbc6886 and passed 3 of 3 on e0a672bc98.: the case checks the stage exit, where the fault came back: the stage waits for a write in progress and a later write does nothing.
 
 <!-- END GENERATED TIMELINE -->
 

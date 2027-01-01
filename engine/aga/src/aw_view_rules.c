@@ -257,19 +257,34 @@ float AW_ViewObstacle(float preferred,float fraction,float obstacle) {
     return d<0?0:d;
 }
 
-void AW_DeathBegin(aw_death_t *d,float fall,int retry,int saved) {
+void AW_DeathBegin(aw_death_t *d,float fall,float pause,int retry,int saved) {
     memset(d,0,sizeof(*d));
-    d->stage=AW_DEATH_FALLING;d->fall=fall>0?fall:0;
+    d->stage=AW_DEATH_FALLING;d->fall=fall>0?fall:0;d->pause=pause>0?pause:0;
     if(saved){d->choice[d->count++]=AW_DEATH_LOAD;d->choice[d->count++]=AW_DEATH_MENU;}
     if(retry){
         if(!saved){d->choice[d->count++]=AW_DEATH_RETRY;d->choice[d->count++]=AW_DEATH_MENU;}
         else d->choice[d->count++]=AW_DEATH_RETRY;
     }
 }
-int AW_DeathStep(aw_death_t *d,float dt) {
+float AW_DeathPitch(float from,float to,float t,float fall) {
+    if(!(t>0))return from;
+    if(!(t<fall))return to;
+    t/=fall;
+    return from+(to-from)*t*t*(3-2*t);
+}
+int AW_DeathStep(aw_death_t *d,float dt,int body) {
     if(d->stage==AW_DEATH_NONE)return d->stage;
-    if(dt>0)d->time+=dt;
-    if(d->stage==AW_DEATH_FALLING && d->time>=d->fall)d->stage=d->count?AW_DEATH_ASK:AW_DEATH_MAIN_MENU;
+    if(!(dt>0))dt=0;
+    d->time+=dt;
+    if(d->lain)d->lying+=dt;
+    else if(body==AW_DEATH_BODY_LIES)d->lain=1;
+    else if(d->time>=d->fall){
+        /* a body that falls is waited for, a tenth of a second at most a frame, so a long frame is not taken for a stuck
+         * one; one that no longer moves (its drawing switched off) holds the question back for AW_DEATH_LATE at most */
+        d->late+=dt<.1f?dt:.1f;
+        if(body==AW_DEATH_BODY_NONE || d->late>=AW_DEATH_LATE)d->lain=1;
+    }
+    if(d->stage==AW_DEATH_FALLING && d->lain && d->lying>=d->pause)d->stage=d->count?AW_DEATH_ASK:AW_DEATH_MAIN_MENU;
     return d->stage;
 }
 int AW_DeathKey(aw_death_t *d,int key) {

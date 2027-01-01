@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.66-dev2 at 2026-11-14 22:22 +0200: The v0.0.66-dev2 build with Tribunal and Bloodmoon selected (source 70a33a5): the guard torches section took 16 min 47 s on 4.3 of 24 cores and made 0 models (6 guards skipped, 0 from the pass cache, 0 by a skip verdict of the unit cache), so every restart of the image step pays it again; the image step's finalize ran 25 min 31 s on 5.5 cores.
 - Reported with v0.0.68-dev5 at 2026-11-22 04:40 +0200: Seen again on a Solstheim glacier test build of v0.0.68-dev5: the torch check took 1,011 s for the same 6 units at about 4.4 cores, against the 336 s on record; a v0.0.65 release candidate build took 1,042 s. The 336 s record has not been matched since, so it may come from a run that did less work.
@@ -15,18 +15,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 13 November 2026, in v0.0.65 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 25 December 2026, in v0.0.76, a build, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.76 (42f582c), 25 December 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (a7fbc68) |
 | Where | The image step of the v0.0.66-dev1 build: the guard torches section and the step as a whole |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.65 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | medium: about 13 minutes added to every build that redoes the image step |
 | Family | Build speed (`build-speed`) |
 | Feature | Speed and memory on the Amiga (`performance`) |
@@ -61,6 +61,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-22 04:40 +0200 | v0.0.68-dev5 | seen again | - | - | - | - | - | Seen again on a Solstheim glacier test build of v0.0.68-dev5: the torch check took 1,011 s for the same 6 units at about 4.4 cores, against the 336 s on record; a v0.0.65 release candidate build took 1,042 s. |
 | 2026-11-27 17:04 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again in the v0.0.69-dev7 build: the image step ran on under half of its cores for six minutes, while the torch guards themselves came from the cache. |
 | 2026-12-06 16:36 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev6: the image step baked its six guard-torch models on six of 24 cores for over five minutes. |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | a7fbc68 | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -79,7 +80,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

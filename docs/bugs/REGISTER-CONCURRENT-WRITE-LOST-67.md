@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 6 times; something has to be done
+## Reported 6 times before the fix
 
 - Reported with v0.0.67 at 2026-11-20 12:25 +0200: Seen again on 20 November 2026: a fix step that the work-list finish step reported as recorded on an entry was not in the register afterwards, while another job wrote reports and new entries into the same checkout in the same minute.
 - Reported with v0.0.68-dev1 at 2026-11-20 14:30 +0200: Seen again on 20 November 2026: a new entry the intake reported as added was missing from the register afterwards, while another register write ran in the same checkout at the same time; its report page and its work-list item were kept.
@@ -17,18 +17,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 November 2026, in v0.0.67-dev3 |
-| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the bug register tool (tools/bug_register.py), add and render |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 19 November 2026, in v0.0.67-dev3 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev3 (last seen) |
+| Persists in | fixed in v0.0.69-dev6 |
 | Severity | medium: a registered fault silently disappears from the public register while its tracker item stays; it was found only because the worker checked its own entry |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -51,6 +51,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.69-dev6 (6c90fe4a) | 2026-11-26 | gate 13320 | Every command of the register tool takes the register lock of its checkout and writes the register by compare-and-swap, so two writers at once keep both changes. |
 | shipped | the v0.0.69-dev6 snapshot build | v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c) | 2026-11-27 12:24 +0200 | the delivered build's commit 317c49c0c holds the fix commit 6c90fe4a (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | with src, tools and tests on the import path: python3 -B -m unittest tests.test_bug_register_lock | Ran 6 tests, OK, with test_two_writers_at_once_keep_both_entries and test_a_register_changed_after_its_read_is_read_again ok. |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_bug_register_lock.py, all 6 tests on the current development line in an isolated container: all passed | the fault does not always show, so one recorded run was not enough; the named test passed in 3 of 3 runs |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -64,6 +65,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-20 23:09 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | A register write made by the register tool directly, outside the intake, ran at the same time as an intake add and wrote the register without the new entry; the entry was added again |
 | 2026-11-22 15:10 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | Seen again in a milder form: while another register write was running, a filing through the intake had its entry, page and render written, but its check ran between the other write and its render and found the register file stale; a render ... |
 | 2026-11-26 21:14 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Two fix steps recorded within a minute of each other: the second one's register step was reported as written but was missing from the register; done again, it held. |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -77,13 +79,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-26 21:14 +0200: seen again in v0.0.69-dev5: Two fix steps recorded within a minute of each other: the second one's register step was reported as written but was missing from the register; done again, it held.
 - 2026-11-27 12:24 +0200: shipped: the v0.0.69-dev6 snapshot build, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c); the delivered build's commit 317c49c0c holds the fix commit 6c90fe4a (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); with src, tools and tests on the import path: python3 -B -m unittest tests.test_bug_register_lock: Ran 6 tests, OK, with test_two_writers_at_once_keep_both_entries and test_a_register_changed_after_its_read_is_read_again ok.
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_bug_register_lock.py, all 6 tests on the current development line in an isolated container: all passed: the fault does not always show, so one recorded run was not enough; the named test passed in 3 of 3 runs
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
+- [Reported 6 times before the fix](#reported-6-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

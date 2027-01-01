@@ -53,15 +53,19 @@ on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_caius_recalled
 call quests/main/seg_walked_door_leg templeroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327" r28-templeroad-leg1
+call quests/main/seg_waypoint caius_to_temple "run path"
 call quests/main/seg_walked_door_leg templeroad 2 2 232611 bmtemple "across Balmora to the Temple's door, reference 232611, cell -3,-2" r28-templeroad-leg2
 call quests/main/seg_buy_ilen_scroll
 call quests/main/seg_walked_door_leg guildroad 1 2 243385 balmora "the Temple's door back out to the street, reference 243385" r28-guildroad-leg1
+call quests/main/seg_waypoint temple_to_mages "run path"
 call quests/main/seg_walked_door_leg guildroad 2 2 41147 bmmages "across Balmora to the Guild of Mages' lower door, reference 41147, cell -3,-2" r28-guildroad-leg2
 call quests/main/seg_buy_galbedir_scrolls
 call quests/main/seg_walked_door_leg alchemistroad 1 2 41910 balmora "the Guild of Mages' door back out to the street, reference 41910" r28-alchemistroad-leg1
+call quests/main/seg_waypoint mages_to_nalcarya "run path"
 call quests/main/seg_walked_door_leg alchemistroad 2 2 32983 bmnalcarya "across Balmora to Nalcarya of White Haven's lower door, reference 32983, cell -4,-2" r28-alchemistroad-leg2
 call quests/main/seg_buy_nalcarya_invisibility
 call quests/main/seg_walked_door_leg portroad 1 2 132076 balmora "Nalcarya of White Haven's door back out to the street, reference 132076" r28-portroad-leg1
+call quests/main/seg_waypoint nalcarya_to_strider "run path"
 call quests/main/seg_logged_walk_leg portroad 2 2 270749 "across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3" r28-portroad-leg2
 call quests/main/seg_ride_selvil_to_vivec
 call quests/main/seg_walked_door_leg wisdomroad 1 2 117196 vpi008 "over Vivec's canal walkways to the Temple canton and the Hall of Wisdom's door, reference 117196, cell 4,-13" r28-wisdomroad-leg1

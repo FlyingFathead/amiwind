@@ -1,0 +1,51 @@
+AWPOINT 1
+TITLE Caius Cosades' house to the silt strider of Balmora by the Map routes
+# from: Caius Cosades' house
+# to: the silt strider of Balmora
+# drawn by: the saved routes of the Map page that passed their walk in the game, joined by tools/route_network.py
+# pieces: r006 191-166.46, r010 7-1
+# Each piece was walked whole in the game as its own route; the joined walk counts once it is walked itself.
+# heights: on a bridge, a stair or a platform its walking surface, else as drawn on the Map.
+EXTERIOR
+FOLLOWGROUND on
+-15277 -12839 400
+-15398 -12884 400
+-15504 -13335 400
+-15538 -13843 400
+-15571 -14142 400
+-15631 -14668 397
+-15639 -15103 404
+-15701 -15271 413
+-15957 -15309 424
+-16055 -15294 379
+-16285 -15309 264
+-16480 -15334 166
+-16675 -15292 168
+-16823 -15228 168
+-17459 -14563 168
+-18249 -14625 168
+-18405 -14728 168
+-18544 -14867 168
+-19002 -14857 272
+-20197 -14909 160
+-20375 -14958 160
+-20367 -15222 160
+-20358 -15543 160
+-20335 -15805 163
+-20321 -15971 165
+-20285 -16379 170
+-20258 -16693 174
+-20377 -16832 256
+-20695 -16902 340
+-20791 -16923 366
+-20888 -16944 391
+-20984 -16965 417
+-21254 -17024 488
+-21574 -17035 488
+-21570 -17152 488
+-21579 -17345 626
+-21565 -17572 838
+-21531 -17774 864
+-21391 -17846 864
+-21358 -17992 973
+-21382 -18156 1085

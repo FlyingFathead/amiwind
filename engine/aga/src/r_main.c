@@ -354,13 +354,17 @@ CreatePassages ();
 R_SetVrect
 ===============
 */
+/* DEATH-VIEW-FULL-SCREEN-79: a full view (screen.c SCR_AWFullView: photo mode, the idle orbit, a death, the hidden HUD) is
+ * the whole screen at every viewsize; the setting itself is not changed */
+int		r_full_view;
+
 void R_SetVrect (vrect_t *pvrectin, vrect_t *pvrect, int lineadj)
 {
 	int		h;
 	float	size;
 
 	size = scr_viewsize.value > 100 ? 100 : scr_viewsize.value;
-	if (cl.intermission)
+	if (cl.intermission || r_full_view)
 	{
 		size = 100;
 		lineadj = 0;

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 31 December 2026, in v0.0.79-dev1, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 31 December 2026, in v0.0.79-dev1. |
+| Status reason | Fixed in source in v0.0.79-dev2 (bf58c051), 1 January 2027; not in a release yet. |
 | Filed | By the developer, on 31 December 2026 at 19:39 UTC, in v0.0.79-dev1 |
 | Closed | Not closed |
 | Where | Any save made while the player looks in a direction that is not one of the engine's 256 steps; here in the Balmora Guild of Mages |
@@ -26,6 +26,23 @@
 | Platform or emulator | FS-UAE, 32 MB Fast RAM |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.79-dev2 (bf58c051) | 2027-01-01 | gate 18590 | A loaded game looks exactly where its save looked. (commit 33a3b67dca) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-31: reported in v0.0.79-dev1
+- 2027-01-01: fixed in source: a gated commit, v0.0.79-dev2 (bf58c051); gate 18590: A loaded game looks exactly where its save looked.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

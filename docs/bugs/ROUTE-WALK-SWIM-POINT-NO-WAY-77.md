@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 December 2026, in v0.0.77-dev3 |
-| Last checked | 27 December 2026, in v0.0.77-dev3, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb), 29 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 27 December 2026 at 21:52 UTC, in v0.0.77-dev5 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the route checker's local planner, at the water's edge by the Khuul dock, West Gash Region, cell -9,17 |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 27 December 2026, in v0.0.77-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.77-dev3 (last seen) |
+| Persists in | fixed in v0.0.77-dev6 |
 | Severity | medium: every swimming route that starts from a dock is reported as blocked, so swimming routes cannot be checked |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a sandbox commit | v0.0.77-dev6 (cec6ba7, branch v0.0.77-routeswim, not yet gated) | 2026-12-28 | tests/test_local_route.py SwimChecks and the native fixture tests/aga_localroute_test.c dock_to_water, deep_crossing, water_layer, wet_midpoint | Review of 30e2c3b714: the swim step is given the swim height when the floor probe finds no floor (it wrote none; the value was not read, so plans are unchanged; a dock and a deep crossing checked with a probe that leaves its outputs untouched); a liquid under a swimmer's middle carries the step only where the water check passes at the higher of that floor and the lower end; every swum place needs the feet point and the middle in water, so a layer of water over a dry gap is not swum. The new cases fail on 30e2c3b714 and pass here. Not yet seen in play. |
 | shipped | the v0.0.77-dev6 snapshot build | v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb) | 2026-12-29 01:34 +0200 | the delivered build's commit 8e34dbb27 holds the fix commit cec6ba7 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_local_route.py SwimChecks and Search.test_the_made_up_ground on the current development line in an isolated container: 3 cases, all passed | the native deep crossing case finds the way to a swim point; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-27: reported in v0.0.77-dev3
 - 2026-12-28: fixed in source: a sandbox commit, v0.0.77-dev6 (cec6ba7, branch v0.0.77-routeswim, not yet gated); tests/test_local_route.py SwimChecks and the native fixture tests/aga_localroute_test.c dock_to_water, deep_crossing, water_layer, wet_midpoint: Review of 30e2c3b714: the swim step is given the swim height when the floor probe finds no floor (it wrote none; the value was not read, so plans are unchanged; a dock and a deep crossing checked with a probe that leaves its outputs ...
 - 2026-12-29 01:34 +0200: shipped: the v0.0.77-dev6 snapshot build, v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb); the delivered build's commit 8e34dbb27 holds the fix commit cec6ba7 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_local_route.py SwimChecks and Search.test_the_made_up_ground on the current development line in an isolated container: 3 cases, all passed: the native deep crossing case finds the way to a swim point; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

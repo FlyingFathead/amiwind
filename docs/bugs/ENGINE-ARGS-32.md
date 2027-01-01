@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.35 (date not recorded) |
-| Last checked | 8 October 2026, in v0.0.32-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.32-dev (46 releases); the last look: first noticed, 8 October 2026. |
+| Status | Open, since 8 October 2026, in v0.0.32-dev |
+| Last checked | 31 December 2026 23:57 UTC, in v0.0.79-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 1 January 2027, in v0.0.79-dev1. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Amiga C start-up, boot shell arguments |
@@ -26,10 +26,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | developer | - |
+| 2027-01-01 01:57 +0200 | v0.0.79-dev1 | seen again | - | - | - | - | session | The game itself is affected: its start-up code always reports one argument, so options such as -surfcachesize and -heapmb on the start line are never found. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev
 - 2026-10-08: Renderer counters and benchmark findings: Renderer counters show brush models cost time through deep world-BSP walks, not fragments (RENDER-BMODEL-FRAGMENTS-32).
+- 2027-01-01 01:57 +0200: seen again in v0.0.79-dev1: The game itself is affected: its start-up code always reports one argument, so options such as -surfcachesize and -heapmb on the start line are never found.
 
 <!-- END GENERATED TIMELINE -->
 

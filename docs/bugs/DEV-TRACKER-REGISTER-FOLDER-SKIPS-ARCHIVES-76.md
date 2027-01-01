@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 24 December 2026, in v0.0.76-dev3 |
-| Last checked | 24 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 24 December 2026 at 12:41 UTC, in v0.0.76-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the Toolkit's Dev Tracker, its bug table (tools/dev_tracker.py) when the server is started with --tracker-register |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 24 December 2026, in v0.0.76-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev3 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | medium: the page's bug count and its older closed entries go missing when it reads a register other than its own checkout's |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76-dev4 line (commit 1339d592e0, branch v0.0.76-trackfix) | 2026-12-24 | tests/test_dev_tracker.py ArchiveFolderTests: a copy of the test register folder with archive files in its own archive folder shows the current rows, then each archive's in the register's order; it leaves out a file the register does not name, gives archived entries to the entry panel, and answers anew when an archive changes or is added. A folder without archives reads its current file alone. The two archive cases fail on the base. Gate 18265. | A register folder shown with the Toolkit server's --tracker-register option now reads its own frozen archives (archive/ beside its bugs.json) as the repository's register does, so the Dev Tracker shows every entry of that register and a change to an archive shows without a restart. The repository's own register, and a folder without archive/, read as before. |
 | shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 1339d592e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_dev_tracker.py ArchiveFolderTests.test_its_own_archives_in_the_registers_order on the current development line in an isolated container: passed. Asserting line: self.assertEqual(self.ids(table), self.live + archived) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: a gated commit, v0.0.76-dev4 line (commit 1339d592e0, branch v0.0.76-trackfix); tests/test_dev_tracker.py ArchiveFolderTests: a copy of the test register folder with archive files in its own archive folder shows the current rows, then each archive's in the register's order; it leaves out a file the register does not name, gives archived entries to the entry panel, and answers anew when an archive changes or is added. A folder without archives reads its current file alone. The two archive cases fail on the base. Gate 18265.: A register folder shown with the Toolkit server's --tracker-register option now reads its own frozen archives (archive/ beside its bugs.json) as the repository's register does, so the Dev Tracker shows every entry of that register and a ...
 - 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 1339d592e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_dev_tracker.py ArchiveFolderTests.test_its_own_archives_in_the_registers_order on the current development line in an isolated container: passed. Asserting line: self.assertEqual(self.ids(table), self.live + archived): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

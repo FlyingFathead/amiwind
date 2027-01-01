@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.79-dev2: second snapshot of v0.0.79, 31 December 2026](#v0079-dev2-second-snapshot-of-v0079-31-december-2026)
 - [v0.0.79-dev1: first snapshot of v0.0.79, 31 December 2026](#v0079-dev1-first-snapshot-of-v0079-31-december-2026)
 - [v0.0.78: Vivec Arena Is Open, 31 December 2026](#v0078-vivec-arena-is-open-31-december-2026)
 - [v0.0.78-dev6: sixth snapshot of v0.0.78, 31 December 2026](#v0078-dev6-sixth-snapshot-of-v0078-31-december-2026)
@@ -313,6 +314,24 @@ _Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.79-dev2: second snapshot of v0.0.79, 31 December 2026
+
+The second development snapshot of v0.0.79 ([release notes](releases/notes/RELEASE-v0.0.79-dev2.md)). Emulator presets:
+`AmiWind-v0.0.79-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev2-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+- **The player's death:** it fills the whole screen from its first frame, without the bars, and the camera looks down after
+  the falling body. The question about loading a save comes 1.5 seconds after the body has come to rest
+  (`dbg camera deathpause`), names the save's cell instead of an internal map number, and loads only a save it has checked
+  and named.
+- **Photo mode keeps the fog** as in play; `aw_photomode_nofog 1` switches it off on entry, as before.
+- **Saved games and quests:** a load no longer turns the player's view, and a body that a quest has laid out can be
+  searched (Processus Vitellius near Seyda Neen).
+- **The automated playthrough and the debug tools:** the main quest's walks in Balmora follow the recorded roads, a stalled
+  walk can use 151 of them, a walk whose local search runs out plans again, and an automated fighter goes at a foe that
+  shoots or casts from afar and does not wait behind its shield.
+- **Real hardware:** v0.0.79-dev1 runs on a real THEA1200, at about one to two frames a second in the opening. The steps and
+  the settings file are in [AmiWind on the THEA1200](THEA1200.md).
 
 ## v0.0.79-dev1: first snapshot of v0.0.79, 31 December 2026
 

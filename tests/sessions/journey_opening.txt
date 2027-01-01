@@ -73,8 +73,12 @@ walkto 0 -170 30
 # the town's side of him stands on his way to his post.
 walkto 444.1 -315.8 30
 boxes
-walkto 595.5 -413.1 30
-walkto 636.6 -386.0 20
+# JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68: the last leg runs more along the plank than across it, and its point lies past the
+# middle line. A walk ends anywhere from 12 units short of its point to 8 past it (a frame of 0.1 s at walking speed);
+# up to v0.0.78 the leg crossed the plank to its middle (595.5 -413.1, then 636.6 -386.0), so a walk that ended early
+# landed the box over the plank's edge, and in some runs it stood in the plank (627 -392 68, no step possible).
+walkto 569.8 -396.6 30
+walkto 645.8 -390.2 20
 cmd noclip off
 wait 3
 boxes

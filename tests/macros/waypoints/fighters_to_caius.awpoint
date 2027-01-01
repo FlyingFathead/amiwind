@@ -1,0 +1,50 @@
+AWPOINT 1
+TITLE The Balmora Guild of Fighters to Caius Cosades' house by the Map routes
+# from: the Balmora Guild of Fighters
+# to: Caius Cosades' house
+# drawn by: the saved routes of the Map page that passed their walk in the game, joined by tools/route_network.py
+# pieces: r252 14-33, r015 3-18, r006 190-193
+# Each piece was walked whole in the game as its own route; the joined walk counts once it is walked itself.
+# heights: on a bridge, a stair or a platform its walking surface, else as drawn on the Map.
+EXTERIOR
+FOLLOWGROUND on
+-22413 -13583 504
+-22370 -13497 504
+-22295 -13194 504
+-22232 -13047 504
+-22138 -12947 504
+-22034 -12673 504
+-21874 -12625 504
+-21662 -12628 504
+-21404 -12676 417
+-21252 -12739 358
+-21098 -12777 302
+-20992 -12797 264
+-20886 -12797 271
+-20791 -12799 287
+-20671 -12785 224
+-20588 -12788 191
+-20399 -12808 157
+-20255 -12797 154
+-20233 -12848 155
+-20195 -12977 158
+-19977 -12988 182
+-19514 -12964 275
+-19141 -12983 275
+-18823 -12983 230
+-18573 -12924 182
+-18480 -12816 174
+-18108 -12312 169
+-17843 -12254 167
+-17614 -12267 168
+-17233 -12280 160
+-17141 -12531 167
+-17040 -12859 168
+-16862 -13023 168
+-16336 -12989 270
+-15787 -12994 401
+-15492 -12984 400
+-15398 -12884 400
+-15277 -12839 400
+-15252 -12699 456
+FIND door ref 32637

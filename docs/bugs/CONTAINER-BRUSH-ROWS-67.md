@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 18 December 2026, in v0.0.75-dev2, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: a confirmation (confirmed in play), 18 December 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f2), 19 November 2026. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev2 (e1f5daf21, build 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf), 18 December 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e1f5daf) |
 | Where | The opening's compiled room maps (the census office's 12 containers; the Imperial Prison Ship's 46 are drawn the same way); engine aw_inventory.c focus_load; reproduced by the automated run of the macro routes/journey_containers (tests/sessions/journey_containers.txt, the step at line 125; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66 (last seen) |
+| Persists in | fixed in v0.0.67-dev3 |
 | Severity | high: the census office's 12 containers never open, where the opening teaches looting |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | Containers (`containers`) |
@@ -46,6 +46,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-17 | v0.0.66 | noticed | v0.0.66 | - | - | - | maintainer | - |
 | 2026-11-17 12:00 +0200 | v0.0.65 | seen again | - | - | - | - | - | The maintainer, 17 November 2026, from his last play some versions ago: none of the world containers (baskets, crates and the like) could be opened, while searching bodies works. |
 | 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | e1f5daf | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

@@ -32,7 +32,7 @@ from test_quest_ladder_hlaalu import shortcuts  # noqa: E402
 from quest_ladder_data import died  # noqa: E402
 
 
-GHOSTGATE_STEPS = 639   # tools/macro_library.py expands rung 73 to that many steps (each until's body once)
+GHOSTGATE_STEPS = 683   # tools/macro_library.py expands rung 73 to that many steps (each until's body once)
 # faneroad's leg 2 down the palace's centre stair and over its bridge (global X Y Z, the ground): the original's path
 # grid has two points by the palace door that join no other and none on the stair or the bridge, and on the dev11
 # world's standing hull the straight line from the door toward the Fane meets the bridge's side (reference 82700)
@@ -201,13 +201,13 @@ class GhostgateKitTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the merchants' goodbyes and the guide's Travel row: no topic, no persuasion, no gift, no item given or
         # journal set
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['goodbye'] * 5 + ['service:travel'] + ['goodbye'] * 3 + ['service:travel', 'goodbye'])
         # the player's own window words (the Barter pages, the travel menu) and nothing else that stands in for him
         self.assertEqual([t for t in shortcuts(texts) if not t.startswith(('dbg barter ', 'dbg travel status',
                                                                            'dbg travel ride '))], [])
         # no Levitate cast or drunk here (the potions are bought, their ids named in the buys and the reads only)
-        self.assertFalse([t for t in texts if 'levitat' in t.lower().replace('p_levitation_s', '')
+        self.assertFalse([t for t in tql.without_walk_goodbyes(texts) if 'levitat' in t.lower().replace('p_levitation_s', '')
                           or t.startswith(('dbg fly', 'dbg travel walk', 'dbg tp', 'coc ', 'coe ', 'dbg inventory use',
                                            'dbg consume')) or t.endswith((' fly', ' auto path', ' tp path'))])
         # the purse's checks: at the start and after each of the two sales, what the rung buys up to its next income
@@ -568,7 +568,7 @@ GATEROAD_LEGS = 9
 GATEROAD_POINTS = (17, 13, 14, 16, 11, 8, 5)   # legs 2 to 8: their road points (tools/walk_route.py on the dev11 hull)
 GATEROAD_ENDS = ((-19472, -9232, 183), (-9360, 1008, 902), (-2576, 8080, 2288), (3728, 15760, 1593),
                  (9456, 23536, 722), (13424, 30064, 1086), (21776, 38768, 1224))
-GHOSTGATE_ROAD_STEPS = 822
+GHOSTGATE_ROAD_STEPS = 1166
 
 
 class GhostgateRoadRun(GhostgateKitRun):
@@ -636,7 +636,7 @@ class GhostgateRoadTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # nothing stands in for the player: no ride, no teleport, no Levitate, no item used, no window word
         self.assertEqual(shortcuts(texts), [])
-        self.assertFalse([t for t in texts if 'levitat' in t.lower().replace('p_levitation_s', '')
+        self.assertFalse([t for t in tql.without_walk_goodbyes(texts) if 'levitat' in t.lower().replace('p_levitation_s', '')
                           or t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg inventory use',
                                            'dbg consume', 'dbg barter', 'dbg autodialogue'))
                           or t.endswith((' fly', ' auto path', ' tp path'))])
@@ -797,7 +797,7 @@ ARMIGER_TALKS = (('inside the Ghostfence', 7501, ['Event: Item added (id: bk_red
 # the boxes of a pillar's script as the model lays them out (engine/aga/src/aw_msgbox_rules.c: the first box's two
 # buttons in one row centred on the screen, the second's one under another, centred): (label, x, y, w, h)
 DONATE_BUTTONS = (('Yes', 108, 120, 48, 22), ('No', 164, 120, 48, 22))
-BLESSED_STEPS = 366
+BLESSED_STEPS = 389
 
 
 def bless_buttons(label, veloth=False):
@@ -945,6 +945,9 @@ class BlessedTests(unittest.TestCase):
         self.assertEqual([s['id'] for s in ql.QUESTS[BLESSED]['stages']][:8],
                          ['start', 'rilvasebuy', 'duskroad', 'dronosbuy', 'repair', 'armiger', 'templeroad',
                           'nilvynbuy'])
+        # the simulated log prints the number it is given, so the pin is held to the macro itself
+        self.assertEqual(sum(1 for _, t in chain_lines(ROOT / 'tests' / 'macros' / (BLESSED + '.awdbg'))
+                             if not t.startswith('on ')), BLESSED_STEPS)
         self.assertEqual(saved_gold(BLESSED), saved_gold(GHOSTGATE))   # rung 74 bought nothing
         rows = dict(ledger(BLESSED))[BLESSED]
         potions = paid('rilvase avani', 'p_restore_health_s', 2, BLESSED) + paid(
@@ -1126,7 +1129,7 @@ LEG4_END_MAP, LEG4_END_ORIGIN = 'vf1185', (5120, 11264, 0)   # cell 2,5's centre
 SHRINEROAD_POINTS = ((20752, 41424, 1414), (20976, 42160, 1776), (21008, 42544, 2010), (21456, 43024, 2468),
                      (21456, 43440, 2709), (21488, 43472, 2742), (22448, 43472, 3261), (23920, 44784, 4376),
                      (24304, 45168, 4573))
-FENCE_STEPS = 326   # tools/macro_library.py expands rung 76 to that many steps (each until's body once)
+FENCE_STEPS = 386   # tools/macro_library.py expands rung 76 to that many steps (each until's body once)
 GRACE = ('The Grace of Pride: Thank you for your pride, Lord Vivec. I shall not doubt myself, or my people, or my gods, '
          'and shall insist upon them, and my ancient rights.')
 GEM_TEXT = 'Would you like to donate a Soul Gem and ask for a blessing?'
@@ -1256,7 +1259,7 @@ class FenceTests(unittest.TestCase):
         # nothing stands in for the player: no ride, no teleport, no Levitate, no item used; one window word, the
         # Mark's selection
         self.assertEqual(shortcuts(texts), ['dbg magic select sc_mark'])
-        self.assertFalse([t for t in texts if 'levitat' in t.lower().replace('p_levitation_s', '')
+        self.assertFalse([t for t in tql.without_walk_goodbyes(texts) if 'levitat' in t.lower().replace('p_levitation_s', '')
                           or t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg inventory use',
                                            'dbg consume', 'dbg barter', 'dbg autodialogue', 'player->additem',
                                            'player->removeitem', 'set '))
@@ -1515,7 +1518,7 @@ CITADELROAD_MAPS = ('vf1186', 'vf1186', 'vf1112', 'vf1041', 'vf1041', 'vf0966', 
 DESCENTS = ((6, 35, (-496, 71664, 7679), (-560, 71728, 7644)), (8, 282, (-2896, 74416, 6899), (-3120, 74416, 6617)),
             (8, 218, (-3216, 74640, 6602), (-3376, 74800, 6384)))
 FALL_DAMAGE_MIN = 400   # Morrowind.esm GMST fFallDamageDistanceMin: a drop under it does not hurt
-SUNDER_STEPS = 1788     # tools/macro_library.py expands rung 77 to that many steps (each until's body once)
+SUNDER_STEPS = 2560     # tools/macro_library.py expands rung 77 to that many steps (each until's body once)
 HALL_GUARD = 383961     # Dagoth Felmis, one of the four in the Hall of Torque who attack on sight
 SUNDER_WEIGHTS = {'sunder': 40, 'wraithguard': 15, 'amulet of 6th house': 1, 'artifact_amulet of heartheal': 5}
 
@@ -1627,7 +1630,7 @@ class SunderTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # nothing stands in for the player: no ride, no teleport, no Levitate, no item used, no window word
         self.assertEqual(shortcuts(texts), [])
-        self.assertFalse([t for t in texts if 'levitat' in t.lower().replace('p_levitation_s', '')
+        self.assertFalse([t for t in tql.without_walk_goodbyes(texts) if 'levitat' in t.lower().replace('p_levitation_s', '')
                           or t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg inventory use',
                                            'dbg consume', 'dbg barter', 'dbg autodialogue', 'player->additem',
                                            'player->removeitem', 'set ', 'dbg equip'))
@@ -1916,7 +1919,7 @@ GATEROAD_78_POINTS = (18, 19, 15, 19, 8)
 # the one slide (walk_route --descend 300): (leg, units down, the point above, the point below), in cell 2,9 on the
 # crater's north rim
 KEENING_DESCENTS = ((5, 284, (18064, 79760, 14923), (18064, 79920, 14638)),)
-KEENING_STEPS = 2033    # tools/macro_library.py expands rung 78 to that many steps (each until's body once)
+KEENING_STEPS = 2913    # tools/macro_library.py expands rung 78 to that many steps (each until's body once)
 
 KEENING_WEIGHTS = {'keening': 9, 'dwemer_cuirass': 30}
 
@@ -2058,7 +2061,7 @@ class KeeningTests(unittest.TestCase):
         # nothing stands in for the player: the scroll is chosen with the Magic window's own keys (DBG-WINDOW-KEYS-75,
         # the one window word of the rung) and cast with the attack key; no ride, teleport, Levitate or potion
         self.assertEqual(shortcuts(texts), ['dbg magic select sc_ondusisunhinging'])
-        self.assertFalse([t for t in texts if 'levitat' in t.lower().replace('p_levitation_s', '')
+        self.assertFalse([t for t in tql.without_walk_goodbyes(texts) if 'levitat' in t.lower().replace('p_levitation_s', '')
                           or t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg inventory use',
                                            'dbg consume', 'dbg barter', 'dbg autodialogue', 'player->additem',
                                            'player->removeitem', 'set ', 'dbg equip', 'dbg npcloot', 'dbg lock'))
@@ -2270,7 +2273,7 @@ TRADES_79 = (('amuletsale', 'faras thirano', (('amulet of 6th house', 1),)),
              ('qualitybuy', 'nilvyn drothan', (('p_restore_health_q', 2),)),
              ('sujammabuy', 'galore salvi', (('potion_local_liquor_01', 2),)),
              ('armoursale', 'dronos llervu', (('dwemer_cuirass', 1),)))
-KEENING_SOLD_STEPS, ON_FOOT_STEPS = 396, 1125   # tools/macro_library.py expands them to that many steps
+KEENING_SOLD_STEPS, ON_FOOT_STEPS = 424, 1489   # tools/macro_library.py expands them to that many steps
 
 
 class KeeningSoldTests(unittest.TestCase):
@@ -2554,7 +2557,7 @@ CRATER_DESCENTS = ((5, 343, (22864, 69424, 13400), (22544, 69744, 13058)),
                    (5, 213, (22224, 69904, 12827), (21968, 70160, 12614)),
                    (6, 60, (19824, 69968, 11651), (19824, 69872, 11591)))
 GATE_RUN = ((19504, 69872, 11711), (19440, 70352, 11775))   # from the crank to the gates, 1093 units
-FACILITY_STEPS = 3369   # tools/macro_library.py expands rung 80 to that many steps (each until's body once)
+FACILITY_STEPS = 4845   # tools/macro_library.py expands rung 80 to that many steps (each until's body once)
 
 
 class FacilityRun(KeeningRun):
@@ -2875,7 +2878,7 @@ UR_TALKS = (
     ('final questions', 2571748642982115907, a2_4('C3_DestroyDagoth', 5, 'I found Dagoth Ur, and spoke with him.')),
     (None, -1, []),
 )
-DAGOTH_STEPS = 330   # tools/macro_library.py expands rung 81 to that many steps (each until's body once)
+DAGOTH_STEPS = 342   # tools/macro_library.py expands rung 81 to that many steps (each until's body once)
 
 
 class DagothRun(FacilityRun):
@@ -3099,7 +3102,7 @@ class DagothTests(unittest.TestCase):
 
     def test_the_talk_is_the_masters_parting_words_and_final_questions(self):
         texts = self.texts()
-        said = [t[len('dbg autodialogue guided '):] for t in texts if t.startswith('dbg autodialogue guided ')]
+        said = tql.answers_asked(texts)
         stage = [s for s in ql.QUESTS[DAGOTH_UR]['stages'] if s['id'] == 'dagothur'][0]
         self.assertEqual(said, [sid for sid, _ in stage['steps']] + ['goodbye'])
         self.assertEqual(len(stage['steps']), len(UR_TALKS) - 1)
@@ -3239,7 +3242,7 @@ BEHIND[ql.CHAMBER_DOOR] = (CHAMBER, 'map %s, Interior, cell "Akulakhan\'s Chambe
                            % CHAMBER)
 PLACES[HEART] = ('creature', 'heart_akulakhan', CHAMBER, None, None, '-3 968 -67', None)
 LEDGE = (-104, 255, -3)
-HEART_STEPS = 198   # tools/macro_library.py expands rung 82 to that many steps (each until's body once)
+HEART_STEPS = 202   # tools/macro_library.py expands rung 82 to that many steps (each until's body once)
 
 
 class HeartRun(DagothRun):
@@ -3567,7 +3570,7 @@ USES[RING] = ['Event: Item added (id: ring of azura, count 1, now 1)']
 AZURA_POINT = (1017, 1296, 3552)     # 30 of the cavern's units before her, toward the door the player came by
 SPIRIT_LOCAL = (1009.35, 1325.375, 3552.0)
 RING_AT = (4039.3, 5281.6, 14279.2)
-AZURA_STEPS = 215   # tools/macro_library.py expands rung 83 to that many steps (each until's body once; the save
+AZURA_STEPS = 219   # tools/macro_library.py expands rung 83 to that many steps (each until's body once; the save
 #                     and load equivalence point and end of SAVE-LOAD-EQUIVALENCE-REGRESSION-76 one echo line each)
 
 

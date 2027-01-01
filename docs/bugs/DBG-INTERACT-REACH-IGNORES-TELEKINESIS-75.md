@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 21 December 2026, in v0.0.75-dev12, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev12 (3 releases); the last look: first noticed, 21 December 2026. Its last fix step: shipped, v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957), 21 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the maintainer, on 21 December 2026 at 05:12 UTC, in v0.0.75-dev11 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the debug script's interaction command (dbg interact) and the automatic walk to a target |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 21 December 2026, in v0.0.75-dev12 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev12 (last seen) |
+| Persists in | fixed in v0.0.75-dev13 |
 | Severity | low: only the debug tool is affected: it walks closer than needed, or reports a target as out of reach that the player's own use would reach with the effect running; the game's use itself is right |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.75-dev13 (923a9575) | 2026-12-21 | gate 18153 | The debug interaction's reach counts the player's Telekinesis, as the game's own focus does (commit 349784dac). |
 | shipped | the v0.0.75-dev13 snapshot build | v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957) | 2026-12-21 20:20 +0200 | the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_goto_interact.py StoppedShortInTheUseReach.test_the_reach_is_the_use_keys_own on the current development line in an isolated container: passed. The case checks in the engine source that the debug interaction takes its reach from the reach of the use key. It is a check of the debug walk rules only; nothing was replayed in the emulator. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-21: reported in v0.0.75-dev12
 - 2026-12-21: fixed in source: a gated commit, v0.0.75-dev13 (923a9575); gate 18153: The debug interaction's reach counts the player's Telekinesis, as the game's own focus does (commit 349784dac).
 - 2026-12-21 20:20 +0200: shipped: the v0.0.75-dev13 snapshot build, v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957); the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_goto_interact.py StoppedShortInTheUseReach.test_the_reach_is_the_use_keys_own on the current development line in an isolated container: passed. The case checks in the engine source that the debug interaction takes its reach from the reach of the use key. It is a check of the debug walk rules only; nothing was replayed in the emulator.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
-| Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev8 (4 releases); the last look: first noticed, 16 December 2026. Its last fix step: shipped, v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4), 17 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a worker, on 16 December 2026 at 17:38 UTC, in v0.0.74-dev8 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the session runner's final verdict (engine_smoke) for sessions that use a test aid; reproduced by the automated run of the macro mechanics/performance/memory_purge (tests/macros/mechanics/performance/memory_purge.session, the step at line 1; page docs/MACROS.md) |
 | Map | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) |
 | Coordinates | global -20572 -14149 343; local -23 -465 86; facing E 090, tilt P:0; cell Balmora (-3, -2); from a session report |
 | First noticed | 16 December 2026, in v0.0.74-dev8 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev8 (last seen) |
+| Persists in | fixed in v0.0.74-dev9 |
 | Severity | medium: every recovery and memory session that ends in play is reported as failed, hiding whether the recovery worked |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev9 (b0c0715b, after v0.0.74-dev8) | 2026-12-16 | gate 18084 | A test session that forces an error on purpose is judged by the game's recovery, the forced error's own console lines no longer failing it (1c7f42b48); to be seen in the dev9 automated run |
 | shipped | the v0.0.74-dev9 snapshot build | v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4) | 2026-12-17 00:53 +0200 | the delivered build's commit d80b1a4cd holds the fix commit b0c0715b (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_engine_smoke.py EngineSmokeTests.test_a_test_aids_forced_error_lines_never_fail_a_pass on the current development line in an isolated container: passed. The case checks that the console lines of an error forced by a test aid do not fail a smoke run that recovers. It is a tool check on how the smoke test judges a run. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-16: reported in v0.0.74-dev8
 - 2026-12-16: fixed in source: a gated commit, v0.0.74-dev9 (b0c0715b, after v0.0.74-dev8); gate 18084: A test session that forces an error on purpose is judged by the game's recovery, the forced error's own console lines no longer failing it (1c7f42b48); to be seen in the dev9 automated run
 - 2026-12-17 00:53 +0200: shipped: the v0.0.74-dev9 snapshot build, v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4); the delivered build's commit d80b1a4cd holds the fix commit b0c0715b (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_engine_smoke.py EngineSmokeTests.test_a_test_aids_forced_error_lines_never_fail_a_pass on the current development line in an isolated container: passed. The case checks that the console lines of an error forced by a test aid do not fail a smoke run that recovers. It is a tool check on how the smoke test judges a run.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

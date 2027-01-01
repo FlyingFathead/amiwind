@@ -22,8 +22,15 @@
 # whose watch ended before the door's load started (one long frame) said nothing happened while the door took the
 # player through, and the next try used the door from the other side. A second of the game's time and the load are
 # awaited inside each try (the form of seg_caius_door and seg_huleeya_escort).
+# Someone may stop the player to talk on the way (since v0.0.79: the 14 Sleepers in the towns, at night from Hasphat's
+# favor on, sleeperScript's ForceGreeting within 150 units; seen in Balmora). The walk ends there, "interrupted", so the
+# next try says Goodbye first, as a player clicks it, and walks on.
 echo ladder $1: leg $2 of $3, $6
 until map $5 tries 4
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+end
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300

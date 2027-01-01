@@ -37,7 +37,7 @@ class FastRamDefaultTests(unittest.TestCase):
         version = current_version()
         found = []
         for path in sorted(EMULATORS.iterdir()):
-            if path.suffix not in ('.fs-uae', '.uae'):
+            if path.suffix not in ('.fs-uae', '.uae', '.cfg'):
                 continue
             match = frozen.match(path.name)
             if match and match.group(1) != version:

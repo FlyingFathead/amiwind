@@ -262,6 +262,7 @@ float AW_AnimKitCast(edict_t *e,const char *variant){
 static float table_seconds,table_hit;static int table_asks,table_attack=-1;
 /* aw_combat.c (not in aw_combat.h); weak, so this file also builds on the engine before it and fails there by a check */
 int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress) __attribute__((weak));
+int AW_CombatActorFromAfar(edict_t *e) __attribute__((weak));   /* the same (FIGHT-WALKS-AT-ARCHER-79) */
 int AW_AnimKitAttackTiming(edict_t *e,int attack,float *seconds,float *hit_fraction){
     (void)e;table_asks++;table_attack=attack;
     if(!(table_seconds>0))return 0;
@@ -1735,7 +1736,10 @@ int main(void){
      ranged_actor=1;arrows=3;removed=0;shaft_points=0;shot_player=p;
      assert(AW_CombatEngage(npc,&a,NULL));
      lines0=voices[AW_VOICE_SWING];
+     /* FIGHT-WALKS-AT-ARCHER-79: with its bow it acts from afar from the fight's start on; out of arrows no more */
+     assert(AW_CombatActorFromAfar && AW_CombatActorFromAfar(npc) && !AW_CombatActorFromAfar(NULL) && !AW_CombatActorFromAfar(p));
      for(k=0;k<3000 && removed<3;k++)tick(1);
+     assert(AW_CombatActorFromAfar(npc));
      /* slice f (v0.0.74; startAttackIfReady 686-695): a shot's start has the attack line as a swing's (none before) */
      if(voices[AW_VOICE_SWING]-lines0<3)fprintf(stderr,"ranged: %d attack lines at 3 shots\n",voices[AW_VOICE_SWING]-lines0);
      assert(voices[AW_VOICE_SWING]-lines0>=3);
@@ -1749,6 +1753,7 @@ int main(void){
      shot_player=NULL;
      for(k=0;k<600 && npc->v.origin[0]==x0;k++)tick(1);
      assert(npc->v.origin[0]<x0);                                 /* out of arrows: it closes in */
+     assert(!AW_CombatActorFromAfar(npc));
      printf("ranged ok: 3 arrows shot from %.0f, health %.0f -> %.0f, shaft points %ld\n",(double)x0,(double)h0,
             (double)p->v.health,(long)shaft_points);
      AW_CombatClear();ranged_actor=0;p->v.health=60;}
@@ -1775,6 +1780,7 @@ int main(void){
      assert(f && f->weapon==2 && f->weapon_skill==AW_SK_LONG && f->damage[1][1]==14);   /* the longsword */
      assert(wields==1 && wield_last==42);                               /* into its hand */
      assert(AW_CombatWieldType && AW_CombatWieldType(npc)==1);         /* and its stance */
+     assert(!AW_CombatActorFromAfar(npc));                             /* no more from afar (FIGHT-WALKS-AT-ARCHER-79) */
      assert(inv[1].count==2);                                           /* its record's own list is not written */
      shot_player=NULL;
      for(k=0;k<1500 && AW_CombatStats()->npc_swings==swings;k++)tick(1);

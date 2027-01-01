@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 24 December 2026, in v0.0.76-dev4 |
-| Last checked | 24 December 2026 11:29 UTC, in v0.0.76-dev4, a report |
-| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 24 December 2026 at 11:08 UTC, in v0.0.76-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the builder: the resident unit cache key (tools/pass_cache.py, tools/build_cache.py) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 24 December 2026, in v0.0.76-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev4 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | medium: Every resident would be baked again in the next build, the costliest stage, for a change that does not change what it bakes. |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76-dev4 line (b75a2a5ea on v0.0.76-reskey) | 2026-12-24 | tests/test_constant_named_tables.py (26 tests: fails on the base e6c7e1d3e5, 4 failures and 2 errors; passes after), tests/test_nested_key_code.py (both resident tests skipped on the base, both pass after), the key probe of every unit cache opened with a literal key on the dev4 line head | build_cache CONSTANT_NAMED_TABLES: a table its module names only in a top-level path constant counts in a unit key as its fixed SHA-256 when no reached unit can read it; the resident key goes back from 2c0e931f5994 to b9dfc21985b7 and the chim-area-source key back to its dev3 value db9607110af7, while the room converters keep the bytes |
 | shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit b75a2a5ea (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_constant_named_tables.py ConstantNamedTable.test_a_room_table_edit_rekeys_no_resident on the current development line in an isolated container: passed. Asserting line: self.assertEqual(self.repo.digest(function), before[function]) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -44,6 +45,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-24 | v0.0.76-dev4 | noticed | the v0.0.76-dev4 line, not built | - | - | - | developer | - |
 | 2026-12-24T11:08Z | v0.0.76-dev3 | filed | - | - | - | - | the developer | - |
 | 2026-12-24 13:29 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Measured again: the earlier cause was wrong. |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -51,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-24: fixed in source: a gated commit, v0.0.76-dev4 line (b75a2a5ea on v0.0.76-reskey); tests/test_constant_named_tables.py (26 tests: fails on the base e6c7e1d3e5, 4 failures and 2 errors; passes after), tests/test_nested_key_code.py (both resident tests skipped on the base, both pass after), the key probe of every unit cache opened with a literal key on the dev4 line head: build_cache CONSTANT_NAMED_TABLES: a table its module names only in a top-level path constant counts in a unit key as its fixed SHA-256 when no reached unit can read it; the resident key goes back from 2c0e931f5994 to b9dfc21985b7 and the ...
 - 2026-12-24 13:29 +0200: seen again in v0.0.76-dev4: Measured again: the earlier cause was wrong.
 - 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit b75a2a5ea (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_constant_named_tables.py ConstantNamedTable.test_a_room_table_edit_rekeys_no_resident on the current development line in an isolated container: passed. Asserting line: self.assertEqual(self.repo.digest(function), before[function]): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 13 December 2026, in v0.0.73-dev9, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev9 (5 releases); the last look: first noticed, 13 December 2026. Its last fix step: shipped, v0.0.73-dev10 (9bfcac7ff, build 2026_12_13_v0.0.73-dev10_full-v0.0.73-dev10_9bfcac7), 13 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the maintainer, on 13 December 2026 at 12:06 UTC, in v0.0.73-dev9 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the README and the development snapshot notes (v0.0.73-dev7 to v0.0.73-dev9) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 13 December 2026, in v0.0.73-dev9 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev9 (last seen) |
+| Persists in | fixed in v0.0.73-dev10 |
 | Severity | medium: readers are told no change was checked when several were; the game itself is not affected |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The documents (`docs`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev9 (9622a144) | 2026-12-13 | gate 17979 | The front page, the v0.0.73-dev7 to dev9 notes and changelog and the roadmap say per change whether a test session has seen it in play, taken from the register; a test refuses a blanket not-seen sentence on the current line |
 | shipped | the v0.0.73-dev10 snapshot build | v0.0.73-dev10 (9bfcac7ff, build 2026_12_13_v0.0.73-dev10_full-v0.0.73-dev10_9bfcac7) | 2026-12-13 18:40 +0200 | the delivered build's commit 9bfcac7ff holds the fix commit 9622a144 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_docs_no_blanket_unseen.py BlanketUnseenTests.test_no_page_has_a_blanket_not_seen_sentence on the current development line in an isolated container: passed. The case reads the public pages and fails on a blanket sentence about what has been confirmed in a running build. It is a check of the documentation. | the named test checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-13: reported in v0.0.73-dev9
 - 2026-12-13: fixed in source: a gated commit, v0.0.73-dev9 (9622a144); gate 17979: The front page, the v0.0.73-dev7 to dev9 notes and changelog and the roadmap say per change whether a test session has seen it in play, taken from the register; a test refuses a blanket not-seen sentence on the current line
 - 2026-12-13 18:40 +0200: shipped: the v0.0.73-dev10 snapshot build, v0.0.73-dev10 (9bfcac7ff, build 2026_12_13_v0.0.73-dev10_full-v0.0.73-dev10_9bfcac7); the delivered build's commit 9bfcac7ff holds the fix commit 9622a144 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_docs_no_blanket_unseen.py BlanketUnseenTests.test_no_page_has_a_blanket_not_seen_sentence on the current development line in an isolated container: passed. The case reads the public pages and fails on a blanket sentence about what has been confirmed in a running build. It is a check of the documentation.: the named test checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

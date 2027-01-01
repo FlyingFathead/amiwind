@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 20 December 2026 14:17 UTC, in v0.0.75-dev10, a report |
-| Status reason | Not seen or checked since v0.0.75-dev10 (3 releases); the last look: a sighting, 20 December 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a worker, on 20 December 2026 at 14:07 UTC, in v0.0.75-dev10 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the main quest macros at Ebonheart's dock (cell 2,-13) and the Foreign Quarter's canton door (cell 3,-10), and the ladder model's canton door row; reproduced by the automated run of the macro quests/main/from_prophecies_to_ebonheart_back (tests/macros/quests/main/from_prophecies_to_ebonheart_back.awdbg, the step at line 16; page docs/macros/quest-main.md); macro quests/main/from_ebonheart_back_to_prophecies_told (tests/macros/quests/main/from_ebonheart_back_to_prophecies_told.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_from_ebonheart_back (tests/macros/quests/main/seg_from_ebonheart_back.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_kept_ebonheart_back (tests/macros/quests/main/seg_kept_ebonheart_back.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_vevrana_boat (tests/macros/quests/main/seg_vevrana_boat.awdbg, the step at line 10; page docs/macros/quest-main.md) |
 | Map | `vivec_city` (exterior, the base game) |
 | Coordinates | global 20426.1 -101409.1 162.7; local -3085.5 -2312.3 40.7; cell 2,-13; Ascadian Isles Region; from a session report |
 | First noticed | 20 December 2026, in v0.0.75-dev10 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev10 (last seen) |
+| Persists in | fixed in v0.0.75-dev12 |
 | Severity | low: a check or a session taken at those places reads a local position that the map does not show there; the game itself is not affected |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit | v0.0.75-dev10 (16a669c, branch v0.0.75-msqvivec, not gated) | 2026-12-20 | tests/test_quest_ladder_vivec.py VivecOriginTests, each Vivec row of the macro library and of the ladder models read against the map's origin; place_refs --check | the 26 rows of the macro library and the 5 rows of the models that counted their local from the cell's corner are written again from their globals; the origin test holds every Vivec row and lists none by name, and fails when the parent's dock row is put back |
 | shipped | the v0.0.75-dev12 snapshot build | v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b) | 2026-12-21 15:53 +0200 | the delivered build's commit 193c24b3d holds the fix commit 16a669c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_quest_ladder_vivec.py VivecOriginTests.test_every_vivec_row_counts_its_local_from_the_maps_origin on the current development line in an isolated container: passed. Asserting line: self.assertEqual(self.faults(rows), []) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -45,6 +46,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-20 | v0.0.75-dev10 | noticed | unknown | `vivec_city` (exterior, the base game) | global 20426.1 -101409.1 162.7; local -3085.5 -2312.3 40.7; cell 2,-13; Ascadian Isles Region; from a session report | - | test | - |
 | 2026-12-20T14:07Z | v0.0.75-dev10 | filed | - | - | - | - | a worker | - |
 | 2026-12-20 16:17 +0200 | v0.0.75-dev10 | seen again | - | - | - | - | - | The same frame mix-up holds for 26 place rows at nine places on Vivec's map, not six, and for five rows of the ladder's models; all are written again from their global positions. |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -52,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-20: fixed in source: a worker's commit, v0.0.75-dev10 (16a669c, branch v0.0.75-msqvivec, not gated); tests/test_quest_ladder_vivec.py VivecOriginTests, each Vivec row of the macro library and of the ladder models read against the map's origin; place_refs --check: the 26 rows of the macro library and the 5 rows of the models that counted their local from the cell's corner are written again from their globals; the origin test holds every Vivec row and lists none by name, and fails when the parent's ...
 - 2026-12-20 16:17 +0200: seen again in v0.0.75-dev10: The same frame mix-up holds for 26 place rows at nine places on Vivec's map, not six, and for five rows of the ladder's models; all are written again from their global positions.
 - 2026-12-21 15:53 +0200: shipped: the v0.0.75-dev12 snapshot build, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b); the delivered build's commit 193c24b3d holds the fix commit 16a669c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_quest_ladder_vivec.py VivecOriginTests.test_every_vivec_row_counts_its_local_from_the_maps_origin on the current development line in an isolated container: passed. Asserting line: self.assertEqual(self.faults(rows), []): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -70,7 +73,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [PLACE-ROWS-MAP-ORIGIN-75](PLACE-ROWS-MAP-ORIGIN-75.md) (open): Exterior place rows of several main quest macros and tests give local positions that do not match their map's origin. Why: both are exterior place rows whose local is not counted from their map's origin: the vf maps there, Vivec's map here
+- Possibly related: [PLACE-ROWS-MAP-ORIGIN-75](PLACE-ROWS-MAP-ORIGIN-75.md) (fixed in v0.0.75-dev11): Exterior place rows of several main quest macros and tests give local positions that do not match their map's origin. Why: both are exterior place rows whose local is not counted from their map's origin: the vf maps there, Vivec's map here
 
 ## Bugs in the same category
 

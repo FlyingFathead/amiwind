@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 December 2026, in v0.0.77-dev5 |
-| Last checked | 27 December 2026, in v0.0.77-dev5, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb), 29 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 27 December 2026 at 23:19 UTC, in v0.0.77-dev5 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the Submit all dialog of the Toolkit map |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 27 December 2026, in v0.0.77-dev5 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.77-dev5 (last seen) |
+| Persists in | fixed in v0.0.77-dev6 |
 | Severity | medium: a route can lose its example or be filed with another path's points when the next path is started before the three steps end |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker commit, ungated | v0.0.77 (branch v0.0.77-searocks, 59b2839) | 2026-12-28 | tests.test_toolkit_map Page and Core: the page's own Submit all, Save, Commit and Example code run with a held server answer; the new cases fail on 6c22ab5 | each step sends the path as it was at OK (a deep copy and its draft text), the three choices are read before the first wait (one POST for a Save alone while the dialog is ticked for another path), and the live path is marked saved only when unchanged since; an edit made while a save waits stays a draft and warns on leaving |
 | shipped | the v0.0.77-dev6 snapshot build | v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb) | 2026-12-29 01:34 +0200 | the delivered build's commit 8e34dbb27 holds the fix commit 59b2839 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_toolkit_map.py Page.test_submit_all on the current development line in an isolated container: passed. Asserting line: self.assertIn(needle, html) | the named test checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-27: reported in v0.0.77-dev5
 - 2026-12-28: fixed in source: a worker commit, ungated, v0.0.77 (branch v0.0.77-searocks, 59b2839); tests.test_toolkit_map Page and Core: the page's own Submit all, Save, Commit and Example code run with a held server answer; the new cases fail on 6c22ab5: each step sends the path as it was at OK (a deep copy and its draft text), the three choices are read before the first wait (one POST for a Save alone while the dialog is ticked for another path), and the live path is marked saved only ...
 - 2026-12-29 01:34 +0200: shipped: the v0.0.77-dev6 snapshot build, v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb); the delivered build's commit 8e34dbb27 holds the fix commit 59b2839 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_toolkit_map.py Page.test_submit_all on the current development line in an isolated container: passed. Asserting line: self.assertIn(needle, html): the named test checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

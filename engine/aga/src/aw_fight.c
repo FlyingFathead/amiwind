@@ -50,6 +50,7 @@
 
 /* declared where they are used, not in aw_combat.h (the CHIM world stage keys that header) */
 int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
+int AW_CombatActorFromAfar(edict_t *e);
 
 #define KEYS_WAIT 60.0          /* seconds a run waits for the game to have the keys (the console, a window) */
 #define NOT_REACHED 10.0f       /* seconds the walk may fail to close in before "not reached" */
@@ -64,9 +65,12 @@ int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
 #define MAP_UNITS .25f          /* original units to map units (aw_combat.c SCALE) */
 
 enum {ST_FIGHT=1,ST_BODY,ST_OPEN,ST_TAKE,ST_IDLE};
-enum {HOLD_FORWARD=1,HOLD_BACK=2,HOLD_LEFT=4,HOLD_RIGHT=8,HOLD_ATTACK=16,HOLD_BLOCK=32};
-static const char *const hold_down[6]={"+forward\n","+back\n","+moveleft\n","+moveright\n","+attack\n","+aw_alt\n"};
-static const char *const hold_up[6]={"-forward\n","-back\n","-moveleft\n","-moveright\n","-attack\n","-aw_alt\n"};
+enum {HOLD_FORWARD=1,HOLD_BACK=2,HOLD_LEFT=4,HOLD_RIGHT=8,HOLD_ATTACK=16,HOLD_BLOCK=32,HOLD_RUN=64};
+#define HOLDS 7
+static const char *const hold_down[HOLDS]={"+forward\n","+back\n","+moveleft\n","+moveright\n","+attack\n","+aw_alt\n",
+                                          "+speed\n"};
+static const char *const hold_up[HOLDS]={"-forward\n","-back\n","-moveleft\n","-moveright\n","-attack\n","-aw_alt\n",
+                                        "-speed\n"};
 static const char *const command_words[4]={"","npcattack","npcloot","fightallhostiles"};
 static const char *const command_names[4]={"dbg","dbg npcattack","dbg npcloot","dbg fightallhostiles"};
 
@@ -252,7 +256,7 @@ static void place_line(const char *command,edict_t *p,edict_t *t){
 /* ---- the player's inputs ---- */
 static void fight_hold(int want){
     int k;
-    for(k=0;k<6;k++){
+    for(k=0;k<HOLDS;k++){
         int bit=1<<k;
         if((want&bit) && !(fight.held&bit))Cbuf_AddText((char *)hold_down[k]);
         else if(!(want&bit) && (fight.held&bit))Cbuf_AddText((char *)hold_up[k]);
@@ -298,9 +302,9 @@ static void aim_point(edict_t *e,float *out,aw_aimpoint_t *aimed){
     VectorCopy(aimed->point,out);
 }
 static void held_words(int held,char *out,int size){
-    static const char *const names[6]={"forward","back","left","right","attack","block"};int k,n;
+    static const char *const names[HOLDS]={"forward","back","left","right","attack","block","run"};int k,n;
     out[0]=0;
-    for(k=0;k<6;k++)if(held&(1<<k)){n=(int)strlen(out);Q_snprintf(out+n,size-n,"%s%s",n?" ":"",names[k]);}
+    for(k=0;k<HOLDS;k++)if(held&(1<<k)){n=(int)strlen(out);Q_snprintf(out+n,size-n,"%s%s",n?" ":"",names[k]);}
     if(!out[0])Q_strcpy_bounded(out,"none",(size_t)size);
 }
 static void read_reach(void){
@@ -869,8 +873,8 @@ static void fight_step(edict_t *p){
     VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];aim_yaw=AW_TpFacingYaw(eye,mid);   /* the column to the target */
     v.gap=gap;v.reach=fight.reach;
     v.hands=(int)field(p,"aw_hand_state",0);v.hands_up=field(p,"aw_hand_goal",0)!=0;v.magic_ready=AW_CastReady();
-    v.attack_held=(fight.held&HOLD_ATTACK)!=0;v.shield=fight.shield;v.swings=fight.swings;
-    v.since_swing=(float)(realtime-fight.swing_end);v.stalled=fight.stalled;
+    v.attack_held=(fight.held&HOLD_ATTACK)!=0;v.shield=fight.shield && Cvar_VariableValue("aw_combat_block")!=0;v.swings=fight.swings;
+    v.since_swing=(float)(realtime-fight.swing_end);v.stalled=fight.stalled;v.from_afar=AW_CombatActorFromAfar(t);
     clock=AW_CombatSwingClock(t,&seconds,&hit,&progress);
     v.enemy_winding=clock && progress>=0 && progress<(hit>0 && hit<1?hit:.5f);
     /* knocked down or paralysed (the combat layer's input lock): the decide waits with nothing held (aw_fight.h down),
@@ -1075,6 +1079,7 @@ static void fight_step(edict_t *p){
     if(m.side>0)want|=HOLD_RIGHT;
     if(m.attack)want|=HOLD_ATTACK;
     if(m.block)want|=HOLD_BLOCK;
+    if(m.run && m.forward>0)want|=HOLD_RUN;
     /* one trace line a second while the combat readout is on (aw_combat_readout, on by default) */
     if(realtime>=fight.trace_at && Cvar_VariableValue("aw_combat_readout")){
         aw_fight_trace_t tr;char line[640],held[64],aim_words[160];

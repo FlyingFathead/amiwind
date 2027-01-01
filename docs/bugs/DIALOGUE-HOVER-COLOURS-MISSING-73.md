@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.73-dev9 at 2026-12-13 12:42 +0200: Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the pressed state cannot be seen.
 - Reported with v0.0.73-dev9 at 2026-12-13 16:44 +0200: The topic under the pointer is drawn in a pinkish tone (measured 219,180,155) that is darker than the unlit topics (238,221,170) and outside the window's gold colours: the palette's nearest entry to the requested hover colour is pink. A held press shows the unlit colour.
 - Reported with v0.0.73-dev11 at 2026-12-13 21:09 +0200: On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink instead of the darker gold, and a held press is drawn the same as the pointer colour: the interface palette has no colour close to the darker gold or the near-white press colour. Seen in Seyda Neen, in a conversation with a guard.
+- Reported with v0.0.79-dev1 at 2027-01-01 02:24 +0200: The Goodbye button of the dialogue window has no hover or pressed state at all, while topics, links and choices have one: the pointer on it changes nothing. Seen on a real THEA1200; confirmed in the window code.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 13 December 2026 19:09 UTC, in v0.0.73-dev11, a report |
-| Status reason | Not seen or checked since v0.0.73-dev11 (5 releases); the last look: a return, 13 December 2026. Came back 2 times; last between v0.0.73-dev11 and v0.0.73-dev11. |
+| Status | Open, since 13 December 2026, in v0.0.73-dev11 |
+| Last checked | 1 January 2027 00:24 UTC, in v0.0.79-dev1, a report |
+| Status reason | Came back (reopened 2 times; last between v0.0.73-dev11 and v0.0.73-dev11). |
 | Filed | By the developer, on 10 December 2026 at 02:07 UTC, in v0.0.73-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 13 December 2026, 10:42 UTC, version v0.0.73-dev9<br>&bull; 13 December 2026, 19:09 UTC, version v0.0.73-dev11 |
@@ -55,6 +56,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-13 16:44 +0200 | v0.0.73-dev9 | seen again | - | - | - | - | - | The topic under the pointer is drawn in a pinkish tone (measured 219,180,155) that is darker than the unlit topics (238,221,170) and outside the window's gold colours: the palette's nearest entry to the requested hover colour is pink. |
 | 2026-12-13 21:09 +0200 | v0.0.73-dev11 | seen again | - | - | - | - | - | On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink instead of the darker gold, and a held press is drawn the same as the pointer colour: the ... |
 | 2026-12-13T19:09Z | v0.0.73-dev11 | came back | v0.0.73-dev11 | - | - | - | the developer | Came back between v0.0.73-dev11 (687c660) and v0.0.73-dev11 (34bafae). |
+| 2027-01-01 02:24 +0200 | v0.0.79-dev1 | seen again | - | - | - | - | - | The Goodbye button of the dialogue window has no hover or pressed state at all, while topics, links and choices have one: the pointer on it changes nothing. |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
@@ -76,13 +78,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-13 21:09 +0200: v0.0.73-dev11: Came back in v0.0.73-dev11 after its fix (v0.0.73-dev11, closed internally) did not hold: On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink ...
 - 2026-12-13T10:42Z: came back in v0.0.73-dev9 (closed internally in v0.0.73-dev2 before): Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ...
 - 2026-12-13T19:09Z: came back in v0.0.73-dev11 (closed internally in v0.0.73-dev11 before): On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink instead of the darker gold, and a held press is drawn the same as the pointer colour: the ...
+- 2027-01-01 02:24 +0200: seen again in v0.0.79-dev1: The Goodbye button of the dialogue window has no hover or pressed state at all, while topics, links and choices have one: the pointer on it changes nothing.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)

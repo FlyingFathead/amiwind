@@ -31,6 +31,8 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_sharn_notes
+call quests/main/seg_door_leg caiusagain 1 3 41910 balmora "the Balmora Mages Guild's door to the street, reference 41910"
+call quests/main/seg_waypoint mages_to_caius "run path"
 call quests/main/seg_caius_promotion
 call quests/main/seg_kept_apprentice
 call quests/main/seg_end

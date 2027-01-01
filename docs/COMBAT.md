@@ -1368,11 +1368,20 @@ run with the HUD on never swung. Each player of the button (a fight, autoheal, t
 lets go of its own hold only, so one that ends, or a stance request, never takes the button from another (up to
 v0.0.74-dev2 the strike ring's own `dbg ready` did). The swings come
 in turn as the three attacks by the player's movement rule (standing: chop; strafing, left and right in turn: slash;
-moving forward: thrust), unless "always use the best attack" is on. When the enemy winds up a blow and a shield is
-carried, Block is held. After every third swing the player steps back out of reach for half a second. A walk that does
-not close in sidesteps, left and right in turn; after 10 seconds without getting nearer the target counts as not
+moving forward: thrust), unless "always use the best attack" is on. With hold to block chosen (`aw_combat_block 1`) and a
+shield carried, Block is held while the enemy winds up a blow. With the automatic block, the default, the shield blocks by
+itself and the swing goes on, and so it does under a shot or a spell, which no shield blocks (before v0.0.79-dev2 the
+blow was held back in both cases). After every third swing the player steps back out of reach for half a second. A walk
+that does not close in sidesteps, left and right in turn; after 10 seconds without getting nearer the target counts as not
 reached. A fleeing target is followed for up to 15 seconds without getting nearer. A readied bow or thrown weapon ends
 the run (the controller plays melee only).
+
+**A foe that acts from afar is run at.** The fight walks up to its target; one whose next action works from afar (a bow,
+a crossbow, something thrown, a spell or a magic item cast at a distance) is run at with the player's own run key
+(since v0.0.79), until the gap is within 16 map units of the weapon's reach. A foe with a blade comes by itself and is
+walked at, since running costs the fatigue the blows need. Nobody runs at an edge or while stepping aside. Up to
+v0.0.78 it walked at everyone: in Andrano Ancestral Tomb a skeleton archer 174 map units away shot twice before
+the player had reached it. The trace line says `held forward run`.
 
 **Ledges.** The fight's walk never leaves the floor it stands on (since v0.0.79). Before a step toward the target, back
 or aside is held, the floor that way is looked at, from the next step to the distance the player still needs to stop: a

@@ -175,6 +175,9 @@ static char drawn[4096];
 void AW_ConsoleCharacter(int x,int y,int c){int n=strlen(drawn);(void)x;(void)y;if(n<4000){drawn[n]=(char)c;drawn[n+1]=0;}}
 void AW_UIBox(int x,int y,int w,int h){(void)x;(void)y;(void)w;(void)h;}
 int scr_copyeverything;
+int aw_hud_hidden;   /* Ctrl+Alt+H (view.c) */
+static double held;double AW_WorldClock(void){return realtime-held;}   /* aw_ui.c: it stands while a window is open */
+static int falling;int AW_DeathFalling(void){return falling;}      /* aw_view.c: the dead player's body has not lain yet */
 static struct {char *name;xcommand_t f;} commands[8];static int command_count;
 void Cmd_AddCommand(char *name,xcommand_t f){commands[command_count].name=name;commands[command_count++].f=f;}
 static char *argv[8];static int argc;
@@ -265,6 +268,7 @@ int main(void){
     realtime+=2.5;draw();assert(strstr(drawn,"FIGHT!") && !engages);
     realtime+=1;draw();assert(engages==1 && strstr(last_layout,"attack:10:8") && seed_at_engage==4242);
     draw();assert(strstr(drawn,"Vivec Arena: Mevil Molor"));
+    aw_hud_hidden=1;draw();assert(!drawn[0]);aw_hud_hidden=0;          /* the hidden HUD: no line in the fight */
     box_active=1;assert(AW_ArenaKey('t',1) && !local_lines);box_active=0;
     assert(AW_ArenaKey('t',1) && AW_ArenaKey('t',0) && local_lines==1);
     assert(AW_ArenaKey('T',1) && local_lines==1 && !remote_lines);
@@ -288,11 +292,17 @@ int main(void){
     assert(strstr(drawn,"VICTORY") && strstr(drawn,"11.5 s") && strstr(drawn,"7 hits, 3 misses") && strstr(drawn,"Enter: rematch"));
     assert(AW_ArenaKey(K_ENTER,1) && reloads==1);
     assert(AW_ArenaKey('s',1) && reloads==2);                          /* same seed: replayed at the next engage */
-    seed_cvar=0;spawn_scene("vai000");AW_ArenaSpawn(p);draw();realtime+=4;draw();draw();
+    /* DEATH-VIEW-FULL-SCREEN-79: a rematch with the HUD hidden gets its card and starts, and its result shows */
+    aw_hud_hidden=1;
+    seed_cvar=0;spawn_scene("vai000");AW_ArenaSpawn(p);draw();assert(strstr(drawn,"VIVEC ARENA"));realtime+=4;draw();draw();
     assert(engages==2 && seed_at_engage==4242 && seed_cvar==0);
     aw_combat_result(0);
     assert(p->v.movetype==MOVETYPE_NONE);                              /* the fallen stay down */
-    draw();assert(strstr(drawn,"DEFEAT"));
+    /* the body falls and lies before the result covers it, its keys work at once; it never waits for good */
+    falling=1;draw();assert(!drawn[0]);realtime+=3;draw();assert(!drawn[0]);falling=0;draw();assert(strstr(drawn,"DEFEAT"));
+    falling=1;draw();assert(!drawn[0]);realtime+=60;held+=60;draw();assert(!drawn[0]);      /* a minute in the console */
+    realtime+=12.5;draw();assert(strstr(drawn,"DEFEAT"));falling=0;
+    draw();assert(strstr(drawn,"DEFEAT"));aw_hud_hidden=0;
     assert(AW_ArenaKey('n',1) && reloads==3);                          /* next: Ultis Salam */
     spawn_scene("vai000");foe=&edicts[5];assert(!strcmp(sv.model_precache[(int)foe->v.modelindex],"arena/f2.mdl"));
     AW_ArenaSpawn(p);draw();realtime+=4;draw();draw();assert(engages==3);aw_combat_result(1);

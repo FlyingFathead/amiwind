@@ -170,8 +170,9 @@ class MinistryKeyTests(unittest.TestCase):
         # nothing is fought anywhere in the run (the Temple's Ordinators and the Hall's people are never harmed) but by
         # the walked door legs' own guard on the way (seg_walked_door_leg: one who attacks first on its way)
         walked = {no for no, t in script_lines(ROOT / 'tests' / 'macros' / (MINISTRY + '.awdbg'))
-                  if t.startswith(('call quests/main/seg_walked_door_leg ', 'call quests/main/seg_logged_walk_leg '))}
-        self.assertEqual(len(walked), 9)
+                  if t.startswith(('call quests/main/seg_walked_door_leg ', 'call quests/main/seg_logged_walk_leg ',
+                                   'call quests/main/seg_waypoint '))}
+        self.assertEqual(len(walked), 13)   # nine door legs, and since v0.0.79 the four roads across Balmora
         self.assertFalse([t for no, t in steps if no not in walked
                           and t.startswith(('dbg fight', 'dbg npcattack', 'if hostile'))])
         # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): out of Caius's house and across Balmora to the strider,
@@ -209,7 +210,7 @@ class MinistryKeyTests(unittest.TestCase):
         drink = texts.index('dbg inventory use p_levitation_q')
         self.assertEqual(texts[drink + 1], 'waitfor line \"inventory: use: done: 1 p_levitation_q \" timeout 10')
         self.assertLess(drink, texts.index('dbg goto ref 295994 fly'))
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         # Galbedir's window closed after the purchase, then the strider's Travel row, then Alvela Saram's topics
         self.assertEqual(asked, ['goodbye'] * 3 + ['service:travel', 'link:visit_anyone', 'choice:1', 'goodbye'])
         # the walked legs: her door, back through it, and out of the Hall by its south door
@@ -641,7 +642,7 @@ class MiloFreedTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # nothing is fought anywhere in the run (the Ministry's guards and Mehra Milo are never harmed)
         self.assertFalse([t for t in texts if t.startswith(('dbg fight', 'dbg npcattack', 'if hostile'))])
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['link:divine_intervention_scrolls', 'choice:1', 'goodbye'])
         legs = [re.match(r'^echo ladder (backdoor|hall|keepdoor|keep|cells): leg (\d) of (\d)', t) for t in texts]
         self.assertEqual([(m.group(1), int(m.group(2)), int(m.group(3))) for m in legs if m],
@@ -775,7 +776,7 @@ class HolamayanTests(unittest.TestCase):
                  if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         texts = [t for _, t in steps]
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['link:know_you', 'link:go_fishing', 'choice:1', 'service:travel', 'goodbye'])
         # the ride: her Travel row, the menu listed, its row ridden, the arrival's map; never a teleport to the island
         ride = [t for t in texts if t.startswith(('dbg autodialogue guided service:', 'dbg travel', 'waitfor map vf'))]
@@ -987,7 +988,7 @@ class ProphecyTests(unittest.TestCase):
                                         'assert item gold_001 >= 1219'})
         self.assertEqual(kept - again, {'assert journal A2_4_MiloGone = 22'})
         texts = [t for _, t in steps]
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:lost_prophecies', 'choice:1', 'goodbye'])
         self.assertFalse([t for t in texts if t.startswith(('dbg tp', 'dbg fight', 'coc ', 'coe ', 'journal ',
                                                             'player->additem', 'dbg quest A2_4_MiloGone '))])
@@ -1064,7 +1065,7 @@ class BackTests(unittest.TestCase):
         self.assertEqual(again ^ kept, {'assert map vivec_city', 'assert map ri2b39324e8f',
                                         'assert item gold_001 >= 1219', 'assert item gold_001 >= 1178'})
         texts = [t for _, t in steps]
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['link:return_to_vivec', 'choice:1', 'service:travel'])
         # the hours by the window's own Wait (the monastery forbids sleep), out only after the clock reached dusk; the
         # ride by the menu's own row; never a teleport to Ebonheart
@@ -1185,7 +1186,7 @@ class ToldTests(unittest.TestCase):
         self.assertEqual(again ^ kept, {'assert map vivec_city', 'assert map rieaf921f000',
                                         'assert journal A2_6_Incarnate = 1', 'assert item gold_001 >= 1178'})
         texts = [t for _, t in steps]
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'service:travel', 'link:lost_prophecies', 'goodbye'])
         # the two rides by the menus' own rows, named by their destinations; never a teleport to a town, a rest or a
         # wait on the way
@@ -1324,7 +1325,7 @@ class KogoruhnTests(unittest.TestCase):
         self.assertEqual(again ^ kept, {'assert map rieaf921f000', 'assert map ridb50846d67',
                                         'assert journal A2_6_Incarnate = 1', 'assert journal A2_6_Incarnate = 10'})
         texts = [t for _, t in steps]
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['link:my_judgement', 'choice:1', 'choice:1', 'goodbye',
                                  'link:third_trial', 'choice:1', 'choice:1', 'goodbye'])
         # the days pass by two waits of a day each, the window's own, her script read before and after each; never a
@@ -1465,7 +1466,7 @@ class TokensTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # no conversation but Nibani Maesa's goodbye, no item given or journal set: the potions bought on her page, the
         # tokens taken where they lie, after Dagoth Girer is read dead, each with the use key
-        self.assertEqual([t for t in texts if t.startswith('dbg autodialogue')], ['dbg autodialogue guided goodbye'])
+        self.assertEqual([t for t in without_walk_goodbyes(texts) if t.startswith('dbg autodialogue')], ['dbg autodialogue guided goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ',
                                                                                'dbg give', 'aw_inventory give'))])
         dead = texts.index('waitfor dead "dagoth girer" timeout 30')
@@ -1774,7 +1775,7 @@ class KeyTests(unittest.TestCase):
         # for after Dagoth Ulen is read dead
         self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('player->', 'dbg give',
                                                                                 'aw_inventory give'))])
-        self.assertFalse([t for t in texts if t.startswith(('dbg autodialogue', 'journal ', 'dbg tp', 'coc ', 'coe '))])
+        self.assertFalse([t for t in without_walk_goodbyes(texts) if t.startswith(('dbg autodialogue', 'journal ', 'dbg tp', 'coc ', 'coe '))])
         dead = texts.index('waitfor dead "dagoth ulen" timeout 30')
         self.assertLess(texts.index('dbg goto ref %d walk path' % ULEN_REF), dead)
         self.assertLess(dead, texts.index('dbg npcloot %d key_kogoruhn_sewer' % ULEN_REF))
@@ -1878,7 +1879,7 @@ class ShieldTests(unittest.TestCase):
         texts = [t for _, t in steps]
         self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('player->', 'dbg give',
                                                                                 'aw_inventory give'))])
-        self.assertFalse([t for t in texts if t.startswith(('dbg autodialogue', 'journal ', 'dbg tp', 'coc ', 'coe '))])
+        self.assertFalse([t for t in without_walk_goodbyes(texts) if t.startswith(('dbg autodialogue', 'journal ', 'dbg tp', 'coc ', 'coe '))])
         self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
         dead = texts.index('waitfor dead "dagoth elam" timeout 30')
         self.assertLess(texts.index('dbg goto ref %d walk path' % ELAM_REF), dead)
@@ -2020,7 +2021,7 @@ class RiddleTests(unittest.TestCase):
                                         "assert item malipu_ataman's_belt = 1"})
         texts = [t for _, t in steps]
         # the belt comes from his conversation alone: no item given, journal set or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['link:third_trial', 'choice:1', 'choice:1', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('player->', 'dbg give',
                                                                                 'aw_inventory give'))])
@@ -2164,7 +2165,7 @@ class CavernTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the ring comes from its own script, the journal from it and Peakstar: no item given, journal set, clock set
         # or teleport by the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['link:moon-and-star', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('player->', 'dbg give',
                                                                                 'aw_inventory give'))])
@@ -2334,7 +2335,7 @@ class TrialsTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the journal from Nibani's own answers, asked by her topic rows: no item given, journal set or teleport by
         # the console
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:seven_trials', 'topic:fourth_trial', 'topic:hortator', 'topic:fifth_trial',
                                  'topic:nerevarine', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('player->', 'dbg give',

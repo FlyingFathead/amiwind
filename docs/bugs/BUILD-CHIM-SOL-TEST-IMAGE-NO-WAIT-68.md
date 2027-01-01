@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev5 (6 releases); the last look: a confirmation (confirmed by a test), 5 December 2026. Its last fix step: shipped, v0.0.68-dev6 (95a3d6e3, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e), 22 November 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the builder's stage order (test images with named Solstheim cells) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 November 2026, in v0.0.68-dev5 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev5 (last seen) |
+| Persists in | fixed in v0.0.68-dev6 |
 | Severity | medium: a test image could come out without the cells it was built to test; test builds only, never a release |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -38,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.68-dev7 (ffecafbc) | 2026-11-22 | gate 12330 | The image step of a Solstheim test image waits for the test world stages it installs |
 | shipped | the v0.0.68-dev6 development build | v0.0.68-dev6 (95a3d6e3, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e) | 2026-11-22 | the delivered build holds the commit | The v0.0.68-dev6 builder at 95a3d6e3 holds the image step waiting for the Solstheim test world (516bee71a, the gated ffecafbcd, gate 12330); a glacier test image built on it installed the test world (run 2026_11_22_v0.0.68-dev5_full-glacier-a1-palette-method-e-resume_ffecafb). |
 | confirmed by a test | a test | v0.0.72-dev5 line (07affb6a6, gate 16142) | 2026-12-05 | tests/test_chim_sol_test.py::SolTestCommands.test_image_waits_for_the_test_world passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix ffecafbc | A builder fault (a stage order race): the test checks that the image stage waits for the test world's stages; the game is not involved, so no play check applies. |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_chim_sol_test.py SolTestCommands.test_image_waits_for_the_test_world on the current development line in an isolated container: all passed | the fault does not always show, so one recorded run was not enough; the named test passed in 3 of 3 runs |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +46,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-22: fixed in source: a gated commit, v0.0.68-dev7 (ffecafbc); gate 12330: The image step of a Solstheim test image waits for the test world stages it installs
 - 2026-11-22: shipped: the v0.0.68-dev6 development build, v0.0.68-dev6 (95a3d6e3, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e); the delivered build holds the commit: The v0.0.68-dev6 builder at 95a3d6e3 holds the image step waiting for the Solstheim test world (516bee71a, the gated ffecafbcd, gate 12330); a glacier test image built on it installed the test world (run ...
 - 2026-12-05: confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); tests/test_chim_sol_test.py::SolTestCommands.test_image_waits_for_the_test_world passed in gate 16142 on 07affb6a6 (10405 tests run, 0 failures, 0 errors), which holds the fix ffecafbc: A builder fault (a stage order race): the test checks that the image stage waits for the test world's stages; the game is not involved, so no play check applies.
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_chim_sol_test.py SolTestCommands.test_image_waits_for_the_test_world on the current development line in an isolated container: all passed: the fault does not always show, so one recorded run was not enough; the named test passed in 3 of 3 runs
 
 <!-- END GENERATED TIMELINE -->
 

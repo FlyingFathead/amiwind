@@ -281,6 +281,11 @@ int AW_SaveSlotCheck(uint32_t profile,int slot,struct aw_save_head_s *out);
  * queued and what the read took is given back; ask again. Else as AW_SaveRead. */
 int AW_SaveReadChecked(uint32_t profile,int slot,const struct aw_save_head_s *asked);
 int AW_SaveLatest(uint32_t profile,char *label,int capacity);
+/* DEATH-BOX-SAVE-MAP-ID-79 (aw_savemenu.c): the name of the save a load of SLOT of PROFILE would load now, as the save
+ * list shows it (its title, else its character, place and game time), the longest that FITS says yes to, into OUT;
+ * its length, 0 when none loads. That save's head into *HEAD (may be NULL), for AW_SaveReadChecked: a yes then loads
+ * the save that was named; its generation -1 when none loads. */
+int AW_SaveSlotName(uint32_t profile,int slot,int (*fits)(const char *name),char *out,int size,struct aw_save_head_s *head);
 /* AW-RECOVER (aw_scene.c's chain, SCENE-LOAD-FAIL-FALLBACK-67): the newest autosave's load queued, "Autosave N" in
  * LABEL (1), or none (0); a saved game whose map failed to load dropped, so no later spawn applies it */
 int AW_SaveRecoverAutosave(char *label,int size);

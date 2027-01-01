@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 12 December 2026, in v0.0.73-dev6 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev7 (47879a729, build 2026_12_13_v0.0.73-dev7_full-v0.0.73-dev7_97a6a58), 13 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (3bceb41), 24 December 2026. |
 | Filed | By the developer, on 12 December 2026 at 22:18 UTC, in v0.0.73-dev6 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (3bceb41) |
 | Where | docs/releases/notes/RELEASE-v0.0.73-dev2.md to RELEASE-v0.0.73-dev6.md |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 12 December 2026, in v0.0.73-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev6 (last seen) |
+| Persists in | fixed in v0.0.73-dev7 |
 | Severity | low: a reader of the dev6 notes does not learn that Balmora now loads at 32 MB Fast every time |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The documents (`docs`) |

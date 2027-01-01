@@ -263,6 +263,7 @@ dbg goto ref 32637 run path
 waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
+call quests/main/seg_waypoint caius_to_mages "run path"
 call quests/main/seg_walked_door_leg sharnback 9 10 41147 bmmages "the street door of the Balmora Mages Guild, reference 41147, cell -3,-2" mages_back_in
 call quests/main/seg_sharn_cult
 call quests/main/seg_kept_cult

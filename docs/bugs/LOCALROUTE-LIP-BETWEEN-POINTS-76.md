@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 23 December 2026, in v0.0.76-dev3 |
-| Last checked | 23 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 23 December 2026 at 17:06 UTC, in v0.0.76-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | Engine local route planner (aw_localroute.c), measured at the top of the ramp onto the bridge in Arkngthand, Hall of Centrifuge |
 | Map | `ri0affe0bf72` (interior, the base game) |
 | Coordinates | local -251 656 375; cell Arkngthand, Hall of Centrifuge; from a session report |
@@ -16,7 +16,7 @@
 | First noticed | 23 December 2026, in v0.0.76-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev3 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | medium: an automated walk can be sent along a route it cannot finish and stops at the ledge |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch commit | v0.0.76-centrifugewalk (5f1bc0fca) | 2026-12-23 | the native local route test lip_between_points and tests/test_local_route_walk.py | a rise past the step height between two lattice points is probed down to 0.25 units and refused as a lip: the 8.52 lip onto the bridge is refused (crossed on the parent 735c35fbb), 8.4 is still planned; static data and bss of the route code stay 0. Not seen in play. |
 | shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 5f1bc0fca (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_local_route.py Search.test_the_made_up_ground on the current development line in an isolated container: passed. The case compiles the local route planner and runs its made-up ground, which holds a ledge between two lattice points. It is a check of the debug walk rules; nothing was replayed in the emulator. | the named test checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev3
 - 2026-12-23: fixed in source: a worker branch commit, v0.0.76-centrifugewalk (5f1bc0fca); the native local route test lip_between_points and tests/test_local_route_walk.py: a rise past the step height between two lattice points is probed down to 0.25 units and refused as a lip: the 8.52 lip onto the bridge is refused (crossed on the parent 735c35fbb), 8.4 is still planned; static data and bss of the route ...
 - 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 5f1bc0fca (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_local_route.py Search.test_the_made_up_ground on the current development line in an isolated container: passed. The case compiles the local route planner and runs its made-up ground, which holds a ledge between two lattice points. It is a check of the debug walk rules; nothing was replayed in the emulator.: the named test checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

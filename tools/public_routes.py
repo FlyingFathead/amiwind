@@ -88,11 +88,16 @@ INTERIOR_LINE = re.compile(r'^INTERIOR\b')
 # The library's own routes, made before the public ones (by hand, or from a macro's road points): every other route
 # of the library is a public route, checked as one whether or not its file holds PUBLIC_MARK. A new route of the
 # library that is not made by this tool is added here by the change that adds it.
-OWN_ROUTES = ('balmora_east_to_caius.awpoint', 'balmora_hills_to_caius.awpoint', 'caius_to_arkngthand.awpoint',
-              'central_area_to_caius.awpoint', 'guild_to_arkngthand.awpoint', 'moonmoth_to_balmora.awpoint',
-              'moonmoth_to_caius.awpoint', 'pelagiad_to_moonmoth.awpoint', 'seyda_neen_to_caius.awpoint',
-              'seyda_neen_to_moonmoth.awpoint', 'seyda_neen_to_pelagiad.awpoint', 'seyda_to_pelagiad.awpoint',
-              'signpost_to_caius.awpoint', 'strider_port_to_caius.awpoint')
+OWN_ROUTES = ('arkngthand_to_fighters.awpoint', 'balmora_east_to_caius.awpoint',
+              'balmora_hills_to_caius.awpoint', 'caius_to_arkngthand.awpoint', 'caius_to_fighters.awpoint',
+              'caius_to_mages.awpoint', 'caius_to_strider.awpoint', 'caius_to_temple.awpoint',
+              'central_area_to_caius.awpoint', 'fighters_to_caius.awpoint', 'fighters_to_razor_hole.awpoint',
+              'guild_to_arkngthand.awpoint', 'mages_to_caius.awpoint', 'mages_to_nalcarya.awpoint',
+              'mages_to_ra_virr.awpoint', 'moonmoth_to_balmora.awpoint', 'moonmoth_to_caius.awpoint',
+              'nalcarya_to_strider.awpoint', 'pelagiad_to_moonmoth.awpoint', 'ra_virr_to_strider.awpoint',
+              'razor_hole_to_mages.awpoint', 'seyda_neen_to_caius.awpoint', 'seyda_neen_to_moonmoth.awpoint',
+              'seyda_neen_to_pelagiad.awpoint', 'seyda_to_pelagiad.awpoint', 'signpost_to_caius.awpoint',
+              'strider_port_to_caius.awpoint', 'strider_to_caius.awpoint', 'temple_to_mages.awpoint')
 END_ROW = re.compile(r'^# (?P<which>from|to): (?P<name>.+) \(cell (?P<cx>-?[0-9]+),(?P<cy>-?[0-9]+), global '
                      r'(?P<x>-?[0-9]+) (?P<y>-?[0-9]+)\)$')
 # The regions whose name in the game is not their record's (the cell reference names a region by its record): the

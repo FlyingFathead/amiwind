@@ -25,6 +25,7 @@
 #include "aw_animkit.h"
 #include "aw_character.h"
 #include "aw_save.h"
+#include "aw_savelist.h"   /* the head of the save the death question names */
 #include "aw_combat.h"
 #include "aw_story.h"
 #include "aw_torch.h"
@@ -77,6 +78,12 @@ static cvar_t vanity_cvar={"aw_view_vanity","1",true};
  * (photo mode's view without its own notices); 0 = the orbit inside the normal HUD. */
 static cvar_t fullview_cvar={"aw_vanity_fullview","1",true};
 static cvar_t death_cvar={"aw_view_death","1",true};
+/* DEATH-VIEW-FULL-SCREEN-79: the seconds the player lies there after the fall, the world going on, before the question
+ * (0 to 10, saved; 0: at once, as the original) */
+static cvar_t death_pause_cvar={"aw_death_pause","1.5",true};
+/* and the death camera looks down after the falling body, so it is seen on the ground (saved; 0: it keeps the player's own
+ * pitch, as the original's, and a body that falls towards it leaves the picture) */
+static cvar_t death_follow_cvar={"aw_death_follow","1",true};
 /* The AmiWind quick retry after a lost fight: a build-config switch (--death-retry on|off,
  * default on); an off build writes aw_death_retry 0 into default-game.cfg. */
 static cvar_t retry_cvar={"aw_death_retry","1"};
@@ -111,6 +118,9 @@ static struct {
 } fight;
 static aw_death_t death;
 static int death_mouse_x=-1,death_mouse_y=-1;   /* the death box's pointer (MSGBOX-NO-CURSOR-62) */
+/* DEATH-VIEW-FULL-SCREEN-79: the picture's rectangle in the last death's first frame and in the first one after it (dbg camera) */
+static vrect_t death_rect[2];
+static int death_over;   /* a death has ended: the next frame of a living player is the second one */
 static int ready,pov_down,pov_tapped,input_seen,owned,last_view=-1,warned,death_arena,acted;
 static vec3_t anchor,last_angles,death_angles;
 /* VIEW-VANITY-UNDOES-SET-VIEW-67: the game turned the player since the last frame (cl_parse.c svc_setangle) */
@@ -1311,6 +1321,10 @@ static float death_seconds(void) {
     if(body_model && g->present && g->count>1)return (g->count-1)*g->step;
     return 1.5f;    /* AmiWind: no death animation; the original waits for it to finish */
 }
+static float death_pause(void) {
+    float s=death_pause_cvar.value;
+    return s>0?s<10?s:10:0;
+}
 /* The body's height under the player's origin: the player's hull floor (world.qc setsize). */
 static float feet(void) {
     edict_t *p=local_player();
@@ -1656,7 +1670,11 @@ static void body_motion_check(edict_t *p) {
     memset(&now,0,sizeof(now));
     now.valid=1;now.mode=view.mode;now.movetype=p?(int)p->v.movetype:-1;now.swimming=p && p->v.waterlevel>=2;
     now.playing=key_dest==key_game && !con_forcedup;now.drawn=owned;
-    if(AW_ViewBodySigChanged(&body_sig,&now) && body_restart_on)
+    /* DEATH-VIEW-FULL-SCREEN-79: the fall that is drawn plays on through a menu, the console or the water: the question and
+     * the Arena's result count from the body that lies, and it stays down. The signature is kept up to date, and the change
+     * back to a living player's view restarts the animation as ever. */
+    if(AW_ViewBodySigChanged(&body_sig,&now) && body_restart_on &&
+       !(death.stage!=AW_DEATH_NONE && body_play.group==AW_ANIM_DEATH))
         body_motion_restart(!was.valid?"map":was.mode!=now.mode?"view":was.movetype!=now.movetype?"movetype":
                             was.swimming!=now.swimming?"water":was.playing!=now.playing?"menu":"drawn");
 }
@@ -2394,6 +2412,42 @@ static int fight_camera(void) {
     VectorCopy(angles,r_refdef.viewangles);
     return 1;
 }
+/* the steepest look down of the death camera, with a wall close behind the player: past it the world turns over the body */
+#define DEATH_LOOK_DOWN 75
+/* DEATH-VIEW-FULL-SCREEN-79: the pitch from EYE down to the middle of the body as it is drawn: the mean of its bones, or
+ * the floor under a body without them (the baked one). The distance is the one ahead of the camera: a body beside it or
+ * past it (the camera pulled in by a wall behind the player) gives the steepest look down. */
+static float death_body_pitch(const vec3_t eye) {
+    float world[AW_SKEL_MAX_BONES][3][4],w,h,x=0,y=0,z=0,ahead;vec3_t at,heading,side,right,up;int i;
+    VectorCopy(cl_entities[cl.viewentity].origin,at);at[2]-=feet();
+    heading[PITCH]=heading[ROLL]=0;heading[YAW]=death_angles[YAW]-90;   /* the body's own heading (AW_ViewBody) */
+    AngleVectors(heading,side,right,up);
+    if(body_parts && parts.count && parts_table && body.frame>=0 && body.frame<parts_table->frames){
+        AW_SkelPose(parts_table,(float)body.frame,world);
+        for(i=0;i<parts_table->bones;i++){x+=world[i][0][3];y+=world[i][1][3];z+=world[i][2][3];}
+        body_scale(&w,&h);
+        w*=.25f/parts_table->bones;h*=.25f/parts_table->bones;
+        for(i=0;i<2;i++)at[i]+=side[i]*x*w-right[i]*y*w;
+        at[2]+=z*h;
+    }
+    VectorSubtract(at,eye,at);
+    ahead=-(at[0]*right[0]+at[1]*right[1]);   /* the look's own way: the body's heading and 90 */
+    return (float)(Q_atan2(-at[2],ahead>1?ahead:1)*180/M_PI);
+}
+/* how much of its fall the body has played, 0 to 1. Its own animation: it runs in a round of the Arena too, whose death has
+ * no question and so no death.time, and the camera is never ahead of the pose that is drawn: it waits for the fall's
+ * second pose. */
+static float death_fallen(void) {
+    const aw_anim_group_t *g=&body_anim.g[AW_ANIM_DEATH];
+    if(body_play.group!=AW_ANIM_DEATH)return 0;
+    if(!(g->count>1))return 1;
+    return body_play.index?body_play.phase/(g->count-1):0;
+}
+/* what the picture shows of the fall, for the question after it (aw_view.h AW_DeathStep) */
+static int death_body(void) {
+    if(body_play.group!=AW_ANIM_DEATH)return AW_DEATH_BODY_NONE;
+    return AW_AnimDone(&body_anim,&body_play)?AW_DEATH_BODY_LIES:AW_DEATH_BODY_FALLS;
+}
 int AW_ViewCamera(void) {
     vec3_t focal,angles,forward,right,up,end,hit;float fraction,d;entity_t *ent;
     if(!owned)return 0;
@@ -2415,12 +2469,40 @@ int AW_ViewCamera(void) {
     trace(focal,end,hit,&fraction);
     d=AW_ViewObstacle(view.distance,fraction,rules.obstacle);
     VectorMA(focal,-d,forward,r_refdef.vieworg);
+    /* the death camera only: with aw_view_death 0 a player seen from behind keeps the third-person view as it is */
+    if(view.mode==AW_VIEW_DEATH && death_follow_cvar.value){
+        float fallen=death_fallen(),to=fallen>0?death_body_pitch(r_refdef.vieworg):0;
+        if(to>DEATH_LOOK_DOWN)to=DEATH_LOOK_DOWN;
+        /* never up from where the player looked: the body lies on the ground */
+        if(to>angles[PITCH])angles[PITCH]=AW_DeathPitch(angles[PITCH],to,fallen,1);
+    }
     VectorCopy(angles,r_refdef.viewangles);
     return 1;
 }
 void AW_ViewRoll(void) {if(owned)r_refdef.viewangles[ROLL]=0;}
-/* The vanity orbit's full view (screen.c): only while it orbits; any input ends the orbit and brings the HUD back. */
+/* The vanity orbit's full view (screen.c): only while it orbits; any input ends the orbit and brings the HUD back.
+ * DEATH-VIEW-FULL-SCREEN-79: the death camera has the same view, whatever aw_vanity_fullview says: no bars and no strip
+ * below the picture, from its first frame until a load, a retry or the main menu ends the death. The first-person death
+ * view (aw_view_death 0, or no body in the image) keeps them, as before. The screen asks before this frame's camera step
+ * (AW_ViewFrame, inside V_RenderView), so the answer is the state after that step: a dead player with no death scene yet
+ * gets one in it, a living one with a scene left loses it. */
+/* Whether a death that begins in this host frame gets the death camera. The screen asks before it sizes the picture and
+ * begin_death in the camera step after it: worked out once a host frame, so the picture and the camera agree from the
+ * first frame. A body whose parts are still loading (parts_ready gives a frame 40 ms of them) is loaded to its end here,
+ * once a death: before, that death stayed in the first-person view with its bars. */
+static int death_camera_frame=-1,death_camera_on;
+static int death_camera(void) {
+    int left=AW_PARTS_MAX;
+    if(death_camera_frame!=host_framecount){
+        death_camera_frame=host_framecount;
+        death_camera_on=death_cvar.value!=0 && body_ready();
+        while(!death_camera_on && death_cvar.value && parts_pending() && left-->0)death_camera_on=body_ready();
+    }
+    return death_camera_on;
+}
 int AW_ViewVanityFullscreen(void) {
+    if(local_player() && AW_PlayerDead() && AW_StoryViewAllowed())
+        return death.stage==AW_DEATH_NONE?death_camera():view.mode==AW_VIEW_DEATH;
     if(owned && orbit.active)return orbit.photo;
     if(owned && fight.active)return fight.photo;   /* dbg cam fight photo (DBG-COMBAT-CAMERA-73) */
     return owned && view.mode==AW_VIEW_VANITY && death.stage==AW_DEATH_NONE && fullview_cvar.value!=0;
@@ -2434,19 +2516,54 @@ static int AW_ViewOrbiting(void) {
 
 /* ---- the death scene ---- */
 int AW_DeathLocked(void) {return death.stage!=AW_DEATH_NONE || AW_PlayerDead();}
+/* the player is dead and his body has not lain there for its pause yet */
+int AW_DeathFalling(void) {return death.stage==AW_DEATH_FALLING || (death.stage==AW_DEATH_NONE && AW_PlayerDead());}
 static int death_prompt_active(void) {return death.stage==AW_DEATH_ASK && !acted && key_dest==key_game;}
+/* the question after a death with the save named NAME, and whether the box draws all of it: AW_UICenteredLines draws
+ * three lines, 16 pixels narrower than its width (AW_ViewDraw gives it the box's less 12) */
+static void death_question(const char *name,char *text,int size) {
+    const char *at=strstr(load_text,"%s");
+    if(at)snprintf(text,(size_t)size,"%.*s%s%s",(int)(at-load_text),load_text,name,at+2);
+    else snprintf(text,(size_t)size,"%s",load_text);
+}
+static int death_question_fits(const char *name) {
+    char text[240],line[256];const char *p=text;int n=0;
+    if(strlen(load_text)+strlen(name)>=sizeof(text))return 0;
+    death_question(name,text,sizeof(text));
+    while(*p && n<4){p=AW_UILine(p,AW_DEATHBOX_W-12-16,line,sizeof(line));n++;}
+    return n<4;
+}
+/* the save the question names, by the save list's name, never its map's internal ID (DEATH-BOX-SAVE-MAP-ID-79): its slot
+ * and its head as a whole read found it; generation -1: a save is there, none of it checked yet (no memory, a disk
+ * error), and the question has the character's name */
+static aw_save_head_t death_save;
+/* the question names a save its drawing has not shown yet: the keys and clicks of one input poll all come before the next
+ * drawing, so a second Y or the second click of a double click would load a save the player has not read the name of */
+static int death_unseen;
+/* the most recent save looked up for the question: 1 when one was checked and named; 0 leaves what the question holds */
+static int death_find_save(void) {
+    aw_save_head_t head;char name[sizeof(save_label)];
+    int slot=AW_SaveProfile()?AW_SaveLatest(AW_SaveProfile(),NULL,0):-1;
+    if(slot<0)return 0;
+    if(save_slot<0)save_slot=slot;
+    if(!AW_SaveSlotName(AW_SaveProfile(),slot,death_question_fits,name,sizeof(name),&head) || head.generation<0)return 0;
+    save_slot=slot;death_save=head;death_unseen=1;
+    snprintf(save_label,sizeof(save_label),"%s",name);
+    return 1;
+}
 static void begin_death(void) {
     int retry,saved;
     death_arena=AW_ArenaActive();
-    save_slot=AW_SaveProfile()?AW_SaveLatest(AW_SaveProfile(),save_label,sizeof(save_label)):-1;
+    save_slot=-1;death_save.generation=-1;death_unseen=1;snprintf(save_label,sizeof(save_label),"%s",aw_story.name);
+    death_find_save();
     saved=save_slot>=0 && !death_arena;
     retry=retry_cvar.value && !death_arena && AW_CombatRetryAvailable();
     VectorCopy(cl.viewangles,death_angles);death_angles[ROLL]=0;   /* the player's own pitch (OpenMW reference frames) */
     body_play.group=255;
     /* character.cpp playRandomDeath -> useDeathCamera: third person for the death animation */
     view.orbit_yaw=view.orbit_pitch=0;
-    if(death_cvar.value && body_ready())view.mode=AW_VIEW_DEATH;
-    AW_DeathBegin(&death,death_seconds(),retry,saved);acted=0;death_mouse_x=death_mouse_y=-1;
+    if(death_camera())view.mode=AW_VIEW_DEATH;
+    AW_DeathBegin(&death,death_seconds(),death_pause(),retry,saved);acted=0;death_mouse_x=death_mouse_y=-1;
     /* the death track (music.lua playerDied); combat plays it for a death in a fight */
     if(!AW_CombatDeathMusicPlayed())AW_MusicDeath();
     IN_AWClearButtons();
@@ -2454,6 +2571,7 @@ static void begin_death(void) {
     Con_Printf("You have died.%s\n",death_arena?" (Arena)":"");
 }
 static void end_death(void) {
+    if(death.stage!=AW_DEATH_NONE)death_over=1;
     AW_DeathEnd(&death);
     if(view.mode==AW_VIEW_DEATH)view.mode=view.primary;
 }
@@ -2463,8 +2581,14 @@ static void choose(int choice) {
         if(AW_CombatRetry()){Con_Printf("Try again: the fight restarts.\n");end_death();return;}
         Con_Printf("The fight cannot restart; choose again.\n");acted=0;return;
     }
-    if(choice==AW_DEATH_LOAD && save_slot>=0){
-        if(AW_SaveRead(AW_SaveProfile(),save_slot))return;
+    if(choice==AW_DEATH_LOAD){
+        /* only the save the question named (aw_save.h). It changed, it is gone, or none was checked yet: the most recent
+         * one is looked up and named, and that name wants a yes of its own, once it is on the screen. Never on to the
+         * main menu below. */
+        if(death_unseen){acted=0;return;}
+        if(death_save.generation>=0 && AW_SaveReadChecked(AW_SaveProfile(),save_slot,&death_save)>0)return;
+        Con_Printf(death_find_save()?"The question names the most recent save as it is now.\n":
+                   "No saved game could be read now. Yes tries again.\n");
         acted=0;return;
     }
     /* No: the main menu (the menu's own "Return to main menu") */
@@ -2516,18 +2640,16 @@ static void death_box_frame(int r[4]) {
     r[2]=AW_DEATHBOX_W;r[3]=AW_DEATHBOX_H;r[0]=((int)vid.width-r[2])/2;r[1]=((int)vid.height-r[3])/2;
 }
 void AW_ViewDraw(void) {
-    char text[240];const char *at;int i,w,x,y,h,r[4],f[4],gold=AW_UIColor(223,199,144),grey=AW_UIColor(150,130,100);
+    char text[240];int i,w,x,y,h,r[4],f[4],gold=AW_UIColor(223,199,144),grey=AW_UIColor(150,130,100);
     extern int scr_copyeverything;
     if(!AW_DeathBoxShown())return;
     scr_copyeverything=1;
     death_box_frame(f);x=f[0];y=f[1];w=f[2];h=f[3];
     if(death.choice[0]==AW_DEATH_RETRY)strcpy(text,"Try the fight again?");      /* AmiWind: no save to offer */
-    else if((at=strstr(load_text,"%s"))!=NULL){
-        int n=(int)(at-load_text);
-        snprintf(text,sizeof(text),"%.*s%s%s",n,load_text,save_label,at+2);
-    }else strcpy(text,load_text);
+    else death_question(save_label,text,sizeof(text));
     AW_UIBox(x,y,w,h);
     AW_UICenteredLines(x+6,y+4,w-12,h-40,text);   /* above the buttons (UI-NO-SHARED-LAYOUT-67: they rose 2 rows) */
+    death_unseen=0;
     for(i=0;i<death.count;i++){
         AW_DeathBoxButtonRect(death.count,i,vid.width,vid.height,r);   /* the pointer's rectangles too */
         AW_UIBox(r[0],r[1],r[2],r[3]);
@@ -2758,11 +2880,18 @@ void AW_ViewFrame(void) {
         last_view=(int)view_cvar.value;
     }
     dead=p->v.health<=0;
-    if(dead && death.stage==AW_DEATH_NONE)begin_death();
-    else if(!dead && death.stage!=AW_DEATH_NONE)end_death();
+    if(dead && death.stage==AW_DEATH_NONE){
+        begin_death();
+        death_rect[0]=r_refdef.vrect;death_rect[1].width=death_rect[1].height=death_rect[1].x=death_rect[1].y=0;death_over=0;
+    }else if(!dead && death.stage!=AW_DEATH_NONE)end_death();
+    /* from the frame after the death: the time before it is no part of the fall. A round of the Arena has the same wait and no
+     * question: its result comes when the body lies (aw_arena.c, AW_DeathFalling). While a window holds the world the body is
+     * not drawn on, and the wait stands with it. */
+    else if(dead && !acted && !(death.stage==AW_DEATH_FALLING && AW_ModalWorldFrozen()) &&
+            AW_DeathStep(&death,dt,death_body())==AW_DEATH_MAIN_MENU && !death_arena)choose(AW_DEATH_MENU);
+    if(!dead && death_over){death_over=0;death_rect[1]=r_refdef.vrect;}
     if(death.stage!=AW_DEATH_NONE){
         VectorCopy(death_angles,cl.viewangles);   /* no turning while dead */
-        if(!death_arena && !acted && AW_DeathStep(&death,dt)==AW_DEATH_MAIN_MENU)choose(AW_DEATH_MENU);
     }else if(playing()){
         int turned=cl.viewangles[YAW]!=last_angles[YAW] || cl.viewangles[PITCH]!=last_angles[PITCH];
         mode_before=view.mode;
@@ -3216,7 +3345,8 @@ static void setpov_command(void) {
     if(mode==-2){Con_Printf("Usage: dbg setpov [1 first | 2 vanity | 3 third | off]\n");return;}
     if(mode==-1){
         if(AW_ViewLockedMode(&view)<0){Con_Printf("POV is not locked.\n");return;}
-        AW_ViewLock(&view,-1);view.mode=view.primary;
+        AW_ViewLock(&view,-1);
+        if(death.stage==AW_DEATH_NONE)view.mode=view.primary;   /* the death camera stays until the death ends */
         snprintf(line,sizeof(line),"POV unlocked: %s",mode_name(view.mode));
     }else{
         if(mode!=AW_VIEW_FIRST && !body_ready()){Con_Printf("No player body in this image: first person only.\n");return;}
@@ -3528,6 +3658,11 @@ static void command(void) {
             Con_Printf("Body at a camera's move into the player: taken out of that frame's list %lu times (%lu entries "
                        "the last)\n",body_leaves,body_leave_last);
         }
+        if(death_rect[0].width)
+            Con_Printf("Death view: the last death's first frame drew %d x %d at %d %d, the first one after it %d x %d "
+                       "at %d %d (screen %d x %d, viewsize %.0f)\n",death_rect[0].width,death_rect[0].height,
+                       death_rect[0].x,death_rect[0].y,death_rect[1].width,death_rect[1].height,death_rect[1].x,
+                       death_rect[1].y,(int)vid.width,(int)vid.height,scr_viewsize.value);
         return;
     }
     if(!Q_strcasecmp(a,"held")){held_report();return;}   /* CONFIRMED-LOOKBOOK-67: the grip by number */
@@ -3571,6 +3706,11 @@ static void command(void) {
         else if(!AW_CombatHurtPlayer(100000,"dbg camera die"))Con_Printf("Not in a game, or already dead.\n");
         return;
     }
+    if(!Q_strcasecmp(a,"deathpause") && Cmd_Argc()<=3){
+        if(Cmd_Argc()==3)Cvar_SetValue(death_pause_cvar.name,(float)Q_atof(Cmd_Argv(2)));
+        Con_Printf("Death question: %.1f s after the fall (aw_death_pause, 0 to 10, saved).\n",death_pause());
+        return;
+    }
     /* FP-WEAPON-SWAY-61: dbg camera sway [1|2|groove|stiff|bench] (view.c aw_fp_sway, saved) */
     if(!Q_strcasecmp(a,"sway") && Cmd_Argc()<=3){
         extern cvar_t aw_fp_sway;extern double V_SwayBench(int n);static char none[1];char *w=Cmd_Argc()==3?Cmd_Argv(2):none;
@@ -3592,6 +3732,7 @@ static void command(void) {
         if(!Q_strcasecmp(a,"npcs")){AW_NpcPartsSet(on);AW_NpcPartsStatus();return;}
         if(!Q_strcasecmp(a,"vanity")){Cvar_SetValue(vanity_cvar.name,(float)on);return;}
         if(!Q_strcasecmp(a,"death")){Cvar_SetValue(death_cvar.name,(float)on);return;}
+        if(!Q_strcasecmp(a,"deathfollow")){Cvar_SetValue(death_follow_cvar.name,(float)on);return;}
         if(!Q_strcasecmp(a,"retry")){Cvar_SetValue(retry_cvar.name,(float)on);return;}
         if(!Q_strcasecmp(a,"body")){Cvar_SetValue(body_cvar.name,(float)on);body_model=NULL;body_race=-2;return;}
         /* the assembled body (on, the default) or the baked one (off, the previous method) */
@@ -3629,13 +3770,13 @@ static void command(void) {
                    body_restart_on?"on (the default)":"off (the earlier way, for a comparison; not saved)");
         return;
     }
-    Con_Printf("Usage: dbg camera [first | third | toggle | distance N | vanity on/off/now | death on/off | retry on/off | body on/off | parts on/off | stances on/off | hands on/off | fpview on/off | sway 1/2/bench | npcs [on/off] | held | swings [on/off] | motion restart on/off | die]\n");
+    Con_Printf("Usage: dbg camera [first | third | toggle | distance N | vanity on/off/now | death on/off | deathpause N | deathfollow on/off | retry on/off | body on/off | parts on/off | stances on/off | hands on/off | fpview on/off | sway 1/2/bench | npcs [on/off] | held | swings [on/off] | motion restart on/off | die]\n");
 }
 extern model_t *(*aw_npc_were_model)(int entity);   /* aw_npc_lod.c (NPC-WEREWOLF-NO-MODEL-66) */
 extern int (*aw_npc_were_scale)(int entity,float *weight,float *height);   /* aw_npc_lod.c (WEREWOLF-RACE-SCALE-68) */
 void AW_ViewInit(void) {
     Cvar_RegisterVariable(&view_cvar);Cvar_RegisterVariable(&distance_cvar);Cvar_RegisterVariable(&vanity_cvar);
-    Cvar_RegisterVariable(&death_cvar);Cvar_RegisterVariable(&retry_cvar);Cvar_RegisterVariable(&body_cvar);
+    Cvar_RegisterVariable(&death_cvar);Cvar_RegisterVariable(&death_pause_cvar);Cvar_RegisterVariable(&death_follow_cvar);Cvar_RegisterVariable(&retry_cvar);Cvar_RegisterVariable(&body_cvar);
     Cvar_RegisterVariable(&parts_cvar);Cvar_RegisterVariable(&hand_parts_cvar);Cvar_RegisterVariable(&player_cache_cvar);
     Cvar_RegisterVariable(&stances_cvar);
     aw_hand_weapon_hidden=weapon_hidden;aw_hand_parts_apply=hand_parts_apply;aw_view_hand_part=hand_part;aw_inventory_preview_pending=parts_pending;

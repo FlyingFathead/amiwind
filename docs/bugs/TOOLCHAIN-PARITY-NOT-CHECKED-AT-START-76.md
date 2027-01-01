@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 22 December 2026, in v0.0.75, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: first noticed, 22 December 2026. Its last fix step: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 22 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the maintainer, on 22 December 2026 at 13:35 UTC, in v0.0.76-dev1 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the builder's start: the dependency check and the early preflight checks |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 December 2026, in v0.0.75 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75 (last seen) |
+| Persists in | fixed in v0.0.76-dev1 |
 | Severity | high: a build on a differing toolchain can run for days and then stop, or make a different image, with nothing said at the start |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated-in-sandbox commit | v0.0.76-dev1 (fbaa85258, branch v0.0.76-palette, before its merge gate) | 2026-12-22 | tests/test_toolchain_parity.py (27 tests) and the touched build, release and docs test modules; the check run in the build image | tools/build-reference.json is the one manifest (Python minor, 7 exact package pins, 15 programs, the BLAS kernel, 18 behaviour fingerprints) measured in the build image; tools/toolchain_parity.py runs right after the dependency check and stops the build on any difference, listing every fix (0.9 s in the build image); a faked Pillow 13.0.0 and a faked ffmpeg 7.1.1 each stop a build start in under 5 s; --allow-toolchain-difference is a private-test waiver that marks build.json and the report, and the release check refuses such an image |
 | shipped | the v0.0.76-dev1 snapshot build | v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947) | 2026-12-22 20:24 +0200 | the delivered build's commit d1be9475e holds the fix commit fbaa85258 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_toolchain_parity.py StopTests and StoredStageTests.test_registered_before_the_first_stage on the current development line in an isolated container: 4 cases, all passed | a differing tool chain stops the build before the first stage; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.75
 - 2026-12-22: fixed in source: a gated-in-sandbox commit, v0.0.76-dev1 (fbaa85258, branch v0.0.76-palette, before its merge gate); tests/test_toolchain_parity.py (27 tests) and the touched build, release and docs test modules; the check run in the build image: tools/build-reference.json is the one manifest (Python minor, 7 exact package pins, 15 programs, the BLAS kernel, 18 behaviour fingerprints) measured in the build image; tools/toolchain_parity.py runs right after the dependency check and ...
 - 2026-12-22 20:24 +0200: shipped: the v0.0.76-dev1 snapshot build, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947); the delivered build's commit d1be9475e holds the fix commit fbaa85258 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_toolchain_parity.py StopTests and StoredStageTests.test_registered_before_the_first_stage on the current development line in an isolated container: 4 cases, all passed: a differing tool chain stops the build before the first stage; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

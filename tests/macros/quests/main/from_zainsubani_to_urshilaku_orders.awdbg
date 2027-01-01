@@ -34,6 +34,7 @@ on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_zainsubani
 call quests/main/seg_aldruhn_portway
 call quests/main/seg_strider_navam_to_balmora
+call quests/main/seg_waypoint strider_to_caius "run path"
 call quests/main/seg_caius_urshilaku
 call quests/main/seg_kept_urshilaku
 call quests/main/seg_end

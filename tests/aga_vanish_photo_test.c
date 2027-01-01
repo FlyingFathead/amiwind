@@ -88,7 +88,8 @@ static const char *names[]={"crosshair","aw_fog","_aw_debug_all","_aw_debug_coor
 static const char *before[]={"1","0.75","1","0","1","1","1","1","1"};
 #define NAMES 9
 static void assert_restored(void){int i;for(i=0;i<NAMES;i++)assert(!strcmp(str(names[i]),before[i]));}
-static void assert_hidden(void){int i;for(i=0;i<NAMES;i++)assert(!strcmp(str(names[i]),"0"));}   /* fog too (nofog 1) */
+static void assert_hidden(void){int i;for(i=0;i<NAMES;i++)if(i!=1)assert(!strcmp(str(names[i]),"0"));
+    assert(!strcmp(str("aw_fog"),"0.75"));}                    /* the fog stays as in play (nofog 0, from v0.0.79) */
 
 /* the local scene: Seyda Neen, the player standing at 10 20 30 facing 90, pitch 12 */
 static void scene(void){
@@ -145,7 +146,7 @@ static void on_and_off(void){
     assert(vanished() && AW_PhotoModeActive() && AW_VanishPhotoHeld());
     assert(strstr(printed,"vanish ON: ") && strstr(printed,"1 fight on you ended") && strstr(printed,"You are in photo mode."));
     assert(strstr(printed,"vanish photo ON: vanish and photo mode, no idle orbit camera (dbg vanish photo off ends both)\n"));
-    assert_hidden();                                           /* the whole screen, nothing over it, fog off */
+    assert_hidden();                                           /* the whole screen, nothing over it, the fog kept */
     assert(player->v.movetype==MOVETYPE_NOCLIP && noclip_anglehack && !player->v.velocity[0]);   /* its free camera */
     assert(player->v.flags==0);                                /* vanish's own state: the player's flags untouched */
     assert(digest_fn()!=boot);

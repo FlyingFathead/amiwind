@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 12 December 2026, in v0.0.73-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev6 (5 releases); the last look: first noticed, 12 December 2026. Its last fix step: shipped, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 12 December 2026 at 20:39 UTC, in v0.0.73-dev6 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the engine build's 68060 instruction check (tools/check_fpu_unimplemented.py) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 12 December 2026, in v0.0.73-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev6 (last seen) |
+| Persists in | fixed in v0.0.73-dev9 |
 | Severity | medium: a false refusal stops the engine build of correct code; nothing reaches the player |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev9 (11e434ed) | 2026-12-13 | gate 17972 | The engine instruction check no longer counts text stored in the code section as instructions (fix 30cb6530d, merged 2f44c842b); the 68060 engine of the v0.0.73-dev9 build (11e434eda) passes it: 20 sites in 9 library functions, none in engine code, 11 text sites left out. |
 | shipped | the v0.0.73-dev9 snapshot build | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 11:28 +0200 | the delivered build's commit 11e434eda holds the fix commit 11e434ed (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_check_fpu_unimplemented.py TextInCodeTests.test_gate_17936_strings_after_an_rts_pass on the current development line in an isolated container: passed. Asserting line: self.assertEqual(result['unimplemented_instructions'], 0) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-12: reported in v0.0.73-dev6
 - 2026-12-13: fixed in source: a gated commit, v0.0.73-dev9 (11e434ed); gate 17972: The engine instruction check no longer counts text stored in the code section as instructions (fix 30cb6530d, merged 2f44c842b); the 68060 engine of the v0.0.73-dev9 build (11e434eda) passes it: 20 sites in 9 library functions, none in ...
 - 2026-12-13 11:28 +0200: shipped: the v0.0.73-dev9 snapshot build, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); the delivered build's commit 11e434eda holds the fix commit 11e434ed (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_check_fpu_unimplemented.py TextInCodeTests.test_gate_17936_strings_after_an_rts_pass on the current development line in an isolated container: passed. Asserting line: self.assertEqual(result['unimplemented_instructions'], 0): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -52,9 +54,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [FPU-CHECK-MISALIGNED-DECODE-73](FPU-CHECK-MISALIGNED-DECODE-73.md) (open): The engine build's instruction check reads the first instructions of about one function in five out of step, after text or a table stored before it, and cannot see a trapping instruction there. Why: found while fixing it: the same linear decode of data in the code section; that one counted text as an instruction, this one reads real code out of step after it
+- Possibly related: [FPU-CHECK-MISALIGNED-DECODE-73](FPU-CHECK-MISALIGNED-DECODE-73.md) (fixed in v0.0.78-dev6): The engine build's instruction check reads the first instructions of about one function in five out of step, after text or a table stored before it, and cannot see a trapping instruction there. Why: found while fixing it: the same linear decode of data in the code section; that one counted text as an instruction, this one reads real code out of step after it
 - Possibly related: [FPU-CHECK-SPLIT-ROW-FOLLOWED-78](FPU-CHECK-SPLIT-ROW-FOLLOWED-78.md) (open): The 68060 instruction check follows a branch that is half text and half function. Why: the same sign, a text counted as a divide, by another path
-- Possibly related: [FPU-CHECK-TABLE-OVERREAD-75](FPU-CHECK-TABLE-OVERREAD-75.md) (open): The 68060 instruction check reads code after a switch's jump table as table entries and then counts text elsewhere as an instruction the 68060 lacks. Why: the text that rule drops is reached here through a false case
+- Possibly related: [FPU-CHECK-TABLE-OVERREAD-75](FPU-CHECK-TABLE-OVERREAD-75.md) (fixed in v0.0.75-dev6): The 68060 instruction check reads code after a switch's jump table as table entries and then counts text elsewhere as an instruction the 68060 lacks. Why: the text that rule drops is reached here through a false case
 
 ## Bugs in the same category
 

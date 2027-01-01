@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.58-dev2 at 2026-10-31 20:10 +0000: Still slow in Seyda Neen on the Pi 4B stick (2.0 GHz, 32 MB Fast): about 4-5 fps with the Halloween bench scene, while the DoomAttack timedemo on the same stick runs at about 57-60 fps. Leads from the maintainer: check that Seyda Neen loads fully as CHIM (no legacy map in the path), and give the building exteriors simpler forms where beams and trim carry far more faces than they show. Work item RENDER-COST-SEYDA-59.
 - Reported with v0.0.65 at 2026-11-13 03:45 +0200: measured on the v0.0.65 release map: 26,628 drawn faces, the worst view from the start 23,386 tested (shell 7,997, hammocks 7,504, barrels 3,458); the hammocks' small closed rings and knots drawn as boxes (--room-small-parts) and the shell in draw tiles (--room-draw-tiles) bring the worst view to 21,356 and the mean to 10,749
+- Reported with v0.0.79-dev1 at 2027-01-01 01:40 +0200: On a real THEA1200 the hold runs at about 1.3 frames a second. Measured in an emulator at the start position: with the room's placed models switched off the same view runs at 66 frames a second instead of about 23, so the models are the cost, not the hull or the picture output. 8,142 faces are queued there and 742 surfaces are drawn; how many of the others cross no pixel row and how many are hidden is not counted yet.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
-| Last checked | 13 November 2026 01:45 UTC, in v0.0.65, a report |
-| Status reason | Not seen or checked since v0.0.65 (13 releases); the last look: a sighting, 13 November 2026. |
+| Status | Open, since 29 October 2026, in v0.0.56-dev1 |
+| Last checked | 31 December 2026 23:40 UTC, in v0.0.79-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 1 January 2027, in v0.0.79-dev1. |
 | Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
 | Closed | Not closed |
 | Where | The opening: the prison ship's hold |
@@ -47,12 +48,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-30 | v0.0.56 | filed | - | - | - | - | the maintainer | - |
 | 2026-10-31 20:10 +0000 | v0.0.58-dev2 | seen again | - | - | - | - | - | Still slow in Seyda Neen on the Pi 4B stick (2.0 GHz, 32 MB Fast): about 4-5 fps with the Halloween bench scene, while the DoomAttack timedemo on the same stick runs at about 57-60 fps. |
 | 2026-11-13 03:45 +0200 | v0.0.65 | seen again | - | - | - | - | - | measured on the v0.0.65 release map: 26,628 drawn faces, the worst view from the start 23,386 tested (shell 7,997, hammocks 7,504, barrels 3,458); the hammocks' small closed rings and knots drawn as boxes (--room-small-parts) and the shell ... |
+| 2027-01-01 01:40 +0200 | v0.0.79-dev1 | seen again | - | `prison` (interior, the base game; map file `maps/prison.bsp`) | local 15 -34 5; cell Imperial Prison Ship; from a session report | - | maintainer | On a real THEA1200 the hold runs at about 1.3 frames a second. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-29: reported in v0.0.56-dev1
 - 2026-10-31 20:10 +0000: seen again in v0.0.58-dev2: Still slow in Seyda Neen on the Pi 4B stick (2.0 GHz, 32 MB Fast): about 4-5 fps with the Halloween bench scene, while the DoomAttack timedemo on the same stick runs at about 57-60 fps.
 - 2026-11-13 03:45 +0200: seen again in v0.0.65: measured on the v0.0.65 release map: 26,628 drawn faces, the worst view from the start 23,386 tested (shell 7,997, hammocks 7,504, barrels 3,458); the hammocks' small closed rings and knots drawn as boxes (--room-small-parts) and the shell ...
+- 2027-01-01 01:40 +0200: seen again in v0.0.79-dev1: On a real THEA1200 the hold runs at about 1.3 frames a second.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -61,7 +64,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 29 October 2026](#status-29-october-2026)
 - [Symptom](#symptom)
@@ -284,6 +287,9 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 Related bugs in other categories:
 
 - [AW-20260928-01](AW-20260928-01.md): Prison ship to deck transition is intermittently very slow or freezes (FS-UAE)
+- [NAME-ENTRY-KEYS-SLOW-LOW-FPS-79](NAME-ENTRY-KEYS-SLOW-LOW-FPS-79.md): On a slow machine each letter of the character's name takes most of a second to appear
 - [PRISON-SHIP-DRESSING-LEFT-OUT-69](PRISON-SHIP-DRESSING-LEFT-OUT-69.md): The Imperial Prison Ship leaves out 80 of the original's small decorations (ropes, hooks, hanging baskets, bones)
+- [SOUND-BREAKS-UP-LOW-FPS-79](SOUND-BREAKS-UP-LOW-FPS-79.md): Sound breaks up in play when the frame rate falls to about one frame a second
+- [SURFACE-CACHE-TOO-SMALL-SHIP-79](SURFACE-CACHE-TOO-SMALL-SHIP-79.md): The prison ship's surfaces are painted again in every frame because the view needs slightly more than the surface cache
 
 <!-- END GENERATED CATEGORY -->

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 19 December 2026 17:23 UTC, in v0.0.75-dev6, a report |
-| Status reason | Not seen or checked since v0.0.75-dev6 (3 releases); the last look: a sighting, 19 December 2026. Its last fix step: shipped, v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de), 31 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a worker, on 12 December 2026 at 21:17 UTC, in v0.0.73-dev6 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the engine build's 68040 and 68060 instruction check (tools/check_fpu_unimplemented.py) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 12 December 2026, in v0.0.73-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev6 (last seen) |
+| Persists in | fixed in v0.0.78-dev6 |
 | Severity | medium: a trapping instruction at such a spot would ship unseen; today's engines hide none (the 68060 build hides three `fintrz`, which the 68060 runs) |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.78-dev6 (3dbf6de9) | 2026-12-31 | gate 18577 | A function start that the listing runs across is read from its own bytes, and every case of a jump table is read. Fix commit a04e4d243f and 530d683152. |
 | shipped | the v0.0.78-dev6 snapshot build | v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de) | 2026-12-31 06:17 +0200 | the delivered build's commit 3dbf6de92 holds the fix commit 3dbf6de9 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_check_fpu_unimplemented.py TextInCodeTests.test_a_trap_at_a_start_decoded_across_is_found on the current development line in an isolated container: passed. The case places a trapping instruction after text that shifts the decoding and checks that the instruction check still finds it. It is a tool check on the build instruction checker. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -45,6 +46,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-12 | v0.0.73-dev6 | noticed | v0.0.73-dev6 engine-only build | - | - | - | developer | - |
 | 2026-12-12T21:17Z | v0.0.73-dev6 | filed | - | - | - | - | a worker | - |
 | 2026-12-19 19:23 +0200 | v0.0.75-dev6 | seen again | v0.0.75-dev6 | - | - | - | audit | The v0.0.75-dev6 68060 engine shows the same out of step reading right after a switch table inside a function: the two rows after one table decode as movep, which the check never counts. |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -52,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-19 19:23 +0200: seen again in v0.0.75-dev6: The v0.0.75-dev6 68060 engine shows the same out of step reading right after a switch table inside a function: the two rows after one table decode as movep, which the check never counts.
 - 2026-12-31: fixed in source: a gated commit, v0.0.78-dev6 (3dbf6de9); gate 18577: A function start that the listing runs across is read from its own bytes, and every case of a jump table is read.
 - 2026-12-31 06:17 +0200: shipped: the v0.0.78-dev6 snapshot build, v0.0.78-dev6 (3dbf6de92, build 2026_12_31_v0.0.78-dev6_full-v0.0.78-dev6_3dbf6de); the delivered build's commit 3dbf6de92 holds the fix commit 3dbf6de9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_check_fpu_unimplemented.py TextInCodeTests.test_a_trap_at_a_start_decoded_across_is_found on the current development line in an isolated container: passed. The case places a trapping instruction after text that shifts the decoding and checks that the instruction check still finds it. It is a tool check on the build instruction checker.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -61,7 +64,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md) (open): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have. Why: found while fixing it: the same linear decode of data in the code section; that one counted text as an instruction, this one reads real code out of step after it
+- Possibly related: [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md) (fixed in v0.0.73-dev9): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have. Why: found while fixing it: the same linear decode of data in the code section; that one counted text as an instruction, this one reads real code out of step after it
 
 ## Bugs in the same category
 

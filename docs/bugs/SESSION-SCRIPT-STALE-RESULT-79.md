@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 31 December 2026, in v0.0.79-dev1, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 31 December 2026, in v0.0.79-dev1. |
+| Status reason | Fixed in source in v0.0.79-dev2 (bf58c051), 1 January 2027; not in a release yet. |
 | Filed | By the developer, on 31 December 2026 at 15:27 UTC, in v0.0.78 |
 | Closed | Not closed |
 | Where | tools/engine_smoke.py, the session step script NAME, when one session runs the same script name more than once |
@@ -26,6 +26,23 @@
 | Platform or emulator | FS-UAE, 32 MB Fast RAM |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.79-dev2 (bf58c051) | 2027-01-01 | gate 18590 | A test session judges a script started a second time by its new result only. (commit 875b69a9b9) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-31: reported in v0.0.79-dev1
+- 2027-01-01: fixed in source: a gated commit, v0.0.79-dev2 (bf58c051); gate 18590: A test session judges a script started a second time by its new result only.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -58,6 +75,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
+- [DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79](DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79.md): With the fight camera on, the automated fight does not strike, because it takes its aim from the camera's place
 - [DBG-FIGHT-FISTS-WEAPON-CARRIED-76](DBG-FIGHT-FISTS-WEAPON-CARRIED-76.md): The automated fight swings bare fists while the character carries a weapon, so a rat on the road from Seyda Neen wins
 - [DBG-GOTO-AVOIDS-DISABLED-ACTOR-75](DBG-GOTO-AVOIDS-DISABLED-ACTOR-75.md): dbg goto steps aside round a creature that a console Disable took out of the world
 - [DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75](DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75.md): dbg goto walk path from the centre of Seyda Neen to the Census and Excise Office's pier-side door ends on the town's path grid short of it, and the straight walk from there stops against the building
@@ -113,6 +131,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79](FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79.md): The automated fight waits behind its shield although the block is automatic
+- [FIGHT-WAITS-BLOCK-WITH-FISTS-79](FIGHT-WAITS-BLOCK-WITH-FISTS-79.md): With manual blocking on, the automated fighter with bare hands and a shield can wait for a block that never comes
 - [FIGHT-WALKS-AT-ARCHER-79](FIGHT-WALKS-AT-ARCHER-79.md): The automated fight walks at an archer and is shot before it comes within reach
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
 - [FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74](FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74.md): The automatic fight command never swings while a dead body lies in its crosshair in front of its target

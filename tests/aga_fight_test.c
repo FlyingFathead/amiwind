@@ -377,6 +377,17 @@ static void decide(void){
     base(&v);v.pitch_error=30;AW_FightDecide(&v,&m);assert(!m.attack && m.phase==AW_FIGHT_PHASE_TURN);
     base(&v);v.gap=200;AW_FightDecide(&v,&m);                          /* far: approach */
     assert(m.forward==1 && !m.side && !m.attack && m.phase==AW_FIGHT_PHASE_APPROACH);
+    /* FIGHT-WALKS-AT-ARCHER-79: a foe with a blade is walked at; one that acts from afar is run at, straight only, and the
+     * last AW_FIGHT_RUN_STOP before the reach are walked; the run goes on while the weapon comes up */
+    assert(!m.run);
+    v.from_afar=1;AW_FightDecide(&v,&m);assert(m.run && m.forward==1 && !m.side && m.phase==AW_FIGHT_PHASE_APPROACH);
+    v.gap=v.reach+AW_FIGHT_RUN_STOP;AW_FightDecide(&v,&m);assert(!m.run && m.forward==1);
+    v.gap=v.reach+AW_FIGHT_RUN_STOP+1;AW_FightDecide(&v,&m);assert(m.run && m.forward==1);
+    v.gap=200;v.hands=1;AW_FightDecide(&v,&m);assert(m.run && m.forward==1 && m.phase==AW_FIGHT_PHASE_READY);v.hands=2;
+    v.stalled=2.5f;AW_FightDecide(&v,&m);assert(!m.run && m.side);v.stalled=0;
+    v.yaw_error=-90;AW_FightDecide(&v,&m);assert(!m.run && !m.forward);v.yaw_error=0;
+    v.down=1;AW_FightDecide(&v,&m);assert(!m.run && !m.forward);v.down=0;
+    v.gap=10;AW_FightDecide(&v,&m);assert(!m.run);v.gap=200;v.from_afar=0;
     v.stalled=2.5f;AW_FightDecide(&v,&m);                              /* stuck: a sidestep, then the other way */
     assert(m.forward==1 && m.side==1 && m.phase==AW_FIGHT_PHASE_UNSTICK);
     v.stalled=4.5f;AW_FightDecide(&v,&m);assert(m.side==-1);
@@ -384,7 +395,8 @@ static void decide(void){
     assert(m.forward==1 && m.ready);
     base(&v);v.enemy_winding=1;v.shield=1;AW_FightDecide(&v,&m);       /* its blow coming, a shield: Block */
     assert(m.block && !m.attack && m.phase==AW_FIGHT_PHASE_BLOCK);
-    v.shield=0;AW_FightDecide(&v,&m);assert(!m.block && m.attack);     /* no shield: no Block */
+    v.from_afar=1;AW_FightDecide(&v,&m);assert(!m.block && m.attack);  /* a bow drawn, a spell: never blocked, so struck */
+    v.from_afar=0;v.shield=0;AW_FightDecide(&v,&m);assert(!m.block && m.attack);     /* no shield: no Block */
     base(&v);v.swings=3;v.since_swing=.2f;AW_FightDecide(&v,&m);       /* after the third swing: a step back */
     assert(m.forward==-1 && !m.attack && m.phase==AW_FIGHT_PHASE_BACK);
     v.since_swing=.6f;AW_FightDecide(&v,&m);assert(m.attack);

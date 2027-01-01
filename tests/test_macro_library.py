@@ -1497,6 +1497,19 @@ rc(){ echo "$1" >> $R/sent
     "dbgscript run smoke/fail --continue") printf 'dbgscript smoke/fail.awdbg done: failed (1 of 2 steps ended, 1 not completed) in 1 s\n' >> $R/awctl/console.log;;
     "dbgscript run smoke/file") printf 'dbgscript smoke/file.awdbg started\nend\n' > $R/awctl/smoke-file.awdbg.result
       printf 'dbgscript smoke/file.awdbg done: completed (2 of 2 steps ended, 0 not completed) in 2 s\n' >> $R/awctl/smoke-file.awdbg.result;;
+    "dbgscript run smoke/twice") again=$((${again:-0}+1))
+      if [ $again = 1 ]; then w='completed (2 of 2 steps ended, 0 not completed) in 48.297 s'; else w=$SECOND; fi
+      ( [ $again = 1 ] || sleep 2
+        printf 'dbgscript smoke/twice.awdbg started\ndbgscript smoke/twice.awdbg done: %s\nend\n' "$w" > $R/awctl/new
+        mv $R/awctl/new $R/awctl/smoke-twice.awdbg.result ) & ;;
+    "dbgscript run smoke/late") again=$((${again:-0}+1)); l='dbgscript smoke/late.awdbg'; o='completed (2 of 2 steps ended, 0 not completed) in 48.297 s'
+      if [ $again = 1 ]; then echo "$l started: 2 steps from X" >> $R/awctl/console.log
+        printf '%s started\n%s done: %s\nend\n' "$l" "$l" "$o" > $R/awctl/smoke-late.awdbg.result
+      else echo "$l done: $o" >> $R/awctl/console.log
+        [ -z "$STARTED" ] || echo "$l started: 2 steps from X" >> $R/awctl/console.log
+        [ -n "$NONE" ] || ( sleep 1
+          printf '%s started\n%s done: failed (1 of 2 steps ended, 1 not completed) in 9 s\nend\n' "$l" "$l" > $R/awctl/new
+          mv $R/awctl/new $R/awctl/smoke-late.awdbg.result ) & fi;;
   esac; }
 '''
 
@@ -1535,6 +1548,35 @@ rc(){ echo "$1" >> $R/sent
         work, out = run([], 'script_run smoke/file')
         self.assertIn('LOG script smoke/file: PASS', out)
         self.assertTrue((work / 'logs/script-smoke-file.result').is_file())
+        # a second run of the same script waits for its own end: the first run's finished file is still there when it
+        # starts (SESSION-SCRIPT-STALE-RESULT-79), and the second ends two seconds later, by its file only
+        for second, want in (('failed (1 of 2 steps ended, 1 not completed) in 9 s',
+                              'FINISH FAIL script smoke/twice: dbgscript smoke/twice.awdbg done: failed (1 of 2'),
+                             ('completed (2 of 2 steps ended, 0 not completed) in 9 s',
+                              'LOG script smoke/twice: dbgscript smoke/twice.awdbg done: completed (2 of 2 steps '
+                              'ended, 0 not completed) in 9 s')):
+            work, out = run([], "SECOND='%s'; script_run smoke/twice; script_run smoke/twice" % second)
+            self.assertIn(want, out)
+            self.assertEqual(out.count('in 48.297 s'), 1, out)
+            kept = sorted((work / 'awctl').glob('smoke-twice.awdbg.result.before-*'))
+            self.assertEqual(len(kept), 1)
+            self.assertIn('48.297', kept[0].read_text(encoding='utf-8'))
+        # a third run, the console no further than at the second: both earlier results are kept, each under its own name
+        work, out = run([], "SECOND='completed (2 of 2 steps ended, 0 not completed) in 9 s'; script_run smoke/twice; "
+                            'script_run smoke/twice; script_run smoke/twice')
+        self.assertEqual(out.count('LOG script smoke/twice: PASS'), 3, out)
+        kept = sorted((work / 'awctl').glob('smoke-twice.awdbg.result.before-*'))
+        self.assertEqual(sorted('48.297' in k.read_text(encoding='utf-8') for k in kept), [False, True])
+        # the first run's done line reaches the console only after the second run was sent, with and without the second's
+        # own started line: the second is still judged by its new result file, and without one it has no end
+        for started in ('', '1'):
+            work, out = run([], "STARTED='%s'; script_run smoke/late; script_run smoke/late" % started)
+            self.assertEqual(out.count('LOG script smoke/late: PASS'), 1, out)
+            self.assertIn('FINISH FAIL script smoke/late: dbgscript smoke/late.awdbg done: failed (1 of 2', out)
+            self.assertIn('failed (1 of 2', (work / 'logs/script-smoke-late.result').read_text(encoding='utf-8'))
+            _, out = run([], "STARTED='%s'; NONE=1; script_run smoke/late; sleep(){ :; }; script_run smoke/late timeout 1"
+                         % started)
+            self.assertIn('FINISH FAIL script smoke/late: no end in', out)
         _, out = run([], 'K=0; script_run smoke/silent timeout 1')
         self.assertIn('FINISH FAIL script smoke/silent: no end in', out)
         _, out = run([], 'script_run smoke/ok sometimes')

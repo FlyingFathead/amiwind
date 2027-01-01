@@ -48,11 +48,15 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/seg_levelup_due
 call quests/main/seg_from_caius_orders
+call quests/main/seg_door_leg guild 1 3 57327 balmora "the door out of the house of Caius Cosades, reference 57327"
+call quests/main/seg_waypoint caius_to_fighters "run path"
 call quests/main/seg_hasphat_favor
 call quests/main/seg_walked_door_leg shoproad 1 2 56717 balmora "the door out of the Balmora Fighters Guild, reference 56717" r2-guild-out
+call quests/main/seg_waypoint fighters_to_razor_hole "run path"
 call quests/main/seg_walked_door_leg shoproad 2 2 32815 bmrazorhole "the door of The Razor Hole, reference 32815, cell -3,-2" r2-razor-in
 call quests/main/seg_buy_razor_axe
 call quests/main/seg_walked_door_leg healroad 1 2 56457 balmora "the door out of The Razor Hole, reference 56457" r2-razor-out
+call quests/main/seg_waypoint razor_hole_to_mages "run path"
 call quests/main/seg_walked_door_leg healroad 2 2 41147 bmmages "the door of the Balmora Guild of Mages, reference 41147, cell -3,-2" r2-mages-in
 call quests/main/seg_buy_mages_heal
 call quests/main/seg_arm_axe

@@ -191,7 +191,7 @@ player view reach the own-mesh rule, or if tools/prepare_hands.py's import-time 
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md) (open): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again. Why: a room-only data file re-keys every resident: the whole-file key family again
+- Possibly related: [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md) (fixed in v0.0.76): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again. Why: a room-only data file re-keys every resident: the whole-file key family again
 - Possibly related: [UNIT-CACHE-CHARACTER-HEAD-TABLES-UNKEYED-77](UNIT-CACHE-CHARACTER-HEAD-TABLES-UNKEYED-77.md) (open): The character head preview cache does not count four model tables its bake can read. Why: the character head cache is one of the three caches that still key a whole file
 
 ## Bugs in the same category

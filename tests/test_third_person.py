@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -61,6 +62,8 @@ class BodyMotionRestartWiring(unittest.TestCase):
         check = body(view, 'static void body_motion_check(edict_t *p)')
         for field in ('now.mode=view.mode', 'now.movetype=', 'now.swimming=', 'now.playing=', 'now.drawn=owned'):
             self.assertIn(field, check)
+        # the player's fall plays on (DEATH-VIEW-FULL-SCREEN-79, tests/test_death_camera.py)
+        self.assertIn('!(death.stage!=AW_DEATH_NONE && body_play.group==AW_ANIM_DEATH))', check)
         restart = body(view, 'static void body_motion_restart(const char *why)')
         # PLAYER-READY-MOVEMENT-39: the stance's picks and the clocks of its groups
         for reset in ('AW_ViewBodyRestart(&body_play,&body_air);', 'memset(&stance.body,0,sizeof(stance.body));',
@@ -314,13 +317,210 @@ class ViewEngineContracts(unittest.TestCase):
         self.assertIn('if (SCR_AWFullView () != scr_aw_full_view)', update)
         self.assertLess(update.index('scr_aw_full_view = SCR_AWFullView ();'), update.index('SCR_CalcRefdef ();'))
         self.assertIn('vanity = SCR_AWFullView () && !AW_PhotoModeActive ();', update)
-        for draw in ('Sbar_Draw ();', 'AW_SceneDraw();', 'AW_UIDraw();', 'AW_GalleryDraw();', 'AW_UIOuterFrame();'):
+        # DEATH-VIEW-FULL-SCREEN-79: 'bare' is that full view without a death (the next test)
+        for draw, flag in (('Sbar_Draw ();', 'vanity'), ('AW_SceneDraw();', 'vanity'), ('AW_UIDraw();', 'bare'),
+                           ('AW_GalleryDraw();', 'bare'), ('AW_UIOuterFrame();', 'vanity')):
             tail = update[update.index('vanity = SCR_AWFullView ()'):]
             guard = tail[:tail.index(draw)].rsplit('if (', 1)[1]
-            self.assertIn('vanity', guard, draw)
+            self.assertIn('!' + flag, guard, draw)
         help_text = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
         self.assertIn('fullview on/off', help_text)
         self.assertIn('aw_vanity_fullview', (ROOT / 'docs/THIRD_PERSON.md').read_text(encoding='utf-8'))
+
+    def test_a_death_is_full_screen_without_the_bars(self):
+        # DEATH-VIEW-FULL-SCREEN-79: the death camera takes the orbit's full view whatever aw_vanity_fullview says; the
+        # first-person death view (aw_view_death 0) keeps the bars. What a dead player still reads stays on the picture.
+        full = body(code('aw_view.c'), 'int AW_ViewVanityFullscreen')
+        # asked before this frame's camera step (V_RenderView's aw_view_frame), so it foresees that step: a death that
+        # begins in it, and for a living player nothing of a scene left over; before the orbit, which a death ends
+        for part in ('local_player() && AW_PlayerDead()', 'AW_StoryViewAllowed()', 'death_camera()',
+                     'view.mode==AW_VIEW_DEATH'):
+            self.assertIn(part, full)
+            self.assertLess(full.index(part), full.index('orbit.active'), part)
+        frame = body(code('aw_view.c'), 'void AW_ViewFrame')
+        self.assertLess(frame.index('if(!AW_StoryViewAllowed()){'), frame.index('begin_death();'))
+        self.assertIn('if(!dead && death_over){death_over=0;death_rect[1]=r_refdef.vrect;}', frame)
+        self.assertIn('if(death.stage!=AW_DEATH_NONE)death_over=1;', body(code('aw_view.c'), 'static void end_death'))
+        self.assertIn('if(death.stage==AW_DEATH_NONE)view.mode=view.primary;', code('aw_view.c'))   # dbg setpov off
+        begin = body(code('aw_view.c'), 'static void begin_death')
+        self.assertIn('if(death_camera())view.mode=AW_VIEW_DEATH;', begin)
+        # every end of a death leaves the death camera, and the bars come back with the next frame's full view test
+        self.assertIn('if(view.mode==AW_VIEW_DEATH)view.mode=view.primary;', body(code('aw_view.c'), 'static void end_death'))
+        update = body(code('screen.c'), 'void SCR_UpdateScreen')
+        self.assertIn('bare = vanity && !AW_PlayerDead ();', update)
+        after = update[update.index('bare = vanity'):]
+        # the death box: no full view test between it and the drawing
+        box = after[:after.index('aw_view_draw ();')]
+        self.assertNotIn('vanity', box.rsplit('if (!clean)', 1)[1])
+        # the Arena's result and rematch screen are the gallery's drawing, its taunt line the notice's
+        self.assertIn('if(arena){AW_ArenaDraw();return;}', body(code('aw_gallery.c'), 'void AW_GalleryDraw(void)'))
+        self.assertIn('| not shown: the picture fills the screen',
+                      (ROOT / 'docs/THIRD_PERSON.md').read_text(encoding='utf-8'))
+
+    DEATH_STUBS = r"""
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include "aw_view.h"
+#include "aw_savelist.h"
+#define VectorCopy(a,b) ((b)[0]=(a)[0],(b)[1]=(a)[1],(b)[2]=(a)[2])
+#define ROLL 2
+#define AW_PARTS_MAX PARTS_MAX_OF_THE_ENGINE
+typedef struct {const char *name,*string;int archive;float value;} cvar_t;
+static cvar_t death_cvar={"d","1",1,1},death_pause_cvar={"p","1.5",1,1.5f},retry_cvar={"r","1",0,0},fullview_cvar={"f","1",1,1};
+static struct {int mode,primary;float orbit_yaw,orbit_pitch;} view;
+static struct {int active,photo;} orbit,fight;
+static struct {float viewangles[3];} cl;
+static struct {char name[32];} aw_story={"Hors"};
+static struct {int group;} body_play;
+static float death_angles[3];static aw_death_t death;static int owned=1,death_arena,acted,death_over,save_slot=-1;
+static int death_mouse_x,death_mouse_y;static char save_label[64];
+static int host_framecount=1,dead;
+static double host_frametime=.1;
+static int parts_left,parts_exist=1,asked_body;      /* the body: PARTS_LEFT of it still loading, one a call */
+static int old_body;                                 /* the clothes before are drawn while the new ones load */
+static int body_ready(void){asked_body++;if(!parts_exist)return 0;if(parts_left>0)parts_left--;return old_body || parts_left==0;}
+static int parts_pending(void){return parts_exist && parts_left>0;}
+static void *local_player(void){return &cl;}
+static int AW_PlayerDead(void){return dead;}
+static int AW_StoryViewAllowed(void){return 1;}
+static int AW_ArenaActive(void){return 0;}
+static int AW_CombatRetryAvailable(void){return 0;}
+static int AW_CombatRetry(void){return 0;}
+static int AW_CombatDeathMusicPlayed(void){return 1;}
+static void AW_MusicDeath(void){}
+static void IN_AWClearButtons(void){}
+static void AW_UISubtitle(const char *a,const char *b,int c){(void)a;(void)b;(void)c;}
+static void Cbuf_AddText(const char *t){(void)t;}
+static void Con_Printf(const char *f,...){(void)f;}
+static float death_seconds(void){return 1.6666f;}
+/* the question and its save: tests/test_death_question.py */
+static aw_save_head_t death_save;static int death_unseen;
+static int death_find_save(void){save_slot=3;return 1;}
+"""
+    DEATH_MAIN = r"""
+/* a screen update as the engine runs it: the picture sized (screen.c asks twice when the answer changed), then the camera step */
+static int full;
+static void update(void){
+    if(AW_ViewVanityFullscreen()!=full)full=AW_ViewVanityFullscreen();
+    if(dead && death.stage==AW_DEATH_NONE)begin_death();
+    else if(!dead && death.stage!=AW_DEATH_NONE)end_death();
+    host_framecount++;
+}
+static void start(int left,int exist){
+    memset(&death,0,sizeof(death));view.mode=view.primary=AW_VIEW_FIRST;full=dead=0;parts_left=left;parts_exist=exist;asked_body=0;
+    host_framecount++;update();dead=1;}
+int main(void){
+    int i,left[]={0,1,2,5,21};
+    for(i=0;i<5;i++){start(left[i],1);update();printf("left %d: full %d camera %d\n",left[i],full,view.mode==AW_VIEW_DEATH);
+        update();printf("next: full %d camera %d\n",full,view.mode==AW_VIEW_DEATH);}
+    start(0,0);update();printf("no body: full %d camera %d asked %d\n",full,view.mode==AW_VIEW_DEATH,asked_body);
+    death_cvar.value=0;start(0,1);update();printf("off: full %d camera %d\n",full,view.mode==AW_VIEW_DEATH);death_cvar.value=1;
+    /* screen updates that draw no world (a window over it): asked, no camera step; the body is ready in a later one */
+    start(0,0);for(i=0;i<3;i++){full=AW_ViewVanityFullscreen();host_framecount++;}
+    parts_exist=1;update();printf("later: full %d camera %d\n",full,view.mode==AW_VIEW_DEATH);
+    /* the camera step without the question before it */
+    start(3,1);begin_death();printf("step alone: camera %d\n",view.mode==AW_VIEW_DEATH);
+    dead=0;update();update();printf("alive: full %d camera %d\n",full,view.mode==AW_VIEW_DEATH);
+    /* the question 1.5 s after the fall; 0 at once; a setting past its range at its end */
+    start(0,1);update();printf("fall %.2f pause %.2f\n",death.fall,death.pause);
+    death_pause_cvar.value=0;start(0,1);update();printf("pause %.2f\n",death.pause);
+    death_pause_cvar.value=99;start(0,1);update();printf("pause %.2f\n",death.pause);
+    death_pause_cvar.value=-2;start(0,1);update();printf("pause %.2f\n",death.pause);
+    /* new clothes still loading over a body that can be drawn: the death camera at once, with nothing loaded to the end */
+    old_body=1;start(9,1);update();printf("old body: full %d camera %d asked %d\n",full,view.mode==AW_VIEW_DEATH,asked_body);
+    return 0;}
+"""
+
+    def test_the_picture_and_the_death_camera_agree_from_the_first_frame(self):
+        # DEATH-VIEW-FULL-SCREEN-79: the screen sizes the picture before the camera step, and asking whether the body is
+        # there loads some of it: a body whose last part came between the two gave the death camera in the small picture.
+        # The engine's own functions, run in the engine's order, with bodies that need 0 to 21 more parts.
+        view = (SRC / 'aw_view.c').read_text(encoding='utf-8')
+
+        def whole(*names):
+            return [name + body(view, name)[1:] + '\n' for name in names]
+        parts = [view[view.index('static int death_camera_frame=-1,'):view.index('static int death_camera(void) {')]]
+        parts += whole('static int death_camera(void) {', 'int AW_ViewVanityFullscreen(void) {', 'static float death_pause(void) {')
+        most = re.search(r'#define AW_PARTS_MAX (\d+)', (SRC / 'aw_player_parts.h').read_text(encoding='utf-8')).group(1)
+        stubs = self.DEATH_STUBS.replace('PARTS_MAX_OF_THE_ENGINE', most)
+        parts += whole('static void begin_death(void) {', 'static void end_death(void) {')
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'death.c').write_text(stubs + ''.join(parts) + self.DEATH_MAIN, encoding='utf-8')
+            subprocess.run(['cc', '-Wall', '-Wno-unused-function', *UBSAN, '-I', str(SRC), '-o', tmp + '/death', tmp + '/death.c',
+                            str(SRC / 'aw_view_rules.c'), '-lm'], check=True)
+            rows = subprocess.run([tmp + '/death'], check=True, capture_output=True, text=True).stdout.splitlines()
+        want = []
+        for left in (0, 1, 2, 5, 21):
+            want += ['left %d: full 1 camera 1' % left, 'next: full 1 camera 1']
+        want += ['no body: full 0 camera 0 asked 1', 'off: full 0 camera 0', 'later: full 1 camera 1', 'step alone: camera 1',
+                 'alive: full 0 camera 0', 'fall 1.67 pause 1.50', 'pause 0.00', 'pause 10.00', 'pause 0.00',
+                 'old body: full 1 camera 1 asked 1']
+        self.assertEqual(rows, want)
+
+    def test_the_death_camera_looks_down_after_the_body(self):
+        # the body falls towards the camera: with the player's own pitch it left the picture and the pause showed a bare floor
+        view = (SRC / 'aw_view.c').read_text(encoding='utf-8')
+        self.assertIn('static cvar_t death_follow_cvar={"aw_death_follow","1",true};', view)
+        self.assertIn('Cvar_RegisterVariable(&death_follow_cvar);', view)
+        camera = body(view, 'int AW_ViewCamera(void) {')
+        # after the obstacle's pull-in: the camera's place is the previous one, only the pitch turns
+        turn = camera.index('death_body_pitch(r_refdef.vieworg)')
+        self.assertLess(camera.index('VectorMA(focal,-d,forward,r_refdef.vieworg);'), turn)
+        self.assertLess(turn, camera.index('VectorCopy(angles,r_refdef.viewangles);'))
+        self.assertIn('AW_DeathPitch(angles[PITCH],to,fallen,1)', camera)   # driven in tests/test_death_camera.py
+        self.assertIn('deathfollow on/off', (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8'))
+        self.assertIn('`aw_death_follow`', (ROOT / 'docs/THIRD_PERSON.md').read_text(encoding='utf-8'))
+
+    def test_the_pause_before_the_question_is_a_saved_setting(self):
+        view = (SRC / 'aw_view.c').read_text(encoding='utf-8')
+        self.assertIn('static cvar_t death_pause_cvar={"aw_death_pause","1.5",true};', view)
+        self.assertIn('Cvar_RegisterVariable(&death_pause_cvar);', view)
+        self.assertIn('if(!Q_strcasecmp(a,"deathpause") && Cmd_Argc()<=3){', body(view, 'static void command(void)'))
+        self.assertIn('deathpause N', (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8'))
+        page = (ROOT / 'docs/THIRD_PERSON.md').read_text(encoding='utf-8')
+        self.assertIn('`dbg camera deathpause N`', page)
+        self.assertIn('`aw_death_pause`', page)
+
+    def test_a_full_view_is_the_whole_screen_at_every_view_size(self):
+        # DEATH-VIEW-FULL-SCREEN-79: a full view at viewsize 80 left a frame of 32 and 20 pixels round the picture
+        calc = body(code('screen.c'), 'static void SCR_CalcRefdef')
+        full = calc.index('r_full_view = SCR_AWFullView ();')
+        self.assertLess(full, calc.index('R_SetVrect (&vrect, &scr_vrect, sb_lines);'))
+        self.assertLess(full, calc.index('R_ViewChanged (&vrect, sb_lines, vid.aspect);'))
+        text = (SRC / 'r_main.c').read_text(encoding='latin-1')
+        start = text.index('int\t\tr_full_view;')
+        source = text[start:text.index('\n}\n', start) + 3]
+        cases = ((0, 100, 48), (1, 100, 0), (0, 80, 48), (1, 80, 0), (1, 80, 48), (1, 30, 0), (1, 120, 0))
+        program = ('#include <stdio.h>\ntypedef struct {int x,y,width,height;} vrect_t;\n'
+                   'typedef struct {float value;} cvar_t;\ncvar_t scr_viewsize,lcd_x;struct {int intermission;} cl;\n' + source +
+                   'int main(void){vrect_t in={0,0,320,200},out;\n' +
+                   ''.join('r_full_view=%d;scr_viewsize.value=%d;R_SetVrect(&in,&out,%d);'
+                           'printf("%%d %%d %%d %%d\\n",out.x,out.y,out.width,out.height);\n' % c for c in cases) +
+                   'return 0;}\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'vrect.c').write_text(program, encoding='latin-1')
+            subprocess.run(['cc', '-Wall', *UBSAN, '-o', tmp + '/vrect', tmp + '/vrect.c'], check=True)
+            rows = subprocess.run([tmp + '/vrect'], check=True, capture_output=True, text=True).stdout.splitlines()
+        whole = '0 0 320 200'
+        self.assertEqual(rows, ['0 0 320 152', whole, '32 0 256 152', whole, whole, whole, whole])
+
+    def test_the_hidden_hud_never_stops_the_arena(self):
+        # DEATH-VIEW-FULL-SCREEN-79: the Arena's setup, title, result and rematch run in its drawing, which the hidden HUD
+        # (Ctrl+Alt+H) skipped: a rematch after a lost fight never started. It hides the fight's lines only.
+        update = body(code('screen.c'), 'void SCR_UpdateScreen')
+        self.assertRegex(update, r'if \(!AW_PhotoModeActive\(\) && \(!bare \|\| \(aw_hud_hidden && AW_ArenaActive \(\)\)\)\)\s*'
+                                 r'AW_GalleryDraw\(\);')
+        draw = body(code('aw_arena.c'), 'void AW_ArenaDraw')
+        fight = draw[draw.index('phase==PHASE_FIGHT'):]
+        hidden = fight.index('if(aw_hud_hidden){')
+        self.assertLess(fight.index('aggro_tick();'), hidden)
+        self.assertLess(hidden, fight.index('text_at('))
+        self.assertIn('if(mode==MODE_SOUNDS)sounds_tick(label,sizeof(label));', fight[hidden:fight.index('text_at(')])
+        # the help asked for with F1 holds the keys, so it shows with the HUD hidden too, until it is closed
+        self.assertIn('if(!help)return;', fight[hidden:fight.index('text_at(')])
+        self.assertNotIn('aw_hud_hidden', draw[:draw.index('phase==PHASE_FIGHT')])
 
     def test_vanity_full_view_changes_no_render_setting(self):
         # Maintainer 2026-10-11 14:39: "that does NOT mean you disable fog and such": only the interface hides and
@@ -436,10 +636,22 @@ class ViewEngineContracts(unittest.TestCase):
         self.assertIn('if(!AW_CombatDeathMusicPlayed())AW_MusicDeath();', begin)
         self.assertIn('AW_CombatRetryAvailable()', begin)
         self.assertIn('retry_cvar.value', begin)
-        self.assertIn('AW_SaveLatest(', begin)
+        find = body(view, 'static int death_find_save')
+        self.assertIn('death_find_save();', begin)
+        # DEATH-BOX-SAVE-MAP-ID-79: the save by the save list's own name, as long as the box draws whole; no map ID
+        self.assertIn('AW_SaveLatest(AW_SaveProfile(),NULL,0)', find)
+        self.assertIn('AW_SaveSlotName(AW_SaveProfile(),slot,death_question_fits,name,sizeof(name),&head)', find)
+        self.assertNotIn('AW_SaveDescription(', view)
+        fits = body(view, 'static int death_question_fits')
+        self.assertIn('AW_UILine(p,AW_DEATHBOX_W-12-16,line,sizeof(line))', fits)
+        self.assertIn('return n<4;', fits)
+        self.assertIn('else death_question(save_label,text,sizeof(text));', body(view, 'void AW_ViewDraw(void)'))
+        name = body(code('aw_savemenu.c'), 'int AW_SaveSlotName(')
+        self.assertIn('AW_SaveSlotCheck(profile,slot,&h)!=AW_SLOT_OK', name)   # the save a load takes
+        self.assertIn('fill_row(&r,&h,slot);', name)                           # the list's own row
         choose = body(view, 'static void choose')
         self.assertIn('AW_CombatRetry()', choose)
-        self.assertIn('AW_SaveRead(AW_SaveProfile(),save_slot)', choose)
+        self.assertIn('AW_SaveReadChecked(AW_SaveProfile(),save_slot,&death_save)', choose)   # the save it named
         self.assertIn('"disconnect\\naw_main_menu\\n"', choose)
         self.assertIn('static cvar_t retry_cvar={"aw_death_retry","1"};', (SRC / 'aw_view.c').read_text(encoding='utf-8'))
 

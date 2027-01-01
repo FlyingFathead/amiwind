@@ -30,6 +30,8 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_hasphat_notes
+call quests/main/seg_door_leg caius 1 3 56717 balmora "the door out of the Balmora Fighters Guild, reference 56717"
+call quests/main/seg_waypoint fighters_to_caius "run path"
 call quests/main/seg_caius_notes
 call quests/main/seg_kept_sharn
 call quests/main/seg_end

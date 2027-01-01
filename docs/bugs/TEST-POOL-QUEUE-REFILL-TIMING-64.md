@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 12 times; something has to be done
+## Reported 12 times before the fix
 
 - Reported with v0.0.66-dev1 at 2026-11-13 05:58 +0200: failed again in gate 10262 (worktree v0.0.66-prisonship, commit 6918c15d, which does not touch build_parallel) while the machine ran the dev1 build and three other gates: the second of the two first-started units was 3 instead of 10
 - Reported with v0.0.67-dev1 at 2026-11-17 16:52 +0200: Seen again in a gate run of 17 November 2026 while three gates shared the machine: the first two units to start were not the two most expensive (test_longest_first); the change under test touched no build tool, and the same commit is gated again.
@@ -23,18 +23,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
-| Last checked | 15 December 2026 06:19 UTC, in v0.0.74-dev4, a report |
-| Status reason | Not seen or checked since v0.0.74-dev4 (4 releases); the last look: a sighting, 15 December 2026. Its last fix step: shipped, v0.0.74-dev4 (7b698c2c0, build 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2), 15 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | tests/test_pool_queue_refill.py test_longest_first |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 10 November 2026, in v0.0.64-dev2 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev2 (last seen) |
+| Persists in | fixed in v0.0.74-dev4 |
 | Severity | low: a gate stop that a rerun clears; no game effect |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -56,6 +56,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev4 (7b698c2c0, gate 18023) | 2026-12-15 | test_pool_queue_refill: five runs in a row passed in a container, and the whole suite in gate 18023 while two other test runs shared the machine | the longest-first test judges the order in which the map hands the units to the pool, not the start times inside the workers; a second test fails a map that ignores the cost |
 | shipped | the v0.0.74-dev4 snapshot build | v0.0.74-dev4 (7b698c2c0, build 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2) | 2026-12-15 10:36 +0200 | the delivered build's commit 7b698c2c0 holds the fix commit 7b698c2c0 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_pool_queue_refill.py QueueRefill.test_longest_first on the current development line in an isolated container: passed. Asserting line: self.assertEqual(submitted, sorted(range(12), key=lambda i: -costs[i])) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -75,6 +76,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-05 20:46 +0200 | v0.0.72 | seen again | - | - | - | - | - | The pool queue refill test failed again in a gate while three gates ran at once, on an unchanged tree. |
 | 2026-12-06 17:49 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again during v0.0.72-dev6 work: the longest-first queue test failed once while other gates ran on the same machine and passed when the same commit was tested again. |
 | 2026-12-15 08:19 +0200 | v0.0.74-dev4 | seen again | - | - | - | - | - | The pool queue refill test stopped a gate again while other test runs shared the machine: the third most expensive unit started before the second. |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -93,6 +95,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-15: fixed in source: a gated commit, v0.0.74-dev4 (7b698c2c0, gate 18023); test_pool_queue_refill: five runs in a row passed in a container, and the whole suite in gate 18023 while two other test runs shared the machine: the longest-first test judges the order in which the map hands the units to the pool, not the start times inside the workers; a second test fails a map that ignores the cost
 - 2026-12-15 08:19 +0200: seen again in v0.0.74-dev4: The pool queue refill test stopped a gate again while other test runs shared the machine: the third most expensive unit started before the second.
 - 2026-12-15 10:36 +0200: shipped: the v0.0.74-dev4 snapshot build, v0.0.74-dev4 (7b698c2c0, build 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2); the delivered build's commit 7b698c2c0 holds the fix commit 7b698c2c0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_pool_queue_refill.py QueueRefill.test_longest_first on the current development line in an isolated container: passed. Asserting line: self.assertEqual(submitted, sorted(range(12), key=lambda i: -costs[i])): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -101,7 +104,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 12 times; something has to be done](#persisting-reported-12-times-something-has-to-be-done)
+- [Reported 12 times before the fix](#reported-12-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)

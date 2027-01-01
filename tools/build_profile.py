@@ -733,6 +733,7 @@ PHASES = {
     ('build_aga image', 'tp_places_lut:image_rooms'): 'Image: settlements and id tables',
     ('build_aga image', 'path_grid_lut:image_step'): 'Image: path grid table',
     ('build_aga image', 'route_stretch_lut:image_step'): 'Image: validated stretches table',
+    ('build_aga image', 'route_road_lut:image_step'): 'Image: roads table',
     ('build_aga image', 'town_interiors:door_mesh_bounds'): 'Image: door mesh bounds',
     ('build_aga image', 'world_doors:apply'): 'Image: door banks',
     ('build_aga image', 'prepare_travel:write'): 'Image: travel services',
@@ -888,6 +889,7 @@ INSTRUMENT = {
         'write_effects', 'write_quest_sources', 'region_draw:write', 'prepare_area_tables:stage',
         'write_room_batch_links', 'write_world_doors', 'tp_places_lut:image_rooms', 'path_grid_lut:image_step',
         'route_stretch_lut:image_step',
+        'route_road_lut:image_step',
         'town_interiors:door_mesh_bounds', 'world_doors:apply', 'prepare_travel:write',
         'intervention_markers:image_step', 'actor_spec_check:stage', 'actor_spec_check:records_report',
         # the finalize steps of the v0.0.76 final with no phase (BUILD-IMAGE-FINALIZE-UNDERUSED-48, PHASES above)

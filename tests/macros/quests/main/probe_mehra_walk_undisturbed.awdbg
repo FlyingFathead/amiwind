@@ -23,6 +23,8 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_vivec_informants
+call quests/main/seg_door_leg portroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327"
+call quests/main/seg_waypoint caius_to_strider "run path"
 call quests/main/seg_strider_to_vivec
 call quests/main/seg_mehra_milo
 call quests/main/seg_mehra_walk_watch

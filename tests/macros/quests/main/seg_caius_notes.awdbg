@@ -28,19 +28,8 @@
 # the opening's last leg; leg 3 walks to Caius. Each door leg ends by its scene (INTERACT-DOOR-WINDOW-LONG-FRAME-74). A
 # leg the walk cannot finish ends with its reason and is tried again, a fight on the way fought first, up to four tries;
 # after its last try the run stops there, never a teleport.
-echo ladder caius: leg 1 of 3, the door out of the Balmora Fighters Guild, reference 56717
-until map balmora tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg interact ref 56717 walk path
-waitfor line "interact: done" timeout 600
-sleep 1
-waitfor loaded timeout 300
-end
-waitfor loaded timeout 300
-waitfor map balmora timeout 300
+# Since v0.0.79 the caller walks the way here first (the door out, then fighters_to_caius), by the Map page's own roads of
+# Balmora: this segment begins at leg 2, with the player beside it.
 echo ladder caius: leg 2 of 3, the door of the house of Caius Cosades, reference 32637, cell -2,-2
 until map bmcaius tries 4
 if hostile

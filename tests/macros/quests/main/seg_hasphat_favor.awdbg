@@ -27,19 +27,8 @@
 # lower floor. Each leg is walked with the player's own keys (walk path) and a door used with the use key; where the
 # walk cannot go on the leg ends with its reason and is tried again, a fight on the way fought first, up to four
 # tries. A door leg ends by its scene (until map, INTERACT-DOOR-WINDOW-LONG-FRAME-74).
-echo ladder guild: leg 1 of 3, the door out of the house of Caius Cosades, reference 57327
-until map balmora tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg interact ref 57327 walk path
-waitfor line "interact: done" timeout 600
-sleep 1
-waitfor loaded timeout 300
-end
-waitfor loaded timeout 300
-waitfor map balmora timeout 300
+# Since v0.0.79 the caller walks the way here first (the door out, then caius_to_fighters), by the Map page's own roads of
+# Balmora: this segment begins at leg 2, with the player beside it.
 echo ladder guild: leg 2 of 3, the door of the Balmora Fighters Guild, reference 32809, cell -3,-2
 until map bmfighters tries 4
 if hostile
@@ -70,11 +59,9 @@ dbg interact ref 67614 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:favor
-waitfor line "Autodialogue: done" timeout 120
-waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "Autodialogue: done: OK" timeout 120
 waitfor journal A1_2_AntabolisInformant = 5 timeout 10
 dbg autodialogue guided goodbye
-waitfor line "Autodialogue: done" timeout 120
-waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "Autodialogue: done: OK" timeout 120
 waitfor screen game timeout 30
 assert health > 0

@@ -83,7 +83,9 @@ typedef struct {
     int magic_ready;                /* the spell stance is up (the attack button casts) */
     int attack_held;                /* the attack button was held in the last frame */
     int enemy_winding;              /* the target's swing is winding up toward its hit */
-    int shield;                     /* the player carries a shield (Block works) */
+    int shield;                     /* the player carries a shield and the Block button blocks with it (aw_combat_block 1).
+                                       With the automatic block, the default, the button does nothing and the shield blocks
+                                       by itself: FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79 */
     int swings;                     /* swings started on this target */
     float since_swing;              /* seconds since the last swing ended (large before the first) */
     float stalled;                  /* seconds the approach has not closed in */
@@ -98,6 +100,7 @@ typedef struct {
      * player lay knocked down, counted 36 presses without a swing in 2 s and gave the foe up ("the attack button gave no
      * swing ... the player is knocked down or paralysed"); 31 of the 64 blows that hit him there knocked him down. */
     int down;
+    int from_afar;                  /* the target's next action works from afar (aw_combat.c AW_CombatActorFromAfar) */
 } aw_fight_view_t;
 enum {AW_FIGHT_PHASE_READY,AW_FIGHT_PHASE_TURN,AW_FIGHT_PHASE_APPROACH,AW_FIGHT_PHASE_UNSTICK,AW_FIGHT_PHASE_BACK,
       AW_FIGHT_PHASE_BLOCK,AW_FIGHT_PHASE_STRIKE,AW_FIGHT_PHASE_SWING,AW_FIGHT_PHASE_WAIT,AW_FIGHT_PHASE_AIM,
@@ -105,7 +108,15 @@ enum {AW_FIGHT_PHASE_READY,AW_FIGHT_PHASE_TURN,AW_FIGHT_PHASE_APPROACH,AW_FIGHT_
 typedef struct {
     signed char forward,side;       /* -1, 0, 1: +back / +forward, +moveleft / +moveright */
     unsigned char attack,block,ready,phase;   /* the attack and Block buttons held; READY: press Hands (impulse 202) */
+    unsigned char run;              /* the player's run key (+speed) held with forward */
 } aw_fight_move_t;
+/* FIGHT-WALKS-AT-ARCHER-79: the walk straight at a target whose next action works from afar is a run, the player's
+ * own run key held, until the gap is within AW_FIGHT_RUN_STOP of the reach; every other approach stays a walk (a foe
+ * with a blade comes by itself, and running costs the fatigue the blows need). On the v0.0.79-dev1 trial image
+ * (Andrano Ancestral Tomb, map ri8c361151ce, local 229 1568 3465, facing W 259, tilt 0) the player walked at the
+ * skeleton archer, reference 441380: 174 map units away at the start, 75 still to go when its arrow knocked him
+ * down 2.8 s later, and he died without a swing. */
+#define AW_FIGHT_RUN_STOP 16.0f
 #define AW_FIGHT_FACE_STRIKE 12.0f  /* degrees: a swing starts only this near the aim point (yaw; twice it in pitch),
                                        and only with the crosshair's pick on the target (off_target 0) */
 #define AW_FIGHT_FACE_MOVE 45.0f    /* degrees: the walk toward it starts this near */

@@ -33,7 +33,7 @@
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75](QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75.md) (open): The main quest chart shows steps as passed in play whose recorded runs teleported for part of the way. Why: the same dev2 chain: the runner handed on the saves of a step whose verdict failed, and the chart kept the teleported steps as played passes
+- Possibly related: [QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75](QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75.md) (fixed in v0.0.75-dev12): The main quest chart shows steps as passed in play whose recorded runs teleported for part of the way. Why: the same dev2 chain: the runner handed on the saves of a step whose verdict failed, and the chart kept the teleported steps as played passes
 
 ## Bugs in the same category
 

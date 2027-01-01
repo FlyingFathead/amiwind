@@ -79,7 +79,7 @@ is generated with the pages of the library (`tools/macro_library.py index write`
 
 ## The routes
 
-_Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
+_Generated from `tests/macros/waypoints` with AmiWind v0.0.79-dev1._
 
 | Id | Start | End | Title | Points | Status | The run behind it |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -93,6 +93,7 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
 | `r050` | Ald Redaynia (cell -4,21, global -26127 175155) | Assurdirapal (cell -1,21, global -545 172308) | Ald Redaynia to Assurdirapal ([ald_to_assurdirapal.awpoint](ald_to_assurdirapal.awpoint)) | 32 | drawn |  |
 | `r012` | Ald-ruhn (cell -2,6, global -12470 54619) | Buckmoth Legion Fort (cell -2,5, global -13480 43070) | Ald-ruhn to Buckmoth Legion Fort ([ald_to_buckmoth_legion.awpoint](ald_to_buckmoth_legion.awpoint)) | 28 | drawn |  |
 | `r089` | Ald-ruhn (cell 0,2, global 7923 22134) | Ghostgate (cell -2,6, global -12112 56841) | Ald-ruhn to Ghostgate (alternative 2) ([ald_to_ghostgate_2.awpoint](ald_to_ghostgate_2.awpoint)) | 68 | drawn |  |
+| `r243` | below Arkngthand's gate: cell 0,-2, global 2032 -14032 2997 | Balmora, Guild of Fighters, its door (reference 32809): cell -3,-2, global -21885 -13718 660 | Arkngthand to the Balmora Guild of Fighters by the south bridge ([arkngthand_to_fighters.awpoint](arkngthand_to_fighters.awpoint)) | 124 | verified | v0.0.79-dev1, 2026-12-31, run `legs79b` (`quests/main/from_puzzle_box_to_hasphat_notes`) |
 | `r233` | Arvel Plantation (cell 2,-6, global 22660 -43969) | Desolate Shipwreck, Cabin (cell 1,-6, global 12475 -45456) | Arvel Plantation to Desolate Shipwreck, Cabin ([arvel_to_desolate.awpoint](arvel_to_desolate.awpoint)) | 20 | drawn |  |
 | `r135` | Arvel Plantation (cell 2,-6, global 22538 -44055) | Dren Plantation (cell 2,-7, global 21121 -53907) | Arvel Plantation to Dren Plantation ([arvel_to_dren.awpoint](arvel_to_dren.awpoint)) | 18 | drawn |  |
 | `r127` | Ascadian Isles Region (cell 4,-6, global 39435 -42486) | Arvel Plantation (cell 2,-6, global 22654 -44025) | Ascadian Isles Region to Arvel Plantation ([ascadian_to_arvel.awpoint](ascadian_to_arvel.awpoint)) | 20 | drawn |  |
@@ -132,6 +133,10 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
 | `r108` | Bthuand (cell 4,16, global 37724 131079) | Valenvaryon (cell -1,18, global -4118 152545) | Bthuand to Valenvaryon ([bthuand_to_valenvaryon.awpoint](bthuand_to_valenvaryon.awpoint)) | 40 | drawn |  |
 | `r114` | Buckmoth Legion Fort (cell -1,5, global -7873 45605) | Ghostgate (cell 2,4, global 20730 38295) | Buckmoth Legion Fort to Ghostgate ([buckmoth_to_ghostgate.awpoint](buckmoth_to_ghostgate.awpoint)) | 29 | drawn |  |
 | `r241` | Caius Cosades' House (its door out, reference 57327, sets the player down at global -15263 -12790 541) | Arkngthand, Hall of Centrifuge, its round door (reference 83130): cell 0,-2, global 3360 -15807 3746 | Caius Cosades' House to Arkngthand by the south bridge ([caius_to_arkngthand.awpoint](caius_to_arkngthand.awpoint)) | 183 | drawn |  |
+| `r245` | Caius Cosades' house | the Balmora Guild of Fighters | Caius Cosades' house to the Balmora Guild of Fighters by the Map routes ([caius_to_fighters.awpoint](caius_to_fighters.awpoint)) | 37 | drawn |  |
+| `r244` | Caius Cosades' house | the Balmora Guild of Mages | Caius Cosades' house to the Balmora Guild of Mages by the Map routes ([caius_to_mages.awpoint](caius_to_mages.awpoint)) | 40 | verified | v0.0.79-dev1, 2026-12-31, run `legs79e` (`quests/main/from_sharn_orders_to_sharn_errand`) |
+| `r255` | Caius Cosades' house | the silt strider of Balmora | Caius Cosades' house to the silt strider of Balmora by the Map routes ([caius_to_strider.awpoint](caius_to_strider.awpoint)) | 41 | drawn |  |
+| `r251` | Caius Cosades' house | the Balmora Temple | Caius Cosades' house to the Balmora Temple by the Map routes ([caius_to_temple.awpoint](caius_to_temple.awpoint)) | 54 | drawn |  |
 | `r095` | Caldera, Mining Company Office (cell -3,1, global -21608 13414) | Caldera Mine (cell -3,1, global -20504 11770) | Caldera, Mining Company Office to Caldera Mine ([caldera_mining_to_mine.awpoint](caldera_mining_to_mine.awpoint)) | 3 | drawn |  |
 | `r016` | Caldera (cell -2,2, global -11946 19913) | Ald-ruhn (cell -2,6, global -15193 52402) | Caldera to Ald-ruhn ([caldera_to_ald_ruhn.awpoint](caldera_to_ald_ruhn.awpoint)) | 76 | drawn |  |
 | `r110` | Caldera (cell -2,1, global -10473 15581) | Caldera Mine (cell -3,1, global -20514 11774) | Caldera to Caldera Mine ([caldera_to_caldera.awpoint](caldera_to_caldera.awpoint)) | 26 | drawn |  |
@@ -165,6 +170,8 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
 | `r072` | Falensarano (cell 9,5, global 76577 48047) | Falensarano (cell 9,6, global 75433 52353) | Falensarano to Falensarano ([falensara_to_falensara.awpoint](falensara_to_falensara.awpoint)) | 8 | drawn |  |
 | `r133` | Fields of Kummu (cell 2,-4, global 18386 -32158) | Alof's Farmhouse (cell 2,-5, global 17365 -33829) | Fields of Kummu to Alof's Farmhouse ([fields_of_to_alof_s.awpoint](fields_of_to_alof_s.awpoint)) | 6 | drawn |  |
 | `r132` | Fields of Kummu (cell 2,-4, global 16505 -31479) | Sarano Ancestral Tomb (cell 1,-4, global 15264 -28363) | Fields of Kummu to Sarano Ancestral Tomb ([fields_of_to_sarano.awpoint](fields_of_to_sarano.awpoint)) | 6 | drawn |  |
+| `r248` | the Balmora Guild of Fighters | Caius Cosades' house | The Balmora Guild of Fighters to Caius Cosades' house by the Map routes ([fighters_to_caius.awpoint](fighters_to_caius.awpoint)) | 39 | drawn |  |
+| `r246` | the Balmora Guild of Fighters | The Razor Hole | The Balmora Guild of Fighters to The Razor Hole by the Map routes ([fighters_to_razor_hole.awpoint](fighters_to_razor_hole.awpoint)) | 8 | drawn |  |
 | `r054` | Fort Frostmoth (cell -22,16, global -174021 136804) | Fort Frostmoth (cell -22,17, global -174550 141960) | Fort Frostmoth to Fort Frostmoth ([fort_frostmoth_to_fort.awpoint](fort_frostmoth_to_fort.awpoint)) | 17 | drawn |  |
 | `r102` | Fort Frostmoth (cell -22,17, global -174653 141764) | Solstheim, Gandrung Caverns (cell -21,18, global -169043 148884) | Fort Frostmoth to Solstheim, Gandrung Caverns ([fort_to_gandrung.awpoint](fort_to_gandrung.awpoint)) | 26 | drawn |  |
 | `r080` | Fort Frostmoth (cell -22,18, global -178778 147512) | Solstheim, Stormpfund Barrow (cell -23,18, global -183323 147520) | Fort Frostmoth to Solstheim, Stormpfund Barrow ([fort_to_solstheim.awpoint](fort_to_solstheim.awpoint)) | 10 | drawn |  |
@@ -205,6 +212,9 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
 | `r139` | Maar Gan (cell -2,12, global -9889 104271) | Maar Gan (cell -3,12, global -23002 101783) | Maar Gan to Maar Gan (alternative 2) ([maar_gan_to_maar_gan_2.awpoint](maar_gan_to_maar_gan_2.awpoint)) | 42 | drawn |  |
 | `r146` | Maar Gan (cell -2,13, global -12082 109844) | Shishi (cell -4,15, global -27369 123233) | Maar Gan to Shishi ([maar_gan_to_shishi.awpoint](maar_gan_to_shishi.awpoint)) | 14 | drawn |  |
 | `r027` | Maar Gan (cell -3,12, global -20869 100208) | Urshilaku Camp (cell -4,18, global -28894 151444) | Maar Gan to Urshilaku Camp ([maar_to_urshilaku_camp.awpoint](maar_to_urshilaku_camp.awpoint)) | 89 | drawn |  |
+| `r249` | the Balmora Guild of Mages | Caius Cosades' house | The Balmora Guild of Mages to Caius Cosades' house by the Map routes ([mages_to_caius.awpoint](mages_to_caius.awpoint)) | 41 | drawn |  |
+| `r253` | the Balmora Guild of Mages | Nalcarya of White Haven's shop | The Balmora Guild of Mages to Nalcarya of White Haven's shop by the Map routes ([mages_to_nalcarya.awpoint](mages_to_nalcarya.awpoint)) | 22 | drawn |  |
+| `r250` | the Balmora Guild of Mages | Ra'Virr's shop | The Balmora Guild of Mages to Ra'Virr's shop by the Map routes ([mages_to_ra_virr.awpoint](mages_to_ra_virr.awpoint)) | 2 | drawn |  |
 | `r196` | Molag Amur Region (cell 8,1, global 73166 10353) | Zalkin-Sul Egg Mine (cell 8,2, global 69680 19334) | Molag Amur Region to Zalkin-Sul Egg Mine ([molag_amur_to_zalkin.awpoint](molag_amur_to_zalkin.awpoint)) | 16 | drawn |  |
 | `r039` | Molag Mar (cell 12,-8, global 104655 -57542) | Molag Mar (cell 13,-8, global 107654 -61889) | Molag Mar to Molag Mar ([molag_mar_to_molag_mar.awpoint](molag_mar_to_molag_mar.awpoint)) | 9 | drawn |  |
 | `r140` | Molag Mar (cell 13,-7, global 112540 -50745) | Nchardumz (cell 15,-5, global 126383 -38157) | Molag Mar to Nchardumz ([molag_mar_to_nchardumz.awpoint](molag_mar_to_nchardumz.awpoint)) | 26 | drawn |  |
@@ -216,6 +226,7 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
 | `r003` | Fort Moonmoth, at the Balmora signpost of Fort Moonmoth (reference 363253, cell -1,-3) | Balmora, the door of the house of Caius Cosades (reference 32637, cell -2,-2) | Fort Moonmoth to Balmora using regular roads (from the macro's road points) ([moonmoth_to_balmora.awpoint](moonmoth_to_balmora.awpoint)) | 14 | drawn |  |
 | `r011` | Fort Moonmoth, its Balmora signpost (reference 363253): map vf0940, Exterior, cell -1,-3, global -7138 -18973 972 | Caius Cosades' House, its door (reference 32637): map balmora, Exterior, cell -2,-2, global -15259 -12649 565 | Fort Moonmoth to Caius Cosades' House by road (from the macro's road points) ([moonmoth_to_caius.awpoint](moonmoth_to_caius.awpoint)) | 55 | drawn |  |
 | `r152` | Moonmoth Legion Fort (cell 0,-2, global 1448 -13411) | Ghostgate (cell 0,2, global 7907 22367) | Moonmoth Legion Fort to Ghostgate ([moonmoth_to_ghostgate.awpoint](moonmoth_to_ghostgate.awpoint)) | 84 | drawn |  |
+| `r257` | Nalcarya of White Haven's shop | the silt strider of Balmora | Nalcarya of White Haven's shop to the silt strider of Balmora by the Map routes ([nalcarya_to_strider.awpoint](nalcarya_to_strider.awpoint)) | 43 | drawn |  |
 | `r141` | Nchardumz (cell 15,-6, global 125595 -43710) | Shashpilamat (cell 17,-5, global 142178 -35231) | Nchardumz to Shashpilamat ([nchardumz_to_shashpila.awpoint](nchardumz_to_shashpila.awpoint)) | 19 | drawn |  |
 | `r100` | Odai Plateau (cell -4,-4, global -30132 -29372) | Odai Plateau (cell -5,-5, global -35473 -36764) | Odai Plateau to Odai Plateau ([odai_plateau_to_odai.awpoint](odai_plateau_to_odai.awpoint)) | 11 | drawn |  |
 | `r208` | Odai Plateau (cell -5,-5, global -35457 -36823) | Odai Plateau (cell -5,-5, global -37770 -37260) | Odai Plateau to Odai Plateau (alternative 2) ([odai_plateau_to_odai_2.awpoint](odai_plateau_to_odai_2.awpoint)) | 12 | drawn |  |
@@ -230,7 +241,9 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
 | `r137` | Pelagiad (cell -1,-7, global -4763 -52719) | Pelagiad (cell 0,-7, global 1475 -56746) | Pelagiad to Pelagiad ([pelagiad_to_pelagiad.awpoint](pelagiad_to_pelagiad.awpoint)) | 18 | drawn |  |
 | `r020` | Pelagiad (cell -1,-9, global -1832 -69861) | Vivec, Hlaalu (cell 2,-11, global 17516 -85063) | Pelagiad to Vivec, Hlaalu ([pelagiad_to_vivec.awpoint](pelagiad_to_vivec.awpoint)) | 42 | drawn |  |
 | `r021` | Pelagiad (cell 0,-9, global 1361 -66729) | Vivec, Hlaalu (cell 2,-11, global 17467 -85112) | Pelagiad to Vivec, Hlaalu (alternative 2) ([pelagiad_to_vivec_2.awpoint](pelagiad_to_vivec_2.awpoint)) | 38 | drawn |  |
+| `r256` | Ra'Virr's shop | the silt strider of Balmora | Ra'Virr's shop to the silt strider of Balmora by the Map routes ([ra_virr_to_strider.awpoint](ra_virr_to_strider.awpoint)) | 22 | drawn |  |
 | `r081` | Raven Rock (cell -25,20, global -201161 170989) | Solstheim, Bloodskal Barrow (cell -26,20, global -205808 169236) | Raven Rock to Solstheim, Bloodskal Barrow ([raven_to_solstheim.awpoint](raven_to_solstheim.awpoint)) | 4 | drawn |  |
+| `r247` | The Razor Hole | the Balmora Guild of Mages | The Razor Hole to the Balmora Guild of Mages by the Map routes ([razor_hole_to_mages.awpoint](razor_hole_to_mages.awpoint)) | 10 | drawn |  |
 | `r228` | Red Mountain Region (cell 2,8, global 17243 72400) | Dagoth Ur (cell 2,8, global 17091 70888) | Red Mountain Region to Dagoth Ur ([red_mountain_to_dagoth.awpoint](red_mountain_to_dagoth.awpoint)) | 10 | drawn |  |
 | `r221` | Red Mountain Region (cell 4,11, global 36169 92747) | Assalkushalit, Shrine (cell 2,11, global 20445 93680) | Red Mountain Region to Assalkushalit, Shrine ([red_to_assalkushalit.awpoint](red_to_assalkushalit.awpoint)) | 67 | drawn |  |
 | `r229` | Red Mountain Region (cell 3,11, global 26809 94643) | Dagoth Ur (cell 2,11, global 22633 96987) | Red Mountain Region to Dagoth Ur (alternative 2) ([red_to_dagoth_ur_2.awpoint](red_to_dagoth_ur_2.awpoint)) | 29 | drawn |  |
@@ -276,12 +289,14 @@ _Generated from `tests/macros/waypoints` with AmiWind v0.0.78._
 | `r103` | Solstheim (cell -22,18, global -176718 151266) | Raven Rock (cell -25,19, global -196612 159840) | Solstheim to Raven Rock ([solstheim_to_raven.awpoint](solstheim_to_raven.awpoint)) | 12 | drawn |  |
 | `r104` | Solstheim (cell -20,20, global -158311 166069) | Solstheim, Valbrandr Barrow (cell -20,20, global -159298 167112) | Solstheim to Solstheim, Valbrandr Barrow ([solstheim_to_solstheim.awpoint](solstheim_to_solstheim.awpoint)) | 2 | drawn |  |
 | `r007` | Balmora's silt strider port (cell -3,-3, global -21325 -18170) | Caius Cosades' House in Balmora, its door (reference 32637, cell -2,-2) | Balmora Silt Strider port to Caius Cosades' House ([strider_port_to_caius.awpoint](strider_port_to_caius.awpoint)) | 31 | drawn |  |
+| `r254` | the silt strider of Balmora | Caius Cosades' house | The silt strider of Balmora to Caius Cosades' house by the Map routes ([strider_to_caius.awpoint](strider_to_caius.awpoint)) | 42 | drawn |  |
 | `r057` | Tel Vos (cell 9,13, global 78563 114274) | Nchuleft Ruin (cell 8,12, global 66296 104267) | Tel Vos to Nchuleft Ruin ([tel_to_nchuleft_ruin.awpoint](tel_to_nchuleft_ruin.awpoint)) | 42 | drawn |  |
 | `r083` | Tel Fyr (cell 14,1, global 117210 10660) | Sobitbael Camp, Mal's Yurt (cell 14,1, global 116084 9940) | Tel Fyr to Sobitbael Camp, Mal's Yurt ([tel_to_sobitbael_camp.awpoint](tel_to_sobitbael_camp.awpoint)) | 5 | drawn |  |
 | `r042` | Tel Fyr (cell 14,1, global 117544 10154) | Uvirith's Grave (cell 10,1, global 85707 11675) | Tel Fyr to Uvirith's Grave ([tel_to_uvirith_s_grave.awpoint](tel_to_uvirith_s_grave.awpoint)) | 32 | drawn |  |
 | `r073` | Tel Fyr (cell 15,1, global 124517 15947) | Wolverine Hall (cell 18,3, global 151872 29823) | Tel Fyr to Wolverine Hall ([tel_to_wolverine_hall.awpoint](tel_to_wolverine_hall.awpoint)) | 40 | drawn |  |
 | `r058` | Tel Vos (cell 9,13, global 78465 114265) | Tel Vos (cell 9,14, global 77567 116003) | Tel Vos to Tel Vos ([tel_vos_to_tel_vos.awpoint](tel_vos_to_tel_vos.awpoint)) | 5 | drawn |  |
 | `r059` | Tel Vos (cell 9,14, global 77596 114721) | Tel Vos (cell 9,14, global 77582 118049) | Tel Vos to Tel Vos (alternative 2) ([tel_vos_to_tel_vos_2.awpoint](tel_vos_to_tel_vos_2.awpoint)) | 4 | drawn |  |
+| `r252` | the Balmora Temple | the Balmora Guild of Mages | The Balmora Temple to the Balmora Guild of Mages by the Map routes ([temple_to_mages.awpoint](temple_to_mages.awpoint)) | 30 | drawn |  |
 | `r142` | Thirsk (cell -20,23, global -155899 189896) | Solstheim, Uncle Sweetshare's Workshop (cell -20,21, global -159147 174049) | Thirsk to Solstheim, Uncle Sweetshare's Workshop ([thirsk_to_solstheim.awpoint](thirsk_to_solstheim.awpoint)) | 23 | drawn |  |
 | `r026` | Tureynulal (cell 4,9, global 36402 75827) | Odrosal (cell 3,7, global 28801 61226) | Tureynulal to Odrosal ([tureynulal_to_odrosal.awpoint](tureynulal_to_odrosal.awpoint)) | 41 | drawn |  |
 | `r049` | Urshilaku Camp (cell -4,18, global -28733 151836) | Ald Redaynia (cell -4,21, global -30146 179453) | Urshilaku Camp to Ald Redaynia ([urshilaku_camp_to_ald.awpoint](urshilaku_camp_to_ald.awpoint)) | 28 | drawn |  |

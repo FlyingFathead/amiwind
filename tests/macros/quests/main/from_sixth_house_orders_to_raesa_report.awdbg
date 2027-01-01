@@ -32,6 +32,7 @@ on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_sixth_house_orders
 call quests/main/seg_walked_door_leg portroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327" r19-portroad-leg1
+call quests/main/seg_waypoint caius_to_strider "run path"
 call quests/main/seg_logged_walk_leg portroad 2 2 270749 "across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3" r19-portroad-leg2
 call quests/main/seg_ride_selvil_to_aldruhn
 call quests/main/seg_logged_run_leg buckmoth 1 3 86260 "south-east over the map borders to the gate of Buckmoth Legion Fort, reference 86260, cell -2,5" r19-buckmoth-leg1

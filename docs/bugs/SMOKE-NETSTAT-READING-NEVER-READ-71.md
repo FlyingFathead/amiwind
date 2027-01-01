@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
-| Last checked | 30 November 2026, in v0.0.70-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev7 (8 releases); the last look: first noticed, 30 November 2026. Its last fix step: shipped, v0.0.71-dev2 (0ae27fafc), 30 November 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | tools/engine_smoke.py netstat_at and netover (the gate's boot smoke and the delivery smoke) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 30 November 2026, in v0.0.70-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev7 (last seen) |
+| Persists in | fixed in v0.0.71-dev2 |
 | Severity | medium: an overflowing frame update (the old loading-screen stop and lost creatures) would pass the smoke unless the engine also printed an error line |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | Wander, idle and travel (`npc-ai`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev2 (0ae27fafc, after v0.0.71-dev1) | 2026-11-30 | gate 14793 | The smoke reads the engine's network status lines again (the frames since the last reading, the fullest frame, the frame messages not sent, the receive buffer) at Seyda Neen, Balmora and each wild stop, and judges them. |
 | shipped | the v0.0.71-dev2 build | v0.0.71-dev2 (0ae27fafc) | 2026-11-30 | the published v0.0.71-dev2 holds the fix commit, as the intake checked when the fix was recorded; the v0.0.71-dev2 and v0.0.71 release notes list it under the builder and tools changes | A delivered snapshot and the v0.0.71 release hold the fix; it stays open until a build confirms it. |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_engine_smoke.py EngineSmokeTests.test_the_engines_own_netstat_lines_are_judged on the current development line in an isolated container: passed. Asserting line: self.assertEqual(verdict(reading('seyda', 938, 65536, 0) + reading('balmora', 300, 65536, 0)), | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-30: reported in v0.0.70-dev7
 - 2026-11-30: fixed in source: a gated commit, v0.0.71-dev2 (0ae27fafc, after v0.0.71-dev1); gate 14793: The smoke reads the engine's network status lines again (the frames since the last reading, the fullest frame, the frame messages not sent, the receive buffer) at Seyda Neen, Balmora and each wild stop, and judges them.
 - 2026-11-30: shipped: the v0.0.71-dev2 build, v0.0.71-dev2 (0ae27fafc); the published v0.0.71-dev2 holds the fix commit, as the intake checked when the fix was recorded; the v0.0.71-dev2 and v0.0.71 release notes list it under the builder and tools changes: A delivered snapshot and the v0.0.71 release hold the fix; it stays open until a build confirms it.
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_engine_smoke.py EngineSmokeTests.test_the_engines_own_netstat_lines_are_judged on the current development line in an isolated container: passed. Asserting line: self.assertEqual(verdict(reading('seyda', 938, 65536, 0) + reading('balmora', 300, 65536, 0)),: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

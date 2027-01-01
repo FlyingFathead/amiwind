@@ -396,7 +396,7 @@ static void start(int version,int bench,int fps) {
     hw.intro=!bench;
     hw.started=realtime+(hw.intro?AW_HALLOWEEN_BOX_SECONDS:0);hw.last=realtime;
     hw.photo_ui=Cvar_VariableValue("aw_photomode_ui");Cvar_SetValue("aw_photomode_ui",0);
-    /* photo mode for the clean screen, but the game's own fog of this spot kept (photo mode's aw_photomode_nofog
+    /* photo mode for the clean screen, but the game's own fog of this spot kept (photo mode's aw_photomode_nofog 1
      * would switch it off) */
     {float fog=Cvar_VariableValue("aw_fog");
      hw.photo=0;if(!AW_PhotoModeActive()){AW_PhotoModeSetQuiet(1);hw.photo=1;}

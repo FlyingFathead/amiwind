@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.75 |
-| Last checked | 23 December 2026, in v0.0.76-dev2, in play, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 23 December 2026, in v0.0.76-dev2, in play, the fault not seen (time not recorded). |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.76-dev2, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.76-dev2 (84e7854), 1 January 2027. |
 | Filed | By a worker, on 22 December 2026 at 00:28 UTC, in v0.0.75 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (00d3fbb) |
 | Where | The script interpreter when a save is loaded; shown by the Ring of Azura in Dagoth Ur, Facility Cavern after the ending; reproduced by the automated run of the macro mechanics/mwscript-functions/ring_of_azura_reload_kept (tests/macros/mechanics/mwscript-functions/ring_of_azura_reload_kept.session, the step at line 1; page docs/MACROS.md) |
 | Map | `ri71c3339d8b` (interior, the base game) |
 | Coordinates | global 4039.3 5281.6 14279.2; local 1009.75 1320.5 3569.75; facing E 090, tilt P:35; cell Dagoth Ur, Facility Cavern; Red Mountain Region; from a session report |
 | First noticed | 22 December 2026, in v0.0.75 |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.75 (last seen) |
+| Persists in | fixed in v0.0.76-dev2 |
 | Severity | medium: The ending's ring vanishes when the player saves and reloads in the cavern before taking it; every script with a cell-change branch runs that branch again after each load. |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | MWScript functions (`mwscript-functions`) |
@@ -35,11 +35,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed in play | a session | v0.0.76-dev2 (84e7854) | 2026-12-23 | the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast: the Ring of Azura in Dagoth Ur, Facility Cavern (interior 293, local 1031 1319 3567, facing 270, tilt 28) before a save, after the load and after a cell change | the ring stays where it lies after the load and after the cell change; its script does not disable it again (getdisabled false; stills before the save and after the load) |
+| confirmed in play | a play run | v0.0.76-dev2 (84e7854) | 2027-01-01 | the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast, its two console checks read apart: after a save and load, and after a real cell change | two cases. After the save and load the ring's script reads getdisabled 0 (9 of 9 checks). After a real cell change, which is expected to disable the ring, getdisabled reads 1 and reads 1 again (14 of 14 checks). This replaces the wording of the earlier step, which gave both cases as not disabled |
+| shipped | a release build | v0.0.76-dev2 (00d3fbb05) | 2027-01-01 | the build's commit holds the commit the recorded check ran on (84e7854, in its git history) | The delivered build contains the repair. The recorded play session confirms it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.75
 - 2026-12-23: confirmed in play: a session, v0.0.76-dev2 (84e7854); the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast: the Ring of Azura in Dagoth Ur, Facility Cavern (interior 293, local 1031 1319 3567, facing 270, tilt 28) before a save, after the load and after a cell change: the ring stays where it lies after the load and after the cell change; its script does not disable it again (getdisabled false; stills before the save and after the load)
+- 2027-01-01: confirmed in play: a play run, v0.0.76-dev2 (84e7854); the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast, its two console checks read apart: after a save and load, and after a real cell change: two cases. After the save and load the ring's script reads getdisabled 0 (9 of 9 checks). After a real cell change, which is expected to disable the ring, getdisabled reads 1 and reads 1 again (14 of 14 checks). This replaces the wording ...
+- 2027-01-01: shipped: a release build, v0.0.76-dev2 (00d3fbb05); the build's commit holds the commit the recorded check ran on (84e7854, in its git history): The delivered build contains the repair.
 
 <!-- END GENERATED TIMELINE -->
 

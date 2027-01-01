@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.67-dev1 at 2026-11-17 22:21 +0200: Seen again in a gate of the v0.0.67 line while other gates shared the machine (test_longest_first, the only test of its module to fail); the same module passes when run alone on the same tree.
 - Reported with v0.0.68-dev8 at 2026-11-23 01:46 +0200: Failed once more in a gate run while another gate, an emulator session and an indexer shared the machine; the module passed five times out of five when run alone right after.
@@ -15,18 +15,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 12 December 2026 21:08 UTC, in v0.0.73-dev6, a report |
-| Status reason | Not seen or checked since v0.0.73-dev6 (5 releases); the last look: a sighting, 12 December 2026. Its last fix step: shipped, v0.0.74-dev4 (7b698c2c0, build 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2), 15 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | tests/test_pool_queue_refill.py QueueRefill.test_longest_first |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 14 November 2026, in v0.0.66-dev3 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev3 (last seen) |
+| Persists in | fixed in v0.0.74-dev4 |
 | Severity | low: a test that fails under machine load costs a gate run; the pool itself is not shown wrong |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -46,6 +46,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev4 (7b698c2c0, gate 18023) | 2026-12-15 | test_pool_queue_refill in gate 18023 | the same test as TEST-POOL-QUEUE-REFILL-TIMING-64, repaired by the same change: the order is judged at the submission |
 | shipped | the v0.0.74-dev4 snapshot build | v0.0.74-dev4 (7b698c2c0, build 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2) | 2026-12-15 10:36 +0200 | the delivered build's commit 7b698c2c0 holds the fix commit 7b698c2c0 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_pool_queue_refill.py QueueRefill.test_longest_first on the current development line in an isolated container: passed. Asserting line: self.assertEqual(submitted, sorted(range(12), key=lambda i: -costs[i])) | the named test checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -57,6 +58,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-23 01:46 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Failed once more in a gate run while another gate, an emulator session and an indexer shared the machine; the module passed five times out of five when run alone right after. |
 | 2026-11-28 22:35 +0200 | v0.0.70-dev1 | seen again | - | - | - | - | - | Seen again in a v0.0.70 gate while other checks shared the machine. |
 | 2026-12-12 23:08 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | The pool test of longest-first ordering failed again in a gate run while two other gates and a source copy shared the machine. |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -67,13 +69,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-12 23:08 +0200: seen again in v0.0.73-dev6: The pool test of longest-first ordering failed again in a gate run while two other gates and a source copy shared the machine.
 - 2026-12-15: fixed in source: a gated commit, v0.0.74-dev4 (7b698c2c0, gate 18023); test_pool_queue_refill in gate 18023: the same test as TEST-POOL-QUEUE-REFILL-TIMING-64, repaired by the same change: the order is judged at the submission
 - 2026-12-15 10:36 +0200: shipped: the v0.0.74-dev4 snapshot build, v0.0.74-dev4 (7b698c2c0, build 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2); the delivered build's commit 7b698c2c0 holds the fix commit 7b698c2c0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_pool_queue_refill.py QueueRefill.test_longest_first on the current development line in an isolated container: passed. Asserting line: self.assertEqual(submitted, sorted(range(12), key=lambda i: -costs[i])): the named test checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

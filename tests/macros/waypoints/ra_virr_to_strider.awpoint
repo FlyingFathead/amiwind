@@ -1,0 +1,32 @@
+AWPOINT 1
+TITLE Ra'Virr's shop to the silt strider of Balmora by the Map routes
+# from: Ra'Virr's shop
+# to: the silt strider of Balmora
+# drawn by: the saved routes of the Map page that passed their walk in the game, joined by tools/route_network.py
+# pieces: r252 11-2, r010 9-1
+# Each piece was walked whole in the game as its own route; the joined walk counts once it is walked itself.
+# heights: on a bridge, a stair or a platform its walking surface, else as drawn on the Map.
+EXTERIOR
+FOLLOWGROUND on
+-22507 -15038 504
+-22559 -15542 504
+-22699 -15671 504
+-22920 -15631 504
+-23309 -15728 504
+-23473 -16107 504
+-23427 -16316 504
+-23125 -16770 494
+-22989 -16974 489
+-22831 -17155 455
+-22514 -17224 444
+-22491 -17234 444
+-22269 -17162 471
+-21901 -17157 480
+-21849 -17156 481
+-21570 -17152 488
+-21579 -17345 626
+-21565 -17572 838
+-21531 -17774 864
+-21391 -17846 864
+-21358 -17992 973
+-21382 -18156 1085

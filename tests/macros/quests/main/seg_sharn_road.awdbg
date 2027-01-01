@@ -1,0 +1,71 @@
+#% macro 1
+#% what: The road from Caius Cosades' house to Sharn gra-Muzgob in the Balmora Mages Guild, walked: his door, the library's road across Balmora, the guild's street door, down to her
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 ref 57327 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -350.0 -433.7 160.8 global -21879.8 -14022.9 643.3 ref 41147 object "hlaalu_loaddoor_ 02"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% expect: map bmmages; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: stage mages of the rung sharn_orders to sharn_errand, up to v0.0.78 the first part
+# of quests/main/seg_sharn_errand.
+# The road is walked, three legs and no teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): leg 1 uses the door
+# out of Caius's house (FRMR 57327, to the exterior at -15263 -12790 541, cell -2,-2); leg 2 walks across Balmora by the
+# library's road caius_to_mages (since v0.0.79: joined out of Map routes that passed their walk, over the bridge and
+# west up to the guild; up to v0.0.78 the way was the walk's own, GOTO-PARTIAL-WAY-BEATS-GRID-79), then to the
+# Mages Guild's street door (FRMR 41147 at -21879.8 -14022.9 643.3, cell -3,-2, to the guild at -506 -239 -128) and uses
+# it; leg 3 walks down the guild's path grid to Sharn (Morrowind.esm PGRD, 14 points, 3496 units; she stands at 488
+# -1676 -727). Each door leg ends by its scene (INTERACT-DOOR-WINDOW-LONG-FRAME-74). A leg the walk cannot finish ends
+# with its reason and is tried again, a fight on the way fought first, up to four tries; after its last try the run
+# stops there, never a teleport.
+# Someone may stop the player to talk on the way (since v0.0.79: the 14 Sleepers in the towns, at night from Hasphat's
+# favor on, sleeperScript's ForceGreeting within 150 units; seen in Balmora). The walk ends there, "interrupted", so the
+# next try says Goodbye first, as a player clicks it, and walks on.
+echo ladder mages: leg 1 of 3, the door out of the house of Caius Cosades, reference 57327
+until map balmora tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 57327 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+echo ladder mages: leg 2 of 3, the street door of the Balmora Mages Guild, reference 41147, cell -3,-2
+call quests/main/seg_waypoint caius_to_mages "run path"
+until map bmmages tries 4
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+end
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 41147 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map bmmages timeout 300
+echo ladder mages: leg 3 of 3, Sharn gra-Muzgob in the Balmora Mages Guild, reference 67617
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 67617 walk path
+waitfor line "goto: done" timeout 600
+end
+assert health > 0

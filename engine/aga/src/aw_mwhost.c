@@ -1094,8 +1094,11 @@ static void object_activate(uint32_t reference){
          * census clerk's CharGenClassNPC passes his use on this way; CENSUS-INTRO-SCRIPTS-62). Other objects' own
          * use: not yet */
         int n=entity_of_reference(reference);edict_t *e=edict_of(n);
-        /* CONTAINER-SCRIPT-ACTIVATE-67: a dead actor's own use is the search of its body (aw_corpse.c), never a talk */
-        if(e && !e->free && !strcmp(pr_strings+e->v.classname,"aw_npc") && !AW_CorpseActivate(e,reference)){
+        /* CONTAINER-SCRIPT-ACTIVATE-67: a dead actor's own use is the search of its body (aw_corpse.c), never a talk. Asked
+         * before the kind of actor: a body the game data places dead is an aw_corpse and a creature's an aw_creature, and
+         * neither opened before (SCRIPTED-PLACED-BODY-NOT-SEARCHED-79: the dead tax collector by Seyda Neen, whose
+         * processusScript takes the use, writes the journal and passes it on) */
+        if(e && !e->free && !AW_CorpseActivate(e,reference) && !strcmp(pr_strings+e->v.classname,"aw_npc")){
             if(aw_event_dialogue)AW_DialWindowOpenedBy("a script's Activate");   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 */
             AW_DialWindowTalkTo(e);
             if(aw_event_dialogue)AW_DialWindowOpenedBy(NULL);

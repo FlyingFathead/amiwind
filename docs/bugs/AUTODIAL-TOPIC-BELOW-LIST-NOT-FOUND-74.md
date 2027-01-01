@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
-| Last checked | 15 December 2026, in v0.0.74-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev5 (4 releases); the last look: first noticed, 15 December 2026. Its last fix step: shipped, v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff), 16 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 15 December 2026 at 17:02 UTC, in v0.0.74-dev5 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | The debug console's scripted conversation command, with a speaker whose topic list is longer than the window (Caius Cosades in his house in Balmora) |
 | Map | `bmcaius` (interior, the base game) |
 | Coordinates | local -1 -17 34; facing S 194, tilt P:14; cell Balmora, Caius Cosades' House; from a session report |
@@ -16,7 +16,7 @@
 | First noticed | 15 December 2026, in v0.0.74-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev5 (last seen) |
+| Persists in | fixed in v0.0.74-dev6 |
 | Severity | medium: automated quest runs stop at any speaker with a long topic list; play by hand is not affected |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -38,12 +38,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev6 (af5c9b6af) | 2026-12-15 | the guided topic step scrolls the topic list until the row is drawn; its native test with a list longer than the window | a topic offered but sorted below the drawn rows was not a target, so the step stopped at once |
 | shipped | the v0.0.74-dev6 snapshot build | v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff) | 2026-12-16 00:53 +0200 | the delivered build's commit 3be10ff50 holds the fix commit af5c9b6af (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_autodialogue.py Rules.test_words_steps_failures_explore_branch_talk_and_lines and the catalogue case on the current development line in an isolated container: 2 cases, all passed | the first case compiles and runs the engine's autodial checks; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-15: reported in v0.0.74-dev5
 - 2026-12-15: fixed in source: a gated commit, v0.0.74-dev6 (af5c9b6af); the guided topic step scrolls the topic list until the row is drawn; its native test with a list longer than the window: a topic offered but sorted below the drawn rows was not a target, so the step stopped at once
 - 2026-12-16 00:53 +0200: shipped: the v0.0.74-dev6 snapshot build, v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff); the delivered build's commit 3be10ff50 holds the fix commit af5c9b6af (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_autodialogue.py Rules.test_words_steps_failures_explore_branch_talk_and_lines and the catalogue case on the current development line in an isolated container: 2 cases, all passed: the first case compiles and runs the engine's autodial checks; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

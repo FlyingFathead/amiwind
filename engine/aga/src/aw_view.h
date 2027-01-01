@@ -164,14 +164,26 @@ enum {AW_DEATH_LOAD, AW_DEATH_MENU, AW_DEATH_RETRY, AW_DEATH_CHOICES};
 typedef struct {
     int stage;
     float time, fall;     /* seconds since death; the death animation's length */
+    float pause, lying, late;   /* the seconds the body lies before the question; those it has lain; those it is late */
+    int lain;             /* the body lies */
     int choice[AW_DEATH_CHOICES], count, selection;
 } aw_death_t;
-/* fall: the death animation's length. retry: the quick retry is offered. saved: a save exists.
+/* The player's body as it is drawn: none plays the death (the first-person death view, no body in the image, no death
+ * animation: its length counts alone), it falls, it lies. */
+enum {AW_DEATH_BODY_NONE, AW_DEATH_BODY_FALLS, AW_DEATH_BODY_LIES};
+#define AW_DEATH_LATE 2.0f   /* the most a body that falls holds the question back past its animation's length */
+/* fall: the death animation's length; pause: the seconds the body lies there before the question (aw_death_pause). retry:
+ * the quick retry is offered. saved: a save exists.
  * OpenMW askLoadRecent: with no save and no retry the game goes straight to the main menu. */
-void AW_DeathBegin(aw_death_t *d,float fall,int retry,int saved);
-/* Advance; returns the stage. The prompt appears when the death animation has finished
- * (actors.cpp Result_DeathAnimJustFinished -> askLoadRecent). */
-int AW_DeathStep(aw_death_t *d,float dt);
+void AW_DeathBegin(aw_death_t *d,float fall,float pause,int retry,int saved);
+/* DEATH-VIEW-FULL-SCREEN-79: the death camera's pitch T seconds into a fall of FALL seconds: from FROM (the player's own
+ * at the death) to TO (down at the body where it lies), eased at both ends; TO once the fall has run. */
+float AW_DeathPitch(float from,float to,float t,float fall);
+/* Advance by DT with the body as BODY says (AW_DEATH_BODY_...) in this frame's picture; returns the stage. The prompt
+ * appears when the death animation has finished (actors.cpp Result_DeathAnimJustFinished -> askLoadRecent) and the pause
+ * after it: the body's own animation, not a clock beside it, which ran ahead of it by a frame when the frames' lengths
+ * changed (DEATH-VIEW-FULL-SCREEN-79). */
+int AW_DeathStep(aw_death_t *d,float dt,int body);
 /* A key on the prompt: 1 left, 2 right, 3 accept, 4 yes, 5 no. Returns the chosen choice or -1. */
 int AW_DeathKey(aw_death_t *d,int key);
 void AW_DeathEnd(aw_death_t *d);
@@ -191,8 +203,9 @@ void AW_ViewInput(int key,int down);/* every key event: the idle clock, Toggle P
 int AW_ViewKey(int key);            /* the death prompt's keys; 1 = used */
 void AW_ViewDraw(void);             /* the death prompt */
 int AW_ViewThirdPerson(void);       /* hands and torch model hidden */
-int AW_ViewVanityFullscreen(void);   /* the vanity orbit draws the full-screen view, no HUD (aw_vanity_fullview) */
+int AW_ViewVanityFullscreen(void);   /* the vanity orbit (aw_vanity_fullview) and the death camera: full screen, no HUD */
 int AW_DeathLocked(void);           /* the player is dead: no talk, activate, attack or movement */
+int AW_DeathFalling(void);          /* he is dead and his body has not lain there for its pause yet: no box over it */
 void AW_ViewSceneSpawn(void);       /* a new map: the death scene ends */
 /* dbg cam orbit (aw_cam.c): around EDICT (0: the point) at FOCAL, RATE degrees a second; PHOTO: no HUD; DISTANCE > 0:
  * the camera that far from FOCAL (the gallery's turn framing its model), 0: as far as the view stands */

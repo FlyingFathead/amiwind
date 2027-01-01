@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
-| Last checked | 29 November 2026, in v0.0.70-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev6 (8 releases); the last look: first noticed, 29 November 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 30 November 2026, time not recorded, in v0.0.70 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | builder: the stage record check (tools/build_cache.py) against the build's progress file (build-progress.json, written through a temporary file at the top of the run folder) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 29 November 2026, in v0.0.70-dev6 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev6 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | medium: the stage counts as an unexpected rebuild for every later build that reuses the run, and the developer check refuses such a build until another reuse source is named; it happens at random, by timing |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6) | 2026-12-06 | gate 16600 | The build progress file and its temporary copy count as the builder's own run files, so a stage record that lists them is no longer refused for reuse. |
 | shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit 5c3b3079 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_build_cache.py ReuseTests.test_the_builders_own_run_entries_are_run_private on the current development line in an isolated container: passed. Asserting line: self.assertIn(entry, build_cache.RUN_PRIVATE) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev6
 - 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6); gate 16600: The build progress file and its temporary copy count as the builder's own run files, so a stage record that lists them is no longer refused for reuse.
 - 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit 5c3b3079 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_build_cache.py ReuseTests.test_the_builders_own_run_entries_are_run_private on the current development line in an isolated container: passed. Asserting line: self.assertIn(entry, build_cache.RUN_PRIVATE): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

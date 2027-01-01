@@ -7646,6 +7646,22 @@ REFUSED = re.compile(r'^dbgscript (?P<name>\S+) refused: (?P<why>.*)$')
 HANDLER = re.compile(r'^batch (?P<batch>\S+) event (?P<event>[a-z]+): handler (?P<handler>\S+)')
 MARK = re.compile(r'^(?:try \d+/\d+: )?echo ladder (?P<stage>[a-z]+):\s*(?P<what>.*)$')
 LEG = re.compile(r'\bleg (?P<n>\d+) of (?P<of>\d+)\b')
+
+
+def road_leg(stage):
+    """(n, of) of the leg a road of the library (quests/main/seg_waypoint) opens in STAGE, or None: the leg before it is
+    over (the map behind its door waited for or asserted) and is not the stage's last. Since v0.0.79 the callers of a
+    segment walk its road before the segment says its leg (ROUTE-PIECES-NETWORK-77)."""
+    if not stage.legs:
+        return None
+    n, what, _, steps = stage.legs[-1]
+    m = LEG.search(what)
+    if not m or n >= int(m.group('of')) or not any(
+            s.state == 'completed' and s.text.startswith(('waitfor map ', 'assert map ')) for s in steps):
+        return None
+    return n + 1, int(m.group('of'))
+
+
 IX_DONE = re.compile(r'^(?P<verb>goto|interact): done: (?P<outcome>failed: (?:not found|missing reference|not reached|'
                      r'no route|blocked|out of reach|refused|interrupted|nothing happened)|[a-z ]+?): (?P<rest>.*)$')
 AD_OPEN = re.compile(r'^Autodialogue: conversation open \((?P<who>.*)\), generation \d+$')
@@ -8032,6 +8048,7 @@ class Stage:
         self.lines = []       # (line number, text) of every line in the stage, step lines included
         self.steps = []       # its main steps
         self.legs = []        # road: [n, marker, lines, steps]
+        self.opened = False   # the last leg was opened by its road (road_leg), its own words not said yet
 
     def secs(self):
         return sum(s.secs for s in self.steps)
@@ -8086,7 +8103,22 @@ def read_run(lines, quest=None):
                     stage.what = mk.group('what')
                 lg = LEG.search(mk.group('what'))
                 if stage.id in roads and lg:
-                    stage.legs.append([int(lg.group('n')), mk.group('what'), [], []])
+                    if stage.opened and stage.legs[-1][0] == int(lg.group('n')):
+                        stage.legs[-1][1] = mk.group('what')     # the leg its road opened
+                    else:
+                        stage.legs.append([int(lg.group('n')), mk.group('what'), [], []])
+                    stage.opened = False
+            elif stage and s.state == 'completed' and not s.handler and s.text.startswith('dbg goto waypoint ') \
+                    and not stage.opened:
+                nxt = road_leg(stage)
+                if nxt:       # with the lines the walk printed before its step's line, after the last leg's last step
+                    before = stage.legs[-1]
+                    over = before[3][-1].no
+                    own = [x for x in before[2] if x[0] > over]
+                    before[2] = [x for x in before[2] if x[0] <= over]
+                    stage.legs.append([nxt[0], 'leg %d of %d, the road %s of the library' % (
+                        nxt + (s.text.split()[3],)), own, []])
+                    stage.opened = True
         if stage is None:   # the steps before the first marker (the handlers' "on" lines) belong to the start
             stage = Stage('start', '', no)
             run['stages'].append(stage)

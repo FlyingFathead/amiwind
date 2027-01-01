@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
-| Last checked | 14 December 2026, in v0.0.74-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev2 (4 releases); the last look: first noticed, 14 December 2026. Its last fix step: shipped, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c), 15 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 14 December 2026 at 20:25 UTC, in v0.0.74-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the debug script executor: waitfor line after a command that starts a new game or loads a map |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 14 December 2026, in v0.0.74-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev2 (last seen) |
+| Persists in | fixed in v0.0.74-dev3 |
 | Severity | medium: Automated quest runs stop at their first step; play itself is not affected. |
 | Family | Debug commands and remote control (`debug-commands`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev3 line (e39fa098b, branch v0.0.74-questrun 83fb54659) | 2026-12-15 | gate 18006; the executor's native test part 10 replays the run's own console lines (the reply, then 2102 bytes of place-load lines) and fails 5 checks on the old code | a line condition is now matched as each line is printed, with no fixed console window, so a reply printed before a long place load is still found by the next step's wait |
 | shipped | the v0.0.74-dev3 snapshot build | v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c) | 2026-12-15 04:33 +0200 | the delivered build's commit d3b490c4d holds the fix commits e39fa098b, 83fb54659 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_exec.py ExecutorWiringTests.test_every_printed_line_reaches_the_line_conditions on the current development line in an isolated container: passed. The case checks in the engine source that every printed console line reaches the wait conditions of a debug script, the lines printed during a load too. It is a check of the debug script runner. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.74-dev2
 - 2026-12-15: fixed in source: a gated commit, v0.0.74-dev3 line (e39fa098b, branch v0.0.74-questrun 83fb54659); gate 18006; the executor's native test part 10 replays the run's own console lines (the reply, then 2102 bytes of place-load lines) and fails 5 checks on the old code: a line condition is now matched as each line is printed, with no fixed console window, so a reply printed before a long place load is still found by the next step's wait
 - 2026-12-15 04:33 +0200: shipped: the v0.0.74-dev3 snapshot build, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c); the delivered build's commit d3b490c4d holds the fix commits e39fa098b, 83fb54659 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_exec.py ExecutorWiringTests.test_every_printed_line_reaches_the_line_conditions on the current development line in an isolated container: passed. The case checks in the engine source that every printed console line reaches the wait conditions of a debug script, the lines printed during a load too. It is a check of the debug script runner.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -95,6 +97,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
+- [DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79](DBG-FIGHT-AIMS-FROM-FILM-CAMERA-79.md): With the fight camera on, the automated fight does not strike, because it takes its aim from the camera's place
 - [DBG-FIGHT-FISTS-WEAPON-CARRIED-76](DBG-FIGHT-FISTS-WEAPON-CARRIED-76.md): The automated fight swings bare fists while the character carries a weapon, so a rat on the road from Seyda Neen wins
 - [DBG-GOTO-AVOIDS-DISABLED-ACTOR-75](DBG-GOTO-AVOIDS-DISABLED-ACTOR-75.md): dbg goto steps aside round a creature that a console Disable took out of the world
 - [DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75](DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75.md): dbg goto walk path from the centre of Seyda Neen to the Census and Excise Office's pier-side door ends on the town's path grid short of it, and the straight walk from there stops against the building
@@ -149,6 +152,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79](FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79.md): The automated fight waits behind its shield although the block is automatic
+- [FIGHT-WAITS-BLOCK-WITH-FISTS-79](FIGHT-WAITS-BLOCK-WITH-FISTS-79.md): With manual blocking on, the automated fighter with bare hands and a shield can wait for a block that never comes
 - [FIGHT-WALKS-AT-ARCHER-79](FIGHT-WALKS-AT-ARCHER-79.md): The automated fight walks at an archer and is shot before it comes within reach
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
 - [FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74](FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74.md): The automatic fight command never swings while a dead body lies in its crosshair in front of its target

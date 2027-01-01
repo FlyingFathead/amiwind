@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev9 (3 releases); the last look: first noticed, 20 December 2026. Its last fix step: shipped, v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb), 20 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a worker, on 20 December 2026 at 11:32 UTC, in v0.0.75-dev9 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | Place rows of the main quest macros (rungs 30 and 32 to 38) and the ladder tests' place table: 48 rows in maps vf0747, vf0801, vf0822, vf0894, vf0977, vf0978, vf1050, vf1051, vf2419, vf2420; reproduced by the automated run of the macro quests/main/from_milo_freed_to_holamayan (tests/macros/quests/main/from_milo_freed_to_holamayan.awdbg, the step at line 11; page docs/macros/quest-main.md); macro quests/main/from_prophecies_to_ebonheart_back (tests/macros/quests/main/from_prophecies_to_ebonheart_back.awdbg, the step at line 15; page docs/macros/quest-main.md); macro quests/main/from_ebonheart_back_to_prophecies_told (tests/macros/quests/main/from_ebonheart_back_to_prophecies_told.awdbg, the step at line 17; page docs/macros/quest-main.md); macro quests/main/from_prophecies_told_to_kogoruhn_orders (tests/macros/quests/main/from_prophecies_told_to_kogoruhn_orders.awdbg, the step at line 12; page docs/macros/quest-main.md); macro quests/main/from_kogoruhn_orders_to_kogoruhn_cup (tests/macros/quests/main/from_kogoruhn_orders_to_kogoruhn_cup.awdbg, the step at line 14; page docs/macros/quest-main.md); macro quests/main/from_kogoruhn_cup_to_kogoruhn_key (tests/macros/quests/main/from_kogoruhn_cup_to_kogoruhn_key.awdbg, the step at line 11; page docs/macros/quest-main.md); macro quests/main/from_kogoruhn_shield_to_cavern_orders (tests/macros/quests/main/from_kogoruhn_shield_to_cavern_orders.awdbg, the step at line 17; page docs/macros/quest-main.md) |
 | Map | `vf0747` (exterior, the base game; map file `tests/macros/quests/main/from_kogoruhn_shield_to_cavern_orders.awdbg`) |
 | Coordinates | not recorded |
 | First noticed | 20 December 2026, in v0.0.75-dev9 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev9 (last seen) |
+| Persists in | fixed in v0.0.75-dev11 |
 | Severity | low: The rows place session cameras and the library pages at the wrong spot or height; no macro step reads them, so no run goes elsewhere. |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.75-dev11 (12ee38fd5, line head d07f6244) | 2026-12-20 | test_quest_ladder MapOriginTests (every exterior place row of the ladder and the macro library gives its map's one origin at a cell or half-cell centre, height 0, inside the 1920 coverage; no exception list) fails on the parent, passes on 12ee38fd5; gate 18139 passed (13056 tests) | the 48 place rows in 10 maps are counted from the master's reference positions and the map origins of the image's region directory |
 | shipped | the v0.0.75-dev11 snapshot build | v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb) | 2026-12-20 21:09 +0200 | the delivered build's commit df0e3eb15 holds the fix commits 12ee38fd5, d07f6244 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_quest_ladder_telvanni.py MapOriginTests.test_every_vf_map_row_counts_its_local_from_the_maps_one_origin on the current development line in an isolated container: passed. Asserting line: self.assertGreater(len([r for r in rows if r[0] == 'vf2251']), 30) | the named test checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-20: reported in v0.0.75-dev9
 - 2026-12-20: fixed in source: a gated commit, v0.0.75-dev11 (12ee38fd5, line head d07f6244); test_quest_ladder MapOriginTests (every exterior place row of the ladder and the macro library gives its map's one origin at a cell or half-cell centre, height 0, inside the 1920 coverage; no exception list) fails on the parent, passes on 12ee38fd5; gate 18139 passed (13056 tests): the 48 place rows in 10 maps are counted from the master's reference positions and the map origins of the image's region directory
 - 2026-12-20 21:09 +0200: shipped: the v0.0.75-dev11 snapshot build, v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb); the delivered build's commit df0e3eb15 holds the fix commits 12ee38fd5, d07f6244 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_quest_ladder_telvanni.py MapOriginTests.test_every_vf_map_row_counts_its_local_from_the_maps_one_origin on the current development line in an isolated container: passed. Asserting line: self.assertGreater(len([r for r in rows if r[0] == 'vf2251']), 30): the named test checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -61,7 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [PLACE-ROWS-VIVEC-CELL-FRAME-75](PLACE-ROWS-VIVEC-CELL-FRAME-75.md) (open): Six exterior place rows on Vivec's map give their local position in the cell's own frame instead of the map's. Why: both are exterior place rows whose local is not counted from their map's origin: the vf maps there, Vivec's map here
+- Possibly related: [PLACE-ROWS-VIVEC-CELL-FRAME-75](PLACE-ROWS-VIVEC-CELL-FRAME-75.md) (fixed in v0.0.75-dev12): Six exterior place rows on Vivec's map give their local position in the cell's own frame instead of the map's. Why: both are exterior place rows whose local is not counted from their map's origin: the vf maps there, Vivec's map here
 
 ## Bugs in the same category
 

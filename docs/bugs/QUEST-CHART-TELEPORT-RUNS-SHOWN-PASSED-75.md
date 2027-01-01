@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 21 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev2 (3 releases); the last look: first noticed, 21 December 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 21 December 2026 at 04:42 UTC, in v0.0.75-dev11 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the macro library's quest chart and its tries ledger; reproduced by the automated run of the macro quests/main/from_corprus_orders_to_divayth_fyr (tests/macros/quests/main/from_corprus_orders_to_divayth_fyr.awdbg, the step at line 6; page docs/macros/quest-main.md#rung-24); macro quests/main/from_corprus_cured_to_caius_recalled (tests/macros/quests/main/from_corprus_cured_to_caius_recalled.awdbg, the step at line 6; page docs/macros/quest-main.md#rung-27) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 21 December 2026, in v0.0.75-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev2 (last seen) |
+| Persists in | fixed in v0.0.75-dev12 |
 | Severity | high: the chart and the pages drawn from it claim parts of the main quest were played through when a teleport stood in for the walk |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.75-dev12 (5ac036c4) | 2026-12-21 | gate 18146 | The quest chart judges every stored run by today's rule, so a run that crossed by teleport is no longer shown as walked (commit dbbb67fd7). |
 | shipped | the v0.0.75-dev12 snapshot build | v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b) | 2026-12-21 15:53 +0200 | the delivered build's commit 193c24b3d holds the fix commit 5ac036c4 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_macro_tries.py StoredRunsByTodaysRuleTests.test_the_dev2_rungs_that_teleported_their_road_are_no_played_pass on the current development line in an isolated container: passed. Asserting line: self.assertFalse(ml.played_pass(row)) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-21: reported in v0.0.75-dev2
 - 2026-12-21: fixed in source: a gated commit, v0.0.75-dev12 (5ac036c4); gate 18146: The quest chart judges every stored run by today's rule, so a run that crossed by teleport is no longer shown as walked (commit dbbb67fd7).
 - 2026-12-21 15:53 +0200: shipped: the v0.0.75-dev12 snapshot build, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b); the delivered build's commit 193c24b3d holds the fix commit 5ac036c4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_macro_tries.py StoredRunsByTodaysRuleTests.test_the_dev2_rungs_that_teleported_their_road_are_no_played_pass on the current development line in an isolated container: passed. Asserting line: self.assertFalse(ml.played_pass(row)): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

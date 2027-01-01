@@ -19,6 +19,7 @@ int AW_LoadingScreen(void){return loading_screen;}
 int AW_PhotoModeActive(void){return photo;}
 int AW_PlayerInCombat(void){return combat;}
 double AW_SpeechRemaining(void){return 0;}
+void (*aw_view_restored)(float *angles);   /* cl_parse.c: the view after a load */
 void AW_UISubtitle(const char *a,const char *b,double t){fprintf(stderr,"%s\n",b);assert(0);}
 /* SAVE-AUTOSAVE-REGRESSED-67: the console's lines kept, so dbg save status can be read back */
 static char said[8192];

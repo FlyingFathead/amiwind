@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (6 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 4 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | every full build's world object census, outdoor lava pools |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev2 |
 | Severity | medium: a wrong report sends work after things that are already in the game |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Feature | Water and lava (`water-lava`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev3 (4a0124ae, after v0.0.72-dev2) | 2026-12-04 | gate 15240 | The world object count reads the ground's lava liquid route: the 349 outdoor lava pools in 27 cells are counted in the build, checked by cell against the world stores' own lava count; outdoor effect objects kept in the emitter tables are named so |
 | shipped | the v0.0.72-dev2 snapshot build | v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | 2026-12-04 15:39 +0200 | the delivered build's commit 15f8132db holds the fix commit 4a0124ae (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_world_parity.py JudgeTests.test_the_outdoor_lava_pools_are_the_grounds_liquid on the current development line in an isolated container: passed. The case checks that the world census judges the outdoor lava pools by the liquid carved into the ground, and reports one as missing only when no frame carves it. It is a tool check: the fault was in the census report. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (4a0124ae, after v0.0.72-dev2); gate 15240: The world object count reads the ground's lava liquid route: the 349 outdoor lava pools in 27 cells are counted in the build, checked by cell against the world stores' own lava count; outdoor effect objects kept in the emitter tables are ...
 - 2026-12-04 15:39 +0200: shipped: the v0.0.72-dev2 snapshot build, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132); the delivered build's commit 15f8132db holds the fix commit 4a0124ae (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_world_parity.py JudgeTests.test_the_outdoor_lava_pools_are_the_grounds_liquid on the current development line in an isolated container: passed. The case checks that the world census judges the outdoor lava pools by the liquid carved into the ground, and reports one as missing only when no frame carves it. It is a tool check: the fault was in the census report.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

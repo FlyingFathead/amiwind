@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 30 December 2026, in v0.0.78-dev4 |
-| Last checked | 30 December 2026, in v0.0.78-dev4, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a), 31 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 30 December 2026 at 20:06 UTC, in v0.0.78-dev4 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the Toolkit's Serial page and its helper, while a followed game prints a lot at once |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 30 December 2026, in v0.0.78-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.78-dev4 (last seen) |
+| Persists in | fixed in v0.0.78-dev5 |
 | Severity | high: the connection is lost in the busiest moment, a fight, and has to be paired again |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.78-dev5 (d2fc49a3) | 2026-12-31 | gate 18575 | Console output that is already gone leaves a marked gap in the log, and the serial session goes on. Fix commit b050fad7e2 and bbcd34ae46. |
 | shipped | the v0.0.78-dev5 snapshot build | v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a) | 2026-12-31 02:33 +0200 | the delivered build's commit d2fc49a3d holds the fix commit d2fc49a3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_aw_terminal.py LocalConsole.test_a_gap_is_said_once_and_the_session_goes_on on the current development line in an isolated container: passed. The case drops console output from the memory of the game and checks that the serial session says so once and goes on. It is a tool check on the serial terminal. | the named test checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-30: reported in v0.0.78-dev4
 - 2026-12-31: fixed in source: a gated commit, v0.0.78-dev5 (d2fc49a3); gate 18575: Console output that is already gone leaves a marked gap in the log, and the serial session goes on.
 - 2026-12-31 02:33 +0200: shipped: the v0.0.78-dev5 snapshot build, v0.0.78-dev5 (d2fc49a3d, build 2026_12_31_v0.0.78-dev5_full-v0.0.78-dev5-try2_d2fc49a); the delivered build's commit d2fc49a3d holds the fix commit d2fc49a3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_aw_terminal.py LocalConsole.test_a_gap_is_said_once_and_the_session_goes_on on the current development line in an isolated container: passed. The case drops console output from the memory of the game and checks that the serial session says so once and goes on. It is a tool check on the serial terminal.: the named test checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

@@ -224,10 +224,13 @@ Must be called whenever vid changes
 Internal use only
 =================
 */
-/* aw_view.c: the vanity orbit draws the full-screen view with nothing over it (aw_vanity_fullview). */
+/* aw_view.c: the vanity orbit draws the full-screen view with nothing over it (aw_vanity_fullview); the death camera
+ * too (DEATH-VIEW-FULL-SCREEN-79). */
 int (*aw_view_fullscreen)(void);
 static int scr_aw_full_view;
-/* Photo mode or the vanity orbit: the intermission's full-screen view (view size 120, no status lines). */
+extern int r_full_view;		/* r_main.c R_SetVrect: the whole screen at every viewsize */
+/* Photo mode, the vanity orbit or the death camera: the intermission's full-screen view (view size 120, no status
+ * lines). */
 static int SCR_AWFullView (void)
 {
     /* LIGHTTEST-MAP-67: the light test corridor too (nothing over its world but the held items' line) */
@@ -306,6 +309,7 @@ static void SCR_CalcRefdef (void)
     vrect.width = vid.width;
     vrect.height = vid.height;
 
+    r_full_view = SCR_AWFullView ();		/* before both rectangles: R_ViewChanged below sets the second one */
     R_SetVrect (&vrect, &scr_vrect, sb_lines);
 
 // guard against going from one mode to another that's less than half the
@@ -910,6 +914,7 @@ void SCR_UpdateScreen (void)
     static float	oldlcd_x;
     vrect_t		vrect;
     int			vanity;
+    int			bare;		/* the full view with nothing to read over it: the orbit, not a death */
     int			over_window = 0;	/* a world window is open: the messages go over it */
 
     if (scr_skipupdate || block_drawing)
@@ -958,7 +963,7 @@ void SCR_UpdateScreen (void)
         VID_Update(&vrect);scr_fullupdate=0;return;
     }
 
-    /* The vanity orbit's full view starts and ends without a cvar change. */
+    /* The vanity orbit's and the death camera's full view start and end without a cvar change. */
     if (SCR_AWFullView () != scr_aw_full_view)
     {
         scr_aw_full_view = SCR_AWFullView ();
@@ -1088,6 +1093,11 @@ void SCR_UpdateScreen (void)
         /* The vanity orbit's full view: nothing over the world, as the original hides its HUD
          * (aw_vanity_fullview 1, the default; photo mode keeps its own rules below). */
         vanity = SCR_AWFullView () && !AW_PhotoModeActive ();
+        /* DEATH-VIEW-FULL-SCREEN-79: a death hides the bars, the names and the frame as the orbit does, but not what
+         * the player still reads: the Arena's result and rematch screen (AW_GalleryDraw) and its taunt line
+         * (AW_UIDraw; an ordinary line needs the strip below the view and stays away). The death box is
+         * aw_view_draw's. */
+        bare = vanity && !AW_PlayerDead ();
         if (!vanity)
             Sbar_Draw ();
         if (!AW_PhotoModeActive() && !vanity)
@@ -1106,7 +1116,7 @@ void SCR_UpdateScreen (void)
         if (!over_window && !clean) {
             /* In photo mode the message box shows only photo mode's own notice. With the HUD hidden
              * (Ctrl+Alt+H) messages, dialogue and menus stay: only the HUD goes. */
-            if ((!AW_PhotoModeActive() && (!vanity || aw_hud_hidden)) || AW_PhotoNoticeShowing())
+            if ((!AW_PhotoModeActive() && (!bare || aw_hud_hidden)) || AW_PhotoNoticeShowing())
                 AW_UIDraw();
             if (aw_msgbox_draw)
                 aw_msgbox_draw ();
@@ -1119,7 +1129,9 @@ void SCR_UpdateScreen (void)
         /* dbg facetrack (DBG-FACETRACK-73): its camera on the drawn head and its hint line; one flag test while off */
         if (aw_facetrack_on)
             AW_FaceTrackFrame ();
-        if (!AW_PhotoModeActive() && !vanity)
+        /* The Arena's setup, title, result and rematch steps run in its drawing: with the HUD hidden (Ctrl+Alt+H) it is
+         * still called and leaves out only the lines of the fight (aw_arena.c). */
+        if (!AW_PhotoModeActive() && (!bare || (aw_hud_hidden && AW_ArenaActive ())))
             AW_GalleryDraw();
         if (!vanity)
             AW_UIOuterFrame();

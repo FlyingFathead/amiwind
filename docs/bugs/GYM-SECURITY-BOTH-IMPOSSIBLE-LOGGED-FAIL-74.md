@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
-| Last checked | 15 December 2026, in v0.0.74-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev6 (4 releases); the last look: first noticed, 15 December 2026. Its last fix step: shipped, v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4), 17 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 15 December 2026 at 21:09 UTC, in v0.0.74-dev6 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | The stats gym's Security station, the combined workout of picks and probes at a lock whose pick chance is exactly zero |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 15 December 2026, in v0.0.74-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev6 (last seen) |
+| Persists in | fixed in v0.0.74-dev9 |
 | Severity | low: the gym's log disagrees with the game's rule at one boundary, so the reference check of the workout fails; the skill gain is not affected |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev9 (be055059, after v0.0.74-dev8) | 2026-12-16 | gate 18082 | The gym's security check logs a pick that is too complex for the player's skill as the expected outcome of that try, not as a failure (in source since f474a04f9); to be seen in play in the dev9 wave |
 | shipped | the v0.0.74-dev9 snapshot build | v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4) | 2026-12-17 00:53 +0200 | the delivered build's commit d80b1a4cd holds the fix commit be055059 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_security.py SecurityNativeTests.test_rules_and_the_pick_near_0_in_extended_precision on the current development line in an isolated container: passed. Asserting line: the test builds and runs the native pick-chance fixtures near 0 as an emulator floating point unit runs them, and fails on a wrong result | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-15: reported in v0.0.74-dev6
 - 2026-12-16: fixed in source: a gated commit, v0.0.74-dev9 (be055059, after v0.0.74-dev8); gate 18082: The gym's security check logs a pick that is too complex for the player's skill as the expected outcome of that try, not as a failure (in source since f474a04f9); to be seen in play in the dev9 wave
 - 2026-12-17 00:53 +0200: shipped: the v0.0.74-dev9 snapshot build, v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4); the delivered build's commit d80b1a4cd holds the fix commit be055059 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_security.py SecurityNativeTests.test_rules_and_the_pick_near_0_in_extended_precision on the current development line in an isolated container: passed. Asserting line: the test builds and runs the native pick-chance fixtures near 0 as an emulator floating point unit runs them, and fails on a wrong result: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

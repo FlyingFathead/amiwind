@@ -1,0 +1,41 @@
+AWPOINT 1
+TITLE The Balmora Temple to the Balmora Guild of Mages by the Map routes
+# from: the Balmora Temple
+# to: the Balmora Guild of Mages
+# drawn by: the saved routes of the Map page that passed their walk in the game, joined by tools/route_network.py
+# pieces: r249 16-1, r248 7-2, r252 19-12
+# Each piece was walked whole in the game as its own route; the joined walk counts once it is walked itself.
+# heights: on a bridge, a stair or a platform its walking surface, else as drawn on the Map.
+EXTERIOR
+FOLLOWGROUND on
+-22181 -9214 776
+-22425 -9269 776
+-22828 -9422 800
+-23224 -9562 916
+-23560 -9684 1039
+-23969 -9996 959
+-24122 -10307 962
+-24293 -10466 960
+-24561 -10515 962
+-24775 -10606 960
+-24872 -10802 960
+-24933 -11223 960
+-24921 -11455 960
+-24940 -11815 960
+-24860 -12114 960
+-24970 -12498 960
+-24813 -12576 960
+-24079 -12607 960
+-23614 -12527 904
+-23063 -12549 769
+-22652 -12545 559
+-21958 -12617 504
+-22034 -12673 504
+-22138 -12947 504
+-22232 -13047 504
+-22295 -13194 504
+-22370 -13497 504
+-22413 -13583 504
+-22455 -13827 504
+-22433 -14016 504
+FIND door ref 41147

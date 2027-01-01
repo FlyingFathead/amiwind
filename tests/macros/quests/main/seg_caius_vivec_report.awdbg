@@ -28,6 +28,8 @@
 # click, four frames a click. A link needs no scroll and works the same on an image with that fix or without it.
 # So orders is asked by its link in Caius's greeting
 # (INFO 2618730816270503334, "Are you here to discuss your orders"), the text drawn when the window opens.
+# Since v0.0.79 the caller walks the way here first (strider_to_caius), by the Map page's own roads of
+# Balmora: this segment begins at leg 1, with the player beside it.
 call quests/main/seg_door_leg caiusreport 1 2 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2"
 echo ladder caiusreport: leg 2 of 2, Caius Cosades in his house in Balmora, reference 67647
 until line "goto: done: reached" tries 4

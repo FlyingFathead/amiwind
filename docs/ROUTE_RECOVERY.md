@@ -68,12 +68,16 @@ own checks, stops the build. Its report (`route-stretches-table.json`) names the
 the code that builds the table from them, never the version, so a new version label leaves the table as it was.
 `tools/route_samples.py` makes the selection:
 validated walks only, one walk per leg and direction (the newest), the samples and the cells. Assisted walks (god
-mode, the fight helper) are kept out. From the evidence of the v0.0.77-dev2 walks, the table is 90,646 bytes:
-1,550 stretches (one leg each) of 49 routes, 9,555 samples in 1,754 pieces over 167 cells. The busiest cell is 3,494
-bytes with its row and the middle cell 436. The busiest block of three by three cells, what a stall reads round the
-player, is 10,988. Four first legs are left out: all their walked samples lie within 64 units of where the session
-placed the player. Nothing of it is read until a walk stalls; a missing, old or damaged file leaves the walk as it
-is today.
+mode, the fight helper) are kept out. From the evidence of every route walk from v0.0.77 to the first v0.0.79 trials,
+the table is 194,578 bytes: 3,360 stretches (one leg each) of 151 routes, 20,105 samples in 3,792 pieces over 337 cells
+(the v0.0.77-dev2 walks alone made 90,646 bytes, 1,550 stretches of 49 routes). The busiest cell is 5,008 bytes with its
+row and the middle cell 440. The busiest block of three by three cells round the player is 16,724 bytes with its rows,
+16,612 without them, and only the cells themselves count when a stall reads them. A recovery reads 12,288 bytes at most,
+his own cell first and then the nearest: a cell that no longer fits is skipped and the next ones are still tried, so what
+is left out is not always the farthest. Five places of the 780 that have a road in their nine cells hold more than that, four of them in Balmora. 142 walked files or legs are left out: 128
+walked a file that is not among the saved routes (a joined or trial road), 9 a route whose points have changed since,
+and 5 legs have all their walked samples within 64 units of where the session placed the player. Nothing of it is read
+until a walk stalls; a missing, old or damaged file leaves the walk as it is today.
 
 A row of the table names its route by its points, not by its file. The row's hash and bytes are the FNV-1a (32 bits)
 and the length of the route's canonical point text: each point of the file in the file's order, written as three
@@ -86,7 +90,7 @@ again.
 
 | Cost | Bound |
 |---|---|
-| Fast RAM while recovering | The cells round the player: under 20 KB (10,988 bytes at most on the v0.0.77-dev2 walks' table), read once per Consult, freed at the end |
+| Fast RAM while recovering | The cells round the player: 12,288 bytes at most (`AW_VS_READ_MAX`), read once per Consult, freed at the end; the whole block with the rest of the work under 20 KB |
 | Probes a frame | The walk's own 16 (`AW_LR_FRAME_TRACES`), shared with the local search, never more |
 | Probes a plan | The walk's own 3,000 (`AW_LR_PLAN_TRACES`) for each Approach, Join check or Rejoin |
 | Per point owed | At most three tries, each at most a plan to the entry, the follow's checks and a plan from the exit |

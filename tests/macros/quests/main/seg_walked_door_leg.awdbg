@@ -30,6 +30,9 @@
 # INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene (until map), a second of the game's time and the load
 # awaited inside each try. LOG names the leg's own console log (dbg logtofile, at most 26 letters, digits, - and _),
 # and a still is taken in the room behind the door.
+# Someone may stop the player to talk on the way (since v0.0.79: the 14 Sleepers in the towns, at night from Hasphat's
+# favor on, sleeperScript's ForceGreeting within 150 units; seen in Balmora). The walk ends there, "interrupted", so the
+# next try says Goodbye first, as a player clicks it, and walks on.
 echo ladder $1: leg $2 of $3, $6
 dbg logtofile $7
 dbg goto ref $4 walk path
@@ -44,6 +47,10 @@ end
 dbg goto status
 end
 until map $5 tries 4
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+end
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300

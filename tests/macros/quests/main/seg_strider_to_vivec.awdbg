@@ -25,7 +25,8 @@
 # hours), the fare taken, the clock moved by the hours, the fade and the arrival; then the gold read again, lower by the
 # fare (DBG-TRAVEL-SERVICE-75, BALMORA-STRIDER-TOWN-TABLE-ONLY-75: his own destinations since v0.0.75). The player's
 # facing and tilt at each place are the run's own lines (dbg screenshot, the done lines), never written here.
-call quests/main/seg_door_leg portroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327"
+# Since v0.0.79 the caller walks the way here first (the door out, then caius_to_strider), by the Map page's own roads of
+# Balmora: this segment begins at leg 2, with the player beside it.
 echo ladder portroad: leg 2 of 2, across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3
 until line "goto: done: reached" tries 4
 if hostile

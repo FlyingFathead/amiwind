@@ -1,0 +1,21 @@
+AWPOINT 1
+TITLE The Razor Hole to the Balmora Guild of Mages by the Map routes
+# from: The Razor Hole
+# to: the Balmora Guild of Mages
+# drawn by: the saved routes of the Map page that passed their walk in the game, joined by tools/route_network.py
+# pieces: r248 3-2, r252 19-12
+# Each piece was walked whole in the game as its own route; the joined walk counts once it is walked itself.
+# heights: on a bridge, a stair or a platform its walking surface, else as drawn on the Map.
+EXTERIOR
+FOLLOWGROUND on
+-22652 -12545 559
+-21958 -12617 504
+-22034 -12673 504
+-22138 -12947 504
+-22232 -13047 504
+-22295 -13194 504
+-22370 -13497 504
+-22413 -13583 504
+-22455 -13827 504
+-22433 -14016 504
+FIND door ref 41147

@@ -23,7 +23,7 @@ from test_quest_ladder import (BEHIND, CURIO, GOLD_FLOORS, MERCHANT_GOLD, PLACES
 from test_quest_ladder_hlaalu import CURIO_MANOR, HLAALU_PLAZA, CurioVoteRun, shortcuts  # noqa: E402
 
 
-SARYONI_STEPS = 457   # tools/macro_library.py expands it to that many steps (each until's body once)
+SARYONI_STEPS = 489   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 71's places (Morrowind.esm; the room maps the build's room table gives, tools/quest_ladder.py room_map; Vivec's
 # exterior local its global over 4 less its map's origin 8192 -23040; the rooms' places the master's position over 4):
 # Curio Manor's door up to the Hlaalu Plaza (to 529.4 544.4 108.4 there), the Plaza's north canton door out to cell
@@ -216,7 +216,7 @@ class SaryoniKeysTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # Danso Indules's topic, goodbye; the Ordinator's, goodbye; the merchant's goodbye; Saryoni's topic, his Continue
         # (row 1) and the meeting's yes (row 1), goodbye: no persuasion, no gift, no item given or journal set
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['goodbye', 'topic:meet_the_archcanon', 'goodbye', 'topic:your_plan', 'goodbye',
                                  'topic:temple\'s_doctrine', 'choice:1', 'choice:1', 'goodbye'])
         # the player's own window words (the Barter page, the Magic window, the lock's box read) and nothing else
@@ -448,7 +448,7 @@ class SaryoniKeysTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/saryoni_keys.aws', 'Game restored: Hors.'])
 
 
-VIVEC_STEPS = 176   # tools/macro_library.py expands rung 72 to that many steps (each until's body once)
+VIVEC_STEPS = 180   # tools/macro_library.py expands rung 72 to that many steps (each until's body once)
 # rung 72's places (Morrowind.esm): the archcanon's door to the High Fane's hall (hinged, lock 45, owner tholer saryoni,
 # key key_archcanon_private), the Fane's door out to the Temple canton (to 33463.0 -99650.9 1141.2, cell 4,-13), the
 # Palace of Vivec's door (cell 4,-14; lock 100, key key_vivec_secret, trap trap_shock00; to 11.8 -485.2 -304.2 inside)
@@ -586,7 +586,7 @@ class VivecPlanTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # Vivec's business, its Continue, Wraithguard accepted, the oath sworn, the Continue; defeat Dagoth Ur and its
         # Continue; goodbye: no persuasion, no gift, no item given or journal set
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['topic:business'] + ['choice:1'] * 4 + ['topic:defeat_dagoth_ur', 'choice:1', 'goodbye'])
         # the lock's read (its level and trap) and nothing else that stands in for the player; no gold changes hands
         self.assertEqual([t for t in shortcuts(texts) if t != 'dbg door security'], [])

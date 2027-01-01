@@ -61,7 +61,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [MWSCRIPT-CELLCHANGED-ON-LOAD-75](MWSCRIPT-CELLCHANGED-ON-LOAD-75.md) (open): After a save is loaded, every script reads CellChanged as 1 on its first run, so an untaken Ring of Azura in the Facility Cavern disables itself on a reload. Why: the same script flag CellChanged, wrong in opposite directions: raised on a load, where the original does not raise it, and not raised on an outdoor step into the next cell, where the original raises it
+- Possibly related: [MWSCRIPT-CELLCHANGED-ON-LOAD-75](MWSCRIPT-CELLCHANGED-ON-LOAD-75.md) (fixed in v0.0.76-dev2): After a save is loaded, every script reads CellChanged as 1 on its first run, so an untaken Ring of Azura in the Facility Cavern disables itself on a reload. Why: the same script flag CellChanged, wrong in opposite directions: raised on a load, where the original does not raise it, and not raised on an outdoor step into the next cell, where the original raises it
 - Possibly related: [MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76](MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76.md) (open): A script started by another script or a dialogue answer reads CellChanged as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame. Why: the same script flag CellChanged and the same frame rule of the original: raised only in the frame the player's cell changes
 
 ## Bugs in the same category

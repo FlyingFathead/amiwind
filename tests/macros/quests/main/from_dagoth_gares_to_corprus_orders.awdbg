@@ -117,6 +117,7 @@ call quests/main/seg_logged_run_leg khuulport 1 1 470783 "from Khuul's dock thro
 call quests/main/seg_ride_seldus_to_aldruhn
 call quests/main/seg_logged_walk_leg navamroad 1 1 8161 "Ald-ruhn's silt strider port to its caravaner Navam Veran, reference 8161, cell -3,6" r23-navamroad-leg1
 call quests/main/seg_strider_navam_to_balmora
+call quests/main/seg_waypoint strider_to_caius "run path"
 call quests/main/seg_walked_door_leg caiuscure 1 2 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2" r23-caiuscure-leg1
 call quests/main/seg_caius_corprus
 call quests/main/seg_kept_corprus_orders

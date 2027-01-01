@@ -49,6 +49,27 @@ static aw_jhist_t pending_jhist;
  * save is written (encode_world) and one of the loaded block's own size while a load waits for its spawn (the decoder
  * takes it, AW_SaveSpawn gives it back); before, two fixed 32 KB buffers lived for the whole game */
 static int loading,scheduled,content_ready;
+/* SAVE-LOAD-TURNS-VIEW-ONE-STEP-79: the server tells the client where to look in whole degrees and then in steps of 360/256
+ * (common.c MSG_WriteAngle), so a loaded game looked up to 2.4 degrees beside its save, and a save of it lost as much
+ * again. The save holds the view exactly: a message read while the server's own player still looks exactly as the
+ * save says gives the client the save's numbers. The messages themselves stay as they are. A turn by a script gives the
+ * server's player other numbers, however near, so it is read as sent and ends this. The first frames of play end it too,
+ * and so do the next place's spawn and the end of the session: a demo's messages come with no player here. */
+extern void (*aw_view_restored)(float *angles);   /* cl_parse.c svc_setangle */
+#define VIEW_SAID_FRAMES 3
+static float view_saved[2];                       /* pitch, yaw */
+static int view_due;                              /* 0 none, else 1 and the frames of play since the load */
+static edict_t *view_player(void){return sv.active && !cls.demoplayback && svs.clients?svs.clients[0].edict:NULL;}
+static void view_restored(float *angles){
+    edict_t *e;
+    if(!view_due)return;
+    e=view_player();
+    if(!e || e->v.angles[0]!=view_saved[0] || e->v.angles[1]!=view_saved[1]){view_due=0;return;}
+    angles[0]=view_saved[0];angles[1]=view_saved[1];
+}
+static void view_restored_tick(void){
+    if(view_due && (!view_player() || (cls.signon==SIGNONS && ++view_due>VIEW_SAID_FRAMES)))view_due=0;
+}
 static int pending_list_in;   /* 1 once the waiting load's world change list is the session's (AW_SaveSpawn) */
 static double last_auto,settle;
 static byte content_id[32];
@@ -481,6 +502,7 @@ void AW_SaveSnapshotRestore(const aw_save_t *snapshot)
 void AW_SaveSpawn(void)
 {
     int i,j,k,scene=scene_id(),npc,remapped=0;edict_t *e;eval_t *v;uint32_t ref;aw_saved_actor_t *a;
+    view_due=0;
     if(loading){
         if(strcmp(sv.name,pending.scene)){loading=0;AW_SaveChangesFree(&pending_changes);Con_Printf("Saved scene could not be loaded.\n");return;}
         /* the loaded save's item table becomes the game's (the old one given back; aw_state.h OWNERSHIP) */
@@ -562,6 +584,7 @@ void AW_SaveSpawn(void)
         e=svs.clients[0].edict;
         VectorCopy(world.position,e->v.origin);VectorCopy(world.position,e->v.oldorigin);
         VectorCopy(world.angles,e->v.angles);VectorCopy(world.angles,cl.viewangles);e->v.fixangle=1;
+        view_saved[0]=world.angles[0];view_saved[1]=world.angles[1];view_due=1;
         VectorCopy(vec3_origin,e->v.velocity);e->v.health=aw_character.current[0];SV_LinkEdict(e,false);
         if(!AW_SavedEquipmentRestore(world.equipment,e,sv.time))
             Con_Printf("Saved equipment unavailable in this scene; hands remain hidden.\n");
@@ -573,6 +596,7 @@ void AW_SaveReset(void){
     /* the rows and a waiting load's sections given back first (SAVE-ACTOR-ROWS-256-66, MAP-EXPLORED-SAVE-BLOCK-66) */
     AW_SaveActorsFree(&world);AW_SaveActorsFree(&pending);AW_SaveChangesFree(&pending_changes);
     memset(&world,0,sizeof(world));loading=scheduled=0;last_auto=realtime;AW_LedgerClear(&aw_ledger);AW_JHistClear(&aw_jhist);
+    view_due=0;
     /* SAVE-AUTOSAVE-REGRESSED-67: a save the last game queued is not written into this one; the status starts empty */
     queued_slot=-1;queued_title[0]=0;last_save[0]=0;last_entries=0;top_unsure=0;
     AW_DebugUseReset();   /* SAVE-ANCESTRY-75: a new game starts with no debug-use mark */
@@ -1254,6 +1278,7 @@ static int autosave_safe(void){return !autosave_hold();}
 void AW_SaveTick(void)
 {
     int n,slot;aw_save_t info;uint32_t oldest=0xffffffffU;
+    view_restored_tick();
     /* SAVE-AUTOSAVE-REGRESSED-67: this tick runs at the frame level (host.c), never inside a script step, so a step
      * still counted as running here was ended by an error (Host_Error's longjmp out of it skipped the count down):
      * every later save, the autosaves too, would wait for it for good without a word. Set back, said once. */
@@ -1807,4 +1832,5 @@ void AW_SaveInit(void)
     Cvar_RegisterVariable(&save_block);   /* the actor block's KB (MAP-EXPLORED-SAVE-BLOCK-66) */
     aw_save_ledger_rows=AW_LedgerRows;aw_save_ledger_encode=AW_LedgerEncode;aw_save_ledger_decode=AW_LedgerDecode;
     aw_save_journal_encode=AW_JHistEncode;aw_save_journal_decode=AW_JHistDecode;
+    aw_view_restored=view_restored;
 }

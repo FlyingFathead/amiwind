@@ -37,8 +37,9 @@ cmd noclip on
 walkto 0 -170 30
 walkto 444.1 -315.8 30
 boxes
-walkto 595.5 -413.1 30
-walkto 636.6 -386.0 20
+# JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68: the flight of journey_opening.txt, the same two points
+walkto 569.8 -396.6 30
+walkto 645.8 -390.2 20
 cmd noclip off
 wait 3
 boxes

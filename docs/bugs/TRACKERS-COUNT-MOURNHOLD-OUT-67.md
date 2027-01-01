@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 November 2026, in v0.0.67-dev3 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.67 (560b93333), 20 November 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (ea09ba1) |
 | Where | the script feature tracker and the CHIM progress tracker (and the Toolkit's completion view that reads it) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 19 November 2026, in v0.0.67-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev3 (last seen) |
+| Persists in | fixed in v0.0.67 |
 | Severity | medium: the published completion numbers for Tribunal are wrong: 187 of its scripts are not measured and Mournhold's districts count as not built |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | Tribunal and Bloodmoon (`expansions`) |
@@ -45,6 +45,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-19 | v0.0.67-dev3 | noticed | v0.0.67-dev3 | - | - | - | maintainer | - |
 | 2026-11-20 | v0.0.67 | filed | - | - | - | - | the maintainer | - |
 | 2026-11-20 13:30 +0200 | v0.0.67 | seen again | - | - | - | - | - | Read back in the progress tracker on 19 November 2026 after the fix: Mournhold and its scripts count as in the game. |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | ea09ba1 | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

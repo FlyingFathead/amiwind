@@ -155,8 +155,9 @@ class ActivateSourceTests(unittest.TestCase):
         corpse = body('aw_corpse.c', 'static int corpse_use(void){')
         self.assertLess(corpse.index('if(aw_scene_intercept && aw_scene_intercept(reference))return 1;'),
                         corpse.index('return aw_body_open('))
-        self.assertIn('&& !AW_CorpseActivate(e,reference))', host)
-        self.assertLess(host.index('!AW_CorpseActivate(e,reference))'), host.index('AW_DialWindowTalkTo(e)'))
+        # before the kind of actor is asked: a body placed dead is no aw_npc (tests/test_script_activate_body.py plays it)
+        self.assertLess(host.index('!AW_CorpseActivate(e,reference)'), host.index('"aw_npc"'))
+        self.assertLess(host.index('!AW_CorpseActivate(e,reference)'), host.index('AW_DialWindowTalkTo(e)'))
         self.assertIn('aw_scene_intercept=aw_hinged_intercept=object_intercept;', code('aw_mwhost.c'))
 
     def test_no_text_overlay_on_placed_objects_before_the_papers(self):

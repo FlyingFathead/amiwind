@@ -278,6 +278,15 @@ class Selection(unittest.TestCase):
             self.assertEqual([(s['route'], s['from']) for s in sts], [('r001', 1)])
             self.assertEqual(list(routes), ['road_one'])
 
+    def test_a_walk_that_names_no_route_is_reported(self):
+        # a joined or trial road is in no index, so its walk has no route: the report lists it, it does not stop on it
+        left = [{'route': None, 'run': 'a', 'kind': 'file', 'why': 'not among the saved routes'},
+                {'route': 'r004', 'run': 'b', 'kind': 'file', 'why': 'not among the saved routes'}]
+        data, full = L.table_of_digest((ROOT / 'config' / L.DIGEST).read_bytes())
+        report = L.report_of(data, full, left)
+        self.assertEqual(report['left_out_routes'], ['(no route name)', 'r004'])
+        self.assertEqual((report['left_out'], report['left_out_by_reason']), (2, {'file': 2}))
+
     def test_a_title_or_note_edit_keeps_the_walks(self):
         with tempfile.TemporaryDirectory() as tmp:
             raw = route_file(tmp, 'road_one', ONE)
@@ -389,11 +398,44 @@ class RepositoryDigest(unittest.TestCase):
         raw = (ROOT / 'config' / L.DIGEST).read_bytes()
         data, report = L.table_of_digest(raw)
         self.assertEqual(L.digest_text(json.loads(raw)), raw)                    # written by digest_text
-        # the bounds of docs/ROUTE_RECOVERY.md: the file under 100 KB, a cell under 5 KB, the cells a stall reads
-        # round the player (three by three) under 20 KB of Fast RAM
-        self.assertLess(report['bytes'], 100 * 1024)
+        # the bounds of docs/ROUTE_RECOVERY.md: the file under 256 KB (on the disk only, nothing of it stays in memory),
+        # a cell under 5 KB, the cells a stall reads round the player (three by three) under 20 KB of Fast RAM
+        self.assertLess(report['bytes'], 256 * 1024)
+        self.assertGreaterEqual(report['routes'], 151)                           # a rebuild never loses walked roads
         self.assertLess(report['busiest_cell_with_row'], 5 * 1024)
         self.assertLess(report['busiest_block']['bytes'], 20 * 1024)
+        # a stalled walk reads READ_MOST of them at most, nearest first; a few places hold more (docs/ROUTE_RECOVERY.md)
+        self.assertLess(len(report['blocks_over_the_read_limit']), 8)
+
+    def test_a_recovery_skips_a_cell_that_does_not_fit_and_reads_on(self):
+        """Round the busiest places a cell is left out, and it is not always the farthest one."""
+        own, near, far = (0, 0), (-1, 0), (1, 1)
+        sizes = {own: 6000, near: 7000, far: 200}
+        player = (100.0, 4000.0)
+        self.assertEqual(L.cells_round(player)[:2], [own, near])
+        self.assertEqual(L.cells_read(sizes, player), ([own, far], [near], 6200))
+        self.assertEqual(L.cells_read({own: 6000, near: 6288}, player), ([own, near], [], L.READ_MOST))
+        self.assertEqual(L.cells_read({own: 6000, near: 6289}, player), ([own], [near], 6000))
+        # at the corner of four cells: the three beside his own before the others, a tie by x (AW_VSCellsRound's own test)
+        self.assertEqual(L.cells_round((8190.0, 8190.0))[:4], [(0, 0), (0, 1), (1, 0), (1, 1)])
+        source = (ROOT / 'engine/aga/src/aw_interact.c').read_text(encoding='utf-8')
+        self.assertIn('if(rv->w.read+c.bytes>AW_VS_READ_MAX){over++;continue;}', source)
+        header = (ROOT / 'engine/aga/src/aw_routenet.h').read_text(encoding='utf-8')
+        self.assertRegex(header, r'(?m)^#define AW_VS_READ_MAX\s+\(?%dL?\b' % L.READ_MOST)
+        # the shipped table, round its busiest cell and at a place where a farther cell still fits after one that does not:
+        # every cell left out would have gone past the limit with the nearer ones read, and nothing else is left out
+        data, _ = L.table_of_digest((ROOT / 'config' / L.DIGEST).read_bytes())
+        load = {c: b - L.CELL.size for c, b in L.cell_sizes(data).items()}
+        busiest = max(load, key=lambda c: sum(load.get((c[0] + x, c[1] + y), 0) for x in (-1, 0, 1) for y in (-1, 0, 1)))
+        for player in (tuple((n + 0.5) * L.CELL_SIDE for n in busiest), (-16256.0, -24448.0)):
+            order = L.cells_round(player)
+            read, out, total = L.cells_read(load, player)
+            self.assertEqual(total, sum(load[c] for c in read))
+            self.assertLessEqual(total, L.READ_MOST)
+            self.assertEqual(sorted(read + out), sorted(c for c in order if c in load))
+            for c in out:
+                nearer = sum(load[r] for r in read if order.index(r) < order.index(c))
+                self.assertGreater(nearer + load[c], L.READ_MOST)
 
 
 class Image(unittest.TestCase):

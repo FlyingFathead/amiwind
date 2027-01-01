@@ -345,6 +345,7 @@ static void pit_draw(void){
     if(trial->error){centred(40,trial->error);centred(57,"Esc to return");return;}
     if(trial->link.status==AW_PIT_WAIT || !s->phase){
         centred(40,me?"Joining Pit host":"Waiting for challenger");centred(57,"Esc to leave");return;}
+    if(aw_hud_hidden && s->phase==AW_DUEL_PLAY)return;   /* the hidden HUD: the result stays, the fight's lines go */
     snprintf(text,sizeof(text),"You %ld HP  Rival %ld HP",
              (long)s->player[me].health,(long)s->player[1-me].health);
     text_at(4,4,text);

@@ -32,7 +32,7 @@
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Probable variant of the same fault: [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md) (open): A debug script's wait for a console line misses the reply of a command that loads a place. Why: the same cause: the script executor kept only the newest 2,047 bytes of a step's console text, so a reply followed by a map load's lines in the same step was lost; one change fixes both
+- Probable variant of the same fault: [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md) (fixed in v0.0.74-dev3): A debug script's wait for a console line misses the reply of a command that loads a place. Why: the same cause: the script executor kept only the newest 2,047 bytes of a step's console text, so a reply followed by a map load's lines in the same step was lost; one change fixes both
 - Possibly related: [EXEC-DEATH-EVENT-ON-MAP-LOAD-73](EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md) (fixed in v0.0.73-dev5): In the first frames after a map loads, before the player has spawned, a test batch reports the player's death. Why: both found in the same batch steps around the stats gym's map loads
 
 ## Bugs in the same category

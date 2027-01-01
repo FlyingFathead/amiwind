@@ -83,13 +83,23 @@ int main(void){
  /* Crosshair colour and shape: saved settings, Classic + Cross by default. */
  assert(Cvar_FindVar("aw_crosshair_colour")->value==0 && Cvar_FindVar("aw_crosshair_colour")->archive);
  assert(Cvar_FindVar("aw_crosshair_shape")->value==0 && Cvar_FindVar("aw_crosshair_shape")->archive);
- assert(Cvar_FindVar("aw_photomode_nofog")->value==1 && Cvar_FindVar("aw_photomode_nofog")->archive);
+ assert(Cvar_FindVar("aw_photomode_nofog")->value==0 && Cvar_FindVar("aw_photomode_nofog")->archive);
  assert(Cvar_FindVar("aw_photomode_noclip")->value==1 && Cvar_FindVar("aw_photomode_noclip")->archive);
  assert(Cvar_FindVar("aw_photomode_hands")->value==0 && Cvar_FindVar("aw_photomode_hands")->archive);
  settings();
  /* No local scene: refused, nothing changed. */
  run(photo,NULL);assert(!AW_PhotoModeActive() && strstr(printed,"start the local scene"));assert_restored();
  assert(!AW_PhotoModeAvailable());
+ /* The default: the fog stays as it was, on at the player's own value or off, and comes back exactly after Ctrl+F. */
+ scene();run(photo,"on");assert_hidden(0);
+ assert(AW_PhotoKey('f') && !strcmp(str("aw_fog"),"0") && !strcmp(center,"Fog off"));
+ assert(AW_PhotoKey('f') && !strcmp(str("aw_fog"),"1") && !strcmp(center,"Fog on"));
+ run(photo,"off");assert_restored();
+ scene();Cvar_Set("aw_fog","0");run(photo,"on");assert(!strcmp(str("aw_fog"),"0"));
+ assert(AW_PhotoKey('f') && !strcmp(str("aw_fog"),"1"));run(photo,"off");assert(!strcmp(str("aw_fog"),"0"));
+ settings();centers=0;center[0]=0;center_seconds=-1;AW_PhotoDraw();realtime+=60;centers=0;   /* the notice of the way out is over */
+ /* aw_photomode_nofog 1, as before v0.0.79: the fog off on entry. */
+ Cvar_Set("aw_photomode_nofog","1");
  /* Entry: HUD settings off, fog off, noclip, full-screen view, notice once gameplay has the screen. */
  scene();assert(AW_PhotoModeAvailable());printed[0]=0;key_dest=key_console;vid.recalc_refdef=false;
  run(photo,NULL);assert(AW_PhotoModeActive() && vid.recalc_refdef);assert_hidden(1);

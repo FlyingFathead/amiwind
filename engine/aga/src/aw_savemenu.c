@@ -120,6 +120,18 @@ static void fill_row(slot_row_t *r,const aw_save_head_t *h,int slot)
     if(h->has_time){date_of(h->days,h->ms,r->date,sizeof(r->date));r->day=(int)h->days+1;}
     r->health=whole(h->health);r->health_max=whole(h->health_max);
 }
+/* DEATH-BOX-SAVE-MAP-ID-79 (aw_save.h): the save a load would take, not only the newest head */
+int AW_SaveSlotName(uint32_t profile,int slot,int (*fits)(const char *name),char *out,int size,aw_save_head_t *head)
+{
+    aw_save_head_t h;slot_row_t r;
+    if(size>0)out[0]=0;
+    if(head)head->generation=-1;
+    if(AW_SaveSlotCheck(profile,slot,&h)!=AW_SLOT_OK)return 0;
+    if(head)*head=h;
+    AW_DateNamesEnsure();
+    memset(&r,0,sizeof(r));fill_row(&r,&h,slot);
+    return AW_SaveNamePick(out,size,r.title,r.name,r.place,r.date,fits);
+}
 /* the game as it is now, as a save written now holds it (the title field's default and the new save's facts) */
 static void live_row(slot_row_t *r)
 {

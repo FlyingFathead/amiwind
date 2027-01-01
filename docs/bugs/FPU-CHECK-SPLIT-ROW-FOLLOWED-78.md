@@ -52,7 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md) (open): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have. Why: the same sign, a text counted as a divide, by another path
+- Possibly related: [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md) (fixed in v0.0.73-dev9): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have. Why: the same sign, a text counted as a divide, by another path
 
 ## Bugs in the same category
 

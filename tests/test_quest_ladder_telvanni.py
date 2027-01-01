@@ -25,7 +25,7 @@ from test_quest_ladder_zainab import (GIDREN_DOOR, INIEL_REF, MOLAG, SHRINE, SHR
                                       WH_GUILD_DOOR, ZainabTaskRun)  # noqa: E402
 
 
-DRATHA_STEPS = 843   # tools/macro_library.py expands it to that many steps (each until's body once)
+DRATHA_STEPS = 895   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 60's places (Morrowind.esm; the maps the dev8 build's world manifest and room table give): the Wise Woman's
 # yurt's door in the Erabenimsun camp (to 109739.7 -3907.8 634.5 in cell 13,-1), the eight things on the ground the
 # road south over the Molag Amur runs between (cells 13,-2 to 12,-8: the one road of the Telvanni and Erabenimsun
@@ -237,7 +237,7 @@ class DrathaVoteTests(unittest.TestCase):
         # the three boats by their Travel rows, Daynali Dren's page closed by its goodbye, Dratha's Persuasion window,
         # her topic, the plea and the story, goodbye; no item given, journal set, lock opened, kill, cast or teleport,
         # and no persuasion but hers
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['goodbye', 'goodbye', 'service:travel', 'service:travel', 'service:travel', 'goodbye',
                                  'persuade:bribe100 until 80 max 25', 'topic:telvanni_hortator', 'choice:1', 'choice:1',
                                  'goodbye'])
@@ -465,7 +465,7 @@ class DrathaVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/dratha_vote.aws', 'Game restored: Hors.'])
 
 
-ARYON_STEPS = 375   # tools/macro_library.py expands it to that many steps (each until's body once)
+ARYON_STEPS = 391   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 61's places (Morrowind.esm; the maps the dev8 build's world manifest, room table and door audit give): Tel Vos's
 # Southern Tower's ground door from the courtyard (to 5505.4 5771.4 13840.0 in the tower), its upper door out onto the
 # bridge to Aryon's pod (to 85447.7 118003.0 4609.5 in cell 10,14), the pod's door on its ledge (to 3133.3 2024.5
@@ -607,7 +607,7 @@ class AryonVoteTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the boat by its Travel row, Aryon's topic, the story's row, his two topics, goodbye; no item given, journal
         # set, lock opened, kill, cast, teleport or persuasion
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'topic:telvanni_hortator', 'choice:2', 'topic:telvanni_councilors',
                                  'topic:archmagister_gothren', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
@@ -759,7 +759,7 @@ class AryonVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/aryon_vote.aws', 'Game restored: Hors.'])
 
 
-KIT_STEPS = 837   # tools/macro_library.py expands it to that many steps (each until's body once)
+KIT_STEPS = 889   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 62's places (Morrowind.esm; the maps the dev8 build's world manifest, room table and door audit give): the
 # Telvanni Council House's door (to 3950.0 4095.2 1200.6 in its Entry), the Entry's door into the council hall (to -0.2
 # -305.1 467.0), the three Mouths on their pulpits, the hall's door back (to 3950.6 4492.4 1232.0) and the Entry's door
@@ -913,7 +913,7 @@ class TelvanniKitTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the boat and the four guides by their Travel rows, each Mouth's topic, the story's row and goodbye, each page
         # closed by its goodbye; no item given, journal set, lock opened, kill, cast, teleport, persuasion or potion
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['service:travel'] + ['topic:telvanni_hortator', 'choice:2', 'goodbye'] * 3 + [
             'goodbye', 'service:travel', 'goodbye', 'goodbye', 'goodbye', 'service:travel', 'goodbye', 'service:travel',
             'goodbye', 'service:travel'])
@@ -1136,7 +1136,7 @@ class TelvanniKitTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/telvanni_kit.aws', 'Game restored: Hors.'])
 
 
-GOTHREN_STEPS = 1162   # tools/macro_library.py expands it to that many steps (each until's body once)
+GOTHREN_STEPS = 1410   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 63's places (Morrowind.esm; the maps the dev9 build's world manifest, room table and door audit give): Wolverine
 # Hall's door down to the Imperial Shrine (to -320 -96 0 in the shrine) and the shrine's outer door (to 148896 28512
 # 1472 in cell 18,3); in Tel Aruhn the Tower Entry's low door (to 4053.1 3844.2 13716.1 in the Entry), Brarayni Sarys,
@@ -1432,7 +1432,7 @@ class GothrenDeadTests(unittest.TestCase):
         # both boats by their Travel rows, Gothren's topic, the story's row and goodbye, each page closed by its
         # goodbye; no item given, journal set, lock opened, teleport, persuasion or debug aim; the scrolls and Woad by
         # the Magic window and the attack key, the one potion drunk by the inventory window
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'service:travel', 'goodbye', 'topic:telvanni_hortator', 'choice:2',
                                  'goodbye', 'goodbye'])
         # (the Magic list's read-out of the player's active effects casts nothing: QUEST-VERDICT-CAST-EFFECT-UNREAD-76
@@ -1776,7 +1776,7 @@ class GothrenDeadTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/gothren_dead.aws', 'Game restored: Hors.'])
 
 
-NELOTH_STEPS = 640   # tools/macro_library.py expands it to that many steps (each until's body once)
+NELOTH_STEPS = 800   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 64's places (Morrowind.esm; the maps the dev9 build's world manifest and room table give): in Sadrith Mora the
 # alchemist Arangaer outside (cell 17,4) and his chest, on Tel Naga's top (cell 18,4) the street lamp and the Upper
 # Tower's door (to 259.1 -90.5 980.9 in the tower, facing N), in the Upper Tower Master Neloth and its door out (to
@@ -1907,7 +1907,7 @@ class NelothVoteTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # both boats by their Travel rows, Arangaer's page closed by its goodbye, Neloth's Persuasion window, his topic,
         # goodbye; no item given, journal set, lock opened, kill, cast, teleport or debug Levitate
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'service:travel', 'goodbye', 'persuade:bribe100 until 70 max 25',
                                  'topic:telvanni_hortator', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
@@ -2120,7 +2120,7 @@ class NelothVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/neloth_vote.aws', 'Game restored: Hors.'])
 
 
-THERANA_STEPS = 1247   # tools/macro_library.py expands it to that many steps (each until's body once)
+THERANA_STEPS = 1719   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 65's places (Morrowind.esm; the maps the dev9 build's world manifest and room table give): in Tel Branora the
 # Upper Tower's door on the tower's top (cell 15,-13; to 4016.0 4504.0 14358.6 in the Upper Tower, facing S), in the
 # Upper Tower its door down to Therana's Chamber (to -174.9 1203.5 -1136.0, facing S) and its door out (to 126851.7
@@ -2267,7 +2267,7 @@ class TheranaVoteTests(unittest.TestCase):
         # the boat by its Travel row, Gils's page closed by its goodbye, Therana's Persuasion window, her topic and its
         # choice, goodbye, her topic again and a goodbye where her answer left the window open; no item given, journal
         # set, lock opened, kill, cast, teleport or debug Levitate
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'goodbye', 'persuade:bribe100 until 80 max 25',
                                  'topic:telvanni_hortator', 'choice:2', 'goodbye', 'topic:telvanni_hortator',
                                  'goodbye'])
@@ -2512,7 +2512,7 @@ class TheranaVoteTests(unittest.TestCase):
                                                              '(B7_TheranaHort): stage 50 now, active'])
 
 
-HORTATOR_STEPS = 424   # tools/macro_library.py expands it to that many steps (each until's body once)
+HORTATOR_STEPS = 440   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Master Aryon's Telvanni Hortator once the player is named (INFO 3143321756286653938: the journal, then the robe; no
 # choice, no goodbye), goodbye (the model's INFO number; the master's text of the journal index)
 TELVANNI_70 = 'Master Aryon gave me the Robe of the Hortator, an heirloom token of my status as Telvanni Hortator.'
@@ -2581,7 +2581,7 @@ class HortatorRobeTests(unittest.TestCase):
         texts = [t for _, t in steps]
         # the three boats by their Travel rows, Aryon's topic and goodbye; no item given, journal set, lock opened, kill,
         # cast, teleport, persuasion or purchase
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = tql.answers_asked(texts)
         self.assertEqual(asked, ['service:travel'] * 3 + ['topic:telvanni_hortator', 'goodbye'])
         self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
                           and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((

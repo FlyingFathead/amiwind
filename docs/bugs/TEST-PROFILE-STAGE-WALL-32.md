@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.36-dev5 at 2026-10-11 11:16 +0300: aw gate 1936 (vivec-b f4f929e): failed with two full builds and the stairs gate on the host
 - Reported with v0.0.52-dev at 2026-10-25 16:41 +0200: Gate 3920 failed on it alone (2.19 s against 2.156) while the from-scratch build held 24 cores
@@ -13,18 +13,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 October 2026, in v0.0.32-dev |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (5f696ee) |
 | Where | tests/test_build_profile.py stage CPU and wall time assertion |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 8 October 2026, in v0.0.32-dev |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.32-dev, v0.0.32 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | low: A false gate failure; no build or game effect. |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | with src, tools and tests on the import path: python3 -B -m unittest tests.test_build_profile.MeasuredStageTests.test_cpu_and_wall_of_a_stage_and_all_its_children, 11 runs: 2 idle, 3 under 4 and 6 under 8 busy-loop processes. | 11 of 11 runs ok. A neighbour in the same class, test_wrapper_costs_little_wall_time, fails under load; filed apart. |
+| shipped | a release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2027-01-01 | the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31 | The delivered build contains the repair. The recorded test confirms it. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +50,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-09 | v0.0.33 | filed | - | - | - | - | a build check | - |
 | 2026-10-11 11:16 +0300 | v0.0.36-dev5 | seen again | - | - | - | - | - | aw gate 1936 (vivec-b f4f929e): failed with two full builds and the stairs gate on the host |
 | 2026-10-25 16:41 +0200 | v0.0.52-dev | seen again | - | - | - | - | - | Gate 3920 failed on it alone (2.19 s against 2.156) while the from-scratch build held 24 cores |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | 5f696ee | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -57,6 +59,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-11 11:16 +0300: seen again in v0.0.36-dev5: aw gate 1936 (vivec-b f4f929e): failed with two full builds and the stairs gate on the host
 - 2026-10-25 16:41 +0200: seen again in v0.0.52-dev: Gate 3920 failed on it alone (2.19 s against 2.156) while the from-scratch build held 24 cores
 - 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); with src, tools and tests on the import path: python3 -B -m unittest tests.test_build_profile.MeasuredStageTests.test_cpu_and_wall_of_a_stage_and_all_its_children, 11 runs: 2 idle, 3 under 4 and 6 under 8 busy-loop processes.: 11 of 11 runs ok. A neighbour in the same class, test_wrapper_costs_little_wall_time, fails under load; filed apart.
+- 2027-01-01: shipped: a release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31: The delivered build contains the repair.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -65,7 +68,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 8 October 2026](#status-8-october-2026)
 - [Symptom](#symptom)

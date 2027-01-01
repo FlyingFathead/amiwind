@@ -42,10 +42,11 @@ class PhotoModeSourceTests(unittest.TestCase):
         # (the vanity orbit's full view hides them too: !vanity)
         self.assertRegex(update, r'if \(!AW_PhotoModeActive\(\) && !vanity\)\s*AW_SceneDraw\(\);')
         # PHOTO-GALLERY-TEXT-33: test-room and gallery instruction text is hidden.
-        self.assertRegex(update, r'if \(!AW_PhotoModeActive\(\) && !vanity\)\s*AW_GalleryDraw\(\);')
+        # (bare: the orbit's full view, not a death's, which keeps the Arena's screens: DEATH-VIEW-FULL-SCREEN-79)
+        self.assertRegex(update, r'if \(!AW_PhotoModeActive\(\) && \(!bare \|\| [^\n]*\)\)\s*AW_GalleryDraw\(\);')
         # The message box is drawn in photo mode only for photo mode's own notice.
         # With the HUD hidden (Ctrl+Alt+H, UI-HUD-TOGGLE-KEY-51) messages and dialogue stay.
-        self.assertRegex(update, r'if \(\(!AW_PhotoModeActive\(\) && \(!vanity \|\| aw_hud_hidden\)\) \|\| '
+        self.assertRegex(update, r'if \(\(!AW_PhotoModeActive\(\) && \(!bare \|\| aw_hud_hidden\)\) \|\| '
                                  r'AW_PhotoNoticeShowing\(\)\)\s*AW_UIDraw\(\);')
         self.assertLess(update.index('AW_PhotoDraw ()'), update.index('if (!vanity)\n            Sbar_Draw ();'))
         # Notices use AmiWind's message box (the Wait refusal's), not a centre print.
@@ -124,7 +125,7 @@ class PhotoModeSourceTests(unittest.TestCase):
 
     def test_photo_mode_switches_and_saved_settings(self):
         photo = source('aw_photo.c')
-        self.assertIn('{"aw_photomode_nofog","1",true}', photo)
+        self.assertIn('{"aw_photomode_nofog","0",true}', photo)
         self.assertIn('{"aw_photomode_noclip","1",true}', photo)
         self.assertIn('{"aw_photomode_hands","0",true}', photo)
         for name in ('crosshair', 'aw_fog', '_aw_debug_all', '_aw_debug_coords', 'aw_ui_hud', 'aw_compass', 'aw_ui_frame',

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## Reported 7 times before the fix
 
 - Reported with v0.0.66-dev5 at 2026-11-15 (time not recorded): Seen again in the v0.0.66-dev5 build: "[2594/2594] cached, 0 to fit", done in 2m01s at 1.2 cores, its heartbeats at 1.0 cores with no output for 90 s.
 - Reported with v0.0.67-dev1 at 2026-11-17 13:59 +0200: Seen again in the v0.0.67-dev1 build (run 2026_11_17_v0.0.67-dev1_full-v0.0.67-dev1_6458e88, commit 6458e88): the CHIM room actor bake took 2 min 3 s at 1.2 cores.
@@ -18,18 +18,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
-| Last checked | 28 November 2026 08:02 UTC, in v0.0.69-dev9, a report |
-| Status reason | Not seen or checked since v0.0.69-dev9 (9 releases); the last look: a sighting, 28 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the image step: the CHIM room actor bake (reading the cached room resident fits) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 15 November 2026, in v0.0.66-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev4, v0.0.66-dev5, v0.0.67-dev1 (last seen) |
+| Persists in | fixed in v0.0.70-dev7 |
 | Severity | low: about two minutes of one-core time in every image step; the result is right |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -51,6 +51,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570) | 2026-11-29 | tests/test_image_serial_passes.py; the old and the new bake inputs and work lists compared on the v0.0.70-dev6 full build's own room maps | The cached room actor bake no longer takes each room's models out of whole packs (193.4 GB for its 835 rooms in the v0.0.70-dev6 build) and no longer looks up the town table twice per resident on one core (2 x 2,614 lookups of about 6 ms): the models are read by range and the residents are keyed once, on the step's workers. On the dev6 build's own files the unit inputs of all 2,594 placements and the bake's fit and write lists are byte for byte the old code's. Expected: the 113.8 s step at 1.25 cores takes about 15 s; the next full build's profile confirms it. |
 | shipped | the v0.0.70-dev7 snapshot build | v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 04:03 +0200 | the delivered build's commit 3be4af7ff holds the fix commit 05fd989d3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_image_serial_passes.py RoomActorInputs.test_the_unit_inputs_are_the_same_and_read_no_pack_whole on the current development line in an isolated container: passed. The case checks that the inputs of the cached room residents are worked out without reading any model pack whole, with the same result. It is a build check: the fault was time spent in the image step. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -65,6 +66,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-24 04:57 +0200 | v0.0.68-dev12 | seen again | - | - | - | - | - | The image step's room actor bake ran on one core again for about two minutes with every room resident cached. |
 | 2026-11-28 03:42 +0200 | v0.0.69-dev8 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev8: the room actor bake took about two minutes on one core. |
 | 2026-11-28 10:02 +0200 | v0.0.69-dev9 | seen again | - | - | - | - | - | Seen again in a development build: with all 2,594 room residents taken from the cache and none to fit, the room resident step still took two minutes on about one core, which with the image step's other one-core steps left most cores idle ... |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -78,6 +80,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28 10:02 +0200: seen again in v0.0.69-dev9: Seen again in a development build: with all 2,594 room residents taken from the cache and none to fit, the room resident step still took two minutes on about one core, which with the image step's other one-core steps left most cores idle ...
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (05fd989d3, branch v0.0.70-imageserial, gate 14570); tests/test_image_serial_passes.py; the old and the new bake inputs and work lists compared on the v0.0.70-dev6 full build's own room maps: The cached room actor bake no longer takes each room's models out of whole packs (193.4 GB for its 835 rooms in the v0.0.70-dev6 build) and no longer looks up the town table twice per resident on one core (2 x 2,614 lookups of about 6 ms) ...
 - 2026-11-30 04:03 +0200: shipped: the v0.0.70-dev7 snapshot build, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the delivered build's commit 3be4af7ff holds the fix commit 05fd989d3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_image_serial_passes.py RoomActorInputs.test_the_unit_inputs_are_the_same_and_read_no_pack_whole on the current development line in an isolated container: passed. The case checks that the inputs of the cached room residents are worked out without reading any model pack whole, with the same result. It is a build check: the fault was time spent in the image step.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 
@@ -86,7 +89,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [Reported 7 times before the fix](#reported-7-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)

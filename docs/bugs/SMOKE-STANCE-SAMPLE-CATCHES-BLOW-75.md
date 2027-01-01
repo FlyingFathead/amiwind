@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 22 December 2026, in v0.0.75, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: first noticed, 22 December 2026. Its last fix step: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 23 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 22 December 2026 at 04:03 UTC, in v0.0.75 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the smoke test, the third-person stance after a blow |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 December 2026, in v0.0.75 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.75 (last seen) |
+| Persists in | fixed in v0.0.76-dev1 |
 | Severity | low: the game is unaffected; a delivery can stop on a check that samples one frame too early |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.76-smokestance (af91672968) | 2026-12-22 | tests/test_engine_smoke.py: the delivery readings pass, a first reading on the blow group then the walk passes, two readings left out pass; a glide, a stance picked every frame, a body leaving the gait and a gait never reached still fail | The smoke test no longer fails the crouched walk because its first reading was taken a moment before the move began: it waits for the first reading that shows the body in the gait, leaving out at most two, and each left out is logged. Not yet seen in play. |
 | shipped | the v0.0.76-dev1 snapshot build | v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947) | 2026-12-23 00:18 +0200 | the delivered build's commit d1be9475e holds the fix commit af9167296 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_engine_smoke.py StanceStepTests.test_a_reading_before_the_body_is_in_the_gait_is_left_out on the current development line in an isolated container: passed. The case checks that the smoke test leaves out a reading taken before the body is in its gait. It is a tool check on how the smoke test samples a run. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.75
 - 2026-12-22: fixed in source: developer, v0.0.76-smokestance (af91672968); tests/test_engine_smoke.py: the delivery readings pass, a first reading on the blow group then the walk passes, two readings left out pass; a glide, a stance picked every frame, a body leaving the gait and a gait never reached still fail: The smoke test no longer fails the crouched walk because its first reading was taken a moment before the move began: it waits for the first reading that shows the body in the gait, leaving out at most two, and each left out is logged.
 - 2026-12-23 00:18 +0200: shipped: the v0.0.76-dev1 snapshot build, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947); the delivered build's commit d1be9475e holds the fix commit af9167296 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_engine_smoke.py StanceStepTests.test_a_reading_before_the_body_is_in_the_gait_is_left_out on the current development line in an isolated container: passed. The case checks that the smoke test leaves out a reading taken before the body is in its gait. It is a tool check on how the smoke test samples a run.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

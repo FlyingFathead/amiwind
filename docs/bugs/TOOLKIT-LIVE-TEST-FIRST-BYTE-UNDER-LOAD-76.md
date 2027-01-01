@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 24 December 2026, in v0.0.76-dev3 |
-| Last checked | 24 December 2026, in v0.0.76-dev3, a test, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev3, a test, the fault not seen (time not recorded). |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 24 December 2026 at 05:00 UTC, in v0.0.76-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | tests/test_toolkit_live.py, the test of a player opening the live stream |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 24 December 2026, in v0.0.76-dev3 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev3 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | medium: it stopped the development kit's gate on a timing limit while the feature itself worked |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -36,11 +36,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | developer | v0.0.76-dev3 kit, commit f31ae33f5 | 2026-12-24 | the kit gate 18235 ran the whole suite on the kit head on a loaded machine: tests/test_toolkit_live.py passed with the first-bytes bound at 25 s, 14815 tests, 0 failures | the 15 s bound failed at 15.43 s while a full build ran on the same machine; 25 s stays inside the 30 s open timeout |
+| shipped | a release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2027-01-01 | the commit the recorded check ran on, f31ae33f5, is in the history of the release's source commit 5f696ee31 | The delivered build contains the repair. The recorded test confirms it. |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_toolkit_live.py, the whole module on the current development line in an isolated container: all passed | the fault does not always show, so one recorded run was not enough; the named test passed in 3 of 3 runs |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: confirmed by a test: developer, v0.0.76-dev3 kit, commit f31ae33f5; the kit gate 18235 ran the whole suite on the kit head on a loaded machine: tests/test_toolkit_live.py passed with the first-bytes bound at 25 s, 14815 tests, 0 failures: the 15 s bound failed at 15.43 s while a full build ran on the same machine; 25 s stays inside the 30 s open timeout
+- 2027-01-01: shipped: a release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the commit the recorded check ran on, f31ae33f5, is in the history of the release's source commit 5f696ee31: The delivered build contains the repair.
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_toolkit_live.py, the whole module on the current development line in an isolated container: all passed: the fault does not always show, so one recorded run was not enough; the named test passed in 3 of 3 runs
 
 <!-- END GENERATED TIMELINE -->
 

@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (31 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -66,8 +66,8 @@ snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWi
 
 ## Current development version
 
-**v0.0.79-dev1**, the first snapshot of v0.0.79 (31 December 2026): [its notes](docs/releases/notes/RELEASE-v0.0.79-dev1.md).
-Its emulator presets are `AmiWind-v0.0.79-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev1-WinUAE.uae`, both with 32 MB of
+**v0.0.79-dev2**, the second snapshot of v0.0.79 (31 December 2026): [its notes](docs/releases/notes/RELEASE-v0.0.79-dev2.md).
+Its emulator presets are `AmiWind-v0.0.79-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev2-WinUAE.uae`, both with 32 MB of
 Fast RAM.
 
 **What v0.0.79 is for.** v0.0.79, "Slim Fit", is about the game's size: a smaller installation, with the whole game, both
@@ -85,7 +85,10 @@ set up by its script:
 
 - **Without help:** one character, in one sitting of about 23 minutes, from a new game on the prison ship through Seyda
   Neen and Balmora to Caius Cosades and on to the Dwemer puzzle box in Arkngthand, the roads and the fights on the way
-  included. Played on 31 December 2026 on v0.0.78-dev6.
+  included. Played on 31 December 2026 on v0.0.78-dev6. From its saves the same character went on without help on
+  v0.0.79 test builds: back to Hasphat Antabolis with the box, with his notes to Caius Cosades, and to Sharn
+  gra-Muzgob, who asks for Llevule Andrano's skull. It has died twice in Andrano Ancestral Tomb on the way to that
+  skull; this is where the run without help stands.
 - **With help** (teleports on the roads and other debug aids, each named in the run's record): most of the steps from
   there to the cure of corprus, one at a time, and the ending in one run, from the first chamber of Dagoth Ur's facility
   to the Ring of Azura.
@@ -155,7 +158,9 @@ Every system, place, script, thing you use and quest line by name, with where it
 - **Hardware:** the target is an A1200-class machine with AGA, a 68040 with FPU, 2 MiB Chip and 32 MiB Fast RAM, in
   emulators with JIT; accelerators such as the PiStorm are a route to real hardware. On a Raspberry Pi 4B with
   Amiberry's JIT it plays at about 10 to 50 frames a second depending on the scene (AmiWind v0.0.56-dev1, 29 October
-  2026); the heaviest places still dip and optimising continues. No run on a PiStorm itself has been reported. The
+  2026); the heaviest places still dip and optimising continues. On a real THEA1200
+  it starts and plays, slowly for now: about one to two frames a second in the opening
+  ([how to start it there](docs/THEA1200.md), 1 January 2027). No run on a PiStorm itself has been reported. The
   October 2026 figures from classic 68060 boards (under 1 frame a second, earlier builds) are the floor check that the
   game starts and fits in memory, not the target ([real hardware](docs/REAL_HARDWARE.md)).
 
@@ -184,7 +189,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.79**, in development as the snapshot v0.0.79-dev1; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.79**, in development as the snapshot v0.0.79-dev2; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind

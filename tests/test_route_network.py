@@ -176,6 +176,42 @@ class Joins(Base):
             self.setUp()
             self.assertEqual(bool(self.net(WEST, north(gap, z)).joins), joined, (gap, z))
 
+    def test_a_bridge_does_not_join_the_road_under_it(self):
+        # no map: the points alone. The straight from the bridge's point to the road's next one, 200 on, is 22 degrees
+        def joins(up, south=((0, -600), (0, -200), (0, 0), (0, 600)), east=((-600, 0), (0, 0), (600, 0))):
+            self.tmp.cleanup()
+            self.setUp()
+            net = self.net(route('r001', [(x, y, 76 + up) for x, y in east], 'West End', 'East End'),
+                           route('r002', [(x, y, 76) for x, y in south], 'South End', 'North End'))
+            return [(j['kind'], j['at_a'], j['at_b']) for j in net.joins], [j['why'] for j in net.refused]
+        made, why = joins(80)
+        self.assertEqual(made, [])
+        self.assertIn('a rise of 80 over 0 units (more than a step and steeper than 30 degrees)', why)
+        # one under the other by a point on a leg, or with no point near the crossing at all
+        for south in (((0, -600), (0, -200), (0, 600)), ((0, -900), (0, 900)), ((0, -200), (0, 0)), ((0, -200), (0, -20))):
+            self.assertEqual(joins(80, south)[0], [], south)
+        self.assertEqual(joins(80, east=((-900, 0), (900, 0)))[0], [])
+        # it lies over the road further on, 150 from the join's own ends
+        made, why = joins(80, ((-150, -600), (-150, 600)), ((-600, 0), (0, 0)))
+        self.assertEqual((made, why[0]), ([], 'a rise of 80 where the one road lies over the other'))
+        # level, or a step: joined at the crossing's own points as before
+        for up in (0, 34):
+            self.assertEqual(joins(up), ([('point', [0, 0, 76 + up], [0, 0, 76]), ('point', [0, 0, 76 + up], [0, -200, 76])], []))
+
+    def test_a_hillside_beside_a_road_stays_joined(self):
+        # side by side, 150 apart, one 60 higher: 22 degrees between them all along, and no one under the other
+        net = self.net(route('r001', [(x, 0, 0) for x in (0, 600, 1200)], 'West End', 'East End'),
+                       route('r002', [(x, 150, 60) for x in (0, 600, 1200)], 'West Hill', 'East Hill'))
+        self.assertEqual([(j['kind'], j['at_a'], j['at_b']) for j in net.joins],
+                         [('point', [x, 0, 0], [x, 150, 60]) for x in (0, 600, 1200)])
+        self.assertEqual(net.refused, [])
+
+    def test_a_long_legs_own_height_between_its_ends_is_not_known(self):
+        # the leg climbs from 0 to 300 along 3000 units: where it passes the road's end its height is anything between
+        net = self.net(route('r001', [(-1500, 0, 0), (1500, 0, 300)], 'West End', 'East End'),
+                       route('r002', [(0, 100, 30), (0, 1500, 30)], 'Middle', 'North End'))
+        self.assertEqual([(j['kind'], j['rise']) for j in net.joins], [('leg', 0.0)])
+
     def test_routes_in_other_places_never_join(self):
         net = self.net(WEST, route('r002', [(2000, 0, 0), (2000, 900, 0)], 'Middle', 'Inn',
                                    place='INTERIOR "Test Town, Inn"'))

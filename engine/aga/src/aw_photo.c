@@ -20,7 +20,9 @@
 #include "aw_facetrack.h"   /* AW_PhotoModeSetCamera: photo mode under dbg facetrack's camera (DBG-FACETRACK-73) */
 extern int scr_copyeverything;
 
-static cvar_t photo_nofog={"aw_photomode_nofog","1",true};
+/* 0 (default from v0.0.79): photo mode keeps the fog as it is, the world as it looks in play; 1 switches it off on entry,
+ * the default before. Ctrl+F switches it while photo mode is on either way. */
+static cvar_t photo_nofog={"aw_photomode_nofog","0",true};
 static cvar_t photo_noclip={"aw_photomode_noclip","1",true};
 /* 0 (default): first-person hands, weapon and torch hidden (Quake's
  * r_drawviewmodel). The torch's eye light is not part of the model: it stays. */

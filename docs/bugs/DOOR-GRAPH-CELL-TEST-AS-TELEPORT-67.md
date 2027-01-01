@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 19 November 2026, in v0.0.67 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.67 (560b93333), 20 November 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By someone not recorded, on 20 November 2026, time not recorded, in v0.0.67 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (ea09ba1) |
 | Where | tools/door_graph.py: the access of rooms no load door leads to; the progress tracker's interior states |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 19 November 2026, in v0.0.67 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67 (last seen) |
+| Persists in | fixed in v0.0.67 |
 | Severity | low: two cells are labelled teleport only instead of no entrance; the real ways into Mournhold and Sotha Sil are other rooms, which are built and linked |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | Doors and load doors (`doors-travel`) |

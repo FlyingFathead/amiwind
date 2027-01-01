@@ -833,6 +833,9 @@ void CL_ParseStaticSound (void)
 /* VIEW-VANITY-UNDOES-SET-VIEW-67: told when the server sets the view (svc_setangle: a script's SetAngle on the player,
  * an arrival's facing, aw_view, aw_aim), so the idle orbit keeps that heading (aw_view.c sets it; NULL without it) */
 void (*aw_view_turned)(void);
+/* SAVE-LOAD-TURNS-VIEW-ONE-STEP-79: a loaded game's view as its save holds it, for the message that says it in bytes
+ * (aw_save.c sets it; NULL without it) */
+void (*aw_view_restored)(float *angles);
 /*
 =====================
 CL_ParseServerMessage
@@ -959,6 +962,8 @@ static void CL_ParseMessage (void)
 		case svc_setangle:
 			for (i=0 ; i<3 ; i++)
 				cl.viewangles[i] = MSG_ReadAngle ();
+			if (aw_view_restored)
+				aw_view_restored (cl.viewangles);
 			if (aw_view_turned)
 				aw_view_turned ();
 			break;

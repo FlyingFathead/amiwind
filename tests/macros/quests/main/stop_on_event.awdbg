@@ -23,11 +23,13 @@
 # box came later (the run's final still shows it). The wait is bounded and is never a pass: a death whose box
 # does not come fails the handler there, the wait's line naming the screen it read. The if reads the echo's own line
 # (a line condition sees what the step before it printed).
-# THE BOUND, FROM THE ENGINE'S NUMBERS: the box comes when the fall has run (aw_view_rules.c AW_DeathStep: FALLING,
+# THE BOUND, FROM THE ENGINE'S NUMBERS: the box comes when the fall and the pause after it (aw_view.c aw_death_pause,
+# 1.5 s by default, since v0.0.79) have run (aw_view_rules.c AW_DeathStep: FALLING,
 # then ASK), its length the body's death group, (count - 1) x step (aw_view.c death_seconds; 1.5 s with no body): on
 # v0.0.76-dev3 the assembled body has 14 frames of 0.1282 s, 1.667 s (view/parts_hm.txt), the baked bodies 1.042 s or
 # 1.667 s. That is game time, at most 0.1 s a frame (host.c Host_FilterTime), while the wait counts the host's real
-# time (aw_exec.c), so the fall takes at most 17 frames and 30 s covers frames of up to 1.76 s (0.57 fps); the dev3
+# time (aw_exec.c), so the two frames before the body moves, the fall and the pause take at most 34 frames and 30 s covers
+# frames of up to 0.88 s; the dev3
 # run had 52 fps at the death and its assert came 1.2 s after it. OpenMW 0.53 waits the same
 # way, for the death animation's end, no fixed time (mwmechanics/actors.cpp killDeadActors: askLoadRecent once the
 # player's death animation has finished; mwstate/statemanagerimp.cpp askLoadRecent: the main menu with no save, else

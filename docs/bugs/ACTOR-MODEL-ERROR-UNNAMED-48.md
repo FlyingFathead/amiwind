@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 23 October 2026, in v0.0.48-dev2 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By someone not recorded, on 24 October 2026, time not recorded, in v0.0.48 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (5f696ee) |
 | Where | tools/check_actor_ground.py model_frames and its callers (frame_map, region_actors) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 23 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.48-dev2 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | low: a builder stop cannot be traced without its model; no wrong output |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | Residents in the world (`npc-placement`) |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | with src, tools and tests on the import path: python3 -B -m unittest tests.test_skeletal_actor.SkeletalModelReadersTests.test_a_refused_model_is_named_with_its_counts, and a read of `check_actor_ground.py` named_model_frames and its callers. | OK; named_model_frames (lines 42-48) puts the model name and its header facts (ident, version, vertices, triangles, frames, skins) in front of the error; `frame_map.py` 703, `region_actors.py` 233, `actor_grounding.py` 235 and `check_actor_ground.py` 302 use it. |
+| shipped | a release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2027-01-01 | the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31 | The delivered build contains the repair. The recorded test confirms it. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -43,6 +44,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-23 | v0.0.48-dev2 | noticed | source | - | - | - | review | - |
 | 2026-10-24 | v0.0.48 | filed | - | - | - | - | someone not recorded | - |
 | 2026-10-28 01:48 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | PERSISTING: the build error still named neither the actor nor the model (Unsupported actor model, nothing else in the stage log); the failing resident had to be found by reading the source. |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | 5f696ee | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -50,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-23: CHIM-32MB-SAVE-ENTRY-48 fixed; BUILD-ACTOR-MODEL-UNSUPPORTED-48 closed, ACTOR-MODEL-ERROR-UNNAMED-48 registered: CHIM-32MB-SAVE-ENTRY-48: on 16 MB of Fast RAM (or Extra RAM off) a save, a start or a console jump into a room or frame marked ...
 - 2026-10-28 01:48 +0200: seen again in v0.0.54-dev1: PERSISTING: the build error still named neither the actor nor the model (Unsupported actor model, nothing else in the stage log); the failing resident had to be found by reading the source.
 - 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); with src, tools and tests on the import path: python3 -B -m unittest tests.test_skeletal_actor.SkeletalModelReadersTests.test_a_refused_model_is_named_with_its_counts, and a read of `check_actor_ground.py` named_model_frames and its callers.: OK; named_model_frames (lines 42-48) puts the model name and its header facts (ident, version, vertices, triangles, frames, skins) in front of the error; `frame_map.py` 703, `region_actors.py` 233, `actor_grounding.py` 235 and ...
+- 2027-01-01: shipped: a release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31: The delivered build contains the repair.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -518,6 +518,18 @@ int main(void)
     ix.lr_undo_legs=0;assert(!grid_again(&s,AW_LR_FOUND));ix.lr_undo_legs=8;              /* the run had none */
     ix.crossings=1;assert(!grid_again(&s,AW_LR_FOUND));ix.crossings=0;
     ix.lr_regrids=2;assert(!grid_again(&s,AW_LR_FOUND));ix.lr_regrids=1;assert(grid_again(&s,AW_LR_FOUND));
+    /* A door, after the walk has left the old grid's start. */
+    ix.spot=0;s.spent=1;assert(grid_again(&s,AW_LR_PARTIAL));
+    assert(!grid_again(&s,AW_LR_NONE) && !grid_again(&s,AW_LR_FOUND));
+    ix.lr_regrids=2;assert(!grid_again(&s,AW_LR_PARTIAL));ix.lr_regrids=1;
+    ix.crossings=1;assert(!grid_again(&s,AW_LR_PARTIAL));ix.crossings=0;
+    ix.lr_grid_estimate=2415;assert(!grid_again(&s,AW_LR_PARTIAL));ix.lr_grid_estimate=0;
+    ix.lr_undo_legs=0;assert(!grid_again(&s,AW_LR_PARTIAL));ix.lr_undo_legs=8;
+    ix.lr_drop=1;assert(!grid_again(&s,AW_LR_PARTIAL));ix.lr_drop=0;
+    ix.lr_end=LR_END_LEG;assert(!grid_again(&s,AW_LR_PARTIAL));ix.lr_end=LR_END_TARGET;
+    ix.far=1;assert(!grid_again(&s,AW_LR_PARTIAL));ix.far=0;
+    ix.window=1;assert(!grid_again(&s,AW_LR_PARTIAL));ix.window=0;
+    s.spent=0;assert(!grid_again(&s,AW_LR_PARTIAL));ix.spot=1;
     s.route[1][2]=57;assert(!grid_again(&s,AW_LR_FOUND));                                  /* on its floor */
     return 0;
 }
@@ -571,7 +583,7 @@ LATTICES = r"""
 enum {LR_END_TARGET,LR_END_LEG,LR_END_RV};enum {IX_RK_GRID,IX_RK_STRAIGHT};enum {IX_FAR,IX_WALK};enum {IX_DROP_NONE};
 static struct {int spot,ground,far,window,cross,lr_traces,lr_plans,lr_level,lr_searching,lr_drop,route,grid_used,all_legs,
     all_seams,legs,leg,prev_ok,lr_ahead,lr_seg,lr_partial,lr_drop_route,lr_falling,lr_at_top,lr_used,lr_stalls,lr_k,lr_end,
-    lr_undo_legs,lr_undo_seams,lr_undo_used,lr_regrids,lr_regrid,lr_open,lr_floor,lr_goal_set;
+    lr_undo_legs,lr_undo_seams,lr_undo_used,lr_regrids,lr_regrid,lr_open,lr_floor,lr_goal_set,nearest_before,crossings;
     char lr_why[96],lr_drop_said[96];double lr_best_at;
     float aim[3],lr_goal[3],lr_plan_goal[3],lr_reach,lr_grid_estimate,lr_best_along,lr_drop_from[3],lr_drop_to[3],
           lr_drop_most,lr_land_lo,lr_land_hi;} ix;
@@ -589,6 +601,15 @@ static void lr_plan(edict_t *e){
 static void lr_walk_again(void){}
 static void lr_target(edict_t *e,const char *why){(void)e;(void)why;assert(ix.lr_floor==1);down++;}
 %s
+static int chooses_grid(int st,int spent,int reaches,int crossed,float estimate){
+    memset(&ix,0,sizeof(ix));memset(&s,0,sizeof(s));grid_calls=0;
+    ix.lr_end=LR_END_TARGET;ix.lr_grid_estimate=estimate;ix.nearest_before=reaches;ix.crossings=crossed;
+    s.closest=-1;s.spent=spent;s.length=43;s.left=1158;
+    lr_planned(&p,st);
+    assert(grid_calls<=1);
+    if(!grid_calls)assert(ix.lr_grid_estimate==0 && ix.lr_partial);
+    return grid_calls;
+}
 static void path(int first,int edge,int spent,int unloaded){
     memset(left,0,sizeof(left));left[first].edge=edge;left[first].spent=spent;left[first].unloaded=unloaded;
     ix.lr_floor=0;planned=down=blocked=0;
@@ -606,6 +627,13 @@ int main(void){
         path(k,1,0,0);assert(!down && blocked==1);                     /* a way led off it */
     }
     path(0,0,0,0);assert(down==1 && !blocked);                         /* a new plan begins clean */
+    assert(!grid_calls);
+    assert( chooses_grid(AW_LR_PARTIAL,1,1,0,2415));
+    assert(!chooses_grid(AW_LR_PARTIAL,1,0,0,2415));
+    assert(!chooses_grid(AW_LR_PARTIAL,0,1,0,2415));
+    assert(!chooses_grid(AW_LR_PARTIAL,1,1,1,2415));
+    assert( chooses_grid(AW_LR_PARTIAL,0,1,0,900));
+    assert( chooses_grid(AW_LR_NONE,0,0,0,2415));
     return 0;
 }
 """
@@ -619,7 +647,8 @@ static int grid_again(const aw_lr_search_t *q,int st){(void)q;(void)st;return 0;
 static void plan_route(edict_t *e){(void)e;assert(0);}
 static int end_blind(edict_t *e,const aw_lr_search_t *q){(void)e;(void)q;return 0;}
 static int end_off_floor(edict_t *e,const aw_lr_search_t *q){(void)e;(void)q;return 0;}
-static void grid_go(edict_t *e){(void)e;assert(0);}
+static int grid_calls;
+static void grid_go(edict_t *e){(void)e;assert(ix.lr_grid_estimate>0);grid_calls++;}
 static void run_key(void){}
 static void stage(int n){(void)n;}
 static int backout_start(edict_t *e){(void)e;return 0;}                /* no trail to go back along */

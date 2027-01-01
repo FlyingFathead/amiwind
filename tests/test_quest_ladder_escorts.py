@@ -25,7 +25,7 @@ MOUTH = 'quests/main/from_raesa_report_to_ilunibi_mouth'
 # worshippers, Fight 90 (Balis Sari beside her, Alonisea Varys on the way); the open world's locals the global less the
 # cell's centre, over 4, the room's the master over 4
 DANDSA = 'quests/guilds/dandsa_out_of_abernanit'
-DANDSA_STEPS = 318  # tools/macro_library.py expands it to that many steps (each until's body once)
+DANDSA_STEPS = 386  # tools/macro_library.py expands it to that many steps (each until's body once)
 DANDSA_REF, ABERNANIT_IN, ABERNANIT_OUT = 268765, 287920, 287976
 ABERNANIT, ABERNANIT_EXT = 'ri6d9b91bc17', 'vf0427'
 WORSHIPPERS = {268766: 'balis sari', 268767: 'alonisea varys'}
@@ -199,7 +199,7 @@ class DandsaTests(unittest.TestCase):
 # open world's locals the global less the cell's centre, over 4, the rooms' the master over 4
 ITERMEREL = 'quests/guilds/itermerel_to_pelagiad'
 OPENING = 'quests/main/opening_seyda_to_caius'
-ITERMEREL_STEPS = 1094  # tools/macro_library.py expands it to that many steps (each until's body once)
+ITERMEREL_STEPS = 1154  # tools/macro_library.py expands it to that many steps (each until's body once)
 ITERMEREL_REF, PLATES_IN, PLATES_OUT, TAVERN_IN = 377937, 32812, 67608, 3374
 PLATES, HALFWAY = 'bmeightplates', 'ri869f3eb4ce'
 PLACES[ITERMEREL_REF] = ('person', 'itermerel', PLATES, None, None, '88 -59 -61', None)
@@ -408,7 +408,7 @@ class ItermerelTests(unittest.TestCase):
 # over 4, the rooms' the master over 4
 PILGRIM = 'quests/guilds/pilgrim_to_ald_velothi'
 ZAINSUBANI = 'quests/main/from_caius_report_to_zainsubani'
-PILGRIM_STEPS = 819  # tools/macro_library.py expands it to that many steps (each until's body once)
+PILGRIM_STEPS = 1087  # tools/macro_library.py expands it to that many steps (each until's body once)
 MADURA_REF, ABASSEL_REF, YURT_IN, YURT_OUT, OUTPOST_IN = 276697, 276698, 268213, 276699, 59955
 YURT, YURT_EXT, OUTPOST, OUTPOST_EXT = 'ri591f15a1fa', 'vf0146', 'rie4371edf61', 'vf0147'
 CAPTORS = {268210: 'rawia ashirbibi', 268211: 'kund assarnibani'}
@@ -678,7 +678,7 @@ class PilgrimTests(unittest.TestCase):
 # room's the master over 4
 SCHOLAR = 'quests/guilds/tenyeminwe_to_sadrith_dock'
 NELOTH_VOTE = 'quests/main/from_gothren_dead_to_neloth_vote'
-SCHOLAR_STEPS = 584  # tools/macro_library.py expands it to that many steps (each until's body once)
+SCHOLAR_STEPS = 688  # tools/macro_library.py expands it to that many steps (each until's body once)
 TENYEMINWE_REF, MURIEL_IN, MURIEL_OUT, GALS = 377941, 48001, 270626, 262172
 MURIEL, MURIEL_EXT, DOCK = 'ri364ab30d00', 'vf2380', 'vf2332'
 PLACES[TENYEMINWE_REF] = ('person', 'tenyeminwe', MURIEL, None, None, '-64 -69 35', None)
@@ -940,7 +940,7 @@ class ScholarTests(unittest.TestCase):
 # Its places: the hall's upper door in (8829) to -1.2 -305.7 468.5 of the hall, its door out (263844, local -0 -114
 # 123) to 148571.8 36091.7 1526.0 of cell 18,4
 AROBAR = 'quests/guilds/nartise_to_sadrith_dock'
-AROBAR_STEPS = 686  # tools/macro_library.py expands it to that many steps (each until's body once)
+AROBAR_STEPS = 814  # tools/macro_library.py expands it to that many steps (each until's body once)
 NARTISE_REF, TELNAGA_IN, TELNAGA_OUT = 470833, 8829, 263844
 TELNAGA, TELNAGA_EXT = 'ri471df6e7f0', 'vf2384'
 PLACES[NARTISE_REF] = ('person', 'nartise arobar', TELNAGA, None, None, '194 194 36', None)
@@ -1069,7 +1069,7 @@ class ArobarTests(unittest.TestCase):
 # place: 29671.9 -73238.2 465.2 of cell 3,-9, Vivec's local the global less its origin 32768 -92160, over 4; the
 # tavern's door and room are Itermerel's (TAVERN_IN, HALFWAY)
 TARVYN = 'quests/guilds/tarvyn_to_pelagiad'
-TARVYN_STEPS = 721  # tools/macro_library.py expands it to that many steps (each until's body once)
+TARVYN_STEPS = 749  # tools/macro_library.py expands it to that many steps (each until's body once)
 # the escort's legs, and the map borders the model walks over with him (into vf1160, vf1164, vf1089 and vf1017: the
 # model switches at the cell of each point, CELL_MAPS)
 TARVYN_LEGS, TARVYN_CROSSINGS = 6, 4

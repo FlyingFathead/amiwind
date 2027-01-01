@@ -1,0 +1,13 @@
+AWPOINT 1
+TITLE The Balmora Guild of Mages to Ra'Virr's shop by the Map routes
+# from: the Balmora Guild of Mages
+# to: Ra'Virr's shop
+# drawn by: the saved routes of the Map page that passed their walk in the game, joined by tools/route_network.py
+# pieces: r252 12-11
+# Each piece was walked whole in the game as its own route; the joined walk counts once it is walked itself.
+# heights: on a bridge, a stair or a platform its walking surface, else as drawn on the Map.
+EXTERIOR
+FOLLOWGROUND on
+-22433 -14016 504
+-22507 -15038 504
+FIND door ref 41148

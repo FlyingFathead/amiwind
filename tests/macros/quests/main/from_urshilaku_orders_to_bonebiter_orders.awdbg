@@ -48,12 +48,15 @@ on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_urshilaku_orders
 call quests/main/seg_walked_door_leg guildroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327" r15-guildroad-leg1
+call quests/main/seg_waypoint caius_to_mages "run path"
 call quests/main/seg_walked_door_leg guildroad 2 2 41147 bmmages "across Balmora to the Guild of Mages' lower door, reference 41147, cell -3,-2" r15-guildroad-leg2
 call quests/main/seg_buy_guild_agility
 call quests/main/seg_walked_door_leg traderoad 1 2 41910 balmora "the Guild of Mages' door back out to the street, reference 41910" r15-traderoad-leg1
+call quests/main/seg_waypoint mages_to_ra_virr "run path"
 call quests/main/seg_walked_door_leg traderoad 2 2 41148 bmravirr "down the street to Ra'Virr's lower door, reference 41148, cell -3,-2" r15-traderoad-leg2
 call quests/main/seg_sell_ravirr_gear
 call quests/main/seg_walked_door_leg portroad 1 2 131950 balmora "Ra'Virr's lower door back out to the street, reference 131950" r15-portroad-leg1
+call quests/main/seg_waypoint ra_virr_to_strider "run path"
 call quests/main/seg_logged_walk_leg portroad 2 2 270749 "across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3" r15-portroad-leg2
 call quests/main/seg_ride_selvil_to_aldruhn
 call quests/main/seg_logged_walk_leg navamroad 1 1 8161 "Ald-ruhn's silt strider port to its caravaner Navam Veran, reference 8161, cell -3,6" r15-navamroad-leg1

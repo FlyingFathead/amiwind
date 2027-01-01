@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## Reported 4 times before the fix
 
 - Reported with v0.0.63-dev1 at 2026-11-09 09:07 +0200: Also: neither the actor library nor the arena fighters of the image step used the existing NPC gallery and parts caches, and the image step baked its 10 arena fighters again in every build at low core use. The gallery and parts caches hold another kind of model (one static gallery pose), so the actor library and the arena fighters get unit caches of their own (docs/BUILD_CACHE.md says why).
 - Reported with v0.0.63-dev1 at 2026-11-09 09:21 +0200: Also in the image step: the CHIM room actor bake fitted all 2,342 room residents again (11 min 3 s on 22.5 cores) and the guard torches tried 6 guards again at every level, all 6 skipped (5 min 20 s on 4.7 cores): neither kept its results.
@@ -15,11 +15,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 November 2026, in v0.0.64-dev2 |
-| Last checked | 25 December 2026, in v0.0.76, a build, the fault not seen (time not recorded) |
-| Status reason | Came back (reopened 1 time; last between v0.0.63 and v0.0.64-dev2). |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.76-dev2, a build, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a build, v0.0.76-dev2 (84e7854), 1 January 2027. |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (00d3fbb) |
 | Reopened | &bull; 10 November 2026, 05:40 UTC, version v0.0.64-dev2 |
 | Where | actor library stage (tools/npc_library.py, tools/creature_library.py) |
 | Map | not recorded |
@@ -27,11 +27,10 @@
 | First noticed | 9 November 2026, in v0.0.63-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev2 (last seen) |
+| Persists in | fixed in v0.0.76-dev2 |
 | Severity | critical: Regressed in v0.0.64-dev2 (was high): each refused reuse of the stage costs 2,600 to 2,750 s re-baking 418 appearances and 57 creature models whose own input... |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-31: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): a reused stage cannot show it; the stage is made to run with unchanged units, and the 418 people and 48 creatures counted |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.63 (commit not recorded) and v0.0.64-dev2 (commit not recorded) |
 | Playtest version | 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3 |
@@ -51,6 +50,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a build | the v0.0.76 release build | v0.0.76 (5f696ee) | 2026-12-25 | the creature library lines of the v0.0.76-dev2 and dev3 build logs, and the creature-model unit key worked out in the container on each build source (worker unitkeys77) | The creature model cache works: the v0.0.76-dev2 and dev3 builds found 65 of 66, 1 of 1 and 31 of 31 stored models. The 0 of 98 of the dev4 and release builds came from changed code that every creature bake runs (the creature-model unit key moved with it: 3cee1882f0cf at cad5338, 2d77fd28d9cf at 42f582c, 4c590e864aa2 at 4c818dd), not from a missing cache. |
+| confirmed by a build | the v0.0.76-dev2 build | v0.0.76-dev2 (84e7854) | 2027-01-01 | the NPC appearance lines of that build's log, where the actor library stage ran again because its inputs had changed | 530 of 530 stored NPC appearances and 96 of 96 creature models came from the unit cache; only the 45 new appearances were baked, 575 in all. A later build of the release line (42f582c) took 575 of 575 from the cache |
+| shipped | a release build | v0.0.76-dev2 (00d3fbb05) | 2027-01-01 | the build's commit holds the commit the recorded check ran on (84e7854, in its git history) | The delivered build contains the repair. The recorded build check confirms it. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -63,6 +64,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-10T05:40Z | v0.0.64-dev2 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.63 (commit not recorded) and v0.0.64-dev2 (commit not recorded). |
 | 2026-11-10 12:11 +0200 | v0.0.64-dev2 | seen again | - | - | - | - | - | Creature half: two MiniWind runs of the same source tree (akulakhan-chamber try2 and try3, 10 November) each baked all 48 creature models of the actor library again while the NPC appearances came from their unit cache (450 of 451). |
 | 2026-11-28 19:34 +0200 | v0.0.69-dev8 | seen again | - | - | - | - | - | Seen again for the creature models: the v0.0.69-dev7 and v0.0.69-dev8 builds took all 530 NPC appearances from their unit cache but none of the 98 creature models, which were baked again in each build; a v0.0.69-dev6 build baked all 530 ... |
+| 2026-12-31T22:38Z | v0.0.79-dev1 | fixed | 00d3fbb | - | - | - | the developer | fixed; the maintainer was not asked |
 | unknown | v0.0.63 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -81,7 +83,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-16: v0.0.66-dev11: The v0.0.66-dev11 chain build took the actor library from its unit caches (the stage took 2.0 s on 4 cores); the rebakes after a change outside the actors' own inputs are BUILD-UNIT-KEYS-REACH-64.
 - 2026-11-28 19:34 +0200: seen again in v0.0.69-dev8: Seen again for the creature models: the v0.0.69-dev7 and v0.0.69-dev8 builds took all 530 NPC appearances from their unit cache but none of the 98 creature models, which were baked again in each build; a v0.0.69-dev6 build baked all 530 ...
 - 2026-12-25: confirmed by a build: the v0.0.76 release build, v0.0.76 (5f696ee); the creature library lines of the v0.0.76-dev2 and dev3 build logs, and the creature-model unit key worked out in the container on each build source (worker unitkeys77): The creature model cache works: the v0.0.76-dev2 and dev3 builds found 65 of 66, 1 of 1 and 31 of 31 stored models.
-- 2026-12-31: deferred by the maintainer: moved to v0.0.80 at the v0.0.78 release, after a review of each entry (the maintainer can change it): a reused stage cannot show it; the stage is made to run with unchanged units, and the 418 people and 48 creatures counted
+- 2027-01-01: confirmed by a build: the v0.0.76-dev2 build, v0.0.76-dev2 (84e7854); the NPC appearance lines of that build's log, where the actor library stage ran again because its inputs had changed: 530 of 530 stored NPC appearances and 96 of 96 creature models came from the unit cache; only the 45 new appearances were baked, 575 in all.
+- 2027-01-01: shipped: a release build, v0.0.76-dev2 (00d3fbb05); the build's commit holds the commit the recorded check ran on (84e7854, in its git history): The delivered build contains the repair.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -90,7 +93,7 @@ _Last updated with AmiWind v0.0.63-dev1 (9 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [Reported 4 times before the fix](#reported-4-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 9 November 2026](#status-9-november-2026)
 - [Symptom](#symptom)

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 23 December 2026, in v0.0.76-dev3 |
-| Last checked | 23 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 23 December 2026 at 22:09 UTC, in v0.0.76-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the builder's reuse check: the actor-methods stage and the shared scene folder of the scene stages |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 23 December 2026, in v0.0.76-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev3 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | medium: about an hour more on the build's critical path for a change that leaves the actor bake's inputs as they were |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.76-methodsreach (f55e63fedb) | 2026-12-24 | tests/test_reuse_run_reads.py, 18 tests, all of which fail on the base; a font change in the scene stage keeps the method stage reused in the plan and in the run, while a palette change rebuilds it | The build no longer bakes the compared actor models again because an earlier stage of the shared scene folder changed files the actor bake never read; the comparison follows what the stage read of the run folder. Older records without that trace keep the whole rule. Not yet seen in play. |
 | shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit f55e63fed (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_reuse_run_reads.py CombineSparedByReads and BuildsWithRunReads on the current development line in an isolated container: 8 cases, all passed | a change that the actor stages never read keeps them; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: developer, v0.0.76-methodsreach (f55e63fedb); tests/test_reuse_run_reads.py, 18 tests, all of which fail on the base; a font change in the scene stage keeps the method stage reused in the plan and in the run, while a palette change rebuilds it: The build no longer bakes the compared actor models again because an earlier stage of the shared scene folder changed files the actor bake never read; the comparison follows what the stage read of the run folder.
 - 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit f55e63fed (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_reuse_run_reads.py CombineSparedByReads and BuildsWithRunReads on the current development line in an isolated container: 8 cases, all passed: a change that the actor stages never read keeps them; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

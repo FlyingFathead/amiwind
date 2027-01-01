@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 22 December 2026, in v0.0.75, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: first noticed, 22 December 2026. Its last fix step: shipped, v0.0.76-dev2 (00d3fbb05), 23 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the maintainer, on 22 December 2026 at 15:58 UTC, in v0.0.76-dev1 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | CI: the source check workflow, job tools-from-nothing, its first step that bootstraps every public tool into an empty folder |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 December 2026, in v0.0.75 |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.75 (last seen) |
+| Persists in | fixed in v0.0.76-dev2 |
 | Severity | medium: the release check stays red and the from-nothing bootstrap, the proof that anyone can build the tools, is unproven for this release |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | Releases, kits and deliveries (`release`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commits on branch v0.0.76-ciboot | v0.0.76-dev1 (580b6f617) | 2026-12-22 | tests/test_setup_step_limits.py and tests/test_ci_workflow.py: 8 + 3 new tests fail on d1be9475e and pass at 580b6f617; whole suite at 2573bc0e5 matches base except a docs index fixed in 580b6f617 | every setup command has a time limit by kind and is stopped and named when it runs over; no input without a terminal; phases printed and written to a status file; one restart only; CI installer steps limited to 10 min with a stack dump and the last phase printed; tools-from-nothing runs on every main push so a tag is never its first run. The hang's own step is not known: the tag run's log was not read |
 | shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commit 580b6f617 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_setup_step_limits.py and tests/test_ci_workflow.py WorkflowLayoutTests on the current development line in an isolated container: 22 cases, all passed | the repair is a time limit on every setup step, which these cases hold; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.75
 - 2026-12-22: fixed in source: a worker's commits on branch v0.0.76-ciboot, v0.0.76-dev1 (580b6f617); tests/test_setup_step_limits.py and tests/test_ci_workflow.py: 8 + 3 new tests fail on d1be9475e and pass at 580b6f617; whole suite at 2573bc0e5 matches base except a docs index fixed in 580b6f617: every setup command has a time limit by kind and is stopped and named when it runs over; no input without a terminal; phases printed and written to a status file; one restart only; CI installer steps limited to 10 min with a stack dump and ...
 - 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit 580b6f617 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_setup_step_limits.py and tests/test_ci_workflow.py WorkflowLayoutTests on the current development line in an isolated container: 22 cases, all passed: the repair is a time limit on every setup step, which these cases hold; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

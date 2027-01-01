@@ -146,12 +146,12 @@ static void zoom(void) {
 static void death(void) {
     aw_death_t d;
     /* a save and the retry: Yes (load) / No (main menu) / Retry fight, after the death animation */
-    AW_DeathBegin(&d,1.2f,1,1);
+    AW_DeathBegin(&d,1.2f,0,1,1);
     assert(d.stage==AW_DEATH_FALLING && d.count==3 && d.choice[0]==AW_DEATH_LOAD && d.choice[1]==AW_DEATH_MENU &&
            d.choice[2]==AW_DEATH_RETRY && d.selection==0);
     assert(AW_DeathKey(&d,3)==-1);                         /* no choice while falling */
-    assert(AW_DeathStep(&d,1)==AW_DEATH_FALLING);
-    assert(AW_DeathStep(&d,.3f)==AW_DEATH_ASK);
+    assert(AW_DeathStep(&d,1,AW_DEATH_BODY_NONE)==AW_DEATH_FALLING);
+    assert(AW_DeathStep(&d,.3f,AW_DEATH_BODY_NONE)==AW_DEATH_ASK);
     assert(AW_DeathKey(&d,2)==-1 && d.selection==1);
     assert(AW_DeathKey(&d,2)==-1 && d.selection==2);
     assert(AW_DeathKey(&d,2)==-1 && d.selection==0);       /* wraps */
@@ -159,17 +159,41 @@ static void death(void) {
     assert(AW_DeathKey(&d,3)==AW_DEATH_RETRY);
     assert(AW_DeathKey(&d,4)==AW_DEATH_LOAD && AW_DeathKey(&d,5)==AW_DEATH_MENU);
     /* the original alone (retry off): Yes / No */
-    AW_DeathBegin(&d,0,0,1);
-    assert(d.count==2 && AW_DeathStep(&d,0)==AW_DEATH_ASK && AW_DeathKey(&d,3)==AW_DEATH_LOAD);
+    AW_DeathBegin(&d,0,0,0,1);
+    assert(d.count==2 && AW_DeathStep(&d,0,AW_DEATH_BODY_NONE)==AW_DEATH_ASK && AW_DeathKey(&d,3)==AW_DEATH_LOAD);
     /* no save, retry on: "Try the fight again?" Yes (retry) / No (main menu) */
-    AW_DeathBegin(&d,.5f,1,0);
+    AW_DeathBegin(&d,.5f,0,1,0);
     assert(d.count==2 && d.choice[0]==AW_DEATH_RETRY && d.choice[1]==AW_DEATH_MENU);
-    AW_DeathStep(&d,.5f);assert(d.stage==AW_DEATH_ASK && AW_DeathKey(&d,4)==AW_DEATH_RETRY && AW_DeathKey(&d,5)==AW_DEATH_MENU);
+    AW_DeathStep(&d,.5f,AW_DEATH_BODY_NONE);assert(d.stage==AW_DEATH_ASK && AW_DeathKey(&d,4)==AW_DEATH_RETRY && AW_DeathKey(&d,5)==AW_DEATH_MENU);
     /* no save, no retry: straight to the main menu when the animation ends (askLoadRecent) */
-    AW_DeathBegin(&d,.5f,0,0);
-    assert(d.count==0 && AW_DeathStep(&d,.4f)==AW_DEATH_FALLING && AW_DeathStep(&d,.2f)==AW_DEATH_MAIN_MENU);
+    AW_DeathBegin(&d,.5f,0,0,0);
+    assert(d.count==0 && AW_DeathStep(&d,.4f,AW_DEATH_BODY_NONE)==AW_DEATH_FALLING &&
+           AW_DeathStep(&d,.2f,AW_DEATH_BODY_NONE)==AW_DEATH_MAIN_MENU);
     assert(AW_DeathKey(&d,3)==-1);
-    AW_DeathEnd(&d);assert(d.stage==AW_DEATH_NONE && AW_DeathStep(&d,1)==AW_DEATH_NONE);
+    AW_DeathEnd(&d);assert(d.stage==AW_DEATH_NONE && AW_DeathStep(&d,1,AW_DEATH_BODY_LIES)==AW_DEATH_NONE);
+    /* the body decides: past the fall's length it is waited for, lying early it is taken, and the pause counts from there;
+     * one that falls for good holds the question back for AW_DEATH_LATE, whatever the frames' length */
+    AW_DeathBegin(&d,.5f,.25f,1,1);
+    assert(AW_DeathStep(&d,.75f,AW_DEATH_BODY_FALLS)==AW_DEATH_FALLING && AW_DeathStep(&d,.5f,AW_DEATH_BODY_LIES)==AW_DEATH_FALLING);
+    assert(AW_DeathStep(&d,.125f,AW_DEATH_BODY_LIES)==AW_DEATH_FALLING && AW_DeathStep(&d,.125f,AW_DEATH_BODY_LIES)==AW_DEATH_ASK);
+    AW_DeathBegin(&d,.5f,0,1,1);assert(AW_DeathStep(&d,.125f,AW_DEATH_BODY_LIES)==AW_DEATH_ASK);
+    {
+        static const float frame[3]={.0625f,.1f,3};int k,n;
+        for(k=0;k<3;k++){
+            AW_DeathBegin(&d,.5f,0,1,1);
+            for(n=0;AW_DeathStep(&d,frame[k],AW_DEATH_BODY_FALLS)==AW_DEATH_FALLING;n++)assert(n<100);
+            assert(n>=(k?18:36) && n<=(k?26:40));
+        }
+    }
+    /* DEATH-VIEW-FULL-SCREEN-79: the camera looks down after the body: the player's own pitch at the death, the body's at the
+     * end of the fall and after it, never back up or past it between, half way in the middle; no fall: at once */
+    {
+        float t,last=5;
+        assert(AW_DeathPitch(5,45,0,1.6f)==5 && AW_DeathPitch(5,45,-1,1.6f)==5 && AW_DeathPitch(5,45,1.6f,1.6f)==45);
+        assert(AW_DeathPitch(5,45,9,1.6f)==45 && AW_DeathPitch(5,45,.1f,0)==45);
+        assert(AW_DeathPitch(5,45,.8f,1.6f)>24.99f && AW_DeathPitch(5,45,.8f,1.6f)<25.01f);
+        for(t=0;t<=1.6f;t+=.02f){float p=AW_DeathPitch(5,45,t,1.6f);assert(p>=last && p<=45 && p-last<1);last=p;}
+    }
 }
 /* CAMERA-POV-TAP-LOST-36: a press released before the next frame still switches, both ways */
 static void tap(void) {

@@ -50,6 +50,7 @@ call quests/main/seg_logged_walk_leg guideroad 1 1 385404 "the guild guide Iniel
 call quests/main/seg_guide_iniel_to_balmora
 call quests/main/seg_buy_galbedir_divine
 call quests/main/seg_walked_door_leg caiusback 1 3 41910 balmora "the Balmora guild's door out to the street, reference 41910" r27-caiusback-leg1
+call quests/main/seg_waypoint mages_to_caius "run path"
 call quests/main/seg_walked_door_leg caiusback 2 3 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2" r27-caiusback-leg2
 call quests/main/seg_caius_recalled
 call quests/main/seg_kept_caius_recalled

@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.79-dev1 (31 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (31 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -70,7 +70,7 @@ Dialogue answers that start or change a fight (StartCombat, SetFight, ModFight):
 
 Measured on 31 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
 
-The image measured: build v0.0.78-dev6. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
+The image measured: build v0.0.79-dev1. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
 
 ## Why the others do not run
 
@@ -522,7 +522,7 @@ Carried out says that a call is executed; Effect in play says whether what the e
 
 | Function | Effect | Scripts | Dialogue | What is missing | Known from | Seen in play | Register |
 | --- | --- | ---: | ---: | --- | --- | --- | --- |
-| cellchanged | in part | 201 | 0 | A script started by another script or a dialogue answer reads it as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame. | test | a loaded save no longer reads as a cell change: the Ring of Azura in Dagoth Ur, Facility Cavern stays where it lies after a save is loaded and after a cell change (the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast) (v0.0.76-dev2, 23 December 2026) | MWSCRIPT-CELLCHANGED-ON-LOAD-75, MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68, MWSCRIPT-CELLCHANGED-VOLATILE-54, MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76 |
+| cellchanged | in part | 201 | 0 | A script started by another script or a dialogue answer reads it as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame. | test | a loaded save no longer reads as a cell change: the Ring of Azura in Dagoth Ur, Facility Cavern is still there after a save is loaded (its script reads it as not disabled), and after a real cell change its script disables it, as the original's does (the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast) (v0.0.76-dev2, 23 December 2026) | MWSCRIPT-CELLCHANGED-ON-LOAD-75, MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68, MWSCRIPT-CELLCHANGED-VOLATILE-54, MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76 |
 | additem | in part | 77 | 1135 | A person given an item does not put it on when it is better than what it wears, as people do in the original; the count itself is right for the player, people, creatures and containers. | source | not yet | MWSCRIPT-ADDITEM-NO-EQUIP-68 |
 | aiwander | in part | 73 | 101 | A wander a script gives is not kept in a saved game: after loading, the actor goes back to the wander of its game data. An actor that is not loaded when the call comes takes no wander. | source | a wander a script gives is centred where the actor stands when the call comes, not where it was placed (the macro mechanics/npc-ai/wander_centred_here on the release build) (v0.0.74, 18 December 2026) | MWSCRIPT-AIWANDER-NOT-SAVED-68, AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74 |
 | positioncell | in part | 57 | 14 | An NPC or creature sent outdoors appears at its new place only while its own home area is loaded. An object that is no person or creature moves only within the place the player is in, not to another place, and one drawn without its own entity does not move at all. A player move into a room the image lacks does nothing. | source | not yet | MWSCRIPT-POSITIONCELL-OUTDOOR-62, MWSCRIPT-ROTATE-NO-ENTITY-59, MWSCRIPT-POSITIONCELL-NPC-62 |

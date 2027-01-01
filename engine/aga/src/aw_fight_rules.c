@@ -336,12 +336,16 @@ void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
         if(v->off_target>=AW_FIGHT_STALL)m->side=line_side(v);
         else if(v->stalled>=AW_FIGHT_STALL)m->side=(signed char)(((int)(v->stalled/AW_FIGHT_STALL))%2?1:-1);
         if(m->phase==AW_FIGHT_PHASE_WAIT)m->phase=m->side?AW_FIGHT_PHASE_UNSTICK:AW_FIGHT_PHASE_APPROACH;
+        /* FIGHT-WALKS-AT-ARCHER-79 (aw_fight.h AW_FIGHT_RUN_STOP) */
+        m->run=v->from_afar && !m->side && v->gap>v->reach+AW_FIGHT_RUN_STOP;
         return;
     }
     if(m->phase!=AW_FIGHT_PHASE_WAIT)return;   /* in reach, the weapon not up yet */
     /* the button let go once after a swing: a held button never swings again */
     if(v->attack_held)return;
-    if(v->enemy_winding && v->shield){m->block=1;m->phase=AW_FIGHT_PHASE_BLOCK;return;}
+    /* its blow coming and a Block button that blocks it: held. A shot or a spell from afar is never blocked (aw_combat.c), so
+     * the swing goes on under it (FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79) */
+    if(v->enemy_winding && v->shield && !v->from_afar){m->block=1;m->phase=AW_FIGHT_PHASE_BLOCK;return;}
     if(yaw>AW_FIGHT_FACE_STRIKE || pitch>2*AW_FIGHT_FACE_STRIKE){
         m->phase=AW_FIGHT_PHASE_TURN;
         if(v->off_target>=AW_FIGHT_STALL)m->side=line_side(v);   /* the walk round it goes on as it turns */
@@ -388,6 +392,7 @@ int AW_FightKeepOff(aw_fight_move_t *m,aw_fight_edge_t edge,void *context){
         return AW_FIGHT_KEPT_FORWARD|AW_FIGHT_KEPT_SIDE;
     }
     if(!edge(context,f,s))return 0;
+    m->run=0;   /* at an edge nobody runs */
     if(f && s){
         if(!edge(context,f,0)){m->side=0;return AW_FIGHT_KEPT_SIDE;}
         if(!edge(context,0,s)){m->forward=0;return AW_FIGHT_KEPT_FORWARD;}

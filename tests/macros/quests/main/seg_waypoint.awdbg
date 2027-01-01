@@ -28,11 +28,18 @@
 # refused: ...; nothing walked") keeps no point and no stretch: a resume after it would walk the whole file from its
 # first point, its USE lines too. So the words are asked for after every failed walk, the first and each resumed one,
 # and a refusal stops the run there with the game's reason in the trace (since v0.0.78).
+# Someone may stop the player to talk on the way (since v0.0.79: the 14 Sleepers in the towns, at night from Hasphat's
+# favor on, sleeperScript's ForceGreeting within 150 units; seen in Balmora). The walk ends there, "interrupted", so the
+# next try says Goodbye first, as a player clicks it, and walks on.
 dbg goto waypoint $1 $2
 waitfor line "goto: done" timeout 1800
 if line "goto: done: failed"
 assert line "resume walks"
 until line "goto: done: reached" tries 8
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+end
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300

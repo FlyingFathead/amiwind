@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 20:09 UTC, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:38 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (ea09ba1) |
 | Where | tests/test_build_early_reads.py, the scheduler case where one town runs in the build and the other is reused |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 7 December 2026, in v0.0.72-dev7 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev7 (last seen) |
+| Persists in | fixed in v0.0.73-dev4 |
 | Severity | low: an intermittent gate failure that stops an unrelated commit until a rerun; the builder itself behaves as designed |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |

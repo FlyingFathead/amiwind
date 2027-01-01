@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 December 2026, in v0.0.77-dev3 |
-| Last checked | 27 December 2026, in v0.0.77-dev3, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb), 29 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 27 December 2026 at 22:46 UTC, in v0.0.77-dev5 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the route walk records shown on the Toolkit map, for a walk that ends with the player dead |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 27 December 2026, in v0.0.77-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.77-dev3 (last seen) |
+| Persists in | fixed in v0.0.77-dev6 |
 | Severity | medium: a failed walk gives no cause, so nobody can tell whether the path, a creature or a spell stopped it |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -42,6 +42,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a sandbox commit | v0.0.77-dev6 (8004ccc59c, branch v0.0.77-routeswim, not yet gated) | 2026-12-28 | tools/route_walks.py death_parts, death_items, cut_words, fit_items and walk_records; tools/route_checks.py help_item; tools/map_paths.py bridge_stop short; tests/test_route_walks.py two new cases that fail on b12886ef9a; the module set and the engine precheck pass | Two cases were left. A walk stopped on a measured bridge with debug help declared cut the kill to a fragment and lost his last hurt and the god-mode fault; the record now holds whole items only, giving way in a fixed order (attackers first, then shorter wording), and the kill, his last hurt and the fault are never left out or cut. A console cut at the done line took the death of the walk before, and its delayed shock as the kill; the death is now the walk's own, between its start line and the next. |
 | fixed in source | a sandbox commit | v0.0.77-dev6 (29d70b1467, branch v0.0.77-routeswim, not yet gated) | 2026-12-28 | tools/route_walks.py help_entries, help_choices and walk_records; tools/waypoint_presets.py walks done_at; tests/test_route_walks.py two new cases that fail on 8004ccc59c; the module set and the engine precheck pass | Two cases were left. With long debug help set up before the walk, the help item was kept whole and the god-mode fault cut; the record now reserves the kill, his last hurt and the fault first and says the help in fewer whole entries, god mode named and the count of the rest given, never cut inside a word. Two walks of one route with the same done line both read the death after the last one; each walk now keeps the place of its own done line in the console and reads its own death. |
 | shipped | the v0.0.77-dev6 snapshot build | v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb) | 2026-12-29 01:34 +0200 | the delivered build's commit 8e34dbb27 holds the fix commits cec6ba7, e626a34, 73b6c1b, b12886ef9, 8004ccc59, 29d70b146 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_route_walks.py Walked.test_a_walk_that_ended_with_the_player_dead_names_what_killed_him on the current development line in an isolated container: passed. Asserting line: self.assertEqual(tuple(rw.death_words(console, done)), killed) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -53,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-28: fixed in source: a sandbox commit, v0.0.77-dev6 (8004ccc59c, branch v0.0.77-routeswim, not yet gated); tools/route_walks.py death_parts, death_items, cut_words, fit_items and walk_records; tools/route_checks.py help_item; tools/map_paths.py bridge_stop short; tests/test_route_walks.py two new cases that fail on b12886ef9a; the module set and the engine precheck pass: Two cases were left.
 - 2026-12-28: fixed in source: a sandbox commit, v0.0.77-dev6 (29d70b1467, branch v0.0.77-routeswim, not yet gated); tools/route_walks.py help_entries, help_choices and walk_records; tools/waypoint_presets.py walks done_at; tests/test_route_walks.py two new cases that fail on 8004ccc59c; the module set and the engine precheck pass: Two cases were left.
 - 2026-12-29 01:34 +0200: shipped: the v0.0.77-dev6 snapshot build, v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb); the delivered build's commit 8e34dbb27 holds the fix commits cec6ba7, e626a34, 73b6c1b, b12886ef9, 8004ccc59, 29d70b146 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_route_walks.py Walked.test_a_walk_that_ended_with_the_player_dead_names_what_killed_him on the current development line in an isolated container: passed. Asserting line: self.assertEqual(tuple(rw.death_words(console, done)), killed): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

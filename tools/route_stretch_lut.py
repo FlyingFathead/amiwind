@@ -82,6 +82,7 @@ MAGIC = b'AWVS'
 VERSION = 1
 SPACING = 64
 CELL_SIDE = 8192
+READ_MOST = 12288                   # aw_routenet.h AW_VS_READ_MAX: the cells one recovery reads, their blocks alone
 NAME_BYTES = 40                     # aw_route_rules.h AW_WAYPOINT_NAME: a stem of 1 to 39 bytes
 HEADER = struct.Struct('>4sHHIIIIII')
 CELL = struct.Struct('>hhIII')
@@ -594,20 +595,53 @@ def cell_sizes(data):
     return {(c['cx'], c['cy']): CELL.size + c['bytes'] for c in tab['cells']}
 
 
+def cells_round(player):
+    """The nine cells round PLAYER (x, y in the open world's units) in the order a recovery reads them: his own, then by
+    his distance to each on the level, a tie by x then y (engine/aga/src/aw_routenet_rules.c AW_VSCellsRound)."""
+    px, py = (math.floor(v / CELL_SIDE) for v in player)
+
+    def away(c):
+        ex, ey = (max(n * CELL_SIDE - v, v - (n + 1) * CELL_SIDE, 0) for n, v in zip(c, player))
+        return (-1.0 if c == (px, py) else math.hypot(ex, ey)), c
+    return sorted(((px + dx, py + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)), key=away)
+
+
+def cells_read(sizes, player, most=READ_MOST):
+    """(read, left out, bytes read) of the cells round PLAYER, SIZES {cell: bytes of its block, without its row}: nearest
+    first, a cell that no longer fits is skipped and the next ones are still tried (aw_interact.c rv_consult)."""
+    read, out, total = [], [], 0
+    for c in cells_round(player):
+        if c in sizes:
+            if total + sizes[c] > most:
+                out.append(c)
+            else:
+                read.append(c)
+                total += sizes[c]
+    return read, out, total
+
+
 def report_of(data, report, left):
     """The counts and the sizes the recovery page sets out: the whole, the busiest cell, the busiest three by three
     block (what a stall reads round the player), with what was left out."""
     sizes = cell_sizes(data)
     block = max(((sum(sizes.get((cx + dx, cy + dy), 0) for dx in (-1, 0, 1) for dy in (-1, 0, 1)), (cx, cy))
                  for (cx, cy) in sizes), default=(0, None))
+    # what a recovery counts against READ_MOST: the blocks alone, round every cell that has or touches one
+    load = {c: b - CELL.size for c, b in sizes.items()}
+    rounds = {(cx + dx, cy + dy) for cx, cy in load for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    loads = sorted(((sum(load.get((cx + dx, cy + dy), 0) for dx in (-1, 0, 1) for dy in (-1, 0, 1)), (cx, cy))
+                    for cx, cy in rounds), reverse=True)
     order = sorted(sizes.values())
     by_kind = {}
     for x in left:
         by_kind[x.get('kind', '?')] = by_kind.get(x.get('kind', '?'), 0) + 1
     return dict(report, busiest_block={'centre': list(block[1]) if block[1] else None, 'bytes': block[0]},
+                busiest_block_read={'centre': list(loads[0][1]) if loads else None, 'bytes': loads[0][0] if loads else 0},
+                blocks_over_the_read_limit=[list(c) for b, c in loads if b > READ_MOST],
                 busiest_cell_with_row=order[-1] if order else 0, middle_cell_with_row=order[len(order) // 2]
                 if order else 0, left_out=len(left), left_out_by_reason=dict(sorted(by_kind.items())),
-                left_out_routes=sorted({x['route'] for x in left if x.get('kind') in ('name', 'file', 'revision')}))
+                left_out_routes=sorted({x.get('route') or '(no route name)' for x in left
+                                        if x.get('kind') in ('name', 'file', 'revision')}))
 
 
 # ---------------------------------------------------------------------------------------------------- the commands

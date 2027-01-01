@@ -27,8 +27,8 @@ _Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 The player's view works as in the original game: first person at the start, a third-person view on the
 Toggle POV key, a slow orbit around the character after a while without input (the vanity camera), and on
-death the camera moves behind the falling body, the death music plays and the game asks whether to load the
-most recent save. AmiWind adds one choice to that question: **Retry fight** after a lost fight.
+death the camera moves behind the falling body, the picture fills the screen, the death music plays and the game
+asks whether to load the most recent save. AmiWind adds one choice to that question: **Retry fight** after a lost fight.
 
 ## Keys
 
@@ -57,8 +57,20 @@ fills them only when the key is free).
    frame) to the console and to drawlist.txt in the remote folder: every entity in it with its number, model, origin,
    angles, frame, skin and drawn box, and whether the relink, the body join or a later step of the frame listed it
    (an NPC drawn from parts is named by its entity). It keeps nothing in memory while it is off.
-3. When the animation has finished, the original question appears: *"The most recent Save Game is '...'.
-   Would you like to load it?"* **Yes** loads it, **No** goes to the main menu. The text and the button
+   The death fills the whole screen, as the vanity camera does: the health, magicka and fatigue bars and the black
+   strip below the picture are gone from the first frame of the death and come back after a load or a retry
+   (DEATH-VIEW-FULL-SCREEN-79, from v0.0.79), at every `viewsize`. With `aw_view_death 0`, the first-person death
+   view, they stay. `dbg camera` prints the size of the picture in the last death's first frame and in the first
+   frame after it.
+3. The world goes on while the character falls, and the camera looks down after the body, so it is seen on the ground:
+   the camera stays where it stood behind the player, only its pitch turns, eased over the fall (`aw_death_follow`, saved;
+   0 keeps the player's own pitch, as the original's death camera does, and a body that falls towards the camera leaves
+   the picture below). It lies there for a second and a half (`aw_death_pause`, in seconds, 0 to 10, saved; 0 asks as soon
+   as it lies, as the original does), counted from the moment the body you see has come to lie. A lost round in the Vivec
+   Arena is seen the same way, with the round's result in place of the question. Then the game stands still and the original question appears: *"The most recent Save Game is '...'.
+   Would you like to load it?"* The save is named as the save list names it: by its title, or by the
+   character, the place and the game time, as much of it as the box holds. **Yes** loads it, **No** goes
+   to the main menu. The text and the button
    labels are the game's own settings (`sLoadLastSaveMsg`, `sYes`, `sNo`). With no save at all the original
    goes straight to the main menu.
 4. AmiWind extension, on by default: after a lost fight a third button, **Retry fight**, puts everyone back
@@ -79,7 +91,8 @@ is gone) is asked by every path that shows or starts an interaction:
 | The crosshair (and the red companion-pick crosshair) | not shown |
 | The enemy's health bar | not shown |
 | Greetings and voice lines aimed at the player (with the speaker's name on screen) | none; the line on screen at the moment of death is cleared |
-| The health, magicka and fatigue bars | stay (health shown empty), as in the original |
+| The health, magicka and fatigue bars, and the strip below the picture | not shown: the picture fills the screen (an AmiWind choice; the original keeps the bars, health shown empty) |
+| The Arena's result and rematch screen, and its taunt line | stay, over the picture |
 
 The original does the same for activation and greetings (OpenMW: `Player::activate` refuses a dead player,
 `Actors` greets only a living one) and shows no crosshair in the third-person death view (`camera.lua`
@@ -794,6 +807,8 @@ crime` counts the changes seen and reported. Tests: `tests/aga_werewolf_change_t
 | `dbg camera distance N` | Third-person distance (7.5 to 200 game units; saved as `aw_view_distance`). |
 | `dbg camera vanity on/off/now` | The idle orbit on or off (saved), or start it now (the same as `dbg vanitycamera auto/off/on`). |
 | `dbg camera death on/off` | The death camera; off keeps the first-person death view (the previous method). |
+| `dbg camera deathpause N` | The seconds between the end of the fall and the question (`aw_death_pause`, 1.5 by default, 0 to 10, saved); without a number it prints them. |
+| `dbg camera deathfollow on/off` | The death camera looks down after the falling body (on, the default) or keeps the player's own pitch (off, the previous method); `aw_death_follow`, saved. |
 | `dbg camera retry on/off` | "Retry fight" after a lost fight (`aw_death_retry`). |
 | `dbg camera body on/off` | Draw the body; off means first person only (`aw_player_body`). |
 | `dbg camera parts on/off` | The body assembled from what is worn (on, the default) or the baked body (off); `aw_player_body_parts`, saved. `dbg camera` lists the assembled body's parts, its scale and the last assembly's time. |

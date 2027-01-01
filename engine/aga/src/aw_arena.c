@@ -31,6 +31,7 @@
 #include "aw_items.h"
 #include "aw_glut.h"
 #include "aw_msgbox.h"
+#include "aw_view.h"
 
 #ifdef AW_PIT_LINK
 static int pit_pending(void);
@@ -51,6 +52,7 @@ int AW_PitGameMove(usercmd_t *cmd,int attack);
 enum {PHASE_NONE,PHASE_SETUP,PHASE_TITLE,PHASE_FIGHT,PHASE_RESULT};
 enum {SOURCE_FIGHTER,SOURCE_GALLERY,SOURCE_STANDIN};
 #define TITLE_SECONDS 3.0
+#define RESULT_SECONDS 15.0   /* a lost round's result comes by then at the latest: the fall and the longest aw_death_pause */
 /* The playground's modes and their cast: at most the combat layer's four slots (aw_combat.c SLOTS). */
 enum {MODE_DUEL,MODE_ANIM,MODE_AGGRO,MODE_GROUP,MODE_SOUNDS,MODE_COUNT};
 static const char *const mode_names[MODE_COUNT]={"duel","anim","aggro","group","sounds"};
@@ -83,7 +85,8 @@ static struct foe_s {
 static int choosing;            /* the foe take() fills */
 static int mode,cast_count=1;
 static int phase,map_choice=-1,standin_index,help,replay,setup_called,drawn_once;
-static double phase_started;
+static double phase_started,result_at;   /* result_at: by the world's clock, which stands while a window is open */
+double AW_WorldClock(void);            /* aw_ui.c; its prototype here as in aw_animkit.c (quakedef.h keys builder stages) */
 static unsigned long replay_seed;
 static float saved_seed,saved_flee=-1;
 static edict_t *opponents[FOES];
@@ -388,7 +391,7 @@ static void face(edict_t *e,vec3_t at,float offset) {
     e->v.angles[0]=e->v.angles[2]=0;
     e->v.angles[1]=(float)(Q_atan2(at[1]-e->v.origin[1],at[0]-e->v.origin[0])*180/M_PI)+offset;
 }
-static void set_phase(int p) {phase=p;phase_started=realtime;drawn_once=0;if(p==PHASE_SETUP)setup_called=0;}
+static void set_phase(int p) {phase=p;phase_started=realtime;result_at=AW_WorldClock();drawn_once=0;if(p==PHASE_SETUP)setup_called=0;}
 /* Where foe k stands on the pit or the floor (map units), the player at *you: the duel's two spots 300 apart on
  * the long axis; a group side by side; the aggro cast in a row along the pit's length at growing distances
  * (150 to 480 map units, 600 to 1920 original units), so the distance term decides who attacks first. */
@@ -831,7 +834,12 @@ void AW_ArenaDraw(void) {
     }else if(phase==PHASE_FIGHT){
         const aw_fighter_t *f=opponent?AW_CombatFighter(opponent):NULL;
         if(mode==MODE_AGGRO)aggro_tick();
-        if(mode==MODE_DUEL){
+        /* DEATH-VIEW-FULL-SCREEN-79: the hidden HUD (Ctrl+Alt+H) hides the lines of the fight, never its steps */
+        if(aw_hud_hidden){
+            char label[64];
+            if(mode==MODE_SOUNDS)sounds_tick(label,sizeof(label));
+            if(!help)return;      /* F1's help shows here too: it holds the keys until it is closed */
+        }else if(mode==MODE_DUEL){
             sprintf(text,"Vivec Arena: %s",foe.name);text_at(4,4,text);
             if(f && f->knocked)text_at(4,4+h,f->knocked==2?"Knocked out":"Knocked down");
             text_at(4,4+2*h,"F1: help  Ctrl+X: leave");
@@ -852,7 +860,7 @@ void AW_ArenaDraw(void) {
             sprintf(text,"Combat playground: %s",mode_names[mode]);text_at(4,4,text);
             cast_lines(4+2*h);
         }
-    }else{
+    }else if(!AW_DeathFalling() || AW_WorldClock()-result_at>=RESULT_SECONDS){   /* a lost round: the body falls and lies first, as before the question */
         int w=AW_ConsoleCharWidth()*34,x=(vid.width-w)/2;
         y=vid.height/4;
         AW_UIBox(x-6,y-6,w+12,9*h+12);

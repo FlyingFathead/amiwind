@@ -162,11 +162,11 @@
     {
      "version": "0.0.76-dev2",
      "date": "2026-12-23",
-     "what": "a loaded save no longer reads as a cell change: the Ring of Azura in Dagoth Ur, Facility Cavern stays where it lies after a save is loaded and after a cell change (the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast)"
+     "what": "a loaded save no longer reads as a cell change: the Ring of Azura in Dagoth Ur, Facility Cavern is still there after a save is loaded (its script reads it as not disabled), and after a real cell change its script disables it, as the original's does (the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast)"
     }
    ],
    "checked": {
-    "MWSCRIPT-CELLCHANGED-ON-LOAD-75": "confirmed in play: v0.0.76-dev2 (84e7854)",
+    "MWSCRIPT-CELLCHANGED-ON-LOAD-75": "shipped: v0.0.76-dev2 (00d3fbb05)",
     "MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68": "shipped: v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947)",
     "MWSCRIPT-CELLCHANGED-VOLATILE-54": "shipped: v0.0.57 (a6f1fdde62)"
    }

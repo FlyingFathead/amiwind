@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 December 2026, in v0.0.77-dev3 |
-| Last checked | 27 December 2026, in v0.0.77-dev3, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb), 29 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the maintainer, on 27 December 2026 at 22:01 UTC, in v0.0.77-dev5 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the route checker's local planner, on the slopes south-west of the Ghostgate, Red Mountain Region, cell 1,6 |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 27 December 2026, in v0.0.77-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.77-dev3 (last seen) |
+| Persists in | fixed in v0.0.77-dev6 |
 | Severity | medium: a route is reported as failed somewhere it was never drawn, so the result says nothing about the drawn route |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -38,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a sandbox commit | v0.0.77-dev6 (cec6ba7, branch v0.0.77-routeswim, not yet gated) | 2026-12-28 | tests/test_local_route.py CorridorWall and tests/test_route_walks.py test_what_blocks_a_corridor_leg_survives_the_cut | Review of 30e2c3b714: the blocked line of a leg whose search was constrained to the 64-unit band (256 original units, the planned points only) names what is in the way first, so the read-back cut to 200 characters keeps its name and reference behind a waypoint label and long signed coordinates; a placement a ray found along the failed step is said a candidate unless the player box traced along that step stops on the map where the ray met it. The new checks fail on 30e2c3b714 and pass here. Not yet seen in play. |
 | fixed in source | a sandbox commit | v0.0.77-dev6 (e626a34, branch v0.0.77-routeswim, not yet gated) | 2026-12-28 | tests/test_local_route.py CorridorWall test_a_ray_s_placement_is_only_a_candidate (the engine function built over stubbed traces) | Review of cec6ba7664: a placed model collides as the map, so no probe of the plan says which placement stopped the box; the placement a ray along the failed step meets is now always named a candidate, and the retrace that confirmed it is gone (it passed a model behind a nearer obstruction, and traced at the start height while the step sweeps at the higher end). The fixture (16-unit uphill step, box stopped at 8, model face at 19 of 32) fails on cec6ba7664 and passes here. Not yet seen in play. |
 | shipped | the v0.0.77-dev6 snapshot build | v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb) | 2026-12-29 01:34 +0200 | the delivered build's commit 8e34dbb27 holds the fix commits cec6ba7, e626a34 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_local_route.py Search.test_the_made_up_ground and CorridorWall, and the corridor case of tests/test_route_walks.py on the current development line in an isolated container: 4 cases, all passed | the native corridor case fails when a detour leaves the line; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +46,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-28: fixed in source: a sandbox commit, v0.0.77-dev6 (cec6ba7, branch v0.0.77-routeswim, not yet gated); tests/test_local_route.py CorridorWall and tests/test_route_walks.py test_what_blocks_a_corridor_leg_survives_the_cut: Review of 30e2c3b714: the blocked line of a leg whose search was constrained to the 64-unit band (256 original units, the planned points only) names what is in the way first, so the read-back cut to 200 characters keeps its name and ...
 - 2026-12-28: fixed in source: a sandbox commit, v0.0.77-dev6 (e626a34, branch v0.0.77-routeswim, not yet gated); tests/test_local_route.py CorridorWall test_a_ray_s_placement_is_only_a_candidate (the engine function built over stubbed traces): Review of cec6ba7664: a placed model collides as the map, so no probe of the plan says which placement stopped the box; the placement a ray along the failed step meets is now always named a candidate, and the retrace that confirmed it is ...
 - 2026-12-29 01:34 +0200: shipped: the v0.0.77-dev6 snapshot build, v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb); the delivered build's commit 8e34dbb27 holds the fix commits cec6ba7, e626a34 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_local_route.py Search.test_the_made_up_ground and CorridorWall, and the corridor case of tests/test_route_walks.py on the current development line in an isolated container: 4 cases, all passed: the native corridor case fails when a detour leaves the line; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

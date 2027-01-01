@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 30 December 2026, in v0.0.78-dev2 |
-| Last checked | 30 December 2026, in v0.0.78-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.78-dev3 (79142c96e), 30 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 30 December 2026 at 10:43 UTC, in v0.0.78-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the Toolkit's serial console (the bridge between the browser page and the game's serial link) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 30 December 2026, in v0.0.78-dev2 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.78-dev2 (last seen) |
+| Persists in | fixed in v0.0.78-dev3 |
 | Severity | medium: a debug command typed just before a disconnect is lost silently, so the player or tester believes it ran; the game itself is not affected |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.78-dev3 (79142c96) | 2026-12-30 | gate 18571 | A command that waits when the serial connection is closed is now reported as cancelled in the log, and a command already on its way is finished first. Fix commit 1990f438d8. |
 | shipped | the v0.0.78-dev3 snapshot build | v0.0.78-dev3 (79142c96e) | 2026-12-30 18:09 +0200 | the delivered build's commit 79142c96e holds the fix commit 79142c96 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 3 runs of tests/test_toolkit_serial.py SerialTests.test_disconnect_cancels_a_command_still_in_the_inbox on the current development line in an isolated container: passed. Asserting line: self.cancel_by_disconnect(self.hold_receive(), taken=False), which asserts the cancelled command is reported | the named test checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-30: reported in v0.0.78-dev2
 - 2026-12-30: fixed in source: a gated commit, v0.0.78-dev3 (79142c96); gate 18571: A command that waits when the serial connection is closed is now reported as cancelled in the log, and a command already on its way is finished first.
 - 2026-12-30 18:09 +0200: shipped: the v0.0.78-dev3 snapshot build, v0.0.78-dev3 (79142c96e); the delivered build's commit 79142c96e holds the fix commit 79142c96 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 3 runs of tests/test_toolkit_serial.py SerialTests.test_disconnect_cancels_a_command_still_in_the_inbox on the current development line in an isolated container: passed. Asserting line: self.cancel_by_disconnect(self.hold_receive(), taken=False), which asserts the cancelled command is reported: the named test checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

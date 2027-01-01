@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 December 2026, in v0.0.77-dev5 |
-| Last checked | 28 December 2026 01:01 UTC, in v0.0.77-dev5, a report |
-| Status reason | The fix shipped in v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb), 29 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 27 December 2026 at 23:09 UTC, in v0.0.77-dev5 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the place-name check run when a route is saved on the Toolkit map |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 27 December 2026, in v0.0.77-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.77-dev5 (last seen) |
+| Persists in | fixed in v0.0.77-dev6 |
 | Severity | low: a false warning on a correctly named route sends the reader looking for a spelling mistake that is not there |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker commit, ungated | v0.0.77 (branch v0.0.77-searocks, 7db051b) | 2026-12-28 | tests.test_toolkit_map PlaceCheckR231 and Core (the JS twin on the same made-up index), tests.test_map_serve Save; the new cases fail on 59b2839 | his r231 case: the title word Another is not checked as a place, Vemynal (towards) is the place Vemynal with the bracket kept as his note, a place picked from the suggestions is never said, a real misspelling before a note (Vemynl (towards)) is still said |
 | shipped | the v0.0.77-dev6 snapshot build | v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb) | 2026-12-29 01:34 +0200 | the delivered build's commit 8e34dbb27 holds the fix commit 7db051b (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_map_serve.py Save.test_a_picked_place_is_kept_and_never_said on the current development line in an isolated container: passed. Asserting line: self.assertEqual((status, d['how'], d['names']), (200, 'revision', | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -45,6 +46,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-27 | v0.0.77-dev5 | noticed | v0.0.77-dev5 | - | - | - | developer | - |
 | 2026-12-27T23:09Z | v0.0.77-dev5 | filed | - | - | - | - | the developer | - |
 | 2026-12-28 03:01 +0200 | v0.0.77-dev5 | seen again | - | - | - | - | - | Seen again on a saved route: an ordinary word in the title was reported as an unknown place, and a real place name followed by a note in brackets was reported as naming no place. |
+| 2026-12-31T22:39Z | v0.0.79-dev1 | fixed | e0a672b | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -52,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-28: fixed in source: a worker commit, ungated, v0.0.77 (branch v0.0.77-searocks, 7db051b); tests.test_toolkit_map PlaceCheckR231 and Core (the JS twin on the same made-up index), tests.test_map_serve Save; the new cases fail on 59b2839: his r231 case: the title word Another is not checked as a place, Vemynal (towards) is the place Vemynal with the bracket kept as his note, a place picked from the suggestions is never said, a real misspelling before a note (Vemynl ...
 - 2026-12-28 03:01 +0200: seen again in v0.0.77-dev5: Seen again on a saved route: an ordinary word in the title was reported as an unknown place, and a real place name followed by a note in brackets was reported as naming no place.
 - 2026-12-29 01:34 +0200: shipped: the v0.0.77-dev6 snapshot build, v0.0.77-dev6 (8e34dbb27, build 2026_12_28_v0.0.77-dev6_full-v0.0.77-dev6_8e34dbb); the delivered build's commit 8e34dbb27 holds the fix commit 7db051b (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_map_serve.py Save.test_a_picked_place_is_kept_and_never_said on the current development line in an isolated container: passed. Asserting line: self.assertEqual((status, d['how'], d['names']), (200, 'revision',: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

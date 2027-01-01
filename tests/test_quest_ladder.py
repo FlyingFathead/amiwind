@@ -964,24 +964,6 @@ class PuzzleBoxTests(unittest.TestCase):
         self.assertFails(log, 2, 'ark', 'leg 4 of 5', 'until map ri273ed45816', 'not true after 8 tries')
         self.assertEqual(self.asked(log, self.CELLS), ['80/80'])
 
-    def test_the_ark_roads_stretch_by_balmoras_east_bank_is_cut_on_the_way_back(self):
-        # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): the stretch between Balmora's east bank (cell -2,-3)
-        # and the hill toward the ark (-1,-2) was one dbg goto point of 4192 units out and 4209 back; by the engine's
-        # own route rules (tools/walk_route.py engine_route) the way out went to Balmora's path grid first, its nearest
-        # point 3366 off the line, and the way back along it to a last point 3960 short of the end. Points planned on the
-        # v0.0.75-dev11 hull cut it on the way back to Hasphat; the way out walks the library's route since v0.0.78
-        for entry, a, b, cut in ((NOTES, '-6128 -15632 1820', '-10096 -16624 827', ['-8560 -16304 1088']),):
-            texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
-            at = texts.index('dbg goto point %s run path' % a)
-            to = texts.index('dbg goto point %s run path' % b, at)
-            self.assertEqual([x for x in texts[at + 1:to] if x.startswith('dbg goto point ')],
-                             ['dbg goto point %s run path' % x for x in cut], entry)
-            heads = (ROOT / 'tests/macros' / (entry + '.awdbg')).read_text(encoding='utf-8')
-            for x in cut:
-                self.assertIn(' global %s\n' % x, heads, (entry, x))
-            way = [tuple(float(v) for v in x.split()) for x in [a] + cut + [b]]
-            self.assertLess(max(math.dist(p[:2], q[:2]) for p, q in zip(way, way[1:])), 2600, entry)
-
     def test_the_arm_failing_fails_the_run_outside_the_ladder(self):
         # the run's first ready is the census office's dagger's (stage armdagger), its second the axe's (stage arm):
         # each failing fails its own stage by its wait
@@ -1174,22 +1156,36 @@ class WaypointTests(unittest.TestCase):
                  if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(set(start) <= box_kept, set(start) - box_kept)
 
-    def test_the_road_back_runs_its_points_before_the_guilds_door(self):
-        # GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: the cells between Arkngthand and Balmora have no path grid; leg 3 runs the
-        # points tools/walk_route.py planned from Arkngthand's door west to the Fighters Guild's, then to the door
+    def test_the_road_back_walks_the_librarys_road_before_the_guilds_door(self):
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.79): the cells between Arkngthand and Balmora have no path grid;
+        # leg 3 walks the library's road arkngthand_to_fighters, then to the door. Up to v0.0.78 it ran 66 points of its
+        # own; two of them (1360 -13296 2463 and 1360 -12912 2234) lie on slopes of today's ground too steep to stand on
+        import awpoint
+        name = 'arkngthand_to_fighters'
         texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (NOTES + '.awdbg'))]
         a, b = (next(i for i, t in enumerate(texts) if t.startswith('echo ladder back: leg %d of 5' % n)) for n in (3, 4))
-        road = [x for x in texts[a:b] if x.startswith('dbg goto point ')]
-        self.assertEqual(road, [x for x in texts if x.startswith('dbg goto point ')])
-        self.assertGreater(len(road), 10)
-        self.assertEqual([x for x in texts[a:b] if x.startswith(('dbg goto ref', 'dbg interact'))],
-                         ['dbg goto ref 32809 run path'])
+        self.assertEqual([x for x in texts[a:b] if x.startswith(('dbg goto ', 'dbg interact'))],
+                         ['dbg goto waypoint %s run path' % name, 'dbg goto waypoint %s run path resume' % name,
+                          'dbg goto ref 32809 run path'])
+        self.assertFalse([x for x in texts if x.startswith('dbg goto point ')])
+        f = awpoint.read_file(ROOT / 'tests' / 'macros' / 'waypoints' / (name + '.awpoint'))
+        self.assertEqual((f.find_words(), f.uses, bool(f.interior)), ('door ref 32809', [], False))
+        self.assertNotIn((1360, -13296, 2463), f.points)
+        self.assertNotIn((1360, -12912, 2234), f.points)
+        # it is the way out's road the other way: every point of it between the ruin's hill and Balmora's west wall is
+        # one of guild_to_arkngthand's, in the opposite order, but for the three round the object 43159
+        out = awpoint.read_file(ROOT / 'tests' / 'macros' / 'waypoints' / 'guild_to_arkngthand.awpoint').points
+        shared = [out.index(p) for p in f.points if p in out]
+        self.assertEqual(shared, sorted(shared, reverse=True))
+        self.assertEqual((shared[0], shared[-1]), (121, 3))
+        self.assertEqual([p for p in f.points[1:-4] if p not in out],
+                         [(-2576, -13456, 2536), (-2704, -13584, 2507), (-2800, -13552, 2483)])
         heads = (ROOT / 'tests' / 'macros' / (NOTES + '.awdbg')).read_text(encoding='utf-8')
-        for x in road:   # each with its place row in the rung's header, from cell 0,-2 west to Balmora's
-            self.assertTrue(POINT.match(x) and x.endswith(' run path'), x)
-            self.assertIn(' global %s %s %s' % tuple(x.split()[3:6]), heads, x)
-            self.assertIn(tuple(int(v) // 8192 for v in x.split()[3:5]),
-                          ((-3, -2), (-2, -2), (-2, -3), (-1, -2), (-1, -3), (0, -2)), x)
+        n = len(f.points)
+        for k in (0, n // 4, n // 2, 3 * n // 4, n - 1):     # its start, three on the way and its end by the guild
+            self.assertIn(' global %d %d %d\n' % f.points[k], heads, k)
+        for x, y, _ in f.points:                             # from cell 0,-2 west to Balmora's
+            self.assertIn((x // 8192, y // 8192), ((-3, -2), (-3, -3), (-2, -2), (-2, -3), (-1, -2), (0, -2)), (x, y))
 
     def test_the_waypoint_rung_passes(self):
         v, line = judge(self.run_notes())
@@ -1230,15 +1226,19 @@ class WaypointTests(unittest.TestCase):
             'cell -1,-3 (West Gash Region), local unknown, facing W; waypoint-assisted; route grid, 9 of 20 points '
             'walked, 0 seams, 3 side steps, 1 time round, 3 plans, 1 map border walked over (vf1025 to vf0940)'],
             'game': {'map': 'vf0940'}} for i in range(1, 5)}), 2, 'back', 'leg 3 of 5', 'not true after 4 tries')
-        # a road point the run cannot reach fails leg 3 there by name after its four tries, never a teleport
-        first = next(t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (NOTES + '.awdbg'))
-                     if t.startswith('dbg goto point '))
-        at = ' '.join(first.split()[3:6])
-        self.assertFails(self.run_notes(change={(first, i): {'out': [
-            'goto: done: failed: blocked: point %s the walk to the point stopped 200 from it, in the way: '
-            'terrain_rock_ma_05; at map vf1025, Exterior, cell 0,-2 (Molag Amur Region), local -200 -700 900, global '
-            '3300 -15300 3650, facing W; waypoint-assisted; route straight' % at]} for i in range(1, 5)}),
-            2, 'back', 'leg 3 of 5', 'not true after 4 tries', 'goto: done: failed: blocked: point %s' % at)
+        # the library's road that cannot go on: walked again from where it ended eight times, then leg 3 ends there by
+        # name, never a teleport; stopped once, it is walked on to its end and the rung passes
+        road = 'dbg goto waypoint arkngthand_to_fighters run path'
+        stop = {'out': [
+            'goto: done: failed: blocked: point -2704 -13584 2507 (waypoint 27 of 124) the walk to the point stopped 90 '
+            'from it; at map vf0944, Exterior, cell -1,-2 (West Gash Region), local unknown, facing W; '
+            'waypoint-assisted; route grid, 9 of 20 points walked, 0 seams, 3 side steps, 1 time round, 3 plans, '
+            'waypoint route "Arkngthand to the Balmora Guild of Fighters by the south bridge" '
+            '(arkngthand_to_fighters.awpoint), points 1 to 124, from 27 or resume walks on from there']}
+        change = {(road, 1): stop}
+        change.update({(road + ' resume', i): stop for i in range(1, 9)})
+        self.assertFails(self.run_notes(change=change), 2, 'back', 'leg 3 of 5', 'not true after 8 tries')
+        self.assertEqual(judge(self.run_notes(change={(road, 1): stop}))[1], judge(self.run_notes())[1])
         # a leg that came by teleport fails the road: it is walked from its first leg
         self.assertFails(self.run_notes(change={('dbg goto ref 32809 run path', 1): {'out': [
             'goto: done: reached: hlaalu_loaddoor_ 02 faced, 40 from the eye (use reach 48); at map balmora, Exterior, '
@@ -1331,6 +1331,12 @@ class SharnOrdersTests(unittest.TestCase):
             self.assertIn((stage, rung), rungs)
 
     def test_rung_2_the_road_to_caius_walked(self):
+        # the library's road between the guild's door and Caius's (ROUTE-PIECES-NETWORK-77): the leg it opens is leg 2,
+        # so a road the game refuses is said there, never on the door leg before it
+        self.assertFails(self.run_sharn(change={('dbg goto waypoint fighters_to_caius run path', 1): {'out': [
+            'goto: done: failed: refused: no waypoint file fighters_to_caius; nothing walked; at map balmora, Exterior, '
+            'cell -3,-2 (West Gash Region), local -100 -300 150, facing E; waypoint-assisted; route none']}}),
+            2, 'caius', 'leg 2 of 3', 'resume walks')
         # Caius's door that the walk cannot reach: leg 2 ends there after its four tries, never a teleport
         self.assertFails(self.run_sharn(change={('dbg interact ref 32637 walk path', i): {'out': [
             'interact: done: failed: blocked: hlaalu_loaddoor_ 02 no nearer after going round; at map balmora, '
@@ -1408,6 +1414,29 @@ class SharnErrandTests(unittest.TestCase):
         for stage, rung in (('start', 0), ('mages', 2), ('errand', 1), ('errand', 7), ('errand', 8), ('tomb', 4),
                             ('tomb', 6), ('tomb', 7), ('errandkept', 9)):
             self.assertIn((stage, rung), rungs)
+
+    def test_rung_2_the_way_across_balmora_is_the_librarys_road(self):
+        # GOTO-PARTIAL-WAY-BEATS-GRID-79 (since v0.0.79): the walk's own way ended in the canal; the library's road
+        # from Caius's door goes over the bridges, every leg checked, then the guild's door is used
+        import awpoint
+        texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (ERRAND + '.awdbg'))]
+        a = next(i for i, t in enumerate(texts) if t.startswith('echo ladder mages: leg 2 of 3'))
+        self.assertEqual([x for x in texts[a:] if x.startswith(('dbg goto ', 'dbg interact'))][:3],
+                         ['dbg goto waypoint caius_to_mages run path', 'dbg goto waypoint caius_to_mages run path resume',
+                          'dbg interact ref 41147 walk path'])
+        f = awpoint.read_file(ROOT / 'tests' / 'macros' / 'waypoints' / 'caius_to_mages.awpoint')
+        self.assertEqual((f.find_words(), f.uses), ('door ref 41147', []))
+        # ROUTE-PIECES-NETWORK-77: joined out of the Map page's routes that passed their walk in the game, from the
+        # step outside Caius's door (it leads to -15263 -12790) over the bridge to the street before the guild's door
+        words = (ROOT / 'tests/macros/waypoints/caius_to_mages.awpoint').read_text(encoding='utf-8')
+        self.assertIn('\n# pieces: r', words)
+        near = [((p[0] - x) ** 2 + (p[1] - y) ** 2) ** 0.5
+                for p, (x, y) in ((f.points[0], (-15263, -12790)), (f.points[-1], (-21879.8, -14022.9)))]
+        self.assertLess(near[0], 100)
+        self.assertLess(near[1], 600)
+        # over the canal the points stand on the bridge (its walking surface), never on the ground under it (168)
+        over = [p[2] for p in f.points if -19600 < p[0] < -18800 and p[1] > -13100]
+        self.assertTrue(over and min(over) >= 230, over)
 
     def test_rung_2_the_road_to_sharn_walked(self):
         # the guild's street door that the walk cannot reach: leg 2 ends there after its four tries, never a teleport
@@ -2070,7 +2099,16 @@ class TombWalkTests(unittest.TestCase):
         texts = [t for _, t in steps]
         runs = [int(re.match(r'^dbg goto ref (\d+) run path$', t).group(1)) for t in texts
                 if re.match(r'^dbg goto ref \d+ run path$', t)]
-        self.assertEqual(runs, [32637, 323901, 363253, 341563, 363568, 6130, 3376, 341492, 148757])
+        self.assertEqual(runs, [323901, 363253, 341563, 363568, 6130, 3376, 341492, 148757])
+        # legs 2 and 3 (since v0.0.79): out of Balmora by the library's road, its points 1 to 63, the last where the
+        # road from the signpost to Caius's house starts (LEG9's file), never over the hillside above the town
+        self.assertEqual([t for t in texts if t.startswith('dbg goto waypoint ')],
+                         ['dbg goto waypoint guild_to_arkngthand run path ' + x
+                          for x in ('to 38', 'resume', 'from 39 to 63', 'resume')])
+        import awpoint
+        road, town = (awpoint.read_file(ROOT / 'tests/macros/waypoints' / (x + '.awpoint')).points
+                      for x in ('guild_to_arkngthand', LEG9[2]))
+        self.assertEqual((road[37], road[62]), ((-18896, -19856, 213), town[0]))
         self.assertIn('dbg interact ref 41910 walk path', texts)
         self.assertIn('dbg interact ref 3376 walk path', texts)       # the shop's street door in Pelagiad
         self.assertIn('dbg interact ref 368294 walk path', texts)     # its door out
@@ -2092,14 +2130,14 @@ class TombWalkTests(unittest.TestCase):
 
     def test_the_road_south_runs_its_points_where_the_engine_would_leave_the_line(self):
         # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): by the engine's own route rules (tools/walk_route.py
-        # engine_route) legs 3, 4 and 7 of the road, the run to the shop and the run to the crossroads left their lines
+        # engine_route) legs 4 and 7 of the road (leg 3 too, up to v0.0.78), the run to the shop and the run to the crossroads left their lines
         # for a far path grid's point or walked a grid route's long straight tail; on the v0.0.75-dev11 hull the
         # straight line from the crossroads to the tomb's door is not open. Each runs the points tools/walk_route.py
         # planned on that hull first, each with its place row, in the leg's own cells
         # (the tomb's leg 1 points stand in the rung's macro before quests/main/seg_tomb_entrance with the leg's marker:
         # a call's steps, its nested calls included, fit one part of the executor's 64 steps)
         heads = (ROOT / 'tests/macros' / (TOMB + '.awdbg')).read_text(encoding='utf-8')
-        for stage, n, cells in (('tombway', 3, ((-2, -2), (-2, -3))), ('tombway', 4, ((-2, -3), (-1, -3))),
+        for stage, n, cells in (('tombway', 4, ((-2, -3), (-1, -3))),
                                 ('tombway', 7, ((-1, -7),)), ('shoproad', 1, ((-1, -7), (0, -7))),
                                 ('crossroads', 2, ((0, -7), (0, -8), (0, -9))), ('tombroad', 1, ((0, -9), (-1, -9)))):
             points = leg_points(TOMB, stage, n)
@@ -2756,7 +2794,9 @@ class HuleeyaTests(unittest.TestCase):
         # 56 since rung 1's resumes (WALK-WEDGED-BALMORA-CAIUS-77, from_road_pelagiad_to_caius and
         # from_road_moonmoth_to_caius) repeat its leg 9 to Caius's door
         # 57 since the Hall of Centrifuge's door is a segment of its own (seg_ark_hall, v0.0.78)
-        self.assertEqual(legs, 57)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
+        # 54 since the first door legs of seg_caius_notes, seg_caius_promotion and seg_hasphat_favor are their callers'
+        # calls of seg_door_leg (ROUTE-PIECES-NETWORK-77, v0.0.79)
+        self.assertEqual(legs, 54)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
         #                             seg_run_door_leg (rung 51: the same leg with the run key),
         #                             seg_escort_door_leg and seg_escort_door_in (rung 52: the same leg with
         #                             Sinnammu Mirpal following, her reads before or after the use),
@@ -4335,7 +4375,7 @@ class GaresTests(unittest.TestCase):
         self.assertNotIn('dialogue', handlers)
         self.assertEqual(handlers['messagebox'], 'quests/main/seg_box_ok')
         # the topics in the order of their indexes, our enemy by its link in the answer before it
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:dagoth_ur', 'topic:sixth_house', 'topic:sixth_house_servants',
                                  'link:our_enemy', 'topic:ilunibi_shrine', "topic:lord's_friendship", 'choice:1',
                                  'goodbye'])
@@ -4469,7 +4509,7 @@ class CorprusOrdersTests(unittest.TestCase):
         # orders by the link in his greeting and its two Continues (each the window's one button), then Tel Fyr by
         # its link in that answer, in the one conversation
         texts = [t for _, t in steps]
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         # (the three rides of the way back ask their Travel rows first, each in its caravaner's or shipmaster's window)
         self.assertEqual(asked, ['service:travel'] * 3 + ['link:orders', 'choice:1', 'choice:1', 'link:tel_fyr', 'goodbye'])
         self.assertEqual(texts.count('dbg interact ref 67647 walk path'), 1)
@@ -4582,7 +4622,7 @@ class DivaythFyrTests(unittest.TestCase):
         # prophecies explained and its Continue; the Corprusarium's inmates are never fought here (no fight step
         # after the arrival)
         texts = [t for _, t in steps]
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['service:travel', 'choice:1', 'topic:corprus_disease', 'choice:1', 'choice:1',
                                  'goodbye'])
         # no fight in the Hall of Fyr once the flight is up at Divayth Fyr
@@ -4821,7 +4861,7 @@ class CorprusCuredTests(unittest.TestCase):
         legs = [re.match(r'^echo ladder (climb|upstairs): leg (\d) of (\d)', t) for t in texts]
         self.assertEqual([(m.group(1), int(m.group(2)), int(m.group(3))) for m in legs if m],
                          [('climb', 1, 3), ('climb', 2, 3), ('climb', 3, 3), ('upstairs', 1, 1)])
-        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked(texts)
         self.assertEqual(asked, ['topic:potion', 'choice:1', 'choice:1', 'choice:1', 'goodbye'])
 
     def test_the_rung_passes_with_the_upper_floor_flown_up_to(self):
@@ -4909,7 +4949,7 @@ class CaiusRecalledTests(unittest.TestCase):
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_corprus_cured.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
-        asked = [t.split(' ', 3)[3] for _, t in steps if t.startswith('dbg autodialogue guided ')]
+        asked = answers_asked([t for _, t in steps])
         # (the guild guide's Travel row first, in her own window)
         self.assertEqual(asked, ['service:travel', 'link:promoted_to_operative', 'topic:orders', 'goodbye'])
 

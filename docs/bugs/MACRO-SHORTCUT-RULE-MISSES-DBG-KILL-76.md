@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.76-dev2 |
-| Last checked | 22 December 2026, in v0.0.76-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By the developer, on 22 December 2026 at 14:38 UTC, in v0.0.76-dev1 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the macro library checker's shortcut rules; reproduced by the automated run of the macro quests/main/gindrala_strange_man_after_gares (tests/macros/quests/main/gindrala_strange_man_after_gares.awdbg, the step at line 1; page docs/macros/quest-main.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 December 2026, in v0.0.76-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.76-dev2 (last seen) |
+| Persists in | fixed in v0.0.76-dev2 |
 | Severity | medium: an automated playthrough step that kills through the debug console would count as played instead of assisted |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -38,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a worker's branch commit (v0.0.76-dbgtools) | v0.0.76-dev1 (22d08f210, on e9e66dbe9) | 2026-12-22 | tests/test_macro_shortcut_catalogue.py, tests/test_macro_library.py, tools/macro_library.py check (805 entries); the whole suite | Every dbg catalogue line that stands in for the player is now a shortcut: a new kind, state-set, covers spawn, the follower test, condition, the assassin attack, a dialogue result script, the rank and faction script calls, no burden, a held weather, the werewolf form and the world edge current, and makes a run an intervention, never a played pass; cycleitems is give-items and console-equip, levelup rest is time-set; repair stays none as it spends the carried tool's uses in its window. No unclassed line is left. No played rung became an intervention. |
 | fixed in source | a worker's branch commit (v0.0.76-dbgtools) | v0.0.76-dev1 (e9e66dbe9) | 2026-12-22 | tests/test_goto_interact.py UsedFromTheUseReach, tests/aga_goto_test.c, tests/aga_wait_test.c, tests/test_quest_ladder.py, tests/test_macro_shortcut_catalogue.py; the whole suite | dbg rest N bed REF, dbg levelup bed REF and dbg levelup read REF are refused in the honest lane unless the player stands within the use key's reach of that bed or book (the activate distance, more with Telekinesis, from the eye to its box), with a line naming the distance, so they stand in for nothing and are no shortcut. The main quest's bed rest walks back to the bed after a fight (now waypoint-assisted, still played); two bed test macros walk to the bed first. |
 | shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commits d9ea58330, 22d08f210, e9e66dbe9 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_macro_shortcut_catalogue.py ShortcutCatalogueTests.test_dbg_kill_is_the_kill_shortcut on the current development line in an isolated container: passed. The case checks that the macro checker classes the documented debug kill command as a shortcut. It is a tool check on the macro library. | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -46,6 +47,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22: fixed in source: a worker's branch commit (v0.0.76-dbgtools), v0.0.76-dev1 (22d08f210, on e9e66dbe9); tests/test_macro_shortcut_catalogue.py, tests/test_macro_library.py, tools/macro_library.py check (805 entries); the whole suite: Every dbg catalogue line that stands in for the player is now a shortcut: a new kind, state-set, covers spawn, the follower test, condition, the assassin attack, a dialogue result script, the rank and faction script calls, no burden, a ...
 - 2026-12-22: fixed in source: a worker's branch commit (v0.0.76-dbgtools), v0.0.76-dev1 (e9e66dbe9); tests/test_goto_interact.py UsedFromTheUseReach, tests/aga_goto_test.c, tests/aga_wait_test.c, tests/test_quest_ladder.py, tests/test_macro_shortcut_catalogue.py; the whole suite: dbg rest N bed REF, dbg levelup bed REF and dbg levelup read REF are refused in the honest lane unless the player stands within the use key's reach of that bed or book (the activate distance, more with Telekinesis, from the eye to its ...
 - 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commits d9ea58330, 22d08f210, e9e66dbe9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_macro_shortcut_catalogue.py ShortcutCatalogueTests.test_dbg_kill_is_the_kill_shortcut on the current development line in an isolated container: passed. The case checks that the macro checker classes the documented debug kill command as a shortcut. It is a tool check on the macro library.: the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

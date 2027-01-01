@@ -27,7 +27,7 @@ HANDLERS = {'npcattack': 'aw_npcattack', 'npcloot': 'aw_npcloot', 'fightallhosti
 # magic window's own selection command, nothing else
 PLAYER_COMMANDS = {'+forward', '-forward', '+back', '-back', '+moveleft', '-moveleft', '+moveright', '-moveright',
                    '+attack', '-attack', '+aw_alt', '-aw_alt', 'impulse 202', 'aw_magicfx ready', '+aw_use',
-                   '-aw_use', 'aw_magic select'}
+                   '-aw_use', 'aw_magic select', '+speed', '-speed'}
 
 
 def code(name):
@@ -94,7 +94,7 @@ class Wiring(unittest.TestCase):
         queued = []
         for call in re.findall(r'Cbuf_AddText\((.*?)\);', fight):
             queued += re.findall(r'"((?:[^"\\]|\\.)*)"', call)
-        for table in re.findall(r'hold_(?:down|up)\[6\]=\{([^}]*)\}', fight):
+        for table in re.findall(r'hold_(?:down|up)\[HOLDS\]=\{([^}]*)\}', fight):
             queued += re.findall(r'"([^"]*)"', table)
         self.assertEqual(re.findall(r'Cbuf_AddText\(([a-z]\w*)\);', fight), ['line'])
         self.assertIn('Q_snprintf(line,sizeof(line),"aw_magic select \\"%s\\"\\n",heal.prev_item);', fight)
@@ -106,8 +106,16 @@ class Wiring(unittest.TestCase):
                     commands.add(line.strip())
         self.assertTrue(commands <= PLAYER_COMMANDS, commands - PLAYER_COMMANDS)
         for needed in ('+attack', '-attack', '+aw_alt', '+forward', '+moveleft', '+moveright', '+back', 'impulse 202',
-                       '+aw_use', '-aw_use', 'aw_magicfx ready'):
+                       '+aw_use', '-aw_use', 'aw_magicfx ready', '+speed', '-speed'):
             self.assertIn(needed, commands)
+        # FIGHT-WALKS-AT-ARCHER-79: the run key is held with the forward key only, at a target the combat layer says acts
+        # from afar, after the look for an edge (which takes the run away), and let go with every other held key
+        self.assertEqual(fight.count('want|=HOLD_RUN'), 1)
+        self.assertIn('if(m.run && m.forward>0)want|=HOLD_RUN;', fight)
+        self.assertLess(fight.index('keep_off(p,&m);'), fight.index('want|=HOLD_RUN'))
+        self.assertIn('v.from_afar=AW_CombatActorFromAfar(t);', fight)
+        self.assertEqual(function(fight, 'fight_hold').count('k<HOLDS'), 1)
+        self.assertNotIn('AW_CombatActorFromAfar', code('aw_combat.h'))   # the CHIM world stage keys that header
         # no health, death or damage written, no item count set, no kill or give: never a shortcut
         for pattern in (r'v\.health\s*[-+*/]?=(?!=)', r'deadflag\s*=(?!=)', r'AW_CombatDamage', r'T_Damage',
                         r'AW_CombatKill', r'AW_StateSet', r'AW_ItemAdd', r'AW_ContainerTake', r'current\[\d\]\s*=(?!=)',
@@ -301,6 +309,17 @@ class NoSwingsAimAndStance(unittest.TestCase):
         # one trace line a second with the target's position and the aim point, while the combat readout is on
         self.assertIn('Cvar_VariableValue("aw_combat_readout")', step)
         self.assertIn('VectorCopy(t->v.origin,tr.target);VectorCopy(mid,tr.aim);', step)
+
+    def test_the_blow_waits_only_for_a_block_button_that_blocks(self):
+        # FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79: with the automatic block (the default) the button does nothing, and no shot is
+        # ever blocked; the fight held its blow for it all the same, whenever a target wound up and a shield was worn
+        # (tests/aga_fight_test.c decides the cases)
+        step = function(uncommented(code('aw_fight.c')), 'fight_step')
+        self.assertIn('v.shield=fight.shield && Cvar_VariableValue("aw_combat_block")!=0;', step)
+        combat = code('aw_combat.c')
+        self.assertIn('static cvar_t block_cvar={"aw_combat_block","0",true};', combat)
+        self.assertIn('return guard_key && block_cvar.value &&', combat)
+        self.assertIn('victim->block_off=1;          /* a shot is never blocked */', combat)
 
     def test_a_body_in_front_of_the_target_never_holds_the_crosshair(self):
         # FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74 (the v0.0.74-dev9 ladder, rung 10, Vivec, Black Shalk Cornerclub): the dead

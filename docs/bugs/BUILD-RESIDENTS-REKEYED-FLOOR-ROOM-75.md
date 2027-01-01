@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 21 December 2026, in v0.0.75-dev12, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev12 (3 releases); the last look: first noticed, 21 December 2026. Its last fix step: shipped, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026. |
+| Status | Fixed, since 31 December 2026, in v0.0.79-dev1 |
+| Last checked | 1 January 2027, in v0.0.79-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.79-dev1 (e0a672bc98), 1 January 2027. |
 | Filed | By a build check, on 21 December 2026 at 10:41 UTC, in v0.0.75-dev12 |
-| Closed | Not closed |
+| Closed | By the developer, on 31 December 2026 at 22:39 UTC, in v0.0.79-dev1; the maintainer was not asked; fixed (e0a672b) |
 | Where | the build's character stages (resident bake, actor methods); refused by the build's own check before any stage ran |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 21 December 2026, in v0.0.75-dev12 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev12 (last seen) |
+| Persists in | fixed in v0.0.75-dev12 |
 | Severity | medium: the check stopped the build, so nothing wrong was built, but the build had to wait for a fix; without the check it would have run for hours for the same result |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.75-dev12 (193c24b3) | 2026-12-21 | gate 18147 | The new floor room setting lives in its own module, so finished residents are taken from the cache again |
 | shipped | the v0.0.75-dev12 snapshot build | v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b) | 2026-12-21 15:53 +0200 | the delivered build's commit 193c24b3d holds the fix commit 193c24b3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.79-dev1 (e0a672bc98) | 2027-01-01 | 1 run of tests/test_floor_room_collision.py FloorRoomSetting.test_no_shared_module_names_the_setting on the current development line in an isolated container: passed. Asserting line: self.assertNotIn(word, text, path) | the test module names this entry and checks this fault; no report is newer than the shipped build |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-21: reported in v0.0.75-dev12
 - 2026-12-21: fixed in source: a gated commit, v0.0.75-dev12 (193c24b3); gate 18147: The new floor room setting lives in its own module, so finished residents are taken from the cache again
 - 2026-12-21 15:53 +0200: shipped: the v0.0.75-dev12 snapshot build, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b); the delivered build's commit 193c24b3d holds the fix commit 193c24b3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2027-01-01: confirmed by a test: a test module, v0.0.79-dev1 (e0a672bc98); 1 run of tests/test_floor_room_collision.py FloorRoomSetting.test_no_shared_module_names_the_setting on the current development line in an isolated container: passed. Asserting line: self.assertNotIn(word, text, path): the test module names this entry and checks this fault; no report is newer than the shipped build
 
 <!-- END GENERATED TIMELINE -->
 

@@ -1,9 +1,25 @@
 # Study: the THEA1200 as an AmiWind target
 
-_Last updated with AmiWind v0.0.77 (29 December 2026)._
+_Last updated with AmiWind v0.0.79-dev2 (1 January 2027)._
+
+<!-- contents start -->
+## Contents
+
+- [What it is, as announced](#what-it-is-as-announced)
+- [Why it is a plausible target](#why-it-is-a-plausible-target)
+- [Open questions](#open-questions)
+- [The plan, once a unit is available](#the-plan-once-a-unit-is-available)
+- [USB serial on THEA1200](#usb-serial-on-thea1200)
+
+<!-- contents end -->
 
 The original target study below dates from November 2026. The [USB serial trial](#usb-serial-on-thea1200)
-adds two reports from other projects and a test plan for AmiWind. We have no AmiWind run on THEA1200 yet.
+adds two reports from other projects and a test plan for AmiWind.
+
+**Since 1 January 2027 AmiWind runs on a real THEA1200**, slowly: [AmiWind on the THEA1200](THEA1200.md) has the steps,
+the settings file and what was seen. It answers the first two open questions below: the disk image starts from the
+machine's own menu, and the settings give a 68040 with FPU and enough Fast RAM. The third, the speed, is only partly
+answered. The study is kept as it was written.
 
 ## What it is, as announced
 

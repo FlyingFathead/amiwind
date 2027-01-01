@@ -79,7 +79,8 @@ which settings use more memory. Measurements from real machines are very welcome
 
 The 68k Amiga lives on in new accelerators and machines: FPGA cores (the Vampire's Apollo 68080), a Raspberry Pi
 in the CPU socket running a 68k JIT ([PiStorm](#pistorm)), and complete new machines built around an emulator,
-such as the THEA1200 (an A1200 replica; press coverage says it runs Amiberry, which its makers' pages do not state; see the [THEA1200 study](THEA1200_STUDY.md)). These are where AmiWind is meant to be played, and the
+such as the THEA1200 (an A1200 replica). AmiWind [runs on a real THEA1200](THEA1200.md) since 1 January 2027, at about one to
+two frames a second in the opening. These are where AmiWind is meant to be played, and the
 development emulators already run 68k code at that kind of speed. They also run on original Amigas fitted with a
 modern accelerator, and most of them offer an RTG screen as the normal display.
 
