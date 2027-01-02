@@ -79,12 +79,12 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-CHIM-HEAP-KEY-LOADER-63](BUILD-CHIM-HEAP-KEY-LOADER-63.md): An engine model loader edit re-keys the whole CHIM world and its interiors
 - [BUILD-CHIM-KEY-ARRIVAL-SPOT-REACH-67](BUILD-CHIM-KEY-ARRIVAL-SPOT-REACH-67.md): The converted world stage is keyed by the arrival search's Python mirror, so a change there would convert the whole outdoor world again (about 27 minutes)
 - [BUILD-CHIM-KEY-ENGINE-FILE-WHOLE-54](BUILD-CHIM-KEY-ENGINE-FILE-WHOLE-54.md): chim_world.c is keyed whole into the CHIM world, so a diagnostic print re-keys the world
-- BUILD-CHIM-KEY-ENGINE-SOURCES-49 (no report page): An engine source edit rebuilds the whole CHIM world: the CHIM stage imports project_version, whose engine check names engine/aga/src files
+- [BUILD-CHIM-KEY-ENGINE-SOURCES-49](BUILD-CHIM-KEY-ENGINE-SOURCES-49.md): An engine source edit rebuilds the whole CHIM world: the CHIM stage imports project_version, whose engine check names engine/aga/src files
 - [BUILD-CHIM-KEY-UNDERDECLARED-35](BUILD-CHIM-KEY-UNDERDECLARED-35.md): The CHIM stage's fingerprint left out the tracker code it ran (8 files, 2 functions): a wrong-reuse risk
 - [BUILD-CHIM-KEY-VERSION-48](BUILD-CHIM-KEY-VERSION-48.md): The CHIM world and cell-progress stages key on VERSION, so a version-only bump (rc to final) rebuilds the whole CHIM world
 - [BUILD-CHIM-LABEL-IN-KEYS-48](BUILD-CHIM-LABEL-IN-KEYS-48.md): The CHIM version label was in the stage keys: the x.x.1 release step rebuilt about 25 stages, the CHIM world among them
 - [BUILD-CHIM-RECORD-COMPILER-INCOMPLETE-51](BUILD-CHIM-RECORD-COMPILER-INCOMPLETE-51.md): The chim stage's read record is always incomplete: it starts compilers with checkout paths, so it can never be reused when only its key's sources changed
-- BUILD-CHIM-VIS-RECOMPUTED-48 (no report page): The CHIM stage recomputed every region frame's visibility (1 h 20 min on 24 cores)
+- [BUILD-CHIM-VIS-RECOMPUTED-48](BUILD-CHIM-VIS-RECOMPUTED-48.md): The CHIM stage recomputed every region frame's visibility (1 h 20 min on 24 cores)
 - [BUILD-CREATURE-KEY-REASON-TEXT-66](BUILD-CREATURE-KEY-REASON-TEXT-66.md): The creature models' unit key counts the whole interior creature list, so a reworded reason text of one row re-keyed all 97 stored models
 - [BUILD-CUTOFF-WHOLE-ANCESTOR-51](BUILD-CUTOFF-WHOLE-ANCESTOR-51.md): An interior light change reran exterior stages: the reuse cutoff refuses a stage when any earlier stage's whole output differs, not the files it reads
 - [BUILD-DEV-GALLERY-SKIP-RC-REBUILD-48](BUILD-DEV-GALLERY-SKIP-RC-REBUILD-48.md): Development builds leave out the NPC gallery, so every release candidate builds all 3,551 faces fresh
@@ -99,15 +99,15 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-KEY-CHIM-READS-LAYERS-VIA-UNIT-KEY-68](BUILD-KEY-CHIM-READS-LAYERS-VIA-UNIT-KEY-68.md): Since the CHIM source catalogue cache, the base world's CHIM stage is keyed by the expansions' masters and archives and their selection, so an expansion change rebuilds the whole base world
 - [BUILD-KEY-FUNCTION-DEFAULTS-TOP-36](BUILD-KEY-FUNCTION-DEFAULTS-TOP-36.md): Adding a function to a shared module changed the key of every stage that imports it, although no stage runs the new code
 - [BUILD-KEY-GROUNDING-LAYERS-WHOLE-FILE-68](BUILD-KEY-GROUNDING-LAYERS-WHOLE-FILE-68.md): One new row in the expansions' grounding id file re-keys the base world stage and the Mournhold module, though neither reads it
-- BUILD-KEY-KEYED-REACH-WHOLE-51 (no report page): Code handed to an in-stage cache key counted whole in the stage key: a helper added to tools/map_files.py rebuilt the CHIM world
+- [BUILD-KEY-KEYED-REACH-WHOLE-51](BUILD-KEY-KEYED-REACH-WHOLE-51.md): Code handed to an in-stage cache key counted whole in the stage key: a helper added to tools/map_files.py rebuilt the CHIM world
 - [BUILD-KEY-MESH-TABLE-WHOLE-54](BUILD-KEY-MESH-TABLE-WHOLE-54.md): A per-mesh measured table is keyed whole: one new row of collision-standing-room.json re-keyed every room, resident and model unit
 - [BUILD-KEY-OVERBROAD-33](BUILD-KEY-OVERBROAD-33.md): A new bug page or release file list change rebuilds interior, census, harvest and the CHIM stages: an import search path counted as a read of every file under tools/
-- BUILD-KEY-RULE-NO-FORM-51 (no report page): A change of the stage key rules without a new key form rebuilt stages whose inputs did not change
+- [BUILD-KEY-RULE-NO-FORM-51](BUILD-KEY-RULE-NO-FORM-51.md): A change of the stage key rules without a new key form rebuilt stages whose inputs did not change
 - [BUILD-KEY-UNIT-RESTORED-CODE-52](BUILD-KEY-UNIT-RESTORED-CODE-52.md): A stage whose last real run restored its units from a cache was reused after the code those units come from changed: chim-room-batches kept actor models of the old animation tables
 - [BUILD-MINIWIND-REUSE-STALE-57](BUILD-MINIWIND-REUSE-STALE-57.md): The MiniWind build launcher reused the v0.0.53 final run instead of the newest passed run
 - [BUILD-MODULE-UNIT-CACHE-IN-KEY-67](BUILD-MODULE-UNIT-CACHE-IN-KEY-67.md): The stage of Mournhold's districts was keyed by its own unit cache folder: the units a run stored re-keyed the stage for the next run
-- BUILD-MWSCRIPT-KEY-UNDERDECLARED-48 (no report page): The mwscript stage's reuse record is refused: the stage reads tools/mwscript/measure.py, which its fingerprint leaves out
-- BUILD-MWSCRIPT-STAGE-REUSED-COMPILER-CHANGED-59 (no report page): The mwscript stage was reused after its compiler changed, so v0.0.59 ships compiled scripts of an older compiler
+- [BUILD-MWSCRIPT-KEY-UNDERDECLARED-48](BUILD-MWSCRIPT-KEY-UNDERDECLARED-48.md): The mwscript stage's reuse record is refused: the stage reads tools/mwscript/measure.py, which its fingerprint leaves out
+- [BUILD-MWSCRIPT-STAGE-REUSED-COMPILER-CHANGED-59](BUILD-MWSCRIPT-STAGE-REUSED-COMPILER-CHANGED-59.md): The mwscript stage was reused after its compiler changed, so v0.0.59 ships compiled scripts of an older compiler
 - [BUILD-NPC-BAKE-CACHE-KEY-40](BUILD-NPC-BAKE-CACHE-KEY-40.md): New NPC shell fallback dependencies are absent from the model cache key
 - [BUILD-OUTPUTS-NOT-REPRODUCIBLE-33](BUILD-OUTPUTS-NOT-REPRODUCIBLE-33.md): A stage that runs again never matches its old outputs (tool logs, timings, run paths), so every stage after it is rebuilt
 - [BUILD-PASS-KEY-OVERBROAD-36](BUILD-PASS-KEY-OVERBROAD-36.md): Image-pass and unit cache keys changed with code no pass runs: a new function in a shared module and edits to the cache's own key code rekeyed every character head preview twice (Vivec stage A try2 and try3: 275 of 275 recomputed)
@@ -116,7 +116,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-POOL-APPLY-READ-MISS-35](BUILD-POOL-APPLY-READ-MISS-35.md): In a pool-mode build every reused stage was refused as the next reuse source: the reuse step's read of tools/storage_pool.py counted as a stage input
 - [BUILD-POOL-ARG-UNFINGERPRINTED-35](BUILD-POOL-ARG-UNFINGERPRINTED-35.md): The balmora stage was never reusable once the shared storage pool grew past 512 MiB: its --npc-model-pool folder was hashed as an input
 - [BUILD-POOL-READONLY-SCENE-WRITE-35](BUILD-POOL-READONLY-SCENE-WRITE-35.md): A pool-mode resume failed in 17 s: npcs could not rewrite its copy of seyda.bsp (copytree kept the pool's read-only mode)
-- BUILD-PREFLIGHT-CELL-PROGRESS-VERSION-49 (no report page): The reuse preflight calls the tracker data stage (cell-progress) an unexpected VERSION-only rebuild, though its outputs name the release derived from VERSION
+- [BUILD-PREFLIGHT-CELL-PROGRESS-VERSION-49](BUILD-PREFLIGHT-CELL-PROGRESS-VERSION-49.md): The reuse preflight calls the tracker data stage (cell-progress) an unexpected VERSION-only rebuild, though its outputs name the release derived from VERSION
 - [BUILD-RESIDENTS-REKEYED-FLOOR-ROOM-75](BUILD-RESIDENTS-REKEYED-FLOOR-ROOM-75.md): The build would have baked all 2,324 stored characters again because a new world collision setting had come into their keys
 - [BUILD-RESUME-HAZARD-STATIC-35](BUILD-RESUME-HAZARD-STATIC-35.md): A resume failed in 'area': the rebuild hazard counted files of a reused stage that had run again after all
 - [BUILD-RESUME-OUTPUTS-DIFFER-35](BUILD-RESUME-OUTPUTS-DIFFER-35.md): Every v0.0.35 resume refused the stages after a rerun scene-chain stage as 'outputs differ' without comparing them
@@ -128,13 +128,13 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-REUSE-COPY-ONE-CORE-69](BUILD-REUSE-COPY-ONE-CORE-69.md): A resumed build brings its reused stages over one after another on one core for several minutes
 - [BUILD-REUSE-COPY-SLOW-UNDER-LOAD-69](BUILD-REUSE-COPY-SLOW-UNDER-LOAD-69.md): Reusing the Solstheim sea stage took 18 seconds instead of its usual 5 while the machine was busy
 - [BUILD-REUSE-CUTOFF-MODE-36](BUILD-REUSE-CUTOFF-MODE-36.md): Early cutoff compared file modes with their write bits: a stage reused by hard link (read-only) never matched the same bytes written fresh, so 10 stages after dev3's bsp rerun were refused
-- BUILD-REUSE-FOREIGN-DIRS-52 (no report page): A reused stage recreates, as empty folders, the folders another stage filled beside it: the area stage then stops on its own room folder
+- [BUILD-REUSE-FOREIGN-DIRS-52](BUILD-REUSE-FOREIGN-DIRS-52.md): A reused stage recreates, as empty folders, the folders another stage filled beside it: the area stage then stops on its own room folder
 - [BUILD-REUSE-INTRO-CENSUS-REPLACED-48](BUILD-REUSE-INTRO-CENSUS-REPLACED-48.md): A reused MiniWind rooms build rebuilt the intro and census stages (replaced outputs) and its Balmora interiors (4 s to 1m21s)
-- BUILD-REUSE-KEY-WALK-LISTED-51 (no report page): The read records of the CHIM world stages list almost every folder of the checkout, so a new bug page refuses their narrowed reuse
+- [BUILD-REUSE-KEY-WALK-LISTED-51](BUILD-REUSE-KEY-WALK-LISTED-51.md): The read records of the CHIM world stages list almost every folder of the checkout, so a new bug page refuses their narrowed reuse
 - [BUILD-REUSE-NEVER-READ-STOPS-66](BUILD-REUSE-NEVER-READ-STOPS-66.md): The reuse check stops stages whose key changed only in code they never ran or read, and redoes their stored units
-- BUILD-REUSE-OUTPUTS-DIFFER-48 (no report page): Eight stages were rebuilt because their earlier outputs differed from their records (character, reading, world-ui, actor-contact, world-terrain and others)
+- [BUILD-REUSE-OUTPUTS-DIFFER-48](BUILD-REUSE-OUTPUTS-DIFFER-48.md): Eight stages were rebuilt because their earlier outputs differed from their records (character, reading, world-ui, actor-contact, world-terrain and others)
 - [BUILD-REUSE-PLAN-ENV-36](BUILD-REUSE-PLAN-ENV-36.md): The standalone reuse plan reports environment changes the real build does not have
-- BUILD-REUSE-RC1-RECORDS-REFUSED-48 (no report page): Every stage that ran the idle-worker watcher or read the CHIM label module was marked not reusable: rc1-try2 had 24 unexpected rebuilds
+- [BUILD-REUSE-RC1-RECORDS-REFUSED-48](BUILD-REUSE-RC1-RECORDS-REFUSED-48.md): Every stage that ran the idle-worker watcher or read the CHIM label module was marked not reusable: rc1-try2 had 24 unexpected rebuilds
 - [BUILD-REUSE-RECORD-RETIRED-36](BUILD-REUSE-RECORD-RETIRED-36.md): Early cutoff and the reuse audit lost their records when an older run was retired: stages with byte-identical outputs counted as changed
 - [BUILD-REUSE-REDUCED-RECORD-36](BUILD-REUSE-REDUCED-RECORD-36.md): A stage reused from a run that had itself reused it came back without the files a later stage replaced there, so that later stage failed when it ran again
 - [BUILD-REUSE-RESUME-MIXED-SOURCE-73](BUILD-REUSE-RESUME-MIXED-SOURCE-73.md): A resumed build rebuilds two stages that the interrupted run had reused, because one of their inputs now comes from a different earlier run
@@ -145,19 +145,19 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [BUILD-REUSE-TMP-RECORDED-DELETED-48](BUILD-REUSE-TMP-RECORDED-DELETED-48.md): A reused stage removed another stage's reuse copies mid-copy: its record listed them as deleted (balmora-interiors stopped at os.replace)
 - [BUILD-ROOM-ACTOR-FORECAST-WRONG-67](BUILD-ROOM-ACTOR-FORECAST-WRONG-67.md): The build check forecast every room actor fit from the unit cache; the image step then fitted 2,533 of 2,594 again, 22 min 44 s
 - [BUILD-ROOM-ACTOR-INPUT-RECORD-67](BUILD-ROOM-ACTOR-INPUT-RECORD-67.md): The room actor fit's unit inputs leave out the room record's placements: a placement moved, turned or given another store model in a room whose map and store models are unchanged would take a stale fit from the unit cache
-- BUILD-ROOM-BATCHES-KEY-UNDERDECLARED-48 (no report page): The room stage's reuse record is refused: it reads 17 repository files its fingerprint leaves out
-- BUILD-ROOM-BATCHES-SCENE-RACE-48 (no report page): A reused build stopped in the room stage: it ran before the area stage had restored the scene map it reads (seyda.bsp)
+- [BUILD-ROOM-BATCHES-KEY-UNDERDECLARED-48](BUILD-ROOM-BATCHES-KEY-UNDERDECLARED-48.md): The room stage's reuse record is refused: it reads 17 repository files its fingerprint leaves out
+- [BUILD-ROOM-BATCHES-SCENE-RACE-48](BUILD-ROOM-BATCHES-SCENE-RACE-48.md): A reused build stopped in the room stage: it ran before the area stage had restored the scene map it reads (seyda.bsp)
 - [BUILD-SCENE-DIAGNOSTIC-COPY-35](BUILD-SCENE-DIAGNOSTIC-COPY-35.md): Scene-chain stages were never reusable: copying the previous scene (logs included) counted as reading another stage's diagnostics
 - [BUILD-SCENE-KEY-CHIM-VERSION-76](BUILD-SCENE-KEY-CHIM-VERSION-76.md): The scene stage key reaches the CHIM version file through the chim package since the terrain land fit, so a new line in that file re-runs the stage
 - [BUILD-SCHEDULER-TABLE-KEY-35](BUILD-SCHEDULER-TABLE-KEY-35.md): A new row in the build scheduler's stage table rebuilds stages that never read it: the table counted as import-time code of every stage
 - [BUILD-SEYDA-BOUNDED-RUN-PATHS-36](BUILD-SEYDA-BOUNDED-RUN-PATHS-36.md): The actor-contact stage wrote its run folder path into 67 Seyda Neen region records, so its outputs differed in every run folder
 - [BUILD-SHARED-WRITES-UNATTRIBUTED-52](BUILD-SHARED-WRITES-UNATTRIBUTED-52.md): Stages running side by side write the same files, so their records are refused and they rebuild every time: the town carried-item models, the room door audio
 - [BUILD-SPRITE-KEY-HASHLIB-47](BUILD-SPRITE-KEY-HASHLIB-47.md): The CHIM stage failed 45 minutes into a build: the sprite recipe key used hashlib without importing it
-- BUILD-STAGE-KEY-CLIENT-H-58 (no report page): An engine declaration added to client.h re-converts the CHIM world and its interiors
+- [BUILD-STAGE-KEY-CLIENT-H-58](BUILD-STAGE-KEY-CLIENT-H-58.md): An engine declaration added to client.h re-converts the CHIM world and its interiors
 - [BUILD-STAGE-KEY-EQUAL-EDITS-66](BUILD-STAGE-KEY-EQUAL-EDITS-66.md): A stage whose key moved only by edits that change none of its outputs ran again in full, about 31 minutes of CHIM world
-- BUILD-STAGE-KEY-TEXT-DEFINES-59 (no report page): The CHIM world and CHIM rooms stages rebuild when tools/text_defines.py changes, although the world does not use the text macros
+- [BUILD-STAGE-KEY-TEXT-DEFINES-59](BUILD-STAGE-KEY-TEXT-DEFINES-59.md): The CHIM world and CHIM rooms stages rebuild when tools/text_defines.py changes, although the world does not use the text macros
 - [BUILD-STAGE-KEY-UNIT-STORE-63](BUILD-STAGE-KEY-UNIT-STORE-63.md): Five stage keys count the unit store code as a whole file, so one reuse table row rebuilds them
-- BUILD-STAGE-KEY-WHOLE-CLASS-48 (no report page): A one-method edit in tools/actor_grounding.py rekeyed the CHIM stages: a class was import-time code of its module, so every stage importing the module hashed every method
+- [BUILD-STAGE-KEY-WHOLE-CLASS-48](BUILD-STAGE-KEY-WHOLE-CLASS-48.md): A one-method edit in tools/actor_grounding.py rekeyed the CHIM stages: a class was import-time code of its module, so every stage importing the module hashed every method
 - [BUILD-STAGE-READS-UNFINGERPRINTED-48](BUILD-STAGE-READS-UNFINGERPRINTED-48.md): Two stages read repository files their fingerprint leaves out, so their records are refused and they rerun on every reuse
 - [BUILD-STAGE-WRITES-OTHERS-OUTPUT-63](BUILD-STAGE-WRITES-OTHERS-OUTPUT-63.md): A failed image step wrote into a file another stage owns, so resuming rebuilt Vivec city (11 min), the actor library (40 min) and the Vivec rooms (28 min)
 - [BUILD-STAIR-KEY-BOOKKEEPING-36](BUILD-STAIR-KEY-BOOKKEEPING-36.md): Stair walk keys count the progress lines (stair_progress.py) and the record bookkeeping (stair_records.py): an edit to either rekeys every walk

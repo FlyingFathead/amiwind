@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 24 October 2026, in v0.0.48 |
 | Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
-| Status reason | Fixed in v0.0.48-dev2; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.48-dev2; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | By someone not recorded, on 24 October 2026, time not recorded, in v0.0.48; the maintainer's approval not recorded; fixed |
 | Where | vpi000 room collision: ex_stronghold_pylon01 convex pieces (mesh_geometry.collision_parts) |
@@ -96,6 +96,12 @@ Checked by `tests/test_vivec_room_contacts.py` (the pylon's piece shape: hull ro
 not see, the rule's plates, unchanged pieces without the rule, no roof on a flat box; the table and the profile).
 Not yet seen in a build.
 
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed on branch v0.0.48-fix-vivec-contacts (23 October 2026): a convex piece standing more than a step over a walkable face of its own becomes its authored plates for the meshes of config/collision-room-roof.json in rooms (ex_stronghold_pylon01); collision top under both residents 0.09 and 0.22 units under their feet. Not yet seen in a build.
+<!-- END GENERATED ACCOUNT -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -142,7 +148,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [PENUMBRA-ICE-WALL-NO-PASSAGE-68](PENUMBRA-ICE-WALL-NO-PASSAGE-68.md): After the ice wall of the Halls of Penumbra breaks, the player cannot get past it into the chamber behind it
 - [PLAYER-STUCK-BESIDE-NPC-SHACK-72](PLAYER-STUCK-BESIDE-NPC-SHACK-72.md): In a small Khuul shack the player stays stuck in one spot beside the person who lives there
 - [RECIPE-ROW-MOVES-COLLISION-57](RECIPE-ROW-MOVES-COLLISION-57.md): A mesh reduction row changed the Imperial ship's collision: the dev4 build stopped at the collision surface gate in Vivec City (64 units)
-- RED-MOUNTAIN-SLOPE-TOO-STEEP-51 (no report page): Red Mountain (cell 2,7): a slope too steep to walk up, the player cannot go forward
+- [RED-MOUNTAIN-SLOPE-TOO-STEEP-51](RED-MOUNTAIN-SLOPE-TOO-STEEP-51.md): Red Mountain (cell 2,7): a slope too steep to walk up, the player cannot go forward
 - [ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76](ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76.md): The room collision's roof rule misses a convex piece standing over a deck that other triangles of the same mesh make
 - [ROOM-TOOLS-TRACE-TURNED-HULL-76](ROOM-TOOLS-TRACE-TURNED-HULL-76.md): The room-actor bake and the start and arrival checks trace a turned room placement by its rotated stored hull, where the game traces the model's piece table
 - [ROOM-X-MESH-ROOF-SURVEY-48](ROOM-X-MESH-ROOF-SURVEY-48.md): 57 more exterior meshes placed in rooms have a convex collision piece standing more than a step over their own floor

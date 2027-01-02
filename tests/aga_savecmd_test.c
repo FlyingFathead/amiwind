@@ -13,6 +13,7 @@
 #include "aw_clock.h"
 #include "aw_questbook.h"
 #include "aw_ledger.h"
+#include "aw_placemark.h"
 #include "aw_jhist.h"
 #include "aw_actorstate.h"
 #include "aw_effects.h"
@@ -129,6 +130,11 @@ client_state_t cl;aw_ledger_t aw_ledger;aw_jhist_t aw_jhist;
 float anglemod(float a){while(a<0)a+=360;while(a>=360)a-=360;return a;}
 int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
 uint32_t AW_LedgerNameHash(const char *id){uint32_t h=7;for(;*id;id++)h=h*31+(uint32_t)(*id>='A' && *id<='Z'?*id+32:*id);return h;}
+int AW_LedgerFact(const aw_ledger_t *l,const char *id,int32_t *value){
+    int i;
+    for(i=0;i<l->fact_count;i++)if(!strcmp(l->fact[i].id,id)){if(value)*value=l->fact[i].value;return 1;}
+    return 0;
+}
 /* aw_ledger.c's rule (SAVE-LOAD-ACTOR-ROWS-GROW-75): a row the list's form writes, a field kept, not a load's scene row */
 int AW_LedgerActorSaved(const aw_ledger_actor_t *a){
     return a && (a->dead || a->moved || a->fight || a->follow || a->pick) && !(a->unused&AW_LEDGER_ACTOR_SCENE);
@@ -411,6 +417,22 @@ static void savecheck(void){
     assert(has("dbg savecheck: 13 of 14 parts differ from the save of slot 2 (Manual 2): place, bars, character, "
                "inventory, journal, globals, objects, actors, levelled, packages, spells, effects, standing; the clock 30 "
                "game minutes on\n"));
+    /* the fact the game's first save adds (aw_placemark.h) is no difference from the mark taken before it, is not counted
+     * and not listed; another fact is the game's own */
+    {
+        static aw_ledger_fact_t fact[2];
+        savecheck_world(0);
+        strcpy(fact[0].id,AW_PLACES_FACT);fact[0].value=1;strcpy(fact[1].id,"opened");fact[1].value=1;
+        aw_ledger.fact=fact;aw_ledger.fact_count=1;
+        run("aw_savecheck",NULL,NULL,NULL);
+        assert(has("dbg savecheck: all 14 parts equal to the save of slot 2 (Manual 2); ") && has(" 2 script globals, 0 facts, "));
+        run("aw_savecheck","list","places","globals");assert(has("dbg savecheck list places: begin\n") && !has(AW_PLACES_FACT));
+        aw_ledger.fact_count=2;
+        run("aw_savecheck",NULL,NULL,NULL);
+        assert(has("dbg savecheck: 1 of 14 parts differ from the save of slot 2 (Manual 2): globals; ") && has(" 1 facts, "));
+        run("aw_savecheck","list","places","globals");assert(has("\nsc|globals|fact:opened|v=1\n") && !has(AW_PLACES_FACT));
+        aw_ledger.fact=NULL;aw_ledger.fact_count=0;
+    }
     /* each alone */
     {
         static const char *const one[]={"place","bars","character","inventory","journal","globals","objects","actors",

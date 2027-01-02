@@ -50,6 +50,8 @@
 #include "aw_character.h"
 #include "aw_save.h"
 #include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
+#include "aw_town.h"          /* the towns' names (OldPlace) */
+#include "aw_placemark.h"     /* what a row says of its place: the island's, or an earlier save's, not judged yet */
 
 /* "chim actors ambient ..." (aw_ambient.c sets it at init; NULL: not in this engine) */
 void (*aw_ambient_cmd)(void);
@@ -220,17 +222,31 @@ static int HomeCell (int *cx, int *cy, int *held)
 	return ChimChunks_WindowCell (vec3_origin, cx, cy, held);
 }
 
-/* The session's origin cell: session position + (cell x 2048 + 1024) = island position (the world-state hash's
- * rule). 0 outside a CHIM session (then positions stay as they are). */
-static void IslandOffset (float *d)
+/* This map's units and the island's: map position + D = island position (the world-state hash's rule). Where the map's
+ * frame is centred on a cell D is the centre of the session's origin cell (chim_chunks.c WindowFits: every frame of the
+ * country, and of the towns Balmora's). The middle of Seyda Neen's map and of Vivec's is no cell's centre, so they have
+ * no origin cell: there D is the town map's own origin, the one TownJoin places the cells' creatures by (aw_town_frame).
+ * 1 when one of them is known; 0 (D all 0, positions stay as they are) in a room and outside a CHIM session. A room keeps
+ * its own coordinates whatever this says: the callers ask RoomNumber.
+ * OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): before, D was 0 on a town's map without an origin cell, so a place there was
+ * written into the change list in the town map's own units and read as an island place by the next map, and the other
+ * way round: of the creatures around Seyda Neen only those without a row were left on the road beside it (a slaughterfish
+ * at -4429 555 of the town's map, -7245 -17365 on the island, stood at 2739 17963 of the frame beside the town, whose
+ * place for it is -77 43, and was let go at once as out of the window). Guarded by tests/test_aw_actors_native.py
+ * test_places_hold_between_a_town_and_the_wild_beside_it. */
+extern int (*aw_town_frame)(const char *map, float *origin, float *core);	/* set below, with TownJoin */
+static int IslandOffset (float *d)
 {
 	int ox, oy;
+	float core[4];
 	d[0] = d[1] = d[2] = 0;
 	if (ChimChunks_OriginCell (&ox, &oy))
 	{
 		d[0] = ox * 2048.0f + 1024;
 		d[1] = oy * 2048.0f + 1024;
+		return 1;
 	}
+	return aw_town_frame && aw_town_frame (sv.name, d, core);
 }
 
 /* Game hours since the game's start (the game clock's globals; 0 before the clock runs). */
@@ -300,13 +316,14 @@ static void Capture (edict_t *e, change_t *c)
 	aw_vitals_t v;
 	float d[3];
 	int state = AW_CombatSlotState (e, NULL), dead;
+	int known;
 	/* a fighter's values onto its record first: a map change empties the fight slots with no release, so the capture
 	 * before it is the fight's last write (aw_actorhealth.h "THE FIGHT SHEET") */
 	if (state)
 		AW_ActorSheetSync (e);
 	AW_ActorVitals (e, &v);
 	dead = v.dead || AW_ActorIsDead (e);
-	IslandOffset (d);
+	known = IslandOffset (d);
 	/* death stays until its respawn (slice 7, Respawned): an actor a level change spawned again from its map is not
 	 * alive again; the time it is first kept dead is its time of death */
 	if (!c->dead && dead)
@@ -328,7 +345,8 @@ static void Capture (edict_t *e, change_t *c)
 	c->hours = GameHours ();
 	if (!(c->hours >= 0 && c->hours <= 10000000))
 		c->hours = 0;
-	c->unused = 0;		/* a row of play now, no longer a load's scene row (SceneTaken below) */
+	/* a row of play now, no longer a load's scene row (SceneTaken below); outdoors its place is the island's */
+	c->unused = known && !c->room ? AW_PLACE_ISLAND : 0;
 }
 
 /* SAVE-LOAD-ACTOR-ROWS-GROW-75: a row a load made from the save's entry of an actor alive then (aw_ledger.h
@@ -344,9 +362,95 @@ static void SceneTaken (uint32_t key)
 	if (!c || !(c->unused & AW_LEDGER_ACTOR_SCENE))
 		return;
 	if (c->dead || c->fight || c->pick)
-		c->unused = 0;
+		c->unused &= ~AW_LEDGER_ACTOR_SCENE;	/* what it says of its place stays (aw_placemark.h) */
 	else
 		AW_LedgerActorDrop (&aw_ledger, key);
+}
+
+/* OUTDOOR-CREATURES-REGRESSION-66, THE PLACES OF EARLIER SAVES (v0.0.79). Until v0.0.79 a place on a town's map without an
+ * origin cell (IslandOffset) went into the list in the town map's own units, and a save made there holds such a place for
+ * every actor alive then. Such a place has two readings: the island's, and the numbers on a town's map T (the place on
+ * the island is then the numbers plus T's origin). A town's map centred on a cell (CellCentred: Balmora's) is never such
+ * a T: every version kept the island's places there, so that reading is never the true one. WHICH PLACES ARE JUDGED:
+ * those of a save no engine from v0.0.79 on has written (it has no AW_PLACES_FACT; SaveImport), each once, when its actor
+ * takes its row; until then the row says so from save to save (AW_PLACE_OLD in its UNUSED byte, its facing in a save:
+ * aw_placemark.h). A place this engine wrote or judged is AW_PLACE_ISLAND and never judged again. A row without either
+ * mark in a save with the fact was written by an earlier engine in between: it may be either (-4429 555 is a place of
+ * Seyda Neen's map and one a script may have chosen on the island, 18,140 units away), so it stays as stored and is
+ * counted; "dbg oldplaces next" has the next load judge those too, for the player to try on a copy of the save. THE
+ * BOUND: a reading is possible when it puts the actor within OLD_PLACE_NEAR units (two exterior cells of 2048) of where
+ * its own placement stands on the island; a follower's, of where the player stands. The stored place is put right only when the island's
+ * reading is not possible and exactly one town's is, its numbers lying on T's map (the core and one cell around it). In
+ * every other case, both possible or neither, it is left as stored. Seyda Neen's origin is 18,140 units from the
+ * island's zero and Vivec's 24,450: there the two readings are never both possible. Known limit, in an earlier version's
+ * save and after "next", a true place read as a town map's, its actor then back near its own point: an actor of Seyda
+ * Neen or Vivec that a script moved outdoors to the country around the island's zero (Balmora's), where the place's
+ * numbers happen to lie within 4,096 of its own point's on the town map. An actor a script made has no placement to
+ * measure from: left as stored. Guarded by tests/test_aw_actors_native.py
+ * test_an_earlier_saves_places_on_a_town_map_are_put_right, test_a_town_map_centred_on_a_cell_has_an_origin_cell and
+ * test_this_versions_places_are_never_read_as_an_earlier_saves. */
+#define OLD_PLACE_NEAR	4096.0f
+static unsigned long	old_places;		/* stored places put right, this session */
+static int				old_places_next;	/* dbg oldplaces next: the next load judges the rows without a mark too */
+/* the list's places outdoors without a mark; *WAIT: those of an earlier save, still to be judged */
+static int PlacesBare (const aw_ledger_t *l, int *wait)
+{
+	int i, bare = 0;
+	for (*wait = i = 0 ; i<l->actor_count ; i++)
+		if (l->actor[i].moved && !l->actor[i].room)
+		{
+			bare += !(l->actor[i].unused & AW_PLACE_STATES);
+			*wait += (l->actor[i].unused & AW_PLACE_OLD) != 0;
+		}
+	return bare;
+}
+static void OldPlacesSay (void)
+{
+	int wait, bare = PlacesBare (&aw_ledger, &wait);
+	Con_Printf ("chim actors: %lu places of an earlier version's save put right (kept in a town map's own units)\n",
+		old_places);
+	Con_Printf ("chim actors: %d places of an earlier version's save wait for their actors; %d without a mark, written by an "
+		"earlier version after this one, stay as stored%s\n", wait, bare,
+		old_places_next ? "; the next load judges those of its save too (dbg oldplaces cancel)" : "");
+}
+static int OldPlaceNear (const float *place, const float *shift, const float *own)
+{
+	float x = place[0] + shift[0] - own[0], y = place[1] + shift[1] - own[1];
+	return x*x + y*y <= OLD_PLACE_NEAR*OLD_PLACE_NEAR;
+}
+/* ORIGIN, the middle of a town's map on the island, is a cell's centre: the map has an origin cell (IslandOffset) */
+static int CellCentred (const float *origin)
+{
+	float x = (origin[0] - 1024) / 2048.0f, y = (origin[1] - 1024) / 2048.0f;
+	return x == floor (x) && y == floor (y);
+}
+/* C's actor takes its row on this map; PLACED, where the map or the table placed it, and D, the offset, in its units */
+static void OldPlace (change_t *c, const float *placed, const float *d)
+{
+	float own[3], origin[3], core[4], found[3];
+	edict_t *p = c->follow ? Player () : NULL;
+	int i, n = 0;
+	if (!(c->unused & AW_PLACE_OLD) || !c->moved || c->room || !aw_town_frame)
+		return;
+	c->unused = (c->unused & ~AW_PLACE_STATES) | AW_PLACE_ISLAND;	/* judged, whatever comes of it: its actor stands there */
+	if (p)
+		placed = p->v.origin;
+	VectorAdd (placed, d, own);
+	VectorCopy (vec3_origin, found);
+	if (OldPlaceNear (c->origin, vec3_origin, own))
+		return;
+	for (i=0 ; i<AW_TOWN_COUNT ; i++)
+		if (aw_town_frame (AW_Town (i)->name, origin, core) && !CellCentred (origin) &&
+			c->origin[0] >= core[0] - 2048 && c->origin[0] <= core[2] + 2048 &&
+			c->origin[1] >= core[1] - 2048 && c->origin[1] <= core[3] + 2048 && OldPlaceNear (c->origin, origin, own))
+		{
+			VectorCopy (origin, found);
+			n++;
+		}
+	if (n != 1)
+		return;
+	VectorAdd (c->origin, found, c->origin);
+	old_places++;
 }
 
 /* CELL-CHANGES-59 slice 7, respawn (aw_ledger.h; the rules of OpenMW 0.51 Creature::respawn, Npc::respawn and
@@ -622,8 +726,6 @@ static void PendingDrop (int i)
 	pending[i] = pending[--npending];
 }
 
-static void IslandOffset (float *d);
-
 /* A queued actor a script had disabled: kept (its text moves with it) in island coordinates, so a recentre of the
  * session between now and the Enable does not move it; 1 kept, 0 the list is full (the caller frees it). */
 static int KeepDisabled (pending_t *q)
@@ -893,7 +995,8 @@ static int SpawnOne (pending_t *q, const char *kind)
 	if (c && c->moved && !ent->free)
 	{
 		float d[3];
-		IslandOffset (d);
+		if (IslandOffset (d) && !q->visitor)
+			OldPlace (c, placed, d);	/* an earlier save's place in a town map's own units (v0.0.79) */
 		if (c->room)
 			d[0] = d[1] = d[2] = 0;		/* a room keeps its own coordinates */
 		VectorSubtract (c->origin, d, ent->v.origin);
@@ -2153,7 +2256,7 @@ static edict_t *Nearest (void)
  * test (the same route run with both crossing methods must give the same hashes): the actors in the player's cell and every
  * actor in a fight or following (the companion), each as reference id, position in island
  * coordinates on a 32-unit grid, combat state and health; then the dead references. Independent
- * of the method: positions are converted from the session's origin cell to island coordinates.
+ * of the method: positions are converted from the session's origin cell (a town map's own origin) to island coordinates.
  * One line per actor ("hash LABEL actor ...") so a difference names the actor and the field, then
  * "hash LABEL = FNV32". */
 static unsigned Fnv (unsigned h, const char *s)
@@ -2177,12 +2280,12 @@ static void Hash (const char *label)
 	 * so and prints no hash line, so a comparison of two runs never takes it for a match. */
 	char (*lines)[128];
 	float *refs, *dead;
-	int i, j, n = 0, nd = 0, ox, oy, pcx, pcy, ecx, ecy, state, comp;
+	int i, j, n = 0, nd = 0, pcx, pcy, ecx, ecy, state, comp;
 	unsigned h = 2166136261u;
 	edict_t *e, *p = Player ();
-	float health, gx, gy, gz;
+	float health, gx, gy, gz, d[3];
 	char buf[128];
-	if (!p || !ChimChunks_OriginCell (&ox, &oy))
+	if (!p || !IslandOffset (d))		/* the window's origin cell, or a town map's own origin */
 	{
 		Con_Printf ("hash %s: no player or no CHIM region frame\n", label);
 		return;
@@ -2196,8 +2299,8 @@ static void Hash (const char *label)
 	}
 	refs = (float *)(lines + MAX_EDICTS);
 	dead = refs + MAX_EDICTS;
-	pcx = ox + (int)floor ((p->v.origin[0] + 1024) / 2048.0f);
-	pcy = oy + (int)floor ((p->v.origin[1] + 1024) / 2048.0f);
+	pcx = (int)floor ((p->v.origin[0] + d[0]) / 2048.0f);
+	pcy = (int)floor ((p->v.origin[1] + d[1]) / 2048.0f);
 	for (i=1 ; i<sv.num_edicts && n<MAX_EDICTS ; i++)
 	{
 		e = EDICT_NUM(i);
@@ -2213,13 +2316,13 @@ static void Hash (const char *label)
 				continue;
 			}
 		}
-		ecx = ox + (int)floor ((e->v.origin[0] + 1024) / 2048.0f);
-		ecy = oy + (int)floor ((e->v.origin[1] + 1024) / 2048.0f);
+		gx = e->v.origin[0] + d[0];
+		gy = e->v.origin[1] + d[1];
+		gz = e->v.origin[2] + d[2];
+		ecx = (int)floor (gx / 2048.0f);
+		ecy = (int)floor (gy / 2048.0f);
 		if (!comp && state != 1 && (ecx != pcx || ecy != pcy))
 			continue;
-		gx = e->v.origin[0] + ox * 2048 + 1024;
-		gy = e->v.origin[1] + oy * 2048 + 1024;
-		gz = e->v.origin[2];
 		snprintf (lines[n], sizeof(lines[n]), "%s ref %.0f at %ld %ld %ld state %d health %ld",
 			comp ? "companion" : "actor", comp ? 0 : RefOf (e), (long)floor (gx / 32 + .5f), (long)floor (gy / 32 + .5f),
 			(long)floor (gz / 32 + .5f), state, state ? (long)(health + .5f) : -1L);
@@ -2558,6 +2661,24 @@ static void Command (void)
 		roomlookup_time = 0;
 		return;
 	}
+	/* "chim actors oldplaces [next / cancel]" (dbg oldplaces, OUTDOOR-CREATURES-REGRESSION-66, v0.0.79): a save an earlier
+	 * version wrote after this one has places without a mark, left as stored (OldPlace). next: the next load judges them
+	 * as an earlier save's, once, for the player to try on a copy of the save; alone: the counts */
+	if (Cmd_Argc () >= 3 && !strcmp (a, "oldplaces"))
+	{
+		char *w = Cmd_Argc () == 4 ? Cmd_Argv (3) : "";
+		if (Cmd_Argc () > 4 || (*w && Q_strcasecmp (w, "next") && Q_strcasecmp (w, "cancel")))
+		{
+			Con_Printf ("Usage: dbg oldplaces [next / cancel]\n");
+			return;
+		}
+		if (*w)
+			old_places_next = !Q_strcasecmp (w, "next");
+		OldPlacesSay ();
+		if (old_places_next)
+			Con_Printf ("chim actors: that can also move a creature a script has put somewhere: load a copy of the save\n");
+		return;
+	}
 	if (Cmd_Argc () == 3 && !strcmp (a, "clear"))
 	{
 		AW_LedgerActorsClear (&aw_ledger);
@@ -2575,8 +2696,18 @@ static void Command (void)
 		if (Cmd_Argc () == 3 && !strcmp (a, "list"))
 		{
 			int state = AW_CombatSlotState (e, &h);
+			float d[3];
 			if (!ChimChunks_WindowCell (e->v.origin, &cx, &cy, &held))
+			{
+				/* no window: on a town's map the island's cell, outside where the map has no ground; a room 0 0 (outside) */
 				cx = cy = held = 0;
+				if (IslandOffset (d))
+				{
+					cx = (int)floor ((e->v.origin[0] + d[0]) / 2048.0f);
+					cy = (int)floor ((e->v.origin[1] + d[1]) / 2048.0f);
+					held = !aw_actors_frame_ground || aw_actors_frame_ground (e->v.origin);
+				}
+			}
 			Con_Printf ("  %ld %s ref %.0f cell %ld %ld%s at %.0f %.0f %.0f%s%s\n", (long)i,
 				e->v.netname ? pr_strings + e->v.netname : "?", RefOf (e), (long)cx, (long)cy, held ? "" : " (outside)",
 				e->v.origin[0], e->v.origin[1], e->v.origin[2], AW_ActorIsDead (e) ? " DEAD" : state == 1 ? " FIGHTING" : "",
@@ -2599,6 +2730,7 @@ static void Command (void)
 		warm_on, wst.models, wst.model_time*1000, wst.voices, wst.voice_time*1000, wst.sounds, wst.sound_time*1000, wst.worst*1000);
 	Con_Printf ("chim actors: %ld disabled actors kept for a script's Enable (of %d; %lu not kept: list full), %lu enabled "
 		"and spawned at once\n", (long)nwaitq, MAX_KEPT, kept_full, kept_enabled);
+	OldPlacesSay ();
 	Con_Printf ("chim actors: %lu refused for want of an entity slot (%d of %ld kept free for items, lights, drops, "
 		"companion and arena)\n", full_refused, ACTORS_EDICTS_KEPT, (long)MAX_EDICTS);
 }
@@ -2643,6 +2775,8 @@ static int ToEntry (const change_t *c, aw_changes_t *out)
 		e->where = (int32_t)c->room;
 		return 1;
 	}
+	if (c->moved)
+		e->flags |= AW_PLACE_IN_ENTRY (c->unused & AW_PLACE_STATES);	/* into its facing, in the save (aw_placemark.h) */
 	cx = (int)floor (c->origin[0] / 2048.0f);
 	cy = (int)floor (c->origin[1] / 2048.0f);
 	e->where = (int32_t)(((uint32_t)(cx & 0xFFFF) << 16) | (uint32_t)(cy & 0xFFFF));
@@ -2707,6 +2841,8 @@ static void SaveImport (const aw_changes_t *in)
 {
 	int i;
 	aw_ledger_t *into = in->ledger ? in->ledger : &aw_ledger;
+	int marked = AW_LedgerFact (into, AW_PLACES_FACT, NULL), all = !marked || old_places_next;
+	old_places_next = 0;
 	AW_SaveChangesClear (&carried);
 	for (i=0 ; i<in->count ; i++)
 	{
@@ -2741,19 +2877,27 @@ static void SaveImport (const aw_changes_t *in)
 		c->room = (e->flags & AW_CHANGE_ROOM) ? (int32_t)e->where : 0;
 		/* SAVE-LOAD-ACTOR-ROWS-GROW-75: a scene row, for the actor to take (SceneTaken); never written as a row of the
 		 * list, a save before it is taken writes it back as this entry (SaveExport) */
-		c->unused = AW_LEDGER_ACTOR_SCENE;
+		c->unused = (unsigned char)(AW_LEDGER_ACTOR_SCENE | AW_PLACE_OF_ENTRY (e->flags));
 	}
 	apply_pending = 1;
 	apply_of_load = 1;		/* its apply brings none back and clears no body (JoinList) */
 	{
-		int rows = 0, scene = 0;
+		int rows = 0, scene = 0, wait, bare;
 		for (i=0 ; i<into->actor_count ; i++)
 		{
-			rows += AW_LedgerActorSaved (&into->actor[i]);
-			scene += (into->actor[i].unused & AW_LEDGER_ACTOR_SCENE) != 0;
+			change_t *c = &into->actor[i];
+			rows += AW_LedgerActorSaved (c);
+			scene += (c->unused & AW_LEDGER_ACTOR_SCENE) != 0;
+			/* whose place is an earlier version's, to be judged when its actor takes it (OldPlace): every one of a save
+			 * without the fact, where no facing is a mark; else the marked, and those without a mark only on request */
+			if (c->moved && !c->room && (!marked || (all && !(c->unused & AW_PLACE_STATES))))
+				c->unused = (c->unused & ~AW_PLACE_STATES) | AW_PLACE_OLD;
 		}
 		Con_Printf ("actors: %d changes from the save (%d rows of the list, %d entries of actors alive at the save; "
 			"%d carried for other modules)\n", rows + scene, rows, scene, carried.count);
+		if ((bare = PlacesBare (into, &wait)) > 0)
+			Con_Printf ("actors: %d places outdoors without a mark, written by an earlier version after this one: left as "
+				"stored (dbg oldplaces)\n", bare);
 	}
 }
 
@@ -2763,14 +2907,15 @@ static void SaveImport (const aw_changes_t *in)
 static void ApplyLoaded (void)
 {
 	float d[3];
-	int i, applied = 0, of_load = apply_of_load;
+	int i, applied = 0, of_load = apply_of_load, known;
+	unsigned long old_n0 = old_places;
 	/* CHIM-CROSSING-SLUGGISH-43: the apply's own time and its room lookups' share, on its console line */
 	double t0 = Sys_FloatTime (), room_t0 = roomlookup_time;
 	unsigned long room_n0 = roomlookup_calls;
 	apply_pending = 0;
 	apply_of_load = 0;
 	MarkHome ();		/* a load spawned the map's actors again (the same map name: no new map seen) */
-	IslandOffset (d);
+	known = IslandOffset (d);
 	for (i=1 ; i<sv.num_edicts ; i++)
 	{
 		edict_t *e = EDICT_NUM(i);
@@ -2809,6 +2954,8 @@ static void ApplyLoaded (void)
 			}
 			else
 			{
+				if (known)
+					OldPlace (c, placed, d);	/* an earlier save's place in a town map's own units (v0.0.79) */
 				VectorSubtract (c->origin, d, e->v.origin);
 			}
 			VectorCopy (c->angles, e->v.angles);
@@ -2831,6 +2978,9 @@ static void ApplyLoaded (void)
 	Con_Printf ("actors: the save's changes applied to %d of the scene's actors in %.1f ms (room lookups %lu, %.1f ms; "
 		"roomlookup %d)\n", applied, (Sys_FloatTime () - t0)*1000, roomlookup_calls - room_n0,
 		(roomlookup_time - room_t0)*1000, roomlookup_block);
+	if (old_places != old_n0)
+		Con_Printf ("actors: %lu places of an earlier version's save, in a town map's own units, put right\n",
+			old_places - old_n0);
 }
 
 /* PositionCell of an actor (v0.0.62, MWSCRIPT-POSITIONCELL-ACTORS-62; the rules of OpenMW 0.51
@@ -2844,6 +2994,7 @@ int AW_ActorsMoveTo (unsigned reference, long room, const float origin[3], float
 	if (!c || room < 0 || room > 0xFFFFFF)
 		return 0;
 	c->moved = 1;
+	c->unused = (c->unused & ~AW_PLACE_STATES) | (room ? 0 : AW_PLACE_ISLAND);	/* the caller gives the island's place */
 	c->fight = 0;			/* OpenMW: a teleported actor's combat with the player does not carry over */
 	c->room = (int32_t)room;
 	VectorCopy (origin, c->origin);
@@ -3050,7 +3201,8 @@ int AW_ActorsPlaceRow (unsigned reference, const float local[3], float yaw)
 	c->moved = 1;
 	c->follow = summoned;		/* a summoned creature goes where its caster goes */
 	c->room = (int32_t)RoomNumber ();
-	IslandOffset (d);
+	if (IslandOffset (d) && !c->room)
+		c->unused = AW_PLACE_ISLAND;
 	if (c->room)
 		d[0] = d[1] = d[2] = 0;		/* a room keeps its own coordinates */
 	VectorAdd (local, d, c->origin);

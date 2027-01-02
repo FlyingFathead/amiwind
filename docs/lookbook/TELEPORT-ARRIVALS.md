@@ -1,6 +1,6 @@
 # Look book page TELEPORT-ARRIVALS
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.71-dev1._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.79-dev3._
 
 A teleport to a settlement arrives on its ground, not under it, in a wall or in the air.
 
@@ -50,10 +50,13 @@ dbg tp to a spot with no floor under it falls back to the frame centre. State: o
 
 ### [TP-BEING-TRIBUNAL-FALLS-THROUGH-67](../bugs/TP-BEING-TRIBUNAL-FALLS-THROUGH-67.md)
 
-Teleporting to a character in some Tribunal interiors drops the player through the floor (the pawnbroker Ten-Tongues Weerhat, the Assassin). State: open; found in v0.0.66.
+Teleporting to a character in some Tribunal interiors drops the player through the floor (the pawnbroker Ten-Tongues Weerhat, the Assassin). State: fixed, fixed in v0.0.67-dev3; found in v0.0.66.
 
 - 2026-11-17 A second teleport to a Tribunal interior fell through the floor (the Assassin); a teleport into a Tribunal Dwemer ruin lands on the floor correctly.
 - 2026-11-17 Cause found by number on the v0.0.67-dev1 image: the being teleport handed the character's feet as a room arrival, so the arrival search started inside the floor and took the floor under the room; 1,302 of 3,623 being arrivals were under their floor, every room and door arrival on its floor. Fixed in source by lifting the point to a door arrival's height; 0 under a floor after the fix (tools/tp_arrivals.py).
 - 2026-11-17 19:52 +0200 seen again on v0.0.67-dev1: Teleporting to Ten-Tongues Weerhat and to the Assassin in Tribunal puts the player through the floor
 - 2026-11-18 Guarded by the look book page TELEPORT-ARRIVALS (docs/lookbook/TELEPORT-ARRIVALS.md): A teleport to a settlement arrives on its ground, not under it, in a wall or in the air; a change to the code it lives in must pass that page before it is merged (docs/LOOKBOOK.md).
 - 2026-11-18 seen again on v0.0.67-dev2: Seen again on the v0.0.67-dev2 image (the maintainer, 2026-11-18), in Bloodmoon interiors too: dbg tp into Skaal Village, The Greathall left the player under the hall's floor (local 15 -8 -121), looking up at the people above; Tribunal and Bloodmoon teleports land under the structures in many places. Decided direction: a teleport into an interior arrives where a door into that interior puts the player, as entering it does.
+- 2026-11-19 shipped: a numbered build, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) (the delivered build's commit holds the fix commit 08b68a6f (git merge-base, checked 2026-12-04))
+- 2026-12-04 fixed in source: a gated commit, v0.0.67-dev3 (08b68a6f) (gate 11404)
+- 2026-12-05 confirmed in play: a play session, v0.0.72-dev4 (1d7ed40) (an emulator session at 32 MB Fast RAM: dbg tp, the Beings list filtered to Ten-Tongues Weerhat, Enter, then a 360 degree pan of the debug camera)

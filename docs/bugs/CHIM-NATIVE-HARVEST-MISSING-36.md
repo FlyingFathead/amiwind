@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026 13:33 UTC, in v0.0.54-dev1, a report |
-| Status reason | Fixed in v0.0.57; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.57; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
 | Reopened | &bull; 27 October 2026, 13:33 UTC, version v0.0.54-dev1 |
@@ -105,6 +105,12 @@ To do: the Bitter Coast area's catalogue lists its harvestable placements; a pic
 ## Prevention
 
 A check that every CHIM area's harvestable placements are in its catalogue.
+
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Open, regression (27 October 2026, v0.0.54-dev1, found by the combat playground MiniWind): harvest catalogues exist only for the two fixed towns, Seyda Neen and Balmora: tools/harvest_build.plan_rows takes runtime_towns()[:2] and the engine's AW_HarvestFollow follows only those, so a CHIM town made from the game data (Vivec and every other) has no pickable plants at all. A MiniWind-side mitigation (a warning instead of a failure at the coverage check) is on branch v0.0.54-combat (5da351c3), not merged; the real fix, catalogues for every CHIM town, is not made yet. Fixed in v0.0.57 (2026-10-31, branch v0.0.57-rel-actors): the image step makes harvest catalogues for every region of every town whose region table the image ships, not only Seyda Neen and Balmora (tools/harvest_build.py plan_rows took runtime_towns()[:2]); the engine already followed any town's regions on its frame map (aw_region.c AW_RegionAt, aw_harvest_runtime.c AW_HarvestFollow). Image step only: the CHIM world is not re-keyed (it left these plants out before). The preflight check for a town without region frames around it (BUILD-HARVEST-TOWN-PLAN-54) no longer applies to a town with a region table. Tests: tests/test_harvest_build.py, tests/test_build_preflight.py. In-game proof waits for a build. Saves (checked 2026-10-31): the engine refuses a save whose content fingerprint differs from the image's (aw_save.c: AW_SLOT_OTHER_DATA, the slot is not loaded; nothing is misplaced). The fingerprint (build_aga.py, id1/save-content.bin) already covers every world map file, the guard torch, night lighting and section tables and every harvest catalogue, so a save of an earlier release is already refused by any new release image; the new town catalogues add no new loss.
+<!-- END GENERATED ACCOUNT -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

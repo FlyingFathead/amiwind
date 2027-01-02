@@ -46,6 +46,10 @@ class ChangeListCodecTests(unittest.TestCase):
         self.assertEqual(lines['base'].split()[0], BASE)
         self.assertEqual(lines['rows'].split()[0], ROWS)
         self.assertIn('refusals', lines)
+        # a place's mark in its facing, at the edges of each band (aw_placemark.h); then what is refused: 721, -721, no
+        # number and both infinities with either mark and without, both marks at once, a mark on a room's or a scene's entry
+        self.assertEqual(lines['marks'], '20')
+        self.assertEqual(lines['badmarks'], '67 refused, 5 written')
         # MAP-EXPLORED-SAVE-BLOCK-66: the setting's clamp, blocks of 32, 64 and 256 KB, the explored map's section
         # beside a full 64 KB block; SAVE-ACTOR-ROWS-256-66: 2,720 packed rows; the heap the same after every cycle
         for key in ('block', 'blocks', 'explored', 'packed', 'fresh', 'heap'):

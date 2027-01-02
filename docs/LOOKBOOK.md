@@ -1,6 +1,6 @@
 # The confirmed look book
 
-_Last updated with AmiWind v0.0.76 (24 December 2026)._
+_Last updated with AmiWind v0.0.79 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -113,6 +113,19 @@ Where a page needs a number the console did not give, the engine has a small rea
   selected row: the row, its record id, its tab and whether it is worn, the action the line names (`equip`, `unequip`,
   `use`, `drink`, `eat`, `read`, `alchemy` or `none`) and both rows. The page of the key line per kind reads it on the
   first row of each tab ([INVENTORY-HINT-PER-KIND](lookbook/INVENTORY-HINT-PER-KIND.md)).
+- `dbg camera` (`aw_camera`): three of its lines are read by pages of v0.0.79.
+  - `First-person arms: N parts, ... slots ...` lists the places of the arms that are drawn. Bare arms have eight, with
+    the wrists (8 and 9) among them; a worn pair of gauntlets or gloves leaves six
+    ([GAUNTLETS-COVER-WRISTS](lookbook/GAUNTLETS-COVER-WRISTS.md)). The places come from the image's own parts table, so
+    this page checks the image as well as the engine.
+  - `First-person right hand: MODEL, stance N, ...` is what the last frame drew in the right hand, `no item model drawn`
+    when it drew nothing ([WEAPON-BESIDE-RAISED-SHIELD](lookbook/WEAPON-BESIDE-RAISED-SHIELD.md)). `dbg combat` says
+    beside it whether the shield is up (`guarding`).
+  - `Death view: the last death's first frame drew W x H at X Y, the first one after it ...` gives the size of the
+    picture when the player died and after the load; with `Body animation: frame N/COUNT, group 7`, which stands still
+    once the body lies, the state file's `screen`, and the pause set with `dbg camera deathpause`, the page of the
+    player's death checks the whole screen and the moment of the question
+    ([PLAYER-DEATH-FULL-SCREEN](lookbook/PLAYER-DEATH-FULL-SCREEN.md)).
 
 ## Marked code
 

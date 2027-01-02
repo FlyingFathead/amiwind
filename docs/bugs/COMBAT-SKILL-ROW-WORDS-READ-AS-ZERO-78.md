@@ -65,7 +65,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats
 - [ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74](ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74.md): An actor's thrown weapon keeps the record's condition on its fight sheet, so its shots wear it and its damage falls
 - [ACTOR-WATER-WALKING-NOT-APPLIED-75](ACTOR-WATER-WALKING-NOT-APPLIED-75.md): Water Walking holds only the player on the water: an NPC or creature with the effect walks into the sea
-- ACTORS-TOWN-ROOM-RETURN-59 (no report page): A town resident killed before entering a room is alive again on the way back out
+- [ACTORS-TOWN-ROOM-RETURN-59](ACTORS-TOWN-ROOM-RETURN-59.md): A town resident killed before entering a room is alive again on the way back out
 - [ADDSOULGEM-FIRST-GEM-73](ADDSOULGEM-FIRST-GEM-73.md): The first AddSoulGem of a game adds the soul but no gem to the inventory
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
@@ -112,7 +112,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CHARGENSTATE-START-VALUE-63](CHARGENSTATE-START-VALUE-63.md): A new game sets the CharGenState global to 1, where the original opening script sets it to 10
 - [CHIM-COURT-BARREL-USE-33](CHIM-COURT-BARREL-USE-33.md): Census courtyard on CHIM: Fargoth's ring barrel cannot be used, so the opening cannot proceed
 - [CHIM-FRAME-SOURCE-CONVERSION-59](CHIM-FRAME-SOURCE-CONVERSION-59.md): On CHIM frame maps the conversion to the game's coordinates says no for most engine callers
-- CLOCK-01 (no report page): Automatic clock dropped fractional milliseconds each frame
+- [CLOCK-01](CLOCK-01.md): Automatic clock dropped fractional milliseconds each frame
 - [COLLECT-CAPACITY-REJECTED-60](COLLECT-CAPACITY-REJECTED-60.md): After looting a corpse, picking up items fails with an inventory or state capacity message
 - [COMBAT-ATTACK-DELAY-CUT-BY-THINK-74](COMBAT-ATTACK-DELAY-CUT-BY-THINK-74.md): A fighter's attack delay is partly used up before it starts: the next swing can come almost at once
 - [COMBAT-BLOCKING-36](COMBAT-BLOCKING-36.md): Requested: blocking in combat - NPCs block by their Block skill with a block animation, the player blocks with the right mouse button
@@ -182,7 +182,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DIALOGUE-CREATURE-SPEAKERS-66](DIALOGUE-CREATURE-SPEAKERS-66.md): Creatures that speak have no rows in the dialogue table, so their lines cannot be said: Almalexia, Vivec, ghosts, a draugr and rieklings among them
 - [DIALOGUE-CRIME-DISPOSITION-KEPT-75](DIALOGUE-CRIME-DISPOSITION-KEPT-75.md): Persuading a person who witnessed an unpaid crime makes the crime's temporary disposition change part of that person's own disposition
 - [DIALOGUE-DISPOSITION-CHARM-ZERO-67](DIALOGUE-DISPOSITION-CHARM-ZERO-67.md): Incomplete: a Charm effect adds nothing to an NPC disposition in a conversation: it is read as 0
-- DIALOGUE-GLOBAL-NAMES-CLASH-59 (no report page): Dialogue conditions on a global could read the wrong global name table
+- [DIALOGUE-GLOBAL-NAMES-CLASH-59](DIALOGUE-GLOBAL-NAMES-CLASH-59.md): Dialogue conditions on a global could read the wrong global name table
 - [DIALOGUE-KNOWN-TOPICS-NOT-CHECKED-67](DIALOGUE-KNOWN-TOPICS-NOT-CHECKED-67.md): Incomplete: the topics a talk teaches (an answer, AddTopic) are not checked in a built game: learned, saved, loaded and listed again
 - [DIALOGUE-PC-ATTRIBUTE-CONDITIONS-BASE-75](DIALOGUE-PC-ATTRIBUTE-CONDITIONS-BASE-75.md): Dialogue answers that test the player's attributes compare the base value, so a Fortify or Drain Attribute does not change which answer is given
 - [DIALOGUE-RANK-WITHOUT-FACTION-67](DIALOGUE-RANK-WITHOUT-FACTION-67.md): An answer that asks for a faction rank without naming a faction is given to people without a faction: every one of them answers Background with the faction members' line
@@ -200,12 +200,13 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75](DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75.md): An owned door that the data leave unlocked and untrapped has no owner in the door table, so picking it after a script or the Lock effect locks it is no trespass
 - [DOOR-TRAPS-NOT-SPRUNG-55](DOOR-TRAPS-NOT-SPRUNG-55.md): Trapped doors and containers open without their trap
 - [DREMORA-STUCK-ON-ROCK-78](DREMORA-STUCK-ON-ROCK-78.md): A Dremora in the Ashlands stays on top of a rock while it fights
-- DROP-CHIM-REFUSED-59 (no report page): Dropping an item on a streamed outdoor map is refused: Cannot place items in this area yet
+- [DROP-CHIM-REFUSED-59](DROP-CHIM-REFUSED-59.md): Dropping an item on a streamed outdoor map is refused: Cannot place items in this area yet
 - [DROP-ONLY-WHAT-IS-CARRIED-68](DROP-ONLY-WHAT-IS-CARRIED-68.md): A scripted Drop puts on the ground what the actor holds of the item and no more; OpenMW makes up the rest (a freed slave leaves one bracer, not two)
 - [DROP-REFUSED-CENSUS-ROOM-67](DROP-REFUSED-CENSUS-ROOM-67.md): Dropping an item in the first room of the Census and Excise Office is refused with "Cannot place items in this area yet; kept."
-- DROP-ROOM-BRUSH-ENTITY-59 (no report page): Dropping an item in a converted room is refused: Item path or footprint obstructed
+- [DROP-ROOM-BRUSH-ENTITY-59](DROP-ROOM-BRUSH-ENTITY-59.md): Dropping an item in a converted room is refused: Item path or footprint obstructed
 - [DROP-STACK-ONE-ROW-PER-UNIT-59](DROP-STACK-ONE-ROW-PER-UNIT-59.md): Dropping a stack drops one piece per key press, each its own ground item, so the map's ground item limit (32) fills with single coins
 - [DROPPED-LIGHT-NO-EFFECTS-61](DROPPED-LIGHT-NO-EFFECTS-61.md): A carriable light that is dropped shows no flame and gives no light where it lies
+- [DROWNING-FACTS-NEVER-LEAVE-SAVE-79](DROWNING-FACTS-NEVER-LEAVE-SAVE-79.md): Every actor that was once under water leaves an entry in the saved game that is never removed
 - [DRUM-WAIT-UNSTUCK-REPEATED-72](DRUM-WAIT-UNSTUCK-REPEATED-72.md): In Akulakhan's Chamber the player standing inside the exit drum is moved out of a solid twelve times in about 17 seconds as its inner doors turn back
 - [EFFECT-FIXED-FLAGS-MISSING-73](EFFECT-FIXED-FLAGS-MISSING-73.md): Spellmaking and Enchanting offer every range for every effect and show magnitude or duration on effects that have none
 - [ENCUMBRANCE-INCOMPLETE-61](ENCUMBRANCE-INCOMPLETE-61.md): Carry weight is only half there: no burden shown, no message over the limit, Burden and Feather do nothing, and the kinds of item are capped
@@ -250,7 +251,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [INVENTORY-CATALOG-LOOKUP-40](INVENTORY-CATALOG-LOOKUP-40.md): Inventory catalogue lookup and name sorting use an equality-only comparison
 - [INVENTORY-CATALOGUE-PARTIAL-54](INVENTORY-CATALOGUE-PARTIAL-54.md): The item catalogue holds Morrowind items only: no lockpicks, probes, repair tools, apparatus or carried lights
 - [INVENTORY-EQUIP-KINDS-NOT-YET-67](INVENTORY-EQUIP-KINDS-NOT-YET-67.md): Arrows and bolts, lockpicks and probes cannot be equipped from the inventory, and repair tools cannot be used
-- INVENTORY-ITEM-MODEL-PATH-59 (no report page): The inventory catalogue refuses every item whose world model comes from the item model table (progs/items/)
+- [INVENTORY-ITEM-MODEL-PATH-59](INVENTORY-ITEM-MODEL-PATH-59.md): The inventory catalogue refuses every item whose world model comes from the item model table (progs/items/)
 - [INVENTORY-LOAD-RISES-ON-DROP-72](INVENTORY-LOAD-RISES-ON-DROP-72.md): The carried load rises while items are dropped from the inventory (877 shown)
 - [INVENTORY-OPEN-COST-MANY-KINDS-61](INVENTORY-OPEN-COST-MANY-KINDS-61.md): With hundreds of kinds of item the inventory takes seconds to open, and every Tab reads the item file again
 - [INVISIBILITY-NEVER-BROKEN-75](INVISIBILITY-NEVER-BROKEN-75.md): The player's Invisibility lasts its whole duration even through casting, attacking and using or taking items
@@ -261,7 +262,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ITEM-NAMELESS-NOT-TAKEN-69](ITEM-NAMELESS-NOT-TAKEN-69.md): Takeable items whose record has no name (the burned-out torches of the Temple Sewers West in Old Mournhold) cannot be aimed at or taken
 - [ITEM-SCRIPT-RUNS-TWICE-72](ITEM-SCRIPT-RUNS-TWICE-72.md): With Wraithguard worn, Keening can hurt the player after an area change: the worn item's script also runs a second time without its worn state
 - [ITEM-SPELL-CASTING-NO-DROP-72](ITEM-SPELL-CASTING-NO-DROP-72.md): The item "FOR SPELL CASTING" cannot be dropped from the inventory
-- JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
+- [JOURNAL-BOOK-32-QUESTS-59](JOURNAL-BOOK-32-QUESTS-59.md): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
 - [JOURNAL-NO-ROW-NOTICE-76](JOURNAL-NO-ROW-NOTICE-76.md): A quest stage without its own journal text still brings up the journal notice and adds a blank dated entry
 - [JOURNAL-TOPICS-NOT-FROM-SAVED-ENTRIES-78](JOURNAL-TOPICS-NOT-FROM-SAVED-ENTRIES-78.md): The journal's topics index from an imported save shows only topics met after the start, though the save's dated entries are all there
@@ -309,7 +310,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-CELLCHANGED-VOLATILE-54](MWSCRIPT-CELLCHANGED-VOLATILE-54.md): CellChanged made the sound-marker scripts volatile: 85 percent of Vivec's per-frame script work
 - [MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68](MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68.md): GetAttacked, HitOnMe, HurtStandingActor and HurtCollidingActor count only what the player does or where the player stands, not other people and creatures
 - [MWSCRIPT-CONSOLE-LOCAL-NAMES-63](MWSCRIPT-CONSOLE-LOCAL-NAMES-63.md): Show and ShowVars cannot name a script's local variables: Show reads globals only, ShowVars lists the locals by slot number, and ToggleScripts flips the saved scripts switch
-- MWSCRIPT-DATA-UNKNOWN-NAMES-48 (no report page): Four Bloodmoon scripts read names declared nowhere in the game data and do not compile
+- [MWSCRIPT-DATA-UNKNOWN-NAMES-48](MWSCRIPT-DATA-UNKNOWN-NAMES-48.md): Four Bloodmoon scripts read names declared nowhere in the game data and do not compile
 - [MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68](MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68.md): Maximum magicka and maximum fatigue do not follow an attribute a script changes (Intelligence; Strength, Willpower, Agility, Endurance)
 - [MWSCRIPT-DISABLE-LOST-LEDGER-FULL-66](MWSCRIPT-DISABLE-LOST-LEDGER-FULL-66.md): When the world change list is full, a script's Disable or SetDelete is not done
 - [MWSCRIPT-FATIGUE-KNOCKOUT-FIGHT-ONLY-68](MWSCRIPT-FATIGUE-KNOCKOUT-FIGHT-ONLY-68.md): An actor whose fatigue a script takes below zero falls unconscious only while it fights, and a script's change of the player's fatigue is lost while he fights
@@ -327,6 +328,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-MEMBER-QUIET-READER-66](MWSCRIPT-MEMBER-QUIET-READER-66.md): A script that reads another object's variable can sleep through a change that object's own script makes to it: such a change does not wake quiet scripts
 - [MWSCRIPT-MEMBER-READS-ID-AS-SCRIPT-66](MWSCRIPT-MEMBER-READS-ID-AS-SCRIPT-66.md): A script's read or write of another object's local variable finds nothing: the engine takes the object row's id as its script, so the read gives 0 and the write is dropped (Dagoth Ur's shield never follows the Heart's count)
 - [MWSCRIPT-MISSING-FUNCTIONS-63](MWSCRIPT-MISSING-FUNCTIONS-63.md): Game scripts call MWScript functions the interpreter does not carry out yet: those calls do nothing and read 0 (69 scripts after the first v0.0.63 batch, most of them in Mournhold and Solstheim)
+- [MWSCRIPT-MOVED-ACTOR-PLACE-LOST-79](MWSCRIPT-MOVED-ACTOR-PLACE-LOST-79.md): A person or creature a script moves outdoors stands at the old place again after the area has been left
 - [MWSCRIPT-MOVER-TURN-WRONG-AXIS-70](MWSCRIPT-MOVER-TURN-WRONG-AXIS-70.md): A script's Rotate or SetAngle about x or y turns a scripted object drawn as scenery about the wrong axis: a bar counter flap twists about its length instead of lifting on its hinge
 - [MWSCRIPT-NPC-STATS-SKIP-FIGHT-68](MWSCRIPT-NPC-STATS-SKIP-FIGHT-68.md): An attribute or skill a script sets or changes on an NPC or creature does not reach its fighting, which keeps the game data's values
 - [MWSCRIPT-OLD-CONFIG-OFF-57](MWSCRIPT-OLD-CONFIG-OFF-57.md): An install whose saved config holds aw_mwscript 0 keeps compiled scripts off after the default turned on
@@ -343,7 +345,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-POSITION-ROOM-ROTATION-68](MWSCRIPT-POSITION-ROOM-ROTATION-68.md): A script's Position ignores its rotation argument and always moves the player to the outdoor point, also from inside a room
 - [MWSCRIPT-POSITIONCELL-NPC-62](MWSCRIPT-POSITIONCELL-NPC-62.md): A script or a dialogue answer that moves an NPC or a creature to another place (PositionCell) does nothing
 - [MWSCRIPT-POSITIONCELL-OUTDOOR-62](MWSCRIPT-POSITIONCELL-OUTDOOR-62.md): An NPC or a creature a script sends outdoors appears there only while its home area is loaded
-- MWSCRIPT-REFUSED-SCRIPT-COUNT-58 (no report page): The compiled game scripts are refused at load since the dialogue result scripts joined the file: no script runs
+- [MWSCRIPT-REFUSED-SCRIPT-COUNT-58](MWSCRIPT-REFUSED-SCRIPT-COUNT-58.md): The compiled game scripts are refused at load since the dialogue result scripts joined the file: no script runs
 - [MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68](MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68.md): ModReputation changes only the player's reputation, not a person's, and GetDisposition reads the base value without the race, faction, reputation and personality terms
 - [MWSCRIPT-RESURRECT-LIVING-AND-ROOM-69](MWSCRIPT-RESURRECT-LIVING-AND-ROOM-69.md): Resurrect also resets a living person or creature to its game data, and one brought back inside a room is gone until the room is entered again, then stands where the game data puts it
 - [MWSCRIPT-RESURRECT-LOADED-ONLY-68](MWSCRIPT-RESURRECT-LOADED-ONLY-68.md): Resurrect brings back only an NPC or creature loaded in the player's map, not one elsewhere and not the player
@@ -353,7 +355,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-SETPCCRIMELEVEL-FIGHTS-GO-ON-69](MWSCRIPT-SETPCCRIMELEVEL-FIGHTS-GO-ON-69.md): A crime level a script sets to 0 clears the bounty, but the people who attacked the player for the crime go on fighting and stay alarmed
 - [MWSCRIPT-SMALL-DIFFERENCES-68](MWSCRIPT-SMALL-DIFFERENCES-68.md): Small differences of script functions: GetPCTraveling always 0, GetWeaponType for lockpicks and probes, GetInterior in the Mournhold districts, GetDetected by creatures, PlayBink always skippable, PCExpell without its message, PayFine keeps the weapon out, SetPCCrimeLevel 0 keeps witness marks
 - [MWSCRIPT-SOUND-NO-ENTITY-72](MWSCRIPT-SOUND-NO-ENTITY-72.md): A script's 3D sound on a named object that has no entity of its own (a scripted door or other scenery) is not played
-- MWSCRIPT-STANDING-NOT-SAVED-57 (no report page): The players standing the scripts change (crime level, reputation, faction ranks, expelled marks, faction reputation) is not in saved games
+- [MWSCRIPT-STANDING-NOT-SAVED-57](MWSCRIPT-STANDING-NOT-SAVED-57.md): The players standing the scripts change (crime level, reputation, faction ranks, expelled marks, faction reputation) is not in saved games
 - [MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68](MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68.md): A script's StartCombat is refused once four fighters are in the fight, and an actor not loaded near the player starts no fight
 - [MWSCRIPT-STARTSCRIPT-NO-TARGET-68](MWSCRIPT-STARTSCRIPT-NO-TARGET-68.md): A global script started from an object's script or a conversation does not take that object or speaker as its own, so its calls that name no object act on nothing
 - [MWSCRIPT-STATE-NOT-SAVED-48](MWSCRIPT-STATE-NOT-SAVED-48.md): The compiled scripts' values (globals, object and script locals, journal indexes) are not in saved games
@@ -385,10 +387,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [OWNED-FACTION-RANK-GLOBAL-IGNORED-67](OWNED-FACTION-RANK-GLOBAL-IGNORED-67.md): A faction-owned container or item is free to take for any member of the faction, whatever rank its placement asks, and a placement freed by a global variable stays owned
 - [PERSUASION-BROKEN-62](PERSUASION-BROKEN-62.md): Persuasion in dialogue does nothing: Admire and Intimidate return to the topic list, Taunt shows nothing
 - [PHYSICS-GRAVITY-SCALE-36](PHYSICS-GRAVITY-SCALE-36.md): Gravity is Quake's 800 although the world is scaled 0.25: jumps and falls are several times faster than the original
-- PICKUP-PLACED-E-NO-TAKE-58 (no report page): The activate key on a placed item in reach takes nothing
+- [PICKUP-PLACED-E-NO-TAKE-58](PICKUP-PLACED-E-NO-TAKE-58.md): The activate key on a placed item in reach takes nothing
 - [PIT-DUEL-TAP-LOST-78](PIT-DUEL-TAP-LOST-78.md): A quick attack tap by the guest in a cable duel could be lost when its press and release both arrived before the host's next step
-- PLACED-ITEMS-OUTDOORS-FIRST-FRAME-59 (no report page): Outdoors no placed items are drawn after a teleport or load: the table is read before the player stands at the arrival
-- PLACED-ITEMS-ROOM-RESET-59 (no report page): Entering a room with placed items drawn resets the machine to the boot screen
+- [PLACED-ITEMS-OUTDOORS-FIRST-FRAME-59](PLACED-ITEMS-OUTDOORS-FIRST-FRAME-59.md): Outdoors no placed items are drawn after a teleport or load: the table is read before the player stands at the arrival
+- [PLACED-ITEMS-ROOM-RESET-59](PLACED-ITEMS-ROOM-RESET-59.md): Entering a room with placed items drawn resets the machine to the boot screen
 - [PLACED-PIT-AXE-NO-FOCUS-61](PLACED-PIT-AXE-NO-FOCUS-61.md): The iron shardaxe in the Seyda Neen pit is drawn but shows no item box and cannot be taken
 - [PLANT-BOX-AIM-69](PLANT-BOX-AIM-69.md): The plants that open as containers outdoors can only be aimed at their centre point; with a box of their own they would hide what stands inside them
 - [PLAYER-ANIM-GROUPS-NOT-PLAYED-66](PLAYER-ANIM-GROUPS-NOT-PLAYED-66.md): The player body does not play every animation group of the original player files
@@ -417,6 +419,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PRISON-SHIP-ITEMS-TAKEABLE-65](PRISON-SHIP-ITEMS-TAKEABLE-65.md): On the prison ship the spoons, plates and other dishes can be taken with the activate key
 - [QC-AW-FLAME-SPAWN-32](QC-AW-FLAME-SPAWN-32.md): Every aw_flame entity prints load errors: the game logic has no aw_flame spawn function or aw_flame_size/aw_flame_shape fields
 - [QUICKLOAD-EMPTY-ROOM-SPAWN-BLOCKED-67](QUICKLOAD-EMPTY-ROOM-SPAWN-BLOCKED-67.md): A quick load into a room without scenery reports a blocked spawn although the player is restored in place
+- [QUICKSAVE-FAILURE-NOT-ON-SCREEN-79](QUICKSAVE-FAILURE-NOT-ON-SCREEN-79.md): A failed quick save leaves no message on the picture, only a console line
 - [RACE-RESIST-NOT-ON-SPELL-DAMAGE-64](RACE-RESIST-NOT-ON-SPELL-DAMAGE-64.md): A race ability that resists an element does not reduce spell damage of that element
 - [RANDOM-STREAMS-SAME-EVERY-BOOT-67](RANDOM-STREAMS-SAME-EVERY-BOOT-67.md): Every session rolls the same fight dice and script random numbers, because the game's random streams start from fixed values at each start of the game
 - [READY-MAGIC-SHOWS-WEAPON-65](READY-MAGIC-SHOWS-WEAPON-65.md): Readying magic (R by default) raises the equipped weapon instead of the spell-casting hands
@@ -443,7 +446,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-ACTOR-ROWS-BOUND-UNDER-GAME-66](SAVE-ACTOR-ROWS-BOUND-UNDER-GAME-66.md): The world change list holds at most 8,192 actor rows while the game places about 13,800 actor references
 - [SAVE-ACTOR-ROWS-EXPANSION-ROOMS-66](SAVE-ACTOR-ROWS-EXPANSION-ROOMS-66.md): A save is refused once an NPC was in a room of an expansion: the saved actor rows took place numbers up to the base game's rooms only, and the expansions' rooms are numbered after them
 - [SAVE-AUTOSAVE-NOT-WRITTEN-67](SAVE-AUTOSAVE-NOT-WRITTEN-67.md): Autosaves are not written at all in a played game of the v0.0.66 release
-- SAVE-CHANGES-FULL-REFUSES-SAVE-59 (no report page): When the world change list is full (2,048 entries for all actors and objects), the whole save is refused and the previous one kept
+- [SAVE-CHANGES-FULL-REFUSES-SAVE-59](SAVE-CHANGES-FULL-REFUSES-SAVE-59.md): When the world change list is full (2,048 entries for all actors and objects), the whole save is refused and the previous one kept
 - [SAVE-CONTENT-ID-OMITS-SCRIPT-TABLE-76](SAVE-CONTENT-ID-OMITS-SCRIPT-TABLE-76.md): The save's content id does not cover the script and actor tables, so a build that changed only them reads an earlier save's row-keyed parts as its own rows
 - [SAVE-CRIME-MARKS-32-ROWS-66](SAVE-CRIME-MARKS-32-ROWS-66.md): The crime marks table holds 32 NPCs, the 33rd witness takes a bystander's row, and a save keeps at most those 32
 - [SAVE-EFFECTS-BLOCK-SIZE-61](SAVE-EFFECTS-BLOCK-SIZE-61.md): Loading a save with a spell effect active loses the effects and the made spells, enchanted items, soul gems and other blocks saved after them
@@ -466,7 +469,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
 - [SAVE-SELECTED-SPELL-NOT-KEPT-77](SAVE-SELECTED-SPELL-NOT-KEPT-77.md): The selected spell or magic item is not kept in a save, and a load keeps the selection of the game that was running
 - [SAVE-STATE-FIXED-CAPS-66](SAVE-STATE-FIXED-CAPS-66.md): The save keeps the changes since a new game in fixed-size parts that are too small for the game, so a save can lose state or be refused
-- SAVE-TAKEN-DISABLED-ONE-FLAG-59 (no report page): A taken object and an object a script disabled share one flag in the save, so one cannot be told from the other
+- [SAVE-TAKEN-DISABLED-ONE-FLAG-59](SAVE-TAKEN-DISABLED-ONE-FLAG-59.md): A taken object and an object a script disabled share one flag in the save, so one cannot be told from the other
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
 - [SAY-NO-ENTITY-SILENT-70](SAY-NO-ENTITY-SILENT-70.md): A script's spoken line from a door or other object drawn without an entity of its own is neither heard nor shown
 - [SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62](SCRIPT-ENABLED-ACTOR-NOT-DRAWN-62.md): An actor a script enables in a loaded area is not drawn: the falling mage near Seyda Neen falls and dies unseen, his body searchable but invisible
@@ -498,7 +501,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [TAKEN-LIGHT-OUTDOOR-EFFECTS-UNLINKED-61](TAKEN-LIGHT-OUTDOOR-EFFECTS-UNLINKED-61.md): The flames and night lights of carriable lights outdoors are not tied to the item
 - [TAKEN-LIGHT-OUTDOORS-NOT-TAKEN-61](TAKEN-LIGHT-OUTDOORS-NOT-TAKEN-61.md): A carriable light placed outdoors (a lantern in Seyda Neen) cannot be taken
 - [TALK-IGNORED-4S-AFTER-WINDOW-74](TALK-IGNORED-4S-AFTER-WINDOW-74.md): Using a person within four seconds of a conversation window opening does nothing
-- TALK-PROMPT-NOT-TALKABLE-54 (no report page): The Talk prompt shows for any target with a voice string: hostile, dead, knocked out or without dialogue
+- [TALK-PROMPT-NOT-TALKABLE-54](TALK-PROMPT-NOT-TALKABLE-54.md): The Talk prompt shows for any target with a voice string: hostile, dead, knocked out or without dialogue
 - [TAXMAN-BODY-NO-GROUND-UNDER-IT-73](TAXMAN-BODY-NO-GROUND-UNDER-IT-73.md): Processus Vitellius' body in Seyda Neen finds no ground under it, so the game keeps it waiting to fall for as long as the town is loaded
 - [TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74](TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74.md): With Telekinesis active, the ring barrel in the Seyda Neen census courtyard cannot be used from farther than the normal reach
 - [TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74](TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74.md): With Telekinesis active, outdoor plants can still only be harvested from the normal reach
@@ -511,7 +514,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [TRAPPED-URN-NO-FOCUS-BOX-72](TRAPPED-URN-NO-FOCUS-BOX-72.md): A trapped urn under the aim shows no name box and no "Trapped" line in a debug session
 - [TRAVEL-FARE-NOT-AS-ORIGINAL-75](TRAVEL-FARE-NOT-AS-ORIGINAL-75.md): Travel fares ignore disposition, Mercantile and travelling companions, and the old town-to-town strider ride took no fare
 - [TRAVEL-MENU-AFTER-CONVERSATION-75](TRAVEL-MENU-AFTER-CONVERSATION-75.md): The travel menu opens only after the conversation ends, so persuading the provider cannot change the fare
-- TRAVEL-SERVICES-CHIM-51 (no report page): Silt strider rides between towns do not work: travel knows only the old Seyda Neen and Balmora town maps, not the CHIM world, and none of the other routes
+- [TRAVEL-SERVICES-CHIM-51](TRAVEL-SERVICES-CHIM-51.md): Silt strider rides between towns do not work: travel knows only the old Seyda Neen and Balmora town maps, not the CHIM world, and none of the other routes
 - [UI-HUD-TOGGLE-KEY-51](UI-HUD-TOGGLE-KEY-51.md): Requested: a key combination (for example Ctrl+Alt+H) that hides and shows the whole HUD in game, the crosshair with it
 - [UI-INVENTORY-INTEGRATION-40](UI-INVENTORY-INTEGRATION-40.md): Inventory integration and safe world placement remain incomplete
 - [UNDERWATER-BREATH-62](UNDERWATER-BREATH-62.md): Underwater there is no breath meter and no drowning, and Water Breathing is not applied

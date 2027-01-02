@@ -1,0 +1,86 @@
+# Look book page GAUNTLETS-COVER-WRISTS (tests/lookbook/pages.json; docs/lookbook/GAUNTLETS-COVER-WRISTS.md): in first
+# person a worn gauntlet or glove covers the wrist. A gauntlet's record names a hand with a model and a wrist without
+# one: the wrist's place is taken and nothing is drawn there, because the hand model holds the cuff. Up to the
+# v0.0.79-dev3 image the first-person parts table left that entry out, so the bare wrist stayed and came through the cuff
+# (FP-GAUNTLET-BARE-WRIST-79). This page must FAIL there.
+#
+# The numbers are aw_camera's line of the first-person arms: "First-person arms: N parts, ... last M ms; slots ...". Bare
+# arms draw eight places (6 and 7 the hands, 8 and 9 the wrists, 11 to 14 the forearms and upper arms); with a pair on
+# they draw six, without 8 and 9. The repair is in the image's parts table (tools/prepare_player_fp_parts.py), not in
+# the engine: a new engine on an older image still fails.
+# Three pairs: iron (a closed cuff), chitin (a short one) and a cloth glove. All six kinds of the macro
+# tests/macros/mechanics/player-body/gauntlets_cover_wrists.awdbg go the same way. The axe is drawn, so the arms show.
+# The six places say that a pair is on, not which one: a pair whose putting on was refused or skipped leaves the one before
+# it on, with the same six. So each pair is also read by name in its two places of the worn list (slot 5 the left hand, 6
+# the right).
+cmd aw_inventory unequip light_com_candle_05_64
+cmd aw_inventory grant "steel war axe" 1
+cmd aw_inventory grant iron_gauntlet_left 1
+cmd aw_inventory grant iron_gauntlet_right 1
+cmd aw_inventory grant "chitin guantlet - left" 1
+cmd aw_inventory grant "chitin guantlet - right" 1
+cmd aw_inventory grant extravagant_glove_left_01 1
+cmd aw_inventory grant extravagant_glove_right_01 1
+wait 1
+cmd aw_inventory equip "steel war axe"
+wait 2
+cmd aw_camera first
+cmd aw_readycombat on
+wait 4
+rec lookbook-gauntlets-cover-wrists
+# bare arms: the wrists are drawn
+probe wrist_bare aw_camera
+pick wrist_bare_parts wrist_bare after First-person arms:
+expect wrist_bare_parts == 8
+expect has wrist_bare ms; slots 6 7 8 9 11 12 13 14
+# iron
+cmd aw_inventory equip iron_gauntlet_left
+wait 2
+cmd aw_inventory equip iron_gauntlet_right
+wait 3
+probe wrist_iron_worn aw_inventory worn
+expect has wrist_iron_worn worn slot 5: iron_gauntlet_left
+expect has wrist_iron_worn worn slot 6: iron_gauntlet_right
+probe wrist_iron aw_camera
+pick wrist_iron_parts wrist_iron after First-person arms:
+expect wrist_iron_parts == 6
+expect has wrist_iron ms; slots 6 7 11 12 13 14
+still iron-gauntlets-first
+# chitin
+cmd aw_inventory equip "chitin guantlet - left"
+wait 2
+cmd aw_inventory equip "chitin guantlet - right"
+wait 3
+probe wrist_chitin_worn aw_inventory worn
+expect has wrist_chitin_worn worn slot 5: chitin guantlet - left
+expect has wrist_chitin_worn worn slot 6: chitin guantlet - right
+probe wrist_chitin aw_camera
+pick wrist_chitin_parts wrist_chitin after First-person arms:
+expect wrist_chitin_parts == 6
+expect has wrist_chitin ms; slots 6 7 11 12 13 14
+# a cloth glove
+cmd aw_inventory equip extravagant_glove_left_01
+wait 2
+cmd aw_inventory equip extravagant_glove_right_01
+wait 3
+probe wrist_glove_worn aw_inventory worn
+expect has wrist_glove_worn worn slot 5: extravagant_glove_left_01
+expect has wrist_glove_worn worn slot 6: extravagant_glove_right_01
+probe wrist_glove aw_camera
+pick wrist_glove_parts wrist_glove after First-person arms:
+expect wrist_glove_parts == 6
+expect has wrist_glove ms; slots 6 7 11 12 13 14
+still cloth-gloves-first
+# off again: the skin is back
+cmd aw_inventory unequip extravagant_glove_left_01
+cmd aw_inventory unequip extravagant_glove_right_01
+wait 3
+probe wrist_off aw_camera
+pick wrist_off_parts wrist_off after First-person arms:
+expect wrist_off_parts == 8
+expect has wrist_off ms; slots 6 7 8 9 11 12 13 14
+recstop
+cmd aw_readycombat off
+wait 3
+cmd aw_inventory unequip "steel war axe"
+wait 1

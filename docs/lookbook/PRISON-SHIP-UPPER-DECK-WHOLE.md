@@ -1,6 +1,6 @@
 # Look book page PRISON-SHIP-UPPER-DECK-WHOLE
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.73-dev6._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.79-dev3._
 
 The Imperial Prison Ship's upper deck is drawn with its floors and walls.
 
@@ -52,8 +52,11 @@ No code is marked yet: the marker goes on the code once the page passes.
 
 ### [PRISON-SHIP-UPPER-DECK-WORLD-GONE-73](../bugs/PRISON-SHIP-UPPER-DECK-WORLD-GONE-73.md)
 
-On the upper deck of the Imperial Prison Ship the ship's floors and walls are not drawn: only the placed objects and people show. State: open; found in v0.0.73-dev3.
+On the upper deck of the Imperial Prison Ship the ship's floors and walls are not drawn: only the placed objects and people show. State: fixed, fixed in v0.0.73-dev5; found in v0.0.73-dev3.
 
 - 2026-12-11 fixed in source: a gated commit, v0.0.73-dev5 line (ff35b6c36, merged 81e6f3fd5) (tests/test_room_map_dressing.py test_the_budget_keeps_the_hold_as_it_was (fails on the code of v0.0.72-dev3 to v0.0.73-dev4); gate 17911 passed)
 - 2026-12-11 17:22 +0200 seen again on v0.0.73-dev4: Seen again in v0.0.73-dev4 at the top of the stairs: the decorations drawn, the walls and floor not.
 - 2026-12-11 23:48 +0200 shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) (the delivered build's commit 492b54042 holds the fix commits ff35b6c36, 81e6f3fd5 (in its git history); it is the first delivered build that does)
+- 2026-12-12 confirmed by a test: an emulated session at the reported spots, v0.0.73-dev5 (492b54042) (a scripted session on the v0.0.73-dev5 image placed the camera at the two reported spots of the Imperial Prison Ship from the entry's place rows: local -39 310 43 facing S 160 tilt 2, and local 14 269 44 facing S 167 tilt 12, each also turned west; the upper deck, its walls, tables and the people on it are drawn, and the engine reported no surface or edge overflow)
+- 2026-12-13 confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) (A session put the camera at the reported spot on the prison ship's upper deck, taken from the entry's own place, and looked ahead, around, up and down: the ship's plank walls, the doorway to the deck below and the floor were all drawn.)
+- 2026-12-18 confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) (The look book page `prison-ship-upper-deck-whole` (macro mechanics/interiors/prison_ship_upper_deck_whole) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: at both reported spots of the Imperial Prison Ship's upper deck its floors and walls are drawn, and the overflow windows at both show no frame short of surfaces or edges. The page passed; stills and a clip in the gallery.)

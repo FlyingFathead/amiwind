@@ -1,0 +1,29 @@
+#% macro 1
+#% what: One pair of gauntlets or gloves given and put on with the inventory window's own keys, a still of the hands, and the arm places that must be drawn with them: six, neither wrist among them
+#% feature: player-body
+#% register: FP-GAUNTLET-BARE-WRIST-79
+#% todo: FP-GAUNTLET-BARE-WRIST-79
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items
+#% start: in-play
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: in-play
+#% budget: 60
+#% last-pass: unrecorded
+#% args: TAG LEFT RIGHT
+#% end
+# A macro: call mechanics/player-body/seg_gauntlet_pair TAG LEFT RIGHT (mechanics/player-body/gauntlets_cover_wrists),
+# in first person. The line of dbg camera names the places of the arms that are drawn: 6 and 7 the hands, 8 and 9 the
+# wrists, 11 to 14 the forearms and upper arms. Each of these pieces takes the wrist without a model of its own, so the
+# wrist is covered and its place is not drawn.
+player->additem "$2" 1
+player->additem "$3" 1
+dbg inventory equip "$2"
+waitfor line "inventory: equip: done: 1 $2 " timeout 30
+dbg inventory equip "$3"
+waitfor line "inventory: equip: done: 1 $3 " timeout 30
+sleep 2
+dbg screenshot gauntlets_$1
+dbg camera
+waitfor line "slots 6 7 11 12 13 14" timeout 10

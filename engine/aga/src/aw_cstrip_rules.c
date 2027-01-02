@@ -62,13 +62,25 @@ void AW_CStripLayout(int width,int height,int view_bottom,int char_w,int char_h,
     static const int least[AW_CSTRIP_BUTTONS]={1,1,0};
     AW_CStripLayoutButtons(width,height,view_bottom,char_w,char_h,0,least,o);
 }
+/* LOOT-WINDOW-LAYOUT-60: the two side names, the second behind the first (aw_cstrip.h) */
+void AW_CStripLayoutNames(int width,int height,int view_bottom,int char_w,int char_h,int title_w,int second_w,
+                          const int label_w[AW_CSTRIP_BUTTONS],aw_cstrip_layout_t *o){
+    int x=title_w+AW_CSTRIP_NAME_GAP;
+    if(x<AW_CSTRIP_INVENTORY_X)x=AW_CSTRIP_INVENTORY_X;
+    x+=AW_CSTRIP_FRAME+8;
+    AW_CStripLayoutButtons(width,height,view_bottom,char_w,char_h,x+second_w,label_w,o);
+    o->second_x=x;
+}
+int AW_CStripTitleRoom(int width,int second_w){
+    return width-AW_CSTRIP_FRAME-4-(AW_CSTRIP_FRAME+8)-AW_CSTRIP_NAME_GAP-second_w;
+}
 void AW_CStripLayoutButtons(int width,int height,int view_bottom,int char_w,int char_h,int names_right,
                             const int label_w[AW_CSTRIP_BUTTONS],aw_cstrip_layout_t *o){
     int line_h,need,b,w[AW_CSTRIP_BUTTONS],total=0,shown=0,x,right=width-AW_CSTRIP_FRAME-4;
     if(char_h<4)char_h=8;
     if(char_w<1)char_w=8;
     line_h=char_h+2;
-    o->char_h=char_h;o->line_h=line_h;o->left=AW_CSTRIP_FRAME+8;
+    o->char_h=char_h;o->line_h=line_h;o->left=AW_CSTRIP_FRAME+8;o->second_x=o->left+AW_CSTRIP_INVENTORY_X;
     /* the buttons' widths, the row's from the right */
     for(b=0;b<AW_CSTRIP_BUTTONS;b++){
         w[b]=label_w && label_w[b]>0?label_w[b]+2*AW_CSTRIP_BUTTON_PAD:0;

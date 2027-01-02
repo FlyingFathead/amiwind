@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 2 January 2027, in v0.0.79 |
 | Last checked | 24 December 2026 07:49 UTC, in v0.0.76-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
+| Status reason | Not seen or checked since v0.0.76-dev4 (3 releases); the last look: a sighting, 24 December 2026. |
 | Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | docs/chim WORLD_FORMAT, README, FEATURES and OPEN_WORLD_FRAMES (M3 stage B) |

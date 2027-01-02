@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 21 December 2026, in v0.0.75-dev12, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev12 (3 releases); the last look: first noticed, 21 December 2026. |
+| Status reason | Not seen or checked since v0.0.75-dev12 (4 releases); the last look: first noticed, 21 December 2026. |
 | Filed | By the developer, on 21 December 2026 at 16:18 UTC, in v0.0.75-dev13 |
 | Closed | Not closed |
 | Where | the renderer counters (dbg rcount) and the timerefresh command, any map |

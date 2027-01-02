@@ -17,6 +17,7 @@
 #include "aw_maps.h"
 #ifndef PIN_ONLY
 #include "aw_mapfog.h"   /* the explored map's own section (MAP-EXPLORED-SAVE-BLOCK-66) */
+#include "aw_placemark.h"   /* a moved entry's place in its facing (OUTDOOR-CREATURES-REGRESSION-66) */
 #endif
 aw_race_t aw_races[16];aw_class_t aw_classes[32];aw_birth_t aw_births[16];aw_part_t aw_parts[384];
 int aw_race_count=1,aw_class_count=1,aw_birth_count=1,aw_part_count=2;
@@ -305,6 +306,79 @@ static void heap_cycles(void)
     AW_SaveRelease(&s);AW_MapFogReset();AW_SaveChangesClear(&list);
     list.actors=NULL;list.actor_bytes=list.actor_capacity=0;list.explored=0;aw_save_explored_encode=NULL;
 }
+/* A PLACE'S MARK IN ITS FACING (aw_placemark.h), the entries of actors alive at the save: as the list's rows
+ * (tests/aga_actors_test.c place_marks). In memory it is above the 16 flag bits a save holds, and the flags written are
+ * the same with it and without; a room's entry and an old scene's carry none: one put on them is refused, as any flag
+ * above those bits is */
+static void place_marks(void)
+{
+    static const struct {float yaw; unsigned state; float saved, read; unsigned says;} put[] = {
+        /* the facing and the mark in memory; the facing in the save; both as read again */
+        {0, AW_PLACE_ISLAND, 360, 0, AW_PLACE_ISLAND}, {45, AW_PLACE_ISLAND, 405, 45, AW_PLACE_ISLAND},
+        {359.9375f, AW_PLACE_ISLAND, 719.9375f, 359.9375f, AW_PLACE_ISLAND},
+        {359.999969482421875f, AW_PLACE_ISLAND, 719.99993896484375f, 359.99993896484375f, AW_PLACE_ISLAND},
+        {359.99993896484375f, AW_PLACE_ISLAND, 719.99993896484375f, 359.99993896484375f, AW_PLACE_ISLAND},
+        {0, AW_PLACE_OLD, -360, 0, AW_PLACE_OLD}, {45, AW_PLACE_OLD, -315, 45, AW_PLACE_OLD},
+        {359.999969482421875f, AW_PLACE_OLD, -0.000030517578125f, 359.999969482421875f, AW_PLACE_OLD},
+        /* without a mark a facing is written as it is: what any engine may have left there */
+        {0, 0, 0, 0, 0}, {45, 0, 45, 45, 0}, {359.999969482421875f, 0, 359.999969482421875f, 359.999969482421875f, 0},
+        {360, 0, 360, 0, AW_PLACE_ISLAND}, {405, 0, 405, 45, AW_PLACE_ISLAND},
+        {719.99993896484375f, 0, 719.99993896484375f, 359.99993896484375f, AW_PLACE_ISLAND}, {720, 0, 720, 0, 0},
+        {-0.000030517578125f, 0, -0.000030517578125f, 359.999969482421875f, AW_PLACE_OLD}, {-1e-9f, 0, -1e-9f, 0, AW_PLACE_OLD},
+        {-360, 0, -360, 0, AW_PLACE_OLD}, {-360.000030517578125f, 0, -360.000030517578125f, 359.999969482421875f, 0},
+        {-720, 0, -720, 0, 0}};
+    static const unsigned int kind[3]={AW_CHANGE_MOVED,AW_CHANGE_MOVED|AW_CHANGE_ROOM,AW_CHANGE_MOVED|AW_CHANGE_SCENE};
+    aw_changes_t out,in;aw_change_t e;int i,k,n,m=0;float raw;
+    memset(&out,0,sizeof(out));memset(&in,0,sizeof(in));
+    for(k=0;k<3;k++)for(i=0;i<(int)(sizeof(put)/sizeof(put[0]));i++){
+        AW_SaveChangesClear(&out);
+        e=entry(363395,kind[k]|AW_PLACE_IN_ENTRY(put[i].state),0,-4,-9,-7245,40);e.yaw=put[i].yaw;
+        if(k)e.where=k==1?203:AW_MapLogicalId("seyda");
+        add(&out,e);
+        n=AW_SaveEncodeChanges(other,sizeof(other),&save,&out);
+        if(k && put[i].state){assert(!n && strstr(AW_SaveRefusedField(),"flags"));continue;}
+        assert(n>0);
+        assert(out.entry[0].yaw==put[i].yaw && out.entry[0].flags==e.flags);   /* written from a copy */
+        memcpy(&raw,other+n-AW_CHANGE_ENTRY_BYTES+24,4);
+        assert(raw==(k?put[i].yaw:put[i].saved));
+        assert(other[n-AW_CHANGE_ENTRY_BYTES+4]==(kind[k]&255) && other[n-AW_CHANGE_ENTRY_BYTES+5]==(kind[k]>>8) &&
+               !other[n-AW_CHANGE_ENTRY_BYTES+6] && !other[n-AW_CHANGE_ENTRY_BYTES+7]);
+        assert(AW_SaveDecodeChanges(other,n,&decoded,&in) && in.count==1);
+        if(k){assert(in.entry[0].yaw==put[i].yaw && in.entry[0].flags==kind[k]);continue;}
+        assert(in.entry[0].yaw==put[i].read && in.entry[0].flags==(AW_CHANGE_MOVED|AW_PLACE_IN_ENTRY(put[i].says)) &&
+               AW_PLACE_OF_ENTRY(in.entry[0].flags)==put[i].says);
+        m++;
+    }
+    /* past the range every version reads: refused, as before */
+    for(k=0;k<2;k++){out.entry[0]=entry(363395,AW_CHANGE_MOVED,0,-4,-9,-7245,40);out.entry[0].yaw=k?720.00006103515625f:-720.00006103515625f;
+        assert(!AW_SaveEncodeChanges(other,sizeof(other),&save,&out));}
+    /* A FACING NO SAVE MAY HOLD is refused with either mark as it is without one (folded into the range first it would be
+     * written as a good one: 721 as 360), and so are both marks at once, on every kind of entry; the caller's entry stays as
+     * it was, to the bit */
+    {
+        static const uint32_t wrong[]={0x44344000u,0xC4344000u,0x7FC00000u,0x7F800000u,0xFF800000u};   /* 721, -721, no number, both infinities */
+        static const unsigned marks[]={0,AW_PLACE_ISLAND,AW_PLACE_OLD,AW_PLACE_STATES};
+        aw_change_t was;int j,refused=0,kept=0;const char *why;
+        for(k=0;k<3;k++)for(j=0;j<4;j++)for(i=-1;i<5;i++){
+            int good=i<0 && !(k && marks[j]) && !AW_PLACE_BOTH(marks[j]);
+            e=entry(363395,kind[k]|AW_PLACE_IN_ENTRY(marks[j]),0,-4,-9,-7245,40);
+            if(k)e.where=k==1?203:AW_MapLogicalId("seyda");
+            if(i>=0)memcpy(&e.yaw,&wrong[i],4);
+            out.entry[0]=e;was=e;
+            n=AW_SaveEncodeChanges(other,sizeof(other),&save,&out);why=AW_SaveRefusedField();
+            assert((n>0)==good && !memcmp(&was,&out.entry[0],sizeof(was)));
+            if(!good)assert(strstr(why,i>=0?"facing":"flags"));
+            refused+=!good;kept+=good;
+        }
+        fprintf(o,"badmarks %d refused, %d written\n",refused,kept);
+    }
+    /* an entry of no place (a door's lock, a disabled object) keeps its facing and its flags */
+    out.entry[0]=entry(6002,AW_CHANGE_LOCK|(50U<<AW_CHANGE_LOCK_SHIFT),0,0,0,0,0);
+    n=AW_SaveEncodeChanges(other,sizeof(other),&save,&out);assert(n>0 && AW_SaveDecodeChanges(other,n,&decoded,&in));
+    assert(in.entry[0].yaw==45 && in.entry[0].flags==(AW_CHANGE_LOCK|(50U<<AW_CHANGE_LOCK_SHIFT)));
+    AW_SaveChangesClear(&out);AW_SaveChangesClear(&in);
+    fprintf(o,"marks %d\n",m);
+}
 #endif
 int main(int argc,char **argv)
 {
@@ -346,6 +420,7 @@ int main(int argc,char **argv)
      assert(fnv(&sorted)==fnv(&back));AW_SaveChangesClear(&sorted);}
     assert(AW_SaveDecode(other,n,&decoded));               /* checked, not kept */
     fprintf(o,"roundtrip %08x %d\n",fnv(&back),n);
+    place_marks();
     /* object state (v0.0.51): a disabled placement and a door the scripts locked at 50 and another unlocked (0) */
     {aw_changes_t objects;aw_changes_t read;int k;
      memset(&objects,0,sizeof(objects));memset(&read,0,sizeof(read));

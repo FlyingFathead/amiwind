@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
 | Last checked | 10 October 2026, in v0.0.34, a report (time not recorded) |
-| Status reason | Fixed in v0.0.35; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.35; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | engine/aga/src/view.c BuildGammaTable |
@@ -73,6 +73,12 @@ Native fixture: every gamma table for gamma 0.1 to 4.0 is identical to the pow o
 
 Untrusted input and unusual values are checked where they enter the engine; each fix has a regression check.
 
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in v0.0.35 (3676810): Q_GammaPow replaces pow; tables identical for gamma 0.1-4.0; FPU gate passes without the pow exception.
+<!-- END GENERATED ACCOUNT -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -80,7 +86,7 @@ Untrusted input and unusual values are checked where they enter the engine; each
 Family: FPU and CPU behaviour (68040/68060) (`fpu-cpu`). Results must not depend on the FPU; unimplemented instructions trap on a real 68040 without a support library. See [families](README.md#families).
 
 - [BUILD-OPENBLAS-HASWELL-SINGLE-THREAD-SEGFAULT-76](BUILD-OPENBLAS-HASWELL-SINGLE-THREAD-SEGFAULT-76.md): A float64 matrix product crashes with a segmentation fault when the OpenBLAS kernel is pinned to Haswell and its thread count is 1
-- COMBAT-PLAYGROUND-JIT-FREEZE-54 (no report page): The combat playground freezes about 4 s into the fight of a group of four with the JIT on
+- [COMBAT-PLAYGROUND-JIT-FREEZE-54](COMBAT-PLAYGROUND-JIT-FREEZE-54.md): The combat playground freezes about 4 s into the fight of a group of four with the JIT on
 - [DAGOTH-CHAMBER-JIT-FAULT-53](DAGOTH-CHAMBER-JIT-FAULT-53.md): Loading Akulakhan's Chamber freezes with the JIT on and loads fine with the JIT off
 - [ENGINE-060-FSCC-41](ENGINE-060-FSCC-41.md): The engine has 263 fscc instructions (float comparisons as true/false), which the 68060 traps to its support library
 - [ENGINE-060-MUL64-41](ENGINE-060-MUL64-41.md): The 68040 engine has 151 64-bit MULS.L/MULU.L instructions (divisions by constants), which the 68060 traps to its support library

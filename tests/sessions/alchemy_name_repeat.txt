@@ -209,13 +209,18 @@ part B
 wait 8
 cmd dbg all on
 cmd dbg headlamp off
-# Load game: the pause menu (its Load game row is three up from Return to game, past Main menu and Options), then the
+# Load game: the pause menu (its Load game row is four up from Return to game, past Exit, Extras and Options), then the
 # newest character's quicksave (the only one: the session carries part A's saves)
 key Escape
 waitfor screen 10 menu
 key Up
 key Up
 key Up
+key Up
+# the rows as the menu has them: Load game must be the selected one before Return
+mark
+cmd dbg menurows
+saw 20 selected "Load
 key Return
 waitfor screen 10 save
 key Return

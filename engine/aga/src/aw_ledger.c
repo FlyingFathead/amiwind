@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include "aw_ledger.h"
 #include "aw_tryalloc.h"
+#include "aw_placemark.h"               /* what a moved row's facing says of its place (OUTDOOR-CREATURES-REGRESSION-66) */
 #define LEDGER_STEP 256                 /* the row array grows by this many rows */
 #define AW_LEDGER_ROW_BYTES 20          /* a row and its place in the place order */
 #define AW_LEDGER_EXTRA_BYTES 96        /* an extra block and its allocation's own bytes */
@@ -1263,6 +1264,7 @@ static void actor_row_fields(aw_ledger_actor_t *a,uint32_t previous){
     unsigned char f=(unsigned char)(actor_fields(a)|(form>=7 && a->dead && a->died>0?AW_LEDGER_ACTOR_DIED:0U)|
                                     (form>=7 && a->dead && a->cleared?AW_LEDGER_ACTOR_CLEARED:0U));
     uint32_t room=(uint32_t)a->room;
+    if(!get_at && AW_PLACE_BOTH(a->unused)){bad=1;return;}
     u32(&a->key);raw(&f,1);
     if(bad)return;
     if(!ACTOR_KEY_OK(a->key) || a->key<=previous || !(f&AW_LEDGER_ACTOR_FIELDS) ||
@@ -1278,9 +1280,12 @@ static void actor_row_fields(aw_ledger_actor_t *a,uint32_t previous){
     if(bad)return;
     if(f&AW_LEDGER_ACTOR_MOVED){
         f32(&a->origin[0],-1000000,1000000);f32(&a->origin[1],-1000000,1000000);f32(&a->origin[2],-1000000,1000000);
+        /* outdoors the facing carries the place's mark (aw_placemark.h): A is a copy of the row here, both ways */
+        if(!get_at && !a->room)a->angles[1]=AW_PlaceYawSaved(a->angles[1],a->unused);
         f32(&a->angles[1],-720,720);f32(&a->health,-10000,100000);f32(&a->hours,0,10000000);
         u32(&room);a->room=(int32_t)room;
         if(!bad && (a->room<0 || a->room>0xFFFFFF))bad=1;
+        if(get_at && !bad && !a->room)a->unused|=(unsigned char)AW_PlaceYawRead(&a->angles[1]);
     }
     if(f&AW_LEDGER_ACTOR_DIED){
         f32(&a->died,0,10000000);

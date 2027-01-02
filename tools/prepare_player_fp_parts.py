@@ -321,6 +321,9 @@ def fp_item_rows(kinds, items=None):
     records where the game has them). A robe whose chest record has a '.1st' shows it in the chest slot (CHEST: the
     original's first-person robe mesh holds only the sleeves, skinned to the arm bones) and covers the forearms and
     upper arms under them (None: nothing shows, the robe's cover of the body); an explicit arm part of its own first.
+    An arm slot a piece names without a part is covered and shows nothing (None), as in the original and in third
+    person: most gauntlets name the wrist so, because their hand model holds the cuff. Dropped, the bare wrist was
+    drawn under the cuff and came through it (FP-GAUNTLET-BARE-WRIST-79). A robe's own cover stays as above.
     Items without an arm part are left out (they leave the arms as they are)."""
     import prepare_player_parts as ppp
     bodies = {b.casefold(): b for b in kinds.get('BODY', {})}
@@ -328,8 +331,12 @@ def fp_item_rows(kinds, items=None):
     for row in (items if items is not None else ppp.item_rows(kinds)):
         slots = {}
         for s, pair in sorted(row['slots'].items()):
-            if s in FP_SLOTS and pair and (pair[0] or pair[1]):
+            if s not in FP_SLOTS or not pair:
+                continue
+            if pair[0] or pair[1]:
                 slots[s] = [first_person_id(bodies, pair[0]), first_person_id(bodies, pair[1])]
+            elif row['rank'] != ROBE_RANK:
+                slots[s] = None
         if row['rank'] == ROBE_RANK and (row['slots'].get(CHEST) or [None])[0]:
             male, female = row['slots'][CHEST]
             sleeve = [bodies.get((b or '').casefold() + '.1st') for b in (male, female)]
@@ -394,7 +401,7 @@ def recipe_text(races, items, models, bones, werewolf=None):
     for item in items:
         sides = []
         for slot, pair in sorted(item['slots'].items()):
-            if pair is None:                              # covered: nothing shows (a robe over the arms)
+            if pair is None:                              # covered: nothing shows (a robe over the arms, a cuff's wrist)
                 sides.append('%d=-,-' % slot)
                 continue
             cols = []

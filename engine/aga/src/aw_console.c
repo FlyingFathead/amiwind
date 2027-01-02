@@ -341,6 +341,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
         if(argc-j>(argc>j && !Q_strcasecmp(argv[j],"near")?2:1) || used+20>capacity)return 0;
         strcpy(out+used," actors creatures");used+=17;
     }
+    /* dbg oldplaces [next / cancel] (OUTDOOR-CREATURES-REGRESSION-66, v0.0.79): "chim actors oldplaces", no resident
+     * command or cvar of its own (aw_actors.c) */
+    if(!strcmp(r->command,"chim") && !strcmp(r->words,"oldplaces")){
+        if(argc-j>1 || used+19>capacity)return 0;
+        strcpy(out+used," actors oldplaces");used+=17;
+    }
     /* dbg kill [REF] (DBG-KILL-60): "chim actors killpick" (the red crosshair pick) or "chim actors kill REF"; no
      * resident command of its own */
     if(!strcmp(r->command,"chim") && !strcmp(r->words,"kill")){

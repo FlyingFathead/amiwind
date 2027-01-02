@@ -77,6 +77,7 @@
 #include "amiwind_version.h"
 #include "aw_save.h"
 #include "aw_ledger.h"
+#include "aw_placemark.h"
 #include "aw_world.h"
 #include "aw_tryalloc.h"
 #include "aw_combat.h"
@@ -281,7 +282,9 @@ static uint32_t fnv(uint32_t h,uint32_t v)
 /* the world change list (aw_ledger.h) in one number: its rows and the size of every table */
 static uint32_t changes_hash(void)
 {
-    uint32_t h=2166136261U;int i;const aw_ledger_row_t *r;const aw_ledger_actor_t *a;
+    uint32_t h=2166136261U;int i,facts=0;const aw_ledger_row_t *r;const aw_ledger_actor_t *a;
+    /* the fact a game's first save adds (aw_placemark.h) is none of the world's */
+    for(i=0;i<aw_ledger.fact_count;i++)facts+=strcmp(aw_ledger.fact[i].id,AW_PLACES_FACT)!=0;
     for(i=0;i<aw_ledger.count;i++){
         r=&aw_ledger.row[i];
         h=fnv(h,r->key);h=fnv(h,(uint32_t)r->fields|(uint32_t)r->lock<<8|(uint32_t)r->at<<16);h=fnv(h,(uint32_t)r->where);
@@ -292,7 +295,7 @@ static uint32_t changes_hash(void)
     }
     h=fnv(h,(uint32_t)aw_ledger.stolen_count);h=fnv(h,(uint32_t)aw_ledger.content_count);h=fnv(h,(uint32_t)aw_ledger.rank_count);
     for(i=0;i<AW_LEDGER_TABLES;i++)h=fnv(h,(uint32_t)aw_ledger.value_count[i]);
-    h=fnv(h,(uint32_t)aw_ledger.fact_count);h=fnv(h,(uint32_t)aw_ledger.local_count);h=fnv(h,(uint32_t)aw_ledger.script_count);
+    h=fnv(h,(uint32_t)facts);h=fnv(h,(uint32_t)aw_ledger.local_count);h=fnv(h,(uint32_t)aw_ledger.script_count);
     return h;
 }
 /* every item carried, counted (the inventory's rows) */

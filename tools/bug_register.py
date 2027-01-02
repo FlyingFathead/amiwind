@@ -9,9 +9,11 @@ Usage:
   bug_register.py render        rewrite every generated part (register, pages, families table,
                                 CHIM tracker); first marks every CHIM- ID and chim-streamer bug
                                 that lacks its CHIM part (printed, saved to bugs.json); makes the report
-                                page of every live entry that lacks one and lists it in release-files.json
-  bug_register.py check         validate bugs.json; fail if any generated part is stale, a live entry has
-                                no report page or a page is missing from tools/release-files.json
+                                page of every entry, live or archived, that lacks one and lists it in
+                                release-files.json
+  bug_register.py check         validate bugs.json; fail if any generated part is stale, an entry has no report
+                                page, a page is not linked in docs/BUGS.md, a page or a link has no entry, or
+                                a page is missing from tools/release-files.json
   bug_register.py render --touched ID...
   bug_register.py check --touched ID...
                                 the same for the named entries only (the intake after one write): their pages,
@@ -117,6 +119,7 @@ import functools
 import hashlib
 import json
 import os
+import posixpath
 import re
 import secrets
 import sys
@@ -186,6 +189,10 @@ FAM_BEGIN = '<!-- BEGIN GENERATED FAMILIES: edit docs/bugs/families.json and bug
 FAM_END = '<!-- END GENERATED FAMILIES -->'
 PERS_BEGIN = '<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->'
 PERS_END = '<!-- END GENERATED PERSISTING -->'
+ACCOUNT_BEGIN = '<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->'
+ACCOUNT_END = '<!-- END GENERATED ACCOUNT -->'
+# a lead line, not a heading: a heading would enter the page's contents list
+ACCOUNT_LEAD = '**The account written at the time** (the status text, in full):'
 REPORT_VERSION_RE = re.compile(r'^v\d+\.\d+\.\d+(?:-[a-z]+\d*)?$')
 REPORT_AT_RE = re.compile(r'^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2} [+-]\d{4})?$')
 PERSISTING_MIN = 2
@@ -1112,14 +1119,15 @@ def unshipped_pages(bugs, root=ROOT, only=None):
 
 
 def page_problems(bugs, pages=None, only=None):
-    """One line per LIVE entry without its report page: report empty or the file missing. Every entry has its page,
-    made by the tool (add, render), never written by hand (the maintainer, 19 November 2026; TRACKER-ENTRIES-WITHOUT-
-    PAGES-67: 643 of 1307 live entries had none). Archived entries are not listed here. ONLY: the entries of that set
-    alone."""
+    """One line per entry, live or archived, without its report page: report empty or the file missing. Every entry has
+    its page, made by the tool (add, render), never written by hand (the maintainer, 19 November 2026;
+    TRACKER-ENTRIES-WITHOUT-PAGES-67: 643 of 1307 live entries had none, and later 218 archived ones). ONLY: the
+    entries of that set alone."""
     pages = PAGES if pages is None else pages
-    live, _ = split([b for b in bugs if isinstance(b, dict) and in_scope(b, only)])
     out = []
-    for b in live:
+    for b in bugs:
+        if not (isinstance(b, dict) and in_scope(b, only)):
+            continue
         page = pages / ('%s.md' % b['id'])
         if not b.get('report'):
             out.append('%s: no report page%s (run tools/bug_register.py render, which makes it)'
@@ -1129,19 +1137,49 @@ def page_problems(bugs, pages=None, only=None):
     return out
 
 
+# a link to a report page: from docs/BUGS.md (bugs/ID.md) or from one page to another (ID.md)
+INDEX_LINK_RE = re.compile(r'\]\(bugs/([^()/#\s]+)\.md(?:#[^()\s]*)?\)')
+PAGE_LINK_RE = re.compile(r'\]\(([^()/#\s]+)\.md(?:#[^()\s]*)?\)')
+
+
+def link_problems(bugs, index=None, pages=None, only=None):
+    """One line per entry whose report page docs/BUGS.md does not link, and per linked report ID that has no register
+    entry: in docs/BUGS.md and, for the whole register (ONLY None), in the report pages. Only names shaped like an ID
+    count, so links to README.md and other documents pass. INDEX: the text of docs/BUGS.md (read when None)."""
+    pages = PAGES if pages is None else Path(pages)
+    index = read_page(REGISTER) if index is None else index
+    if index is None:
+        return []
+    ids = {b.get('id') for b in bugs if isinstance(b, dict)}
+    linked = set(INDEX_LINK_RE.findall(index))
+    out = ['%s: docs/BUGS.md does not link its report page (run tools/bug_register.py render)' % b['id']
+           for b in bugs if isinstance(b, dict) and b.get('report') and in_scope(b, only) and b['id'] not in linked]
+
+    def unknown(names):
+        return sorted(n for n in names if n not in ids and ID_RE.match(n))
+
+    out += ['%s: docs/BUGS.md links a report page, but the register has no such entry' % n for n in unknown(linked)]
+    if only is None:
+        for p in sorted(pages.glob('*.md')):
+            if p.name in GENERATED_PAGES:
+                continue
+            out += ['%s: docs/bugs/%s links a report page, but the register has no such entry' % (n, p.name)
+                    for n in unknown(set(PAGE_LINK_RE.findall(read_page(p) or '')))]
+    return out
+
+
 def new_page_text(b):
     """The first text of a report page: only the title line; render adds the facts, the timeline and the category."""
     return '# %s: %s\n' % (b['id'], b['title'])
 
 
 def ensure_pages(bugs, pages=None, only=None):
-    """Give every live entry its report page: link an existing file, or create the page from the entry. Returns the IDs
-    of the pages created. The title line is all that is written; rendered_page fills the rest from bugs.json. ONLY: the
-    entries of that set alone."""
+    """Give every entry, live or archived, its report page: link an existing file, or create the page from the entry.
+    Returns the IDs of the pages created. The title line is all that is written; rendered_page fills the rest from the
+    entry's recorded facts. ONLY: the entries of that set alone."""
     pages = PAGES if pages is None else pages
-    live, _ = split([b for b in bugs if isinstance(b, dict) and in_scope(b, only)])
     made = []
-    for b in live:
+    for b in [b for b in bugs if isinstance(b, dict) and in_scope(b, only)]:
         page = pages / ('%s.md' % b['id'])
         if read_page(page) is None:
             write_file(page, new_page_text(b))
@@ -3020,7 +3058,30 @@ def _last_window(b):
     return '; last between %s and %s' % (a, rs[-1].get('version'))
 
 
-def reason_text(b, by_id=None, rel=None):
+def account_text(status):
+    """A status text as a report page shows it: the same words, with its links (written from docs/, as BUGS.md reads
+    them) turned to work from docs/bugs/, and nothing read as an HTML tag or as a list, quote or table start."""
+    parts = re.split(r'(`[^`]*`)', status.strip())
+    for i in range(0, len(parts), 2):
+        part = re.sub(r'\]\((?!https?:|mailto:|#)([^)\s#]+)(#[^)\s]*)?\)',
+                      lambda m: '](%s%s)' % (posixpath.relpath(posixpath.join('docs', m[1]), 'docs/bugs'), m[2] or ''),
+                      parts[i])
+        parts[i] = re.sub(r'<(?=[A-Za-z/!])(?!https?:)', '&lt;', part)
+    return re.sub(r'^([-+*>#|](?=\s)|\d+(?=\. ))', lambda m: m[1] + '\\' if m[1].isdigit() else '\\' + m[1],
+                  ''.join(parts))
+
+
+def holds(status, page):
+    """Whether a page's text has the whole status text, as written or as a page shows it."""
+    return status.strip() in page or account_text(status) in page
+
+
+def unrecorded_check(b, rel=None):
+    """A fixed entry with a status text and no shipped or confirmed step: what was checked is only in that text."""
+    return bool((b.get('status') or '').strip()) and reason_kind(b, rel) == 'fixed-shipped' and not steps_of(b, 'shipped')
+
+
+def reason_text(b, by_id=None, rel=None, shown=False):
     """The Status reason row: what the kind says, with its dates and versions from the typed data, then its note."""
     kind = reason_kind(b, rel)
     sr = b.get('status_reason') if isinstance(b.get('status_reason'), dict) else {}
@@ -3046,7 +3107,15 @@ def reason_text(b, by_id=None, rel=None):
             line = 'The fix shipped in %s, %s; not confirmed in play yet.' % (shipped[-1]['where'],
                                                                              human_date(str(shipped[-1]['when'])[:10]))
         else:
-            line = 'Fixed in %s; no check of the fix is recorded.' % (b.get('fixed_in') or 'an unknown version')
+            version = b.get('fixed_in') or 'an unknown version'
+            if unrecorded_check(b, rel):
+                # a free status text is not judged: say only that no step records the check, and where the text is
+                where = 'on this page' if shown else 'in `%s`' % (
+                    archive_for(b).relative_to(ROOT).as_posix() if archivable(b, ARCHIVE_UP_TO) else 'docs/bugs/bugs.json')
+                line = ('Fixed in %s; no check of the fix is recorded as a step of its own. The account written at the '
+                        'time stands in the status text, %s.' % (version, where))
+            else:
+                line = 'Fixed in %s; no check of the fix is recorded.' % version
     elif kind == 'fixed-confirmed':
         checks = [s for s in steps_of(b) if s.get('stage') in CONFIRMED_STAGES]
         if checks:
@@ -3177,16 +3246,16 @@ def reopened_text(b):
                        for r in b.get('reopenings') or [] if isinstance(r, dict))
 
 
-def status_rows(b, by_id=None, rel=None):
+def status_rows(b, by_id=None, rel=None, shown=False):
     rel = rel or releases(finals_only=True)
     return [(STATUS_LABEL, status_text(b, rel)), (CHECKED_LABEL, last_checked_text(b)),
-            (REASON_LABEL, reason_text(b, by_id, rel)), (FILED_LABEL, filed_text(b)), (CLOSED_LABEL, closed_text(b, by_id))]
+            (REASON_LABEL, reason_text(b, by_id, rel, shown)), (FILED_LABEL, filed_text(b)), (CLOSED_LABEL, closed_text(b, by_id))]
 
 
-def facts_table(b, by_id, families, rel=None):
+def facts_table(b, by_id, families, rel=None, shown=False):
     """The page's facts table: the status rows first (every page), the Reopened row when it came back, then the facts
     (bugs found from v0.0.30 on) with the map and the coordinates directly under Where, then the optional rows."""
-    rows = status_rows(b, by_id, rel)
+    rows = status_rows(b, by_id, rel, shown)
     if b.get('reopenings'):
         rows.append((REOPENED_LABEL, reopened_text(b)))
     if b.get('hunted'):
@@ -3679,6 +3748,7 @@ def rendered_page(text, b, bugs, by_id, families, rel=None, members=None):
     lines, _ = _strip_block(lines, CAT_BEGIN, CAT_END)
     lines, _ = _strip_block(lines, PERS_BEGIN, PERS_END)
     lines, _ = _strip_block(lines, TIMELINE_BEGIN, TIMELINE_END)
+    lines, _ = _strip_block(lines, ACCOUNT_BEGIN, ACCOUNT_END)
     hand = _hand_fact_table(lines)
     if hand:
         lines = lines[:hand[0]] + lines[hand[1]:]
@@ -3690,12 +3760,22 @@ def rendered_page(text, b, bugs, by_id, families, rel=None, members=None):
     out = [lines[0]]
     if reported_often(b):
         out += ['', persisting_block(b)]
+    timeline = ([timeline_block(b, by_id)]
+                if steps_of(b) or b.get('history') or b.get('reports') or b.get('reopenings') else [])
+    # an archived page shows the account its status row speaks of; not twice when the page holds it already
+    status, account, shown = b.get('status') or '', [], False
+    if unrecorded_check(b, rel):
+        shown = holds(status, '\n'.join(timeline + body))
+        if not shown and archivable(b, ARCHIVE_UP_TO):
+            account = ['', ACCOUNT_BEGIN, ACCOUNT_LEAD, '', account_text(status), ACCOUNT_END]
+            shown = True
     # every page carries the status rows (REGISTER-STATUS-SINCE-NOT-SHOWN-72); the facts with them from v0.0.30 on
-    out += ['', facts_table(b, by_id, families, rel)]
+    out += ['', facts_table(b, by_id, families, rel, shown)]
     # the timeline (closure steps and dated events) sits under the facts, before the hand-written report (16 November 2026)
-    if steps_of(b) or b.get('history') or b.get('reports') or b.get('reopenings'):
-        out += ['', timeline_block(b, by_id)]
+    for block in timeline:
+        out += ['', block]
     out += [''] + body if body else []
+    out += account
     if b.get('family') in families:
         out += ['', category_section(b, bugs, by_id, families, members)]
     return '\n'.join(out) + '\n'
@@ -3704,16 +3784,19 @@ def rendered_page(text, b, bugs, by_id, families, rel=None, members=None):
 STATUS_CELL_DONE = 200   # characters of a fixed or closed bug's status in docs/BUGS.md's table
 
 
-def status_cell(b):
+def status_cell(b, page=None):
     """The table's Status cell. 2026-10-31 (gate 5010: docs/BUGS.md at 95.06 % of its 1 MiB limit; archiving cannot
     shrink it, since the page lists every bug, archived ones too): an open bug keeps its whole status; a fixed or
-    closed one shows its first STATUS_CELL_DONE characters, cut at a word, and points to its report page when it has
-    one. The whole text stays in docs/bugs/bugs.json or its archive file and on the report page."""
+    closed one shows its first STATUS_CELL_DONE characters, cut at a word. It points to the report page only when that
+    page holds the whole status, and to the register data otherwise. PAGE: the report page's text (read from the file
+    when None). The whole text stays in docs/bugs/bugs.json or its archive file."""
     text = b['status']
     if b['state'] == 'open' or len(text) <= STATUS_CELL_DONE:
         return text
     cut = text[:STATUS_CELL_DONE].rsplit(' ', 1)[0].rstrip(' ,;:(')
-    return cut + (' ... (more on its page)' if b.get('report') else ' ... (more in the register data)')
+    if page is None and b.get('report'):
+        page = read_page(REGISTER.parent / b['report'])
+    return cut + (' ... (more on its page)' if page and holds(text, page) else ' ... (more in the register data)')
 
 
 def _version_key(v):
@@ -3761,7 +3844,7 @@ SECTIONS = (('open', 'Open', ('Open bugs seen or checked within the last %d rele
              lambda b: b['id'], False))
 
 
-def table(bugs):
+def table(bugs, pages=None):
     """The tracker's tables: Open, Unknown (stale) and Unknown (judged) (the open bugs by status_group, 5 December
     2026), Fixed (by fixed_in, newest first), Closed (16 November 2026; before that one mixed list of every bug)."""
     out = persisting_section(bugs)
@@ -3784,7 +3867,7 @@ def table(bugs):
             out.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |' % (
                 link(b), b['title'], status_text(b, rel), last_checked_text(b), b.get('severity', '-'),
                 found_in_cell(b), state_cell(b), b['fixed_in'] or '-', b['owner_accepted'] or '-', waiting,
-                status_cell(b)))
+                status_cell(b, (pages or {}).get(REGISTER.parent / b['report']) if b['report'] else None)))
         out.append('')
     out += events_section(bugs)
     for tag in TAGS:
@@ -3826,7 +3909,7 @@ def with_generated_line(text, line):
     return '\n'.join(kept[:1] + ['', line, ''] + body)
 
 
-def rendered(text, bugs, families=None):
+def rendered(text, bugs, families=None, pages=None):
     families = load_families() if families is None else families
     if text.count(BEGIN) != 1 or text.count(END) != 1:
         raise SystemExit('docs/BUGS.md needs exactly one generated-register block')
@@ -3835,7 +3918,7 @@ def rendered(text, bugs, families=None):
     a = text.index(BEGIN) + len(BEGIN)
     b = text.index(END)
     summary = '\n\n%s\n\n' % counts_line(bugs)
-    return text[:a] + summary + table(bugs) + family_groups(bugs, families) + '\n' + text[b:]
+    return text[:a] + summary + table(bugs, pages) + family_groups(bugs, families) + '\n' + text[b:]
 
 
 def counts_line(bugs, rel=None):
@@ -3893,7 +3976,7 @@ def outputs(bugs, families, only=None, chim=True):
     fam = {f['key']: f for f in families}
     by_id = {b['id']: b for b in bugs}
     members = family_members(bugs)
-    out = {REGISTER: rendered(_page_input(REGISTER), bugs, families),
+    out = {REGISTER: None,                              # filled last: its Status cells depend on the report pages
            README: rendered_readme(_page_input(README), bugs, families)}
     rel = releases(finals_only=True)
     for b in bugs:
@@ -3902,6 +3985,7 @@ def outputs(bugs, families, only=None, chim=True):
             out[path] = rendered_page(_page_input(path), b, bugs, by_id, fam, rel, members)
     if only is None or chim or read_page(CHIM_TRACKER) is None:
         out[CHIM_TRACKER] = chim_tracker(bugs, '', chim_version())
+    out[REGISTER] = rendered(_page_input(REGISTER), bugs, families, out)
     return out
 
 
@@ -5077,9 +5161,11 @@ def _run_command(args):
     if args.cmd == 'check':
         missing = page_problems(bugs, only=scope) + orphan_pages(bugs) + [
             '%s: not in tools/release-files.json' % p for p in unshipped_pages(bugs, only=scope)]
+        missing += link_problems(bugs, only=scope)
         if missing:
-            print('every register entry has its report page, made by the tool, every page has its entry, and every '
-                  'page is listed in tools/release-files.json; %d problems:' % len(missing), file=sys.stderr)
+            print('every register entry has its report page, made by the tool, every page and link has its entry, and '
+                  'every page is linked in docs/BUGS.md and listed in tools/release-files.json; %d problems:'
+                  % len(missing), file=sys.stderr)
             print('\n'.join(missing), file=sys.stderr)
             return 1
         # the regression guards, both ways (REGISTER-REGRESSIONS-UNIFIED-72): the whole check only. They read every
@@ -5098,7 +5184,7 @@ def _run_command(args):
         unchanged(expect, [DATA] + archive_paths())
         for line in orphan_pages(bugs):
             print('warning: ' + line, file=sys.stderr)
-        # the tool makes the page of every live entry (add, reopen, render, ...) and lists it for the release
+        # the tool makes the page of every entry (add, reopen, render, ...) and lists it for the release
         made = ensure_pages(bugs, only=scope)
         if made:
             print('made %d report pages: %s' % (len(made), ', '.join(made) if len(made) <= 20 else

@@ -15,6 +15,7 @@
 #include "aw_vanish.h"	/* dbg vanish is never saved (DBG-VANISH-72) */
 #include "aw_saveslot.h"	/* a slot's file and label (DBG-SAVE-LOAD-CONSOLE-75) */
 #include "aw_debuguse.h"	/* the debug-use mark every save carries (SAVE-ANCESTRY-75) */
+#include "aw_placemark.h"	/* the fact that a save's rows say what their places are (OUTDOOR-CREATURES-REGRESSION-66) */
 #include "aw_savelist.h"	/* a slot's head for the save list, a manual save's title (SAVE-SLOT-TITLES-SHOWN-77) */
 /* CELL-CHANGES-59 slice 7: 1 while a save of other game data is loaded (aw_mwhost.c leaves out what names another
  * build's table rows: the known-topic bits by row); the hooks (aw_mwhost.c binds them; NULL: a save of other game
@@ -825,6 +826,13 @@ static byte *encode_world(const char *label,int bump,int *size)
     /* SAVE-EXPORT-FAILURE-ACCEPTED-65: a part that could not be kept refuses this generation; the previous save and
      * the game as it is stay */
     if(aw_save_script_export && !aw_save_script_export(&aw_ledger))return refused(bump,"the scripts' state");
+    /* OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): every save of this engine says that its moved actors' rows carry the mark
+     * of their places (aw_placemark.h); before the list's size is counted below. A list with all its named facts in use
+     * and not this one (an earlier version's game) is refused: no other fact is dropped for it */
+    if(!AW_LedgerFactSet(&aw_ledger,AW_PLACES_FACT,1))
+        return refused(bump,aw_ledger.fact_count>=AW_LEDGER_FACTS_MAX?
+            "the mark of the outdoor actors' places (all 1024 named facts are in use)":
+            "the mark of the outdoor actors' places (not enough free memory)");
     /* slice 7: the record hash of every reference the list names and the content files, so a later build of other
      * game data can tell what still names the same thing (only when there is a list to save) */
     if(AW_LedgerRows(&aw_ledger)>0 && aw_save_ident_refresh && !aw_save_ident_refresh(&aw_ledger))

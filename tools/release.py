@@ -23,7 +23,7 @@ EXECUTABLES = {"build.sh", "tools/AmiWind-FS-UAE-launcher.py", "tools/run_fs_uae
                "tools/pi_image/build_clean_image.py", "tools/pi_image/scrub_check.py",
                "tools/pi_image/clean/amiwind-firstboot", "tools/pi_image/clean/amiwind-start"}
 PROJECT_MEDIA = {"resources/media/AmiWind_logo.png", "resources/media/AmiWind_wordmark.png",
-                 "resources/media/AmiWind_logo_name_only.png",
+                 "resources/media/AmiWind_logo_name_only.png", "resources/media/AmiWind_cover.png",
                  # the Workbench icon's pictures (tools/workbench_launcher.py, docs/WORKBENCH_ICON.md)
                  "resources/workbench/AmiWind-icon.png", "resources/workbench/AmiWind-icon-selected.png"}
 # .bug_register: the bug register tool's lock and the temporary files of its writes (tools/bug_register.py LOCK_FOLDER)

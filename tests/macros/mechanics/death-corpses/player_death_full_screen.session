@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Look book page: the player's death fills the screen until the body lies, and the question comes 1.5 seconds later
+#% feature: death-corpses
+#% register: COMBAT-PLAYER-DEATH-FALL-33 PLAYER-DEATH-LIMBO-35
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 2300
+#% last-pass: unrecorded
+#% file: tests/lookbook/player_death_full_screen.txt
+#% page: PLAYER-DEATH-FULL-SCREEN
+#% end
+# A pointer: runs tests/lookbook/player_death_full_screen.txt as it stands (its checks decide). The budget is the
+# file's own wait limits times 1.5 plus two minutes, not a measured run time.

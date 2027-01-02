@@ -134,6 +134,9 @@ ROUTE_ALIASES.update({('aw_consolestream_set', w): 'consolestream'
 # help; dbg help window on the win row
 OWN_ROUTES |= {('aw_console_help', 'help here'), ('aw_console_help', 'help type'), ('aw_console_help', 'help win')}
 ROUTE_ALIASES[('aw_console_help', 'help window')] = 'help win'
+# the saves' outdoor places (OUTDOOR-CREATURES-REGRESSION-66): chim actors oldplaces, a command of its own beside dbg
+# creatures
+OWN_ROUTES.add(('chim', 'oldplaces'))
 # the help window's find and topic index (HELPWIN-SEARCH-TOPICS-73): aw_console_help find / index, commands of their own
 OWN_ROUTES |= {('aw_console_help', 'help find'), ('aw_console_help', 'help index')}
 # the inventory command's repair and condition words (GEAR-DURABILITY-REPAIR-PLAY-73): commands of their own (before,

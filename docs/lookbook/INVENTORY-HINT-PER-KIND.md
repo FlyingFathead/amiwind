@@ -1,6 +1,6 @@
 # Look book page INVENTORY-HINT-PER-KIND
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.76-dev3._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.79-dev3._
 
 The inventory's key line names the right action for every kind of item.
 

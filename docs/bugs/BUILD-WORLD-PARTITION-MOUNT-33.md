@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
 | Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
-| Status reason | Fixed in v0.0.33; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.33; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | image step drive grouping (tools/world_volumes.py) and the RDB it writes |
@@ -26,6 +26,22 @@
 <!-- END GENERATED FACTS -->
 
 _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Status: 9 October 2026](#status-9-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 9 October 2026
 
@@ -114,6 +130,12 @@ The partition start limit is part of the drive grouping and a gate on the writte
 drive. Which component holds the limit (the ROM FastFileSystem or the emulated device) was not
 isolated; the rule applies to every launcher.
 
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in v0.0.33 (274a4a2, c4e14ab): every partition starts below 2 GiB, written partitions checked; tests/test_world_volumes_layout.py.
+<!-- END GENERATED ACCOUNT -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -133,7 +155,7 @@ Family: Disk images, partitions and launchers (`disk-image-layout`). Classic FFS
 - [BUILD-LAYOUT-GATE-AFTER-WRITE-33](BUILD-LAYOUT-GATE-AFTER-WRITE-33.md): The disk-layout gate ran only after the partitions and drives were written, and not on the dry-run image
 - [EMULATOR-TEMPLATES-WORLD-32](EMULATOR-TEMPLATES-WORLD-32.md): The static emulator templates list only the boot disk, not the world disk
 - [FFS-DIRECTORY-HASH-32](FFS-DIRECTORY-HASH-32.md): Thousands of files in one directory are slow to open on a real FFS disk
-- HDF-WRITER-01 (no report page): Private image refresh left file-owned blocks marked free
+- [HDF-WRITER-01](HDF-WRITER-01.md): Private image refresh left file-owned blocks marked free
 - [IMAGE-ACTOR-SKIN-REPEATS-46](IMAGE-ACTOR-SKIN-REPEATS-46.md): Every actor skin is stored twice (standing and mover model): 65 MB of repeated skin pixels
 - [IMAGE-BOOT-PAYLOAD-OVER-2GIB-48](IMAGE-BOOT-PAYLOAD-OVER-2GIB-48.md): The v0.0.48-dev2 image stopped in its payload preflight: the boot payload (2.75 GB with the batch room residents and the CHIM interior store) is over one partition and the layout could not split it
 - [IMAGE-DUPLICATE-FILES-46](IMAGE-DUPLICATE-FILES-46.md): 26 MB of byte-identical files on the boot disk (actor models, voice lines, sprites under two names)

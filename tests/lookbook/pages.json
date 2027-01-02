@@ -69,6 +69,83 @@
    ]
   },
   {
+   "id": "GAUNTLETS-COVER-WRISTS",
+   "title": "Worn gauntlets and gloves cover the wrist in first person",
+   "what": "With a pair of gauntlets or gloves on, no bare wrist is drawn in first person: the cuff is the gauntlet's own. With the pair off the wrists are skin again.",
+   "confirmed": [
+    {"date": "2027-01-01", "version": "v0.0.79", "how": "the maintainer's look at pictures of six kinds of gauntlets and gloves with the repaired parts table, beside the same pictures before the repair; the repair goes out with v0.0.79 (FP-GAUNTLET-BARE-WRIST-79)"}
+   ],
+   "register": ["FP-GAUNTLET-BARE-WRIST-79"],
+   "docs": ["docs/THIRD_PERSON.md"],
+   "code": [
+    {"file": "tools/prepare_player_fp_parts.py", "functions": ["fp_item_rows"], "what": "the worn items' places on the first-person arms: a place a piece takes without a model is covered"},
+    {"file": "engine/aga/src/aw_view.c", "functions": ["hand_parts_ready"], "what": "the first-person arms assembled from that table, and the line that lists their places"}
+   ],
+   "kind": "session",
+   "status": "active",
+   "steps": "gauntlets_cover_wrists.txt",
+   "checks": [
+    "bare arms draw eight places with the wrists among them (aw_camera, \"First-person arms\")",
+    "iron gauntlets, chitin gauntlets and cloth gloves each leave six places, without the wrists, and each pair is the one named in the hands' two worn places",
+    "with the last pair off the eight places are back"
+   ],
+   "stills": [
+    {"name": "iron-gauntlets-first", "what": "iron gauntlets on both hands in first person, the axe drawn", "regions": [], "reference": false},
+    {"name": "cloth-gloves-first", "what": "cloth gloves on both hands in first person, the axe drawn", "regions": [], "reference": false}
+   ]
+  },
+  {
+   "id": "WEAPON-BESIDE-RAISED-SHIELD",
+   "title": "The weapon stays in the right hand while the shield is raised, in first person",
+   "what": "Everything that one hand holds (swords, axes, maces, daggers, throwing weapons) is drawn in the right hand of the raised shield's arms, and again on the ordinary arms when the shield comes down.",
+   "confirmed": [
+    {"date": "2027-01-01", "version": "v0.0.79", "how": "the maintainer's look at the recordings of five weapons beside the raised shield, before and after the repair; the repair goes out with v0.0.79 (BLOCK-HIDES-WEAPON-79). The look of the fingers and of the bare arms is not part of it"}
+   ],
+   "register": ["BLOCK-HIDES-WEAPON-79"],
+   "docs": ["docs/COMBAT.md"],
+   "code": [
+    {"file": "engine/aga/src/aw_hand_models.c", "functions": ["block_weapon", "AW_HandWeaponItemApply", "AW_HandWeaponDrawn"], "what": "the weapon on the guard's arms, the item drawn in the right hand, and what was drawn last"}
+   ],
+   "kind": "session",
+   "status": "active",
+   "steps": "weapon_beside_raised_shield.txt",
+   "checks": [
+    "with the shield down the right hand draws the axe in the one-handed stance (aw_camera, \"First-person right hand\")",
+    "with the shield held up (aw_combat_cmd says guarding) it still draws the axe, and a throwing knife in the thrown stance",
+    "the guard's arms and the shield were loaded without a complaint, and the axe is there again after the guard"
+   ],
+   "stills": [
+    {"name": "axe-and-shield-first", "what": "the steel war axe in the right hand beside the raised steel shield", "regions": [], "reference": false},
+    {"name": "knife-and-shield-first", "what": "the throwing knife in the right hand beside the raised steel shield", "regions": [], "reference": false}
+   ]
+  },
+  {
+   "id": "PLAYER-DEATH-FULL-SCREEN",
+   "title": "The player's death fills the screen until the body lies on the ground",
+   "what": "When the player dies the camera shows the fall from behind on the whole screen, without the bars, until the body lies on the ground. The question about the last save comes one and a half seconds after that. A load brings back the view and the bars as they were.",
+   "confirmed": [
+    {"date": "2026-12-31", "version": "v0.0.79-dev2", "how": "the maintainer's look at recordings of the same death before and after the change: the full-screen view and the fall stay as they are"}
+   ],
+   "register": ["COMBAT-PLAYER-DEATH-FALL-33", "PLAYER-DEATH-LIMBO-35"],
+   "docs": ["docs/THIRD_PERSON.md"],
+   "code": [
+    {"file": "engine/aga/src/aw_view.c", "functions": ["death_camera", "AW_ViewVanityFullscreen", "begin_death", "death_body", "end_death"], "what": "the death camera and its full picture, from the death's first frame to a load, a retry or the menu"},
+    {"file": "engine/aga/src/aw_view_rules.c", "functions": ["AW_DeathBegin", "AW_DeathStep"], "what": "the question waits for the body at rest and the pause after it"}
+   ],
+   "kind": "session",
+   "status": "active",
+   "steps": "player_death_full_screen.txt",
+   "checks": [
+    "the death's first frame is drawn 320 x 200 at 0 0, the whole screen, and the view is the death camera (aw_camera)",
+    "the question is up within ten seconds of the death with the shipped pause of 1.5 seconds",
+    "with a pause of 10 seconds the body lies (the same frame of the death twice) on the death camera with no question on the screen, and the question comes at least 11 seconds after the blow",
+    "after the load the view is first person and the picture has its bars again"
+   ],
+   "stills": [
+    {"name": "question-over-the-body", "what": "the question over the body on the ground, the whole screen without bars", "regions": [], "reference": false}
+   ]
+  },
+  {
    "id": "TELEPORT-ARRIVALS",
    "title": "A teleport to a settlement arrives on its ground, not under it, in a wall or in the air",
    "what": "The teleport picker's places are arrived at standing on the ground: the player neither falls after the arrival nor is stuck in a solid.",
@@ -281,6 +358,9 @@
   {"what": "The windows of a running game in the game's own colours after any start", "register": ["LOOKBOOK-NO-COLOUR-CHECK-68"], "source": "reported 2026-11-22", "status": "written", "page": "MENU-COLOURS-GAME-PALETTE"},
   {"what": "The Census and Excise Office drawn whole at the register's spots", "register": ["CENSUS-FLOOR-CEILING-NOT-DRAWN-73"], "source": "reported 2026-12-11", "status": "written", "page": "CENSUS-OFFICE-WHOLE"},
   {"what": "The prison ship's upper deck drawn with its floors and walls at the register's spots", "register": ["PRISON-SHIP-UPPER-DECK-WORLD-GONE-73"], "source": "reported 2026-12-11", "status": "written", "page": "PRISON-SHIP-UPPER-DECK-WHOLE"},
+  {"what": "Gauntlets and gloves over the wrists in first person", "register": ["FP-GAUNTLET-BARE-WRIST-79"], "source": "confirmed by the maintainer, 2027-01-01", "status": "written", "page": "GAUNTLETS-COVER-WRISTS"},
+  {"what": "The weapon in the hand beside the raised shield", "register": ["BLOCK-HIDES-WEAPON-79"], "source": "confirmed by the maintainer, 2027-01-01", "status": "written", "page": "WEAPON-BESIDE-RAISED-SHIELD"},
+  {"what": "The player's death on the whole screen, and the pause before the question", "register": ["COMBAT-PLAYER-DEATH-FALL-33", "PLAYER-DEATH-LIMBO-35"], "source": "confirmed by the maintainer, 2026-12-31", "status": "written", "page": "PLAYER-DEATH-FULL-SCREEN"},
   {"what": "First-person clothing drawn on the arms: robes, long sleeves and gloves (page FP-CLOTHING-VISIBLE)", "register": ["ROBE-PART-NOT-BAKED-62"], "source": "confirmed by the maintainer, 2026-11-18, on v0.0.67-dev2", "status": "to write"},
   {"what": "A held weapon or item sits in the hand in first and third person (page HELD-ITEM-IN-HAND)", "register": ["FP-TORCH-OUT-OF-HAND-67"], "source": "the held-light regression of 2026-11-18", "status": "to write"},
   {"what": "The OK box of the character windows highlighted when the keys reach it", "register": ["RACE-MENU-OK-HIGHLIGHT-65"], "source": "confirmed by the maintainer (register closure)", "status": "to write"},

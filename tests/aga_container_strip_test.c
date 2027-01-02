@@ -193,6 +193,45 @@ static void rules(void){
         AW_CStripLayout(320,200,168,8,8,&o);
         assert(!o.button_row && o.button[AW_CSTRIP_CLOSE][2]==56 && o.button[AW_CSTRIP_TAKE_ALL][2]==56 && !o.button[AW_CSTRIP_DISPOSE][2]);
     }
+    {   /* LOOT-WINDOW-LAYOUT-60: the two side names and the buttons for every width of title up to the widest that is not
+         * shortened, on 320 x 200, 320 x 256 and 640 x 400, in both console fonts, with one, two and three buttons and the
+         * share's: no two of them over each other, all inside the frame, a click on each name its own side. Widths of the
+         * game's small font (book12); real names there: Mages' Guild Supply Chest 131, Fighters' Guild Equipment Chest 162
+         * (the widest container), Morning-Star-Steals-Away-Clouds 167 (the widest of a person). */
+        static const int screens[][3]={{320,200,168},{320,200,200},{320,256,224},{320,256,256},{640,400,336}};
+        static const int fonts[][2]={{8,8},{4,6}};
+        static const int kinds[4][AW_CSTRIP_BUTTONS]={{24,0,0},{24,39,0},{24,39,84},{24,1,0}};
+        int s,f,k,b,t,room;aw_cstrip_layout_t o,before;
+        assert(AW_CStripTitleRoom(320,46)==246);               /* no name of the game is shortened */
+        for(s=0;s<5;s++)for(f=0;f<2;f++)for(k=0;k<4;k++){
+            int w=screens[s][0],right=w-AW_CSTRIP_FRAME-4;
+            room=AW_CStripTitleRoom(w,46);
+            for(t=0;t<=room;t++){
+                AW_CStripLayoutNames(w,screens[s][1],screens[s][2],fonts[f][0],fonts[f][1],t,46,kinds[k],&o);
+                assert(o.left+t+AW_CSTRIP_NAME_GAP<=o.second_x && o.second_x+46<=right);      /* apart, in the frame */
+                assert(AW_CSTRIP_SIDE_X(&o)>=o.left+t && AW_CSTRIP_SIDE_X(&o)<=o.second_x);    /* each name its own side */
+                for(b=0;b<AW_CSTRIP_BUTTONS;b++)if(o.button[b][2]){      /* beside the names or in the row above them */
+                    assert(o.button[b][0]>=AW_CSTRIP_FRAME && o.button[b][0]+o.button[b][2]<=right);
+                    assert(o.button[b][0]>=o.second_x+46+2*AW_CSTRIP_GAP || o.button[b][1]+o.button[b][3]+AW_CSTRIP_GAP<=o.names_y);
+                }
+                assert(o.names_y+o.names_h+AW_CSTRIP_GAP<=o.cells_y && o.top>=0);
+                /* a name that leaves the gap before the second name's usual place: every number as it always was */
+                if(t<=AW_CSTRIP_INVENTORY_X-AW_CSTRIP_NAME_GAP){
+                    AW_CStripLayoutButtons(w,screens[s][1],screens[s][2],fonts[f][0],fonts[f][1],
+                                           12+AW_CSTRIP_INVENTORY_X+46,kinds[k],&before);
+                    assert(o.second_x==12+124 && AW_CSTRIP_SIDE_X(&o)==12+120 && !memcmp(&o,&before,sizeof(o)));
+                }
+            }
+        }
+        /* by name, Take All and Close on 320: 116 the last width at the usual place; 122 the last beside the buttons;
+         * from 123 the names have their own row, as a body's, and the strip is that row higher */
+        AW_CStripLayoutNames(320,200,200,8,8,116,46,kinds[1],&before);assert(before.second_x==136 && !before.button_row);
+        AW_CStripLayoutNames(320,200,200,8,8,122,46,kinds[1],&o);assert(o.second_x==142 && !o.button_row && o.top==before.top);
+        AW_CStripLayoutNames(320,200,200,8,8,123,46,kinds[1],&o);assert(o.second_x==143 && o.button_row);
+        AW_CStripLayoutNames(320,200,200,8,8,131,46,kinds[1],&o);assert(o.second_x==151 && o.button_row);
+        assert(o.top==before.top-AW_CSTRIP_NAMES-AW_CSTRIP_GAP && o.cells_y==before.cells_y && o.keys_y==before.keys_y);
+        AW_CStripLayoutNames(640,400,400,8,8,162,46,kinds[1],&o);assert(o.second_x==182 && !o.button_row);
+    }
     /* CONTAINER-TAKE-CONFIRM-62: the take confirmation line (the original and OpenMW 0.51 show no text for a take; the
      * AmiWind name-label style says it), by example; and the strip's buttons are at least 56 wide and 24 high (the
      * label's room inside the frame: tests/aga_ui_clearance_test.c) */

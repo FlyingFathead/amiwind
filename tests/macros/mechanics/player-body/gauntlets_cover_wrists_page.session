@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Look book page: worn gauntlets and gloves cover the wrist in first person, and the skin is back when they are off
+#% feature: player-body
+#% register: FP-GAUNTLET-BARE-WRIST-79
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset give-items console-equip
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 300
+#% last-pass: unrecorded
+#% file: tests/lookbook/gauntlets_cover_wrists.txt
+#% page: GAUNTLETS-COVER-WRISTS
+#% end
+# A pointer: runs tests/lookbook/gauntlets_cover_wrists.txt as it stands (its checks decide). The budget is the
+# file's own wait limits times 1.5 plus two minutes, not a measured run time.

@@ -1,6 +1,6 @@
 # Look book page CLIFF-RACER-WHOLE
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.72-dev5._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.79-dev3._
 
 The cliff racer is drawn whole: wings joined to the body, no holes.
 
@@ -59,4 +59,8 @@ The cliff racer's model is drawn broken: the wings do not join the body, the par
 
 ### [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](../bugs/LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md)
 
-The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed. State: open; found in v0.0.72-dev5.
+The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed. State: fixed, fixed in v0.0.76; found in v0.0.72-dev5.
+
+- 2026-12-07 confirmed by a build: the v0.0.72-dev7 build and a test build, v0.0.72-dev7 (6d65849f9; test build bcb4af54a) (build log: the whole-model check after the actor library stage)
+- 2026-12-24 confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170) (with src, tools and tests on the import path: python3 -B -m unittest -v tests.test_whole_model_check)
+- 2027-01-01 shipped: a release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) (the commit the recorded check ran on, ea09ba170, is in the history of the release's source commit 5f696ee31)

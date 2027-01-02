@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 03:24 UTC, in v0.0.68-dev3, a report |
-| Status reason | Not seen or checked since v0.0.68-dev3 (10 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382), 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (11 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev3 (9a91382c3, build 2026_11_21_v0.0.68-dev3_full-dev3_9a91382), 21 November 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | tools/layout_plan.py plan_compact and tools/payload_preflight.py check_disk_layout |
@@ -186,7 +186,7 @@ Family: Disk images, partitions and launchers (`disk-image-layout`). Classic FFS
 - [BUILD-WORLD-PARTITION-MOUNT-33](BUILD-WORLD-PARTITION-MOUNT-33.md): Full v0.0.33-dev1 image stops at 'Please insert volume AW_WORLD3': a partition starts beyond 2 GiB
 - [EMULATOR-TEMPLATES-WORLD-32](EMULATOR-TEMPLATES-WORLD-32.md): The static emulator templates list only the boot disk, not the world disk
 - [FFS-DIRECTORY-HASH-32](FFS-DIRECTORY-HASH-32.md): Thousands of files in one directory are slow to open on a real FFS disk
-- HDF-WRITER-01 (no report page): Private image refresh left file-owned blocks marked free
+- [HDF-WRITER-01](HDF-WRITER-01.md): Private image refresh left file-owned blocks marked free
 - [IMAGE-ACTOR-SKIN-REPEATS-46](IMAGE-ACTOR-SKIN-REPEATS-46.md): Every actor skin is stored twice (standing and mover model): 65 MB of repeated skin pixels
 - [IMAGE-DUPLICATE-FILES-46](IMAGE-DUPLICATE-FILES-46.md): 26 MB of byte-identical files on the boot disk (actor models, voice lines, sprites under two names)
 - [IMAGE-LAYOUT-PLAN-ACTOR-LIBRARY-48](IMAGE-LAYOUT-PLAN-ACTOR-LIBRARY-48.md): The image step stopped at its disk layout check: the layout plan left out the actor library it installs (+145 MB on a MiniWind boot partition)

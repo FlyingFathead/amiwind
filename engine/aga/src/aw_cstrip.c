@@ -29,7 +29,8 @@ typedef struct {
     aw_icon_t icon[STRIP_COLUMNS];
     unsigned reference;
     int owned;
-    char title[40];
+    char title[64];      /* the whole name; SHOWN: as it stands in the names' row (title_fit) */
+    char shown[68];
     const void *world;   /* CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67: the map and the player's spot it opened at */
     float at[3];
     /* DIALOGUE-COMPANION-SHARE-MISSING-68: a share (the companion's things through aw_cstrip_share): the profit while its
@@ -333,17 +334,28 @@ static void share_later(void){
 }
 /* LOOT-WINDOW-LAYOUT-60 / CORPSE-DISPOSE-MISSING-65: the rows with the buttons laid out together from their labels'
  * widths in the UI's small font (Close; Take All, or a share's load bar of a least button's width; a body's Dispose of
- * Corpse when the strip offers it) and the side names' end */
+ * Corpse when the strip offers it) and the two side names' widths: the drawing, the clicks and the screen report all
+ * take the second name's place from here (aw_cstrip_rules.c AW_CStripLayoutNames).
+ * title_fit: the title as it is shown, in the small font set by the caller: whole, or, when it is wider than ROOM even on
+ * a row of its own, as many letters as fit with "..." after them (as aw_miniwind.c AW_MenuHeaderLines ends a header);
+ * its width. No name of the game is that wide on 320 pixels. */
+static int title_fit(int room){
+    int w,cut=(int)strlen(strip->title);
+    strcpy(strip->shown,strip->title);
+    while((w=AW_UIWidth(strip->shown))>room && cut>1)strcpy(strip->shown+--cut,"...");
+    return w;
+}
 static void layout(aw_cstrip_layout_t *o){
-    int label[AW_CSTRIP_BUTTONS],names_right;
+    int label[AW_CSTRIP_BUTTONS],second_w,title_w;
     AW_UISmallBegin();
     label[AW_CSTRIP_CLOSE]=AW_UIWidth("Close");
     label[AW_CSTRIP_TAKE_ALL]=strip && strip->share?1:AW_UIWidth("Take All");
     label[AW_CSTRIP_DISPOSE]=strip && strip->disposable && strip->dispose_word[0]?AW_UIWidth(strip->dispose_word):0;
-    names_right=AW_CSTRIP_FRAME+8+AW_CSTRIP_INVENTORY_X+AW_UIWidth("Inventory");
+    second_w=AW_UIWidth("Inventory");
+    title_w=strip?title_fit(AW_CStripTitleRoom((int)vid.width,second_w)):0;
     AW_UISmallEnd();
-    AW_CStripLayoutButtons((int)vid.width,(int)vid.height,r_refdef.vrect.y+r_refdef.vrect.height,AW_ConsoleCharWidth(),
-                           AW_ConsoleCharHeight(),names_right,label,o);
+    AW_CStripLayoutNames((int)vid.width,(int)vid.height,r_refdef.vrect.y+r_refdef.vrect.height,AW_ConsoleCharWidth(),
+                         AW_ConsoleCharHeight(),title_w,second_w,label,o);
 }
 /* INVENTORY-BROWSER-ARROWS-66: the page arrows are the race page's triangles (aw_ui_arrow.h), always drawn, left in
  * the frame's margin and right after the last cell, centred on the cells; greyed when the side shown has no more that
@@ -568,7 +580,7 @@ static void strip_stack(void){
  * game's refusal (sDisposeCorpseFail) and stays, as does one whose things the player could not all carry (the
  * refusal of the take is shown; the original carries everything, over-encumbered). */
 static void strip_dispose(void){
-    unsigned reference=strip->reference;char title[40],fail[80];int gone;
+    unsigned reference=strip->reference;char title[sizeof(strip->title)],fail[80];int gone;
     if(!strip->corpse || !aw_cstrip_share.dispose)return;
     strip_words();
     if(!strip->disposable){AW_UISubtitle(strip->title,strip->dispose_fail,3);return;}
@@ -614,7 +626,7 @@ static int click(void){
     case AW_CSTRIP_TAKE_ALL:return strip->share?0:'t';   /* a share's load bar stands there */
     case AW_CSTRIP_DISPOSE:return STRIP_DISPOSE_CLICK;
     }
-    if(mouse_y>=o.names_y && mouse_y<o.names_y+o.names_h)return mouse_x<o.left+120?'1':'2';
+    if(mouse_y>=o.names_y && mouse_y<o.names_y+o.names_h)return mouse_x<AW_CSTRIP_SIDE_X(&o)?'1':'2';
     if(mouse_y>=o.title_y && mouse_y<o.title_y+AW_CSTRIP_TITLE)return 0;   /* the buttons' own row beside them */
     /* INVENTORY-BROWSER-ARROWS-66: an arrow pages (a greyed one does nothing) */
     if(arrow_under_pointer(&o,AW_UI_ARROW_LEFT)){if(arrow_can(l,AW_UI_ARROW_LEFT))return K_PGUP;return 0;}
@@ -678,9 +690,9 @@ void AW_CStripDraw(void){
     /* the title row: the container (red when owned: taking is theft), the inventory side, and the buttons together
      * (LOOT-WINDOW-LAYOUT-60: the house button, aw_ui.c AW_UIButton, its label centred inside the frame, the row as high
      * as the original's buttons; the layout's rectangles, the ones a click reads) */
-    AW_UITextBox(left,o.names_y,AW_UIWidth(strip->title),o.names_h,strip->title,
+    AW_UITextBox(left,o.names_y,AW_UIWidth(strip->shown),o.names_h,strip->shown,
                  l->side==AW_CSTRIP_CONTAINER?(strip->owned?red:gold):grey);
-    AW_UITextBox(left+AW_CSTRIP_INVENTORY_X,o.names_y,AW_UIWidth("Inventory"),o.names_h,"Inventory",
+    AW_UITextBox(o.second_x,o.names_y,AW_UIWidth("Inventory"),o.names_h,"Inventory",
                  l->side==AW_CSTRIP_INVENTORY?gold:grey);
     {const int *b=o.button[AW_CSTRIP_DISPOSE];   /* CORPSE-DISPOSE-MISSING-65 */
      if(b[2])AW_UIButton(b[0],b[1],b[2],b[3],strip->dispose_word,0,white);
@@ -841,12 +853,12 @@ void AW_CStripScreen(const aw_screen_sink_t *k){
         else AW_TextKeyName(i==AW_CSTRIP_TAKE_ALL?'t':STRIP_DISPOSE_KEY,key,sizeof(key));
         k->target(k->report,"container","button","button",word,o.button[i],word,NULL,1,on_button==i,0,key);
     }
-    /* click(): the names' row, left of LEFT + 120 the container's side, from there the inventory's */
+    /* click(): the names' row, left of AW_CSTRIP_SIDE_X the container's side, from there the inventory's */
     AW_UISmallBegin();inventory_w=AW_UIWidth("Inventory");AW_UISmallEnd();
-    r[0]=o.left;r[1]=o.names_y;r[2]=120;r[3]=o.names_h;
+    r[0]=o.left;r[1]=o.names_y;r[2]=AW_CSTRIP_SIDE_X(&o)-o.left;r[3]=o.names_h;
     k->target(k->report,"container","side","side","container",r,strip->title,NULL,1,on_button<0 && strip_pointer_in(r),
               l->side==AW_CSTRIP_CONTAINER,"1");
-    r[0]=o.left+120;r[2]=AW_CSTRIP_INVENTORY_X-120+inventory_w;
+    r[0]=AW_CSTRIP_SIDE_X(&o);r[2]=o.second_x+inventory_w-r[0];
     k->target(k->report,"container","side","side","inventory",r,"Inventory",NULL,1,on_button<0 && strip_pointer_in(r),
               l->side==AW_CSTRIP_INVENTORY,"2");
     for(dir=AW_UI_ARROW_LEFT;dir<=AW_UI_ARROW_RIGHT;dir++){   /* click(): AW_UIArrowHit with its slack */

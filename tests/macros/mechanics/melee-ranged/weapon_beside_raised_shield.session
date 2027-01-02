@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Look book page: an axe and a throwing knife stay in the right hand in first person while the shield is held up
+#% feature: melee-ranged
+#% register: BLOCK-HIDES-WEAPON-79
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset give-items console-equip
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 300
+#% last-pass: unrecorded
+#% file: tests/lookbook/weapon_beside_raised_shield.txt
+#% page: WEAPON-BESIDE-RAISED-SHIELD
+#% end
+# A pointer: runs tests/lookbook/weapon_beside_raised_shield.txt as it stands (its checks decide). The budget is the
+# file's own wait limits times 1.5 plus two minutes, not a measured run time.

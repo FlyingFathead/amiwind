@@ -255,6 +255,11 @@ waitfor screen 10 menu
 key Up
 key Up
 key Up
+key Up
+# the rows as the menu has them: Load game must be the selected one before Return
+mark
+cmd dbg menurows
+saw 20 selected "Load
 key Return
 waitfor screen 10 save
 key Return

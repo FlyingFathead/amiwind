@@ -538,6 +538,160 @@ class ActorsNativeTests(unittest.TestCase):
                      'aw_actors_held_ground=seam_held_ground', 'aw_actors_frame_ground=seam_frame_ground'):
             self.assertIn(hook, src)                                            # the engine sets the hooks
 
+    def run_places(self, mode):
+        """The check's MODE on the frame beside Seyda Neen, cell -4 -9 (its centre -7168 -17408 on the island): the town's
+        references at their own points there (the town map's place, plus the town's origin -2816 -17920, less the
+        frame's). Its output and its lines of places, none of them wrong."""
+        tmp = Path(self.tmp.name)
+        text = '{\n"classname" "worldspawn"\n}\n'
+        for ref, x, y in ((363395, -4400, 500), (363396, -4200, 300), (363397, -4100, 100), (363399, -4000, 0)):
+            text += ('{\n"classname" "aw_creature"\n"model" "progs/a_near.mdl"\n"origin" "%d %d 0"\n"aw_ref" "%d"\n}\n'
+                     % (x - 2816 + 7168, y - 17920 + 17408, ref))
+        body = text.encode('latin1')
+        (tmp / 'vf0690.chim').write_bytes(b'CHIM' + struct.pack('<ii', 12, len(body)) + body)
+        result = subprocess.run([str(self.exe), mode, str(tmp / 'chim-actors.cca'), str(tmp / 'vf0690.chim'), '0'],
+                                capture_output=True, text=True, cwd=tmp)
+        out = result.stdout
+        places = [line for line in out.splitlines() if line.startswith('town places: ') and ', wanted ' in line]
+        self.assertEqual([line for line in places if line.endswith(' WRONG')], [])
+        self.assertEqual(result.returncode, 0, out + result.stderr)
+        return out, places
+
+    def test_an_earlier_saves_places_on_a_town_map_are_put_right(self):
+        """OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): an earlier version's save made on a town's map holds its actors' places
+        in that map's own units, and a save does not say which version wrote it. Read as the island's they put every
+        resident of Seyda Neen 18,140 units away, out of the town. A stored place is put right when only the town's
+        reading puts the actor within 4,096 units of its own point (a follower: of the player), in the town and in the
+        wild beside it; an island's place, one neither reading fits and a script's creature stay as stored, and a place
+        play wrote is not judged. Balmora's map is centred on a cell: that version kept the island's places there, and none
+        is moved, its resident 500001 led 4,096 or 4,097 units to the north-east of its own point alike (read as the map's
+        numbers too, the second came back 5,971 units off). With the repair of the places alone this test fails
+        (tests/aga_actors_test.c old_places)."""
+        out, places = self.run_places('oldplaces')
+        self.assertIn('old places passed', out)
+        self.assertEqual(len(places), 48)
+        for line in ('town places: old save: ref 363399 at -3900 40, wanted -3900 40',
+                     'town places: old save, Balmora: ref 500002 at 3620 2572, wanted 3620 2572',
+                     'town places: old save, Balmora, led away 1: ref 500001 at 3522 2127, wanted 3522 2127',
+                     'town places: old save, Balmora, led away 2: ref 500001 at 3523 2128, wanted 3523 2128',
+                     'town places: old save, Balmora, led away 3: ref 500001 at 5130 3092, wanted 5130 3092'):
+            self.assertIn(line, out.splitlines())
+        # what each load put right, in order: Seyda Neen 5, its second save none, Balmora none, the creature met only after
+        # it 1, Vivec 2, its one quarter 1 (the wild's 3 as their cell joins: no line of their own)
+        said = [int(line.split()[1]) for line in out.splitlines()
+                if line.startswith('actors: ') and line.endswith(", in a town map's own units, put right")]
+        self.assertEqual(said, [5, 1, 2, 1])
+        # "chim actors": after the old save, after its second save (no second correction), and at the end
+        counts = [int(line.split()[2]) for line in out.splitlines()
+                  if line.endswith("places of an earlier version's save put right (kept in a town map's own units)")]
+        self.assertEqual(counts, [5, 5, 11])
+
+    def test_a_town_map_centred_on_a_cell_has_an_origin_cell(self):
+        """OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): an earlier version kept the island's places on a map that has an
+        origin cell, and a town map's own numbers on one that has none. The engine gives a map an origin cell by its whole
+        frame (chim_chunks.c WindowFits); what is left to judge an old place by is the town's origin in the world's directory
+        (aw_actors.c CellCentred: a cell's centre on both axes). For the frame the builder makes of every town in
+        config/towns.json the two say the same. A town for which they do not fails here: its old places would be read the
+        wrong way."""
+        import json
+        import town_config
+        from chim.world import DEFAULT_SETTINGS
+        cell, grain = 2048, DEFAULT_SETTINGS['grain']
+        chunks = (SRC / 'chim/chim_chunks.c').read_text(encoding='latin-1')
+        self.assertIn("""	return f->grain > 0 && !(CHIM_CELL_UNITS % f->grain) && f->nx == f->ny && f->nx * f->grain > CHIM_CELL_UNITS &&
+		f->centre[0] == f->cx * 4.0f * CHIM_CELL_UNITS + 2.0f * CHIM_CELL_UNITS &&
+		f->centre[1] == f->cy * 4.0f * CHIM_CELL_UNITS + 2.0f * CHIM_CELL_UNITS;""", chunks)
+        has = {}
+        for row in town_config.load_registry()['towns']:
+            s = json.loads((ROOT / 'config' / row['config']).read_text(encoding='utf-8'))
+            (x0, y0), (x1, y1) = town_config.frame_ground_bounds(s)
+            fits = (cell % grain == 0 and x1 - x0 == y1 - y0 and x1 - x0 > cell
+                    and all(s['centre'][k] == s['source_cell'][k] * 4 * cell + 2 * cell for k in (0, 1)))
+            has[row['id']] = all((s['centre'][k] * s['scale'] - cell / 2) % cell == 0 for k in (0, 1))
+            self.assertEqual(has[row['id']], fits, row['id'])
+        self.assertEqual([has[k] for k in ('seyda', 'balmora', 'vivec_city', 'vivec_foreign')], [False, True, False, False])
+
+    def test_this_versions_places_are_never_read_as_an_earlier_saves(self):
+        """OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): what an earlier version stored on a town's map is put right at a load,
+        and the places this engine wrote must not be taken for it. Seyda Neen's 363396, moved by a script to -4190 310 of
+        the island, 14 units from its own point's numbers on the town's map, would come back 18,140 units off. Here it,
+        Balmora's resident 500001, lured from 10 20 to 5130 3092 of the town's map (10 20 of the island), and one alive at
+        the save without a row stay where they were through three saves and loads, 4,096 and 4,097 units from the own point
+        alike; an earlier save's creatures that nobody
+        has met wait beside them through two saves and are put right when they are met; a resident a script moved near the
+        island's zero and a creature a script made hold; and a save that an earlier engine loaded and wrote again in
+        between comes back with every place and facing as it was. What that engine wrote on a town's map in between, and an
+        old place whose mark it took off, stay as stored, counted, until "dbg oldplaces next" has one load judge them;
+        Balmora's without a mark stays even then (tests/aga_actors_test.c new_places). With every row of a save judged at
+        its load this test fails."""
+        import re
+        out, places = self.run_places('newplaces')
+        self.assertIn('new places passed', out)
+        self.assertIn('town places: new save: ref 500001 at 5130 3092, wanted 5130 3092', places)
+        self.assertIn('town places: 4097 units from its point: ref 500001 at 4107 20, wanted 4107 20', places)
+        # "dbg oldplaces" along the way: (put right, waiting for their actors, without a mark), and the request's own words
+        put = [int(line.split()[2]) for line in out.splitlines() if line.endswith("(kept in a town map's own units)")]
+        rows = re.findall(r"^chim actors: (\d+) places of an earlier version's save wait for their actors; (\d+) without a mark, "
+                          r'written by an earlier version after this one, stay as stored(.*)$', out, re.M)
+        self.assertEqual([(n, int(wait), int(bare)) for n, (wait, bare, _) in zip(put, rows)],
+                         [(0, 0, 0), (0, 2, 0), (2, 0, 0), (2, 1, 1), (3, 1, 3), (4, 0, 1), (4, 0, 1), (4, 1, 0), (5, 0, 0),
+                          (5, 0, 0)])
+        self.assertEqual([said for _, _, said in rows if said],
+                         ['; the next load judges those of its save too (dbg oldplaces cancel)'] * 2)
+        self.assertIn('Usage: dbg oldplaces [next / cancel]', out.splitlines())
+        # the request says what it can do wrong, once: at each of the two requests
+        self.assertEqual(out.count('chim actors: that can also move a creature a script has put somewhere: load a copy of '
+                                   'the save'), 2)
+
+    def test_the_mark_of_a_place_in_its_facing(self):
+        """OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79, aw_placemark.h): a moved actor's facing in the save says whose place it
+        is: 360 up to below 720 the island's, -360 up to below 0 an earlier save's still to be judged, 0 up to below 360
+        unsaid. At the edges of each band in the list's rows (359.99997 and 360 make 720 in a float: 719.99994 is written),
+        both ways, the same bytes from the second save on, and none for a room's place. A facing of 721, -721, no number or
+        infinite is refused with either mark as without one, and both marks at once are, the row left as it was. The
+        change entries' side: tests/test_save_changes.py."""
+        out = self.run_check('placemarks')
+        self.assertIn('place marks passed', out)
+        self.assertEqual(out.count('place mark: '), 20)
+        self.assertIn('place marks: 42 refused, 6 written', out.splitlines())
+
+    def test_places_hold_between_a_town_and_the_wild_beside_it(self):
+        """OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): a place on a town's map (Seyda Neen, Vivec: an origin that is no
+        cell's centre, and no window) went into the world change list in the town map's own units and was read as an
+        island place by the next map: around Seyda Neen 75 creatures were alive, on the frame beside it three, the others
+        let go at once as out of the window. The towns' real origins, one creature of that session with its real numbers
+        (reference 363395: -4429 555 of the town's map, -7245 -17365 on the island, -77 43 of the frame), a killed one, a
+        fighter, a calm one without a row, a follower and a script's creature (tests/aga_actors_test.c town_places): each
+        keeps its place on the island within a unit from the town into the wild and back, in the same town again, into
+        another town and back, through a save and a load; a room's place and a script's island place are read as they are.
+        The state print ("chim actors hash") works on a town's map and gives the same lines on both sides of the edge, and
+        "chim actors list" names the island's cell there. The engine before: this test fails (the check counts the wrong
+        places and aborts)."""
+        out, places = self.run_places('townplaces')
+        self.assertIn('town places passed', out)
+        self.assertGreaterEqual(len(places), 50)
+        self.assertIn('town places: town: ref 363395 at -4429 555, wanted -4429 555', places)
+        self.assertIn('town places: the list: ref 363395 at -7245 -17365, wanted -7245 -17365', places)
+        self.assertIn('town places: wild: ref 363395 at -77 43, wanted -77 43', places)
+
+        def hashed(label):
+            return [line[len('hash %s ' % label):] for line in out.splitlines() if line.startswith('hash %s ' % label)]
+        # the town's map and the frame: the same actors, places (a 32-unit grid of the island), states and number
+        self.assertEqual(hashed('town'), hashed('wild'))
+        self.assertIn('actor ref 363395 at -226 -543 -1 state 0 health -1', hashed('town'))
+        self.assertIn('actor ref 363397 at -219 -556 0 state 1 health 25', hashed('town'))
+        self.assertTrue(hashed('town')[-1].endswith('player cell -4 -9)'), hashed('town'))
+        self.assertIn('hash room: no player or no CHIM region frame', out.splitlines())
+        # the list: the island's cell on a town's map; outside where the map has no ground; a room as before
+        plain, ground = out.split('list with the ground\'s hook')
+        fish = 'ref 363395 cell -4 -9%s at -4429 555 -20'
+        self.assertIn(fish % '', plain)
+        self.assertIn(fish % ' (outside)', ground)
+        self.assertIn('ref 363397 cell -4 -9 at -4180 130 0 FIGHTING', ground)
+        self.assertIn('ref 700001 cell 0 0 (outside) at 1 2 3', out)
+        # the engine gives the town maps' origins to the actors
+        self.assertIn('aw_town_frame=AW_TownFrame;', (SRC / 'aw_debug.c').read_text(encoding='latin-1'))
+
     def test_an_arrival_reads_only_the_worldspawn_for_the_room_number(self):
         """CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the first frame after an arrival in a town map applies the change list to
         the map's own residents, two room-number lookups for every moved row, and each lookup read the whole map text

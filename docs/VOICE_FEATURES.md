@@ -1,6 +1,6 @@
 # Voices and sounds
 
-_Last updated with AmiWind v0.0.67-dev2 (19 November 2026)._
+_Last updated with AmiWind v0.0.79-dev3 (1 January 2027)._
 
 <!-- Generated whole by tools/voice_features.py render from docs/voice-features.json; do not edit by hand. -->
 
@@ -56,7 +56,7 @@ The v0.0.57 release image's voice table, read back: 2,673 NPCs (2,675 from v0.0.
 
 | Moment | State | Mapped | Proof | Bugs |
 | --- | --- | --- | --- | --- |
-| Swing swish, the armour piece struck, blocks, Health Damage, critical | `in-source` | aw_combat.c AW_CombatSwingSounds, OpenMW's set; on by default since v0.0.58 (dbg combat sounds turns it off); hooks: dbg sound swish, miss, armorhit, block, damage, critical (critical damage is a named sound since v0.0.59) | tests/test_combat.py; one blow's sounds no longer cut each other; tests/aga_glut_test.c (the swish through the sound event) | COMBAT-SOUNDS-RULE-OFF-58, AUDIO-LOCAL-SOUND-CUTS-58 |
+| Swing swish, the armour piece struck, blocks, Health Damage, critical | `in-source` | aw_combat.c AW_CombatSwingSounds, OpenMW's set; on by default since v0.0.58 (dbg combat sounds turns it off); hooks: dbg sound swish, miss, armorhit, block, damage, critical (critical damage is a named sound since v0.0.59) | tests/test_combat.py; one blow's sounds no longer cut each other; tests/aga_glut_test.c (the swish through the sound event) | [COMBAT-SOUNDS-RULE-OFF-58](bugs/COMBAT-SOUNDS-RULE-OFF-58.md), [AUDIO-LOCAL-SOUND-CUTS-58](bugs/AUDIO-LOCAL-SOUND-CUTS-58.md) |
 | Punches (Hand To Hand Hit 1 and 2) | `in-source` | with the combat set; hooks: dbg sound punch, punch2 | not yet heard in a build | [PUNCH-AUDIO-COVERAGE-29](bugs/PUNCH-AUDIO-COVERAGE-29.md) |
 | Knockdown and death from the animation's own sound keys | `in-source` | hooks dbg sound knockdown and dbg sound death (Body Fall small, medium or large); the combat layer plays Body Fall Medium when the knockdown or the death starts, not at the animation's key: the NPC layouts carry only the step keys, and adding the others re-keys every NPC model stage, so the key-timed call waits for the next NPC stage change | docs/COMBAT.md Sounds and Sound events; tests/aga_glut_test.c (the size picks the slot) | - |
 | Bow, crossbow and thrown: draw, shoot, projectile hit | `in-source` | hooks dbg sound bowdraw, bowshoot, crossbowdraw, crossbowshoot, throw (Weapon Swish), projectilehit (the struck actor's Health Damage), from the voice table's named sounds; ranged combat itself comes with v0.0.60, which calls these hooks | tests/aga_glut_test.c (every event resolves inside the table) | - |
@@ -67,13 +67,13 @@ The v0.0.57 release image's voice table, read back: 2,673 NPCs (2,675 from v0.0.
 | Moment | State | Mapped | Proof | Bugs |
 | --- | --- | --- | --- | --- |
 | The player's pain grunts and death line; the enemies' taunts | `in-source` | the player's Hit line by his race and sex (id1/npc-voice-player.txt, tools/greeting_lut.py player_voices) when hurt (30 %) and when killed; the enemies' Attack lines on the fight start and new swings; hooks: dbg sound pain (always the player's own line) and dbg sound taunt. An approximation: the original filters the Hit infos with the player himself as speaker (race and sex, and also his class, faction, rank and the infos' other conditions); the voice table bakes each NPC's filter into its audience at build time and carries no race or sex condition, so AmiWind borrows the lines of the faction-less NPC of that race and sex with the commonest Hit set. It differs where a Hit info is limited to a class, a faction the player joins, or a condition on the speaker that the borrowed NPC passes and the player would not (or the reverse) | tests/test_greeting_lut.py, tests/aga_glut_test.c (a Breton man speaks a Breton man's lines); not yet heard in a build | [COMBAT-VOICES-SILENT-33](bugs/COMBAT-VOICES-SILENT-33.md) |
-| The player's own footsteps | `in-source` | aw_glut.c by boots and water; off by default: dbg footsteps, Options > Audio, saved | tests/aga_glut_test.c step slots; tests/aga_audio_menu_test.c; not yet heard in a build | PLAYER-FOOTSTEPS-NONE-58 |
+| The player's own footsteps | `in-source` | aw_glut.c by boots and water; off by default: dbg footsteps, Options > Audio, saved | tests/aga_glut_test.c step slots; tests/aga_audio_menu_test.c; not yet heard in a build | [PLAYER-FOOTSTEPS-NONE-58](bugs/PLAYER-FOOTSTEPS-NONE-58.md) |
 
 ## Mixer
 
 | Moment | State | Mapped | Proof | Bugs |
 | --- | --- | --- | --- | --- |
-| More than 512 different sounds in one session | `in-source` | snd_dma.c S_FindName reuses a slot nothing holds (decided for the project, 31 October 2026: option (a), no bigger table). The measurement is the console line 'Sound table full (512 names, none free)', printed only when no slot can be freed; the voices-only catalogue (option (c)) is the next step only if a long Pi session ever shows that line | tests/aga_sfx_names_test.c (2,513 names) | AUDIO-SFX-NAME-TABLE-FULL-58 |
+| More than 512 different sounds in one session | `in-source` | snd_dma.c S_FindName reuses a slot nothing holds (decided for the project, 31 October 2026: option (a), no bigger table). The measurement is the console line 'Sound table full (512 names, none free)', printed only when no slot can be freed; the voices-only catalogue (option (c)) is the next step only if a long Pi session ever shows that line | tests/aga_sfx_names_test.c (2,513 names) | [AUDIO-SFX-NAME-TABLE-FULL-58](bugs/AUDIO-SFX-NAME-TABLE-FULL-58.md) |
 
 ## Out of scope
 

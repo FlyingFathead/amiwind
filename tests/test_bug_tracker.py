@@ -599,7 +599,8 @@ class BugTrackerTest(unittest.TestCase):
         long_text = ' '.join(['word%d' % i for i in range(80)])
         n = bug_register.STATUS_CELL_DONE
         self.assertEqual(bug_register.status_cell({'state': 'open', 'status': long_text}), long_text)
-        done = bug_register.status_cell({'state': 'fixed', 'status': long_text, 'report': 'bugs/X.md'})
+        done = bug_register.status_cell({'state': 'fixed', 'status': long_text, 'report': 'bugs/X.md'},
+                                        page='# X\n\n' + long_text + '\n')
         self.assertTrue(done.endswith('(more on its page)'), done)
         self.assertLessEqual(len(done.split(' ... ')[0]), n)
         self.assertTrue(long_text.startswith(done.split(' ... ')[0]))

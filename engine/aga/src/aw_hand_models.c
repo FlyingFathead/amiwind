@@ -217,6 +217,7 @@ static aw_block_clock_t block_clock;
 static model_t *block_arms,*block_item;
 static int block_loaded,block_index=-1,block_bad,block_visible,block_pose;
 static char block_id[64],block_path[64];
+static void block_weapon(const char *race,int female);
 static void block_reset(void) {
     block_loaded=block_bad=block_visible=0;block_index=-1;block_arms=block_item=NULL;
     block_id[0]=block_path[0]=0;memset(&block_clock,0,sizeof(block_clock));
@@ -282,6 +283,7 @@ int AW_HandBlockApply(void) {
     block_pose=AW_BlockPlayback(&block_data,&block_clock,guarding,left,dt);
     if(block_pose<0)return 0;
     cl.viewent.model=block_arms;cl.viewent.frame=block_pose;
+    block_weapon(race,female);
     AW_TorchUseHandAssets(0);block_visible=1;return 1;
 #else
     return 0;
@@ -395,7 +397,8 @@ static int hand_weapon(int index,int with_arms) {
     if(aw_hand_weapon_hidden && aw_hand_weapon_hidden())return 0;
     if(!aw_hand_weapon_item || !aw_hand_weapon_item(&weapon,path) || !memchr(path,0,sizeof(path)) ||
        (stance=AW_HandStance(weapon))<0 || !AW_HandItemPath(path))return 0;
-    /* PICKPROBE-HELD-MODEL-70: a lockpick or probe rides the arms from parts only (no baked arms or tags hold it) */
+    /* PICKPROBE-HELD-MODEL-70: a lockpick or probe rides the arms from parts, or the raised shield's (block_weapon);
+     * no baked stance arms hold it */
     tool=stance==AW_HAND_PICKPROBE_STANCE-1;
     if(tool && with_arms)return 0;
     if(!weapon_loaded){
@@ -464,6 +467,22 @@ static int weapon_parts;     /* the weapon rides the arms from parts (1) or the 
 /* ATTACK-TYPE-ANIMS-62: the stance's frame (0..27) the arms from parts were applied at: their table frame is a swing
  * group's during a slash or a thrust (aw_hand_swing_frame), so the baked tags' frame is taken from here */
 static int weapon_frame;
+/* BLOCK-HIDES-WEAPON-79 (v0.0.79): how far forward the arms the weapon rides are moved as a whole: 0, or the guard's */
+static float weapon_forward;
+/* BLOCK-HIDES-WEAPON-79 (v0.0.79): the weapon in the right hand while the shield guards. The guard's arms hold the right
+ * arm at the one-handed stance's first frame in that frame's view (tools/prepare_block_view.py BlockSkeleton: the block
+ * moves the left arm alone), the whole assembly AW_BLOCK_VIEW_FORWARD further forward; the weapon's baked tag of that
+ * frame, moved as far, is its place in that hand (the thrown weapon's and the lockpick's stances idle in the same pose).
+ * Before, the guard's arms took the view and nothing rode them: the weapon was gone until the shield came down. Only
+ * what one hand holds has a hand here; a two-handed weapon or a bow is not drawn. */
+static void block_weapon(const char *race,int female) {
+    int i=0;
+    weapon_visible=0;
+    while(i<appearance_count && (appearances[i].female!=female || strcmp(appearances[i].race,race)))i++;
+    if(i>=appearance_count || (aw_hand_light_down && aw_hand_light_down()) || !hand_weapon(i,0))return;
+    if(!AW_HandStanceOneHanded(weapon_stance) || weapon_data.stances<1){weapon_visible=0;return;}
+    weapon_base=block_arms;weapon_frame_base=block_pose;weapon_parts=0;weapon_forward=AW_BLOCK_VIEW_FORWARD;
+}
 /* PICKPROBE-HELD-MODEL-70 (dbg camera): what the right hand's item drew last (AW_HandWeaponDrawn) */
 static char drawn_path[64];
 static int drawn_stance=-1,drawn_bone;
@@ -473,7 +492,7 @@ const char *AW_HandWeaponDrawn(int *stance,int *on_bone) {
     return drawn_path;
 }
 int AW_HandWeaponItemApply(void) {
-    float origin[3],angles[3];int frame=weapon_parts?weapon_frame:cl.viewent.frame-weapon_frame_base,
+    float origin[3],angles[3],tag[6];int frame=weapon_parts?weapon_frame:cl.viewent.frame-weapon_frame_base,
                                     tool=weapon_stance==AW_HAND_PICKPROBE_STANCE-1,bone;
     drawn_path[0]=0;drawn_stance=-1;drawn_bone=0;
     if(!weapon_visible || !weapon_model || weapon_stance<0 || (!tool && weapon_stance>=weapon_data.stances) ||
@@ -481,13 +500,15 @@ int AW_HandWeaponItemApply(void) {
     /* FP-TORCH-HAND-REGRESSION-67: on the arms from parts the weapon takes the one held-item placement, their own Weapon
      * Bone (the baked tags of gfx/hand-weapons.aww agree with it within 0.05 units and 0.4 degrees on the v0.0.67-dev2
      * image, every stance and frame); the baked stance arms (aw_hand_parts 0) keep their baked tags. A lockpick or probe
-     * (PICKPROBE-HELD-MODEL-70) has no baked tags: on the bone or not drawn. */
+     * (PICKPROBE-HELD-MODEL-70) has no baked tags of its own: on the bone, or beside a raised shield on the one-handed
+     * stance's (block_weapon), else not drawn. */
     bone=weapon_parts && hand_item_on_bone(AW_HAND_RIGHT,NULL,origin,angles);
     if(!bone){
-        if(tool)return 0;
+        if(tool && !(weapon_forward>0))return 0;
         if(frame<0)frame=0;
         if(frame>=AW_HAND_WEAPON_FRAMES)frame=AW_HAND_WEAPON_FRAMES-1;
-        AW_BlockCompose(cl.viewent.origin,cl.viewent.angles,weapon_data.tag[weapon_stance][frame],origin,angles);
+        memcpy(tag,weapon_data.tag[tool?0:weapon_stance][frame],sizeof(tag));tag[0]+=weapon_forward;
+        AW_BlockCompose(cl.viewent.origin,cl.viewent.angles,tag,origin,angles);
     }
     snprintf(drawn_path,sizeof(drawn_path),"%s",weapon_path);drawn_bone=bone;
     drawn_stance=weapon_parts?weapon_frame_base/AW_HAND_WEAPON_FRAMES:weapon_stance+1;   /* the arms' stance applied */
@@ -577,7 +598,7 @@ int AW_HandModelsApply(void)
     const char *race="nord",*path;int female=0,index=-1,i,equipped,frames,view,lowered;
     model_t **wanted,*base=cl.viewent.model;
     aw_hand_held_light=hand_held_light;light_visible=0;
-    weapon_visible=0;weapon_base=NULL;weapon_frame_base=0;weapon_parts=0;
+    weapon_visible=0;weapon_base=NULL;weapon_frame_base=0;weapon_parts=0;weapon_forward=0;
     AW_TorchUseHandAssets(0);
     if(!appearance_count || !base)return 0;
     /* Do not replace an actual weapon or other custom viewmodel. */

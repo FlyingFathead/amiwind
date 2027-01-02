@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
 | Last checked | 10 October 2026, in v0.0.35-dev1, a report (time not recorded) |
-| Status reason | Fixed in v0.0.35; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.35; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | Image step: early payload preflight before the Seyda Neen region conversion (build_aga.py) |
@@ -107,6 +107,12 @@ build reuses every other stage.
 A payload check that runs before a step must be told what that step writes itself before the files are used,
 and a test runs the default plan through it. Resume the failed build with `--reuse-from` the failed run; its
 34 finished stages are reused.
+
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in v0.0.35 (7a844b2, 1ba746d): early preflight checks the planned Seyda files, the later one checks them written; tests/test_seyda_pending_preflight.py.
+<!-- END GENERATED ACCOUNT -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

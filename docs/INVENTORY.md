@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.76 (24 December 2026)._
+_Last updated with AmiWind v0.0.79 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -728,6 +728,14 @@ side names stand in a row under it, so the strip is that row higher; a container
 Take All and Close stay beside the names. Before, the buttons were 14 rows high,
 which inside the regular frame left the labels on the buttons' bottom edge.
 
+The second side name, Inventory, stands at one place behind a short name and right
+after a long one, always with room between the two (since v0.0.79). Before, it stood
+at that place whatever the name's length, so a longer one ran into it: the Mages'
+Guild Supply Chest, and nine more of the game's containers. When the two names then
+reach the buttons, they have the row under the buttons, as a body's do. A name too
+long even for that row ends in three dots; no name in the game is. A click on a name
+shows its side wherever it stands.
+
 | Key | In the strip |
 |---|---|
 | A / D, Left / Right | select the previous / next item (Page Up / Down: a row of cells) |
@@ -819,11 +827,11 @@ carried the strip still opens fast: its rows are named in one pass over the item
 instead of one file search per kind, so with 415 kinds carried a body's strip opens in
 82 ms (it took 10.3 s before) and in 65 ms again after Take All
 ([CONTAINER-STRIP-OPEN-MANY-KINDS-61](bugs/CONTAINER-STRIP-OPEN-MANY-KINDS-61.md)). Tests:
-`tests/aga_container_strip_test.c` (the rows and the buttons' row),
+`tests/aga_container_strip_test.c` (the rows, the buttons' row and the side names),
 `tests/aga_container_strip_open_test.c` (the real strip opened both ways; its stack
 and dispose parts, the buttons drawn where the layout puts them),
 `tests/aga_ui_clearance_test.c` (each button's label measured inside its frame),
-`tests/test_loot_window.py` (the count box over the strip, Dispose of Corpse),
+`tests/test_loot_window.py` (the count box over the strip, Dispose of Corpse, long names),
 the actors' `dispose` part of `tests/aga_actors_test.c` (dead and gone for good,
 through a save) and `tests/test_focus_box.py`; in game:
 `tests/sessions/container_strip_both_opens.txt` and the macros

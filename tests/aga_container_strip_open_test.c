@@ -77,8 +77,11 @@ int AW_ObjectTake(unsigned reference,int stolen){(void)reference;(void)stolen;as
 int AW_ObjectLockLevel(unsigned reference,int original){(void)reference;return original;}
 int ChimRoom_Has(unsigned reference){(void)reference;return 0;}
 void AW_UIPickupNotice(const char *name,double duration){(void)name;(void)duration;notices++;}
-static char subtitle[128];   /* the last line said under the view (a refusal) */
-void AW_UISubtitle(const char *speaker,const char *text,double duration){(void)speaker;(void)duration;snprintf(subtitle,sizeof(subtitle),"%s",text?text:"");}
+static char subtitle[128],subtitle_speaker[80];   /* the last line said under the view (a refusal), and who says it */
+void AW_UISubtitle(const char *speaker,const char *text,double duration){
+    (void)duration;snprintf(subtitle,sizeof(subtitle),"%s",text?text:"");
+    snprintf(subtitle_speaker,sizeof(subtitle_speaker),"%s",speaker?speaker:"");
+}
 void AW_CombatEquipmentChanged(void){}
 void IN_AWClearButtons(void){}
 int AW_UIColor(int r,int g,int b){return (r+g+b)&255;}
@@ -92,24 +95,26 @@ void AW_UIFill(int x,int y,int w,int h,int c){
 void AW_UISmallBegin(void){}
 void AW_UISmallEnd(void){}
 void AW_UIText(int x,int y,const char *s,int c){(void)x;(void)y;(void)s;(void)c;}
-/* LOOT-WINDOW-LAYOUT-60: where the Inventory side's name was drawn (the side names' row) */
-static int names_box[4];
+/* LOOT-WINDOW-LAYOUT-60: where the Inventory side's name was drawn (the side names' row), and the title beside it */
+static int names_box[4],title_box[4];static char title_text[80];
 void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){
     (void)c;
     if(s && !strcmp(s,"Inventory")){names_box[0]=x;names_box[1]=y;names_box[2]=w;names_box[3]=h;}
+    else if(s){title_box[0]=x;title_box[1]=y;title_box[2]=w;title_box[3]=h;snprintf(title_text,sizeof(title_text),"%s",s);}
 }
-/* about the game's small font (book12: "Inventory" 46 pixels, "Take All" 39, "Dispose of Corpse" 84) */
-int AW_UIWidth(const char *s){return (int)strlen(s)*5;}
+/* about the game's small font (book12: "Inventory" 46 pixels, "Take All" 39, "Dispose of Corpse" 84; its widest letter,
+ * the capital W, 11) */
+int AW_UIWidth(const char *s){int w=0;for(;*s;s++)w+=*s=='W'?11:5;return w;}
 /* LOOT-WINDOW-LAYOUT-60: the name, properties and key lines in the console font; every character drawn inside the
  * screen (and the strip's frame), none past it */
-static int console_chars,console_red;
+static int console_chars,console_red,console_w=8,console_h=8;
 /* CORPSE-DISPOSE-MISSING-65: the key line's characters read back (CAPTURE_Y, from CAPTURE_LEFT) and how far right the
  * name and properties rows (TEXT_ROW) reach */
 static int capture_y=-1,capture_left,text_row[2]={-1,-1},right_of_text;static char captured[64];
-int AW_ConsoleCharWidth(void){return 8;}
-int AW_ConsoleCharHeight(void){return 8;}
+int AW_ConsoleCharWidth(void){return console_w;}
+int AW_ConsoleCharHeight(void){return console_h;}
 void AW_ConsoleCharacter(int x,int y,int c){
-    assert(x>=0 && x+8<=(int)vid.width && y>=0 && y+8<=(int)vid.height-4);console_chars++;
+    assert(x>=0 && x+console_w<=(int)vid.width && y>=0 && y+console_h<=(int)vid.height-4);console_chars++;
     if(y==capture_y && (x-capture_left)/8>=0 && (x-capture_left)/8<(int)sizeof(captured)-1)captured[(x-capture_left)/8]=(char)c;
     if((y==text_row[0] || y==text_row[1]) && x+8>right_of_text)right_of_text=x+8;
 }
@@ -175,8 +180,10 @@ int AW_WorldUICountBoxOverDraw(void){if(!box.open)return 0;box.draws++;return 1;
 void AW_WorldUICountBoxOverClose(void){box.open=0;}
 static void box_ok(int count){void (*ok)(int count)=box.ok;assert(box.open);box.open=0;ok(count);}
 /* DIALOGUE-COMPANION-SHARE-MISSING-68: the share's load bar, its small numbers and its closing question's lines */
-static int bars,question_lines;
-void AW_UIBar(int x,int y,int w,int h,int color,float fraction){(void)x;(void)y;(void)w;(void)h;assert(color==1 && fraction>=0);bars++;}
+static int bars,question_lines,bar_box[4];
+void AW_UIBar(int x,int y,int w,int h,int color,float fraction){
+    bar_box[0]=x;bar_box[1]=y;bar_box[2]=w;bar_box[3]=h;assert(color==1 && fraction>=0);bars++;
+}
 void AW_SmallStringColor(int x,int y,int w,const char *s,int c){(void)x;(void)y;(void)w;(void)s;(void)c;}
 int AW_UIHeight(void){return 8;}
 const char *AW_UILine(const char *s,int w,char *out,int size){
@@ -684,6 +691,16 @@ static void dispose_body(void){
     AW_StateReset();body_fill();body_refuses=1;body_open_now();subtitle[0]=0;
     assert(aw_cstrip_key('x') && !AW_CStripActive() && dispose_calls==1 && !body_gone && !strcmp(subtitle,FAIL_WORD));
     assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==25);
+    /* LOOT-WINDOW-LAYOUT-60: that refusal is said by the whole name of the body, kept past the window's close, as long
+     * as the window holds one (63 letters); it was cut after 39 */
+    {static const int letters[]={11,39,40,46,63};char name[64];int i;
+     for(i=0;i<(int)(sizeof(letters)/sizeof(letters[0]));i++){
+        memset(name,'n',sizeof(name));name[0]='N';name[letters[i]]=0;
+        AW_StateReset();body_fill();body_refuses=1;level();screen();
+        assert(aw_body_open(BODY,name) && AW_CStripActive());subtitle[0]=subtitle_speaker[0]=0;
+        assert(aw_cstrip_key('x') && !AW_CStripActive() && dispose_calls==1 && !strcmp(subtitle,FAIL_WORD));
+        assert(!strcmp(subtitle_speaker,name));
+     }}
     /* a take the player cannot carry: the window and the body stay, nothing disposed of */
     AW_StateReset();body_fill();body_full=1;body_open_now();
     assert(aw_cstrip_key('x') && AW_CStripActive() && !dispose_calls && !body_gone && body_things[2].have==3);
@@ -760,6 +777,83 @@ static void screen_part(void){
     AW_LedgerClear(&aw_ledger);
 }
 #endif
+/* LOOT-WINDOW-LAYOUT-60: the title and the second side's name on the real strip, for a container (Take All and Close), a
+ * body (Dispose of Corpse too) and a share (the load bar and Close), on 320 x 200 and 320 x 256 in both console fonts: the
+ * longest names of the game's containers and people, short ones, and names of 1 to 48 of the widest letter. Neither
+ * name over the other, a button or the bar; the title whole, or its first letters and "..." only when the whole name would
+ * not fit on a row of its own; a click anywhere on a name shows its side; a short name's second name where it always
+ * was. Before, the second name stood at a fixed place, and a longer name ran into it (Mages' Guild Supply Chest). */
+static void apart(const int a[4],const int b[4],int room){
+    assert(a[0]+a[2]+room<=b[0] || b[0]+b[2]+room<=a[0] || a[1]+a[3]+room<=b[1] || b[1]+b[3]+room<=a[1]);
+}
+static void name_clicks(const int box_now[4],int side){
+    int i,x[3],y[2];
+    x[0]=box_now[0];x[1]=box_now[0]+box_now[2]/2;x[2]=box_now[0]+box_now[2]-1;y[0]=box_now[1];y[1]=box_now[1]+box_now[3]-1;
+    for(i=0;i<6;i++){
+        assert(aw_cstrip_key(side==AW_CSTRIP_CONTAINER?'2':'1') && AW_CStripList()->side!=side);
+        pointer_to(x[i%3],y[i/3]);assert(aw_cstrip_key(K_MOUSE1) && AW_CStripActive() && AW_CStripList()->side==side);
+    }
+}
+static void named(const char *name,int kind){
+    int width=(int)vid.width,w=AW_UIWidth(name),room=width-8-12-8-AW_UIWidth("Inventory"),b,n;
+    level();
+    if(kind==0)assert(aw_container_open(CHEST,name,0));
+    else if(kind==1)assert(aw_body_open(BODY,name));
+    else assert(AW_CStripShareOpen(CALVUS,name));
+    assert(AW_CStripActive());
+    drawn_count=bars=0;memset(names_box,0,sizeof(names_box));memset(title_box,0,sizeof(title_box));title_text[0]=0;
+    aw_cstrip_draw();
+    assert(drawn_count==(kind==1?3:kind==0?2:1) && bars==(kind==2));
+    /* the title: whole when it fits on a row of its own, else its first letters and "...", none that would fit left out */
+    n=(int)strlen(title_text);
+    if(w<=room)assert(!strcmp(title_text,name));
+    else{
+        assert(n>3 && !strcmp(title_text+n-3,"...") && !memcmp(title_text,name,(size_t)n-3) && AW_UIWidth(title_text)<=room);
+        assert(AW_UIWidth(title_text)+AW_UIWidth("W")>room);
+    }
+    assert(title_box[2]==AW_UIWidth(title_text) && names_box[2]==AW_UIWidth("Inventory"));
+    assert(title_box[1]==names_box[1] && title_box[3]==names_box[3]);
+    /* clear of each other, the second behind the first, both inside the frame; clear of every button and the bar */
+    assert(title_box[0]==12 && title_box[0]+title_box[2]+8<=names_box[0] && names_box[0]+names_box[2]<=width-8);
+    if(w<=116)assert(names_box[0]==12+AW_CSTRIP_INVENTORY_X);
+    for(b=0;b<drawn_count;b++){apart(title_box,drawn[b].r,AW_CSTRIP_GAP);apart(names_box,drawn[b].r,AW_CSTRIP_GAP);}
+    if(kind==2){apart(title_box,bar_box,AW_CSTRIP_GAP);apart(names_box,bar_box,AW_CSTRIP_GAP);}
+    name_clicks(title_box,AW_CSTRIP_CONTAINER);name_clicks(names_box,AW_CSTRIP_INVENTORY);
+#ifdef AGA_SCREEN_PART
+    {   /* the screen report's two targets: each holds its name as drawn, side by side, so a click in either is its side */
+        const aw_screen_target_t *one,*two;
+        report_make();one=report_target("side:container");two=report_target("side:inventory");assert(one && two);
+        assert(one->rect[0]==title_box[0] && one->rect[0]+one->rect[2]>=title_box[0]+title_box[2]);
+        assert(two->rect[0]==one->rect[0]+one->rect[2] && two->rect[0]<=names_box[0]);
+        assert(two->rect[0]+two->rect[2]==names_box[0]+names_box[2] && one->rect[1]==names_box[1] && two->rect[3]==names_box[3]);
+    }
+#endif
+    pointer_to(160,160);assert(aw_cstrip_key(K_ESCAPE) && !AW_CStripActive());
+}
+static void names(void){
+    static const char *const real[]={"Basket","Chest","Dead Trader","Corpse of a fallen warrior","Antonius Nuncius' Closet",
+        "Mages' Guild Supply Chest","Divayth's Chest of Drawers","Chest of Books for General Sale",
+        "Fighters' Guild Equipment Chest","Ghost of Ulfgar the Unending","Morning-Star-Steals-Away-Clouds"};
+    static const int screens[2][2]={{320,200},{320,256}},fonts[2][2]={{8,8},{4,6}};
+    char wide[49];int s,f,kind,i;
+    AW_LedgerClear(&aw_ledger);AW_StateReset();tables();body_fill();
+    fake_gold=250;fake_quills=0;fake_profit=0;fake_has_profit=1;fake_here=1;
+    for(s=0;s<2;s++)for(f=0;f<2;f++)for(kind=0;kind<3;kind++){
+        vid.width=r_refdef.vrect.width=screens[s][0];vid.height=r_refdef.vrect.height=screens[s][1];
+        console_w=fonts[f][0];console_h=fonts[f][1];
+        memset(&aw_cstrip_share,0,sizeof(aw_cstrip_share));
+        if(kind==1){
+            aw_cstrip_share.items=body_items;aw_cstrip_share.move=body_move;
+            aw_cstrip_share.disposable=body_disposable;aw_cstrip_share.dispose=body_dispose;
+        }else if(kind==2){
+            aw_cstrip_share.items=fake_items;aw_cstrip_share.move=fake_move;aw_cstrip_share.profit=fake_profit_of;
+            aw_cstrip_share.load=fake_load;aw_cstrip_share.here=fake_here_of;
+        }
+        for(i=0;i<(int)(sizeof(real)/sizeof(real[0]));i++)named(real[i],kind);
+        for(i=1;i<=48;i++){memset(wide,'W',(size_t)i);wide[i]=0;named(wide,kind);}
+    }
+    console_w=console_h=8;screen();memset(&aw_cstrip_share,0,sizeof(aw_cstrip_share));AW_LedgerClear(&aw_ledger);
+}
 int main(int argc,char **argv){
     aw_ledger_on=1;
     AW_CStripInit();
@@ -767,6 +861,7 @@ int main(int argc,char **argv){
     if(argc>1){
         if(!strcmp(argv[1],"stack"))stacks();
         else if(!strcmp(argv[1],"dispose"))dispose_body();
+        else if(!strcmp(argv[1],"names"))names();
 #ifdef AGA_SCREEN_PART
         else if(!strcmp(argv[1],"screen"))screen_part();
 #endif
@@ -781,6 +876,7 @@ int main(int argc,char **argv){
     many_kinds();
     stacks();
     dispose_body();
+    names();
     /* TAKEN-LIGHT-OUTDOOR-EFFECTS-UNLINKED-61: the 'F' effect links name the frame map file's stem with the builder's
      * hash (tools/prepare_area_tables.py name_hash: 0x60c9ec7e for "vivec_city-chim"); the town's server name
      * ("vivec_city", 0x9ae85e08) is another map and must not match */

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
 | Last checked | 8 October 2026, in v0.0.31, a report (time not recorded) |
-| Status reason | Fixed in v0.0.32; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.32; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | Harvest preparation chain (Seyda Neen, intro docks maps) |
@@ -90,6 +90,12 @@ BUILD-SEYDA-REGEN-30 exception, after the image passes):
 
 Harvest becomes a builder step that rebuilds its catalogues from the maps it ships with, with
 the geometry gate in the image step.
+
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in v0.0.32 (0331f76): the image step runs the harvest geometry gate on every final map and stops on failure; passed on all 388 dev1 candidates.
+<!-- END GENERATED ACCOUNT -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

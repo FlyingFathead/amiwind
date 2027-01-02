@@ -618,6 +618,7 @@ static void every_entry_translates(void){
         !strcmp(bar1+1,"give dbgtorch") || !strcmp(bar1+1,"give debugtorch"))?" give debugtorch":
        !strcmp(bar1+1,"door roulette")?" roulette":!strcmp(bar1+1,"doorlocks")?" locks":
        !strcmp(bar1+1,"date")?" date":
+       !strcmp(bar1+1,"oldplaces")?" actors oldplaces":   /* OUTDOOR-CREATURES-REGRESSION-66: the saves' outdoor places */
        !strcmp(bar1+1,"creatures")?" actors creatures":!strcmp(bar1+1,"mwscript")?" about":
        !strcmp(bar1+1,"mwscript stats")?" stats":!strcmp(bar1+1,"mwscript result")?" result":
        !strcmp(bar1+1,"mwscript global")?" global":   /* the compiled scripts' command's global word, its own row */

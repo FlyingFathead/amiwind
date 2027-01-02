@@ -1535,6 +1535,19 @@
    "by": "developer",
    "evidence": {},
    "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "mournhold-land",
+   "version": "v0.0.79",
+   "at": "2027-01-01 14:08 UTC",
+   "by": "build-check",
+   "from": "plays",
+   "to": "seen",
+   "kind": "regression",
+   "evidence": {
+    "entry": "MOURNHOLD-PLATFORM-INVISIBLE-WALL-79"
+   },
+   "why": "An open fault found in play holds it back."
   }
  ],
  "works": [
@@ -1557,12 +1570,12 @@
    "title": "Tribunal, Mournhold",
    "text": "Its city districts ({mournhold-land.ready} of {mournhold-land.total} cells) and {mournhold-rooms.ready} of its {mournhold-rooms.total} rooms are in the game, reached from Ebonheart as in the original and walked from the palace to the Plaza, together with Tribunal's additions to Vvardenfell.",
    "rows": {
-    "mournhold-land": "plays",
+    "mournhold-land": "seen",
     "mournhold-rooms": "plays",
     "expansions": "built"
    },
-   "version": "v0.0.73-dev3",
-   "at": "2026-12-10 21:34 UTC"
+   "version": "v0.0.79",
+   "at": "2027-01-01 14:08 UTC"
   },
   {
    "key": "bloodmoon",

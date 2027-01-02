@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The README logo and the name-only logo are the current project media."""
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -9,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOGO = 'resources/media/AmiWind_logo.png'
 NAME = 'resources/media/AmiWind_logo_name_only.png'
 WORDMARK = 'resources/media/AmiWind_wordmark.png'
+COVER = 'resources/media/AmiWind_cover.png'
 REMOVED = ('AmiWind_logo_clear_background.png',)
 
 
@@ -29,6 +31,19 @@ class ProjectLogoTests(unittest.TestCase):
     def test_readme_shows_the_project_logo(self):
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
         self.assertIn(f'<img src="{LOGO}"', readme.splitlines()[1])
+
+    def test_cover_is_stored_as_supplied_without_metadata(self):
+        self.assertEqual(png_header(ROOT / COVER), (1049, 1500, 8, 2))
+        data, at, kinds = (ROOT / COVER).read_bytes(), 8, set()
+        while at < len(data):                       # the picture alone: no profile, text or date beside the pixels
+            size, kind = struct.unpack('>I4s', data[at:at + 8])
+            kinds.add(kind)
+            at += 12 + size
+        self.assertEqual((at, kinds), (len(data), {b'IHDR', b'IDAT', b'IEND'}))
+        page = (ROOT / 'docs' / 'MEDIA_ASSETS.md').read_text(encoding='utf-8')
+        self.assertIn(hashlib.sha256(data).hexdigest(), page)
+        self.assertIn(f'<img src="../{COVER}"', page)
+        self.assertIn(COVER, json.loads((ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8')))
 
     def test_logo_files_are_rgba_pngs(self):
         self.assertEqual(png_header(ROOT / LOGO), (2172, 724, 8, 6))

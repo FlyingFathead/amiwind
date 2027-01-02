@@ -3,6 +3,12 @@
  "about": "Every 4000 / 4096 / 4095 in the engine and the builder's frame checks, classified against the coordinate range (CHIM-FRAME-COORD-RANGE-33, engine/aga/src/aw_coord.h): bound = follows the coordinate bound (AW_COORD_BOUND; tools/coord_range.py in the builder: wide by default since v0.0.36, narrow with --coord-range narrow); kept = about positions or distances but deliberately unchanged (why in note); unrelated = not a position. tests/test_coord_range_audit.py fails on any new occurrence that is not listed.",
  "entries": [
   {
+   "file": "engine/aga/src/aw_actors.c",
+   "contains": "#define OLD_PLACE_NEAR",
+   "class": "kept",
+   "note": "how near its own placement an actor of an earlier version's save must stand for a reading of its stored place to be possible (OUTDOOR-CREATURES-REGRESSION-66): two exterior cells of 2,048 units, a distance on the island, not the bound of a map's coordinates"
+  },
+  {
    "file": "engine/aga/src/aw_blockfile.c",
    "contains": "most=aw_loading_music?4096:65536;",
    "class": "unrelated",

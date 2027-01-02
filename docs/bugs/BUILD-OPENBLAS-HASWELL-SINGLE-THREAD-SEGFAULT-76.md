@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.76-dev1 |
+| Status | Unknown (stale), since 2 January 2027, in v0.0.79 |
 | Last checked | 22 December 2026 15:17 UTC, in v0.0.76-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.76-dev1. |
+| Status reason | Not seen or checked since v0.0.76-dev1 (3 releases); the last look: a sighting, 22 December 2026. |
 | Filed | By a worker, on 22 December 2026 at 14:44 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | builder: every build stage's process environment (the pinned OpenBLAS kernel with one thread per worker) |
@@ -63,7 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: FPU and CPU behaviour (68040/68060) (`fpu-cpu`). Results must not depend on the FPU; unimplemented instructions trap on a real 68040 without a support library. See [families](README.md#families).
 
-- COMBAT-PLAYGROUND-JIT-FREEZE-54 (no report page): The combat playground freezes about 4 s into the fight of a group of four with the JIT on
+- [COMBAT-PLAYGROUND-JIT-FREEZE-54](COMBAT-PLAYGROUND-JIT-FREEZE-54.md): The combat playground freezes about 4 s into the fight of a group of four with the JIT on
 - [DAGOTH-CHAMBER-JIT-FAULT-53](DAGOTH-CHAMBER-JIT-FAULT-53.md): Loading Akulakhan's Chamber freezes with the JIT on and loads fine with the JIT off
 - [ENGINE-060-FSCC-41](ENGINE-060-FSCC-41.md): The engine has 263 fscc instructions (float comparisons as true/false), which the 68060 traps to its support library
 - [ENGINE-060-MUL64-41](ENGINE-060-MUL64-41.md): The 68040 engine has 151 64-bit MULS.L/MULU.L instructions (divisions by constants), which the 68060 traps to its support library

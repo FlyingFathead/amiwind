@@ -13,6 +13,7 @@
 #include "aw_tryalloc.h"
 #include "aw_state.h"
 #include "aw_ledger.h"
+#include "aw_placemark.h"	/* the fact of the places' marks: not the game's state */
 #include "aw_jhist.h"
 #include "aw_actorstate.h"
 #include "aw_effects.h"
@@ -229,7 +230,7 @@ static void check_take(aw_savecheck_t *c,const char *what,int print)
     snprintf(text,sizeof(text),"%d quest stages, %d entries, %d dated, %d script quest indices",n,aw_state.journal_count,
              aw_jhist.count,l->value_count[AW_LEDGER_QUESTS]);
     check_line(print,AW_SAVECHECK_JOURNAL,h,text);
-    /* globals: the clock's own left out (it moves on by itself) */
+    /* globals: the clock's own left out (it moves on by itself), and the fact the first save adds (aw_placemark.h) */
     n=aw_state.count[AW_GLOBAL]<AW_STATE_VALUES?aw_state.count[AW_GLOBAL]:AW_STATE_VALUES;
     for(sum=0,i=0;i<n;i++)if(strncmp(aw_state.values[AW_GLOBAL][i].id,"amiwind:clock:",14))
         sum+=AW_SaveCheckInt(AW_SaveCheckText(S,aw_state.values[AW_GLOBAL][i].id),aw_state.values[AW_GLOBAL][i].value);
@@ -237,14 +238,14 @@ static void check_take(aw_savecheck_t *c,const char *what,int print)
     h=AW_SaveCheckInt(h,(long)values_sum(l->value[AW_LEDGER_GLOBALS],l->value_count[AW_LEDGER_GLOBALS],1));
     h=AW_SaveCheckInt(h,(long)values_sum(l->value[AW_LEDGER_TOPICS],l->value_count[AW_LEDGER_TOPICS],0));
     h=AW_SaveCheckInt(h,(long)values_sum(l->value[AW_LEDGER_DISPOSITIONS],l->value_count[AW_LEDGER_DISPOSITIONS],0));
-    for(sum=0,i=0;i<l->fact_count;i++)if(strncmp(l->fact[i].id,"amiwind:clock:",14))
+    for(sum=0,i=0;i<l->fact_count;i++)if(strncmp(l->fact[i].id,"amiwind:clock:",14) && strcmp(l->fact[i].id,AW_PLACES_FACT))
         sum+=AW_SaveCheckInt(AW_SaveCheckText(S,l->fact[i].id),l->fact[i].value);
     h=AW_SaveCheckInt(h,(long)sum);
     for(sum=0,i=0;i<l->rank_count;i++)sum+=AW_SaveCheckInt(AW_SaveCheckInt(S,(long)l->rank[i].key),l->rank[i].rank);
     h=AW_SaveCheckInt(h,(long)sum);
     c->hash[AW_SAVECHECK_GLOBALS]=h;
     snprintf(text,sizeof(text),"%d named, %d script globals, %d facts, %d topics, %d dispositions, %d ranks",n,
-             l->value_count[AW_LEDGER_GLOBALS],l->fact_count,l->value_count[AW_LEDGER_TOPICS],
+             l->value_count[AW_LEDGER_GLOBALS],l->fact_count-AW_LedgerFact(l,AW_PLACES_FACT,NULL),l->value_count[AW_LEDGER_TOPICS],
              l->value_count[AW_LEDGER_DISPOSITIONS],l->rank_count);
     check_line(print,AW_SAVECHECK_GLOBALS,h,text);
     /* objects: the world change list's rows and what belongs to them (any order) */
@@ -583,7 +584,7 @@ static LIST_APART void check_list(const char *label,unsigned long parts)
         AW_MwhostCheckList(1,list_script,(void *)"globals");   /* the scripts' globals, live */
         AW_MwhostCheckList(3,list_script,(void *)"globals");   /* the known topics, live */
         for(i=0;i<l->fact_count;i++){
-            if(!strncmp(l->fact[i].id,"amiwind:clock:",14))continue;
+            if(!strncmp(l->fact[i].id,"amiwind:clock:",14) || !strcmp(l->fact[i].id,AW_PLACES_FACT))continue;
             snprintf(key,sizeof(key),"fact:%.100s",l->fact[i].id);snprintf(f,sizeof(f),"v=%ld",(long)l->fact[i].value);
             list_put("globals",key,f);
         }

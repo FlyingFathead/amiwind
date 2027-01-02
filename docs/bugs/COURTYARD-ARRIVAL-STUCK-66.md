@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026 16:52 UTC, in v0.0.69, a report |
-| Status reason | Not seen or checked since v0.0.69 (9 releases); the last look: a sighting, 28 November 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.69 (10 releases); the last look: a sighting, 28 November 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen, the census courtyard (maps/sncourt-chim.chim), the arrival from door 119665 |
@@ -62,9 +62,9 @@ Family: Object placement and in-game geometry (`placement-geometry`). Placed obj
 
 - [ARK-PUZZLE-BOX-NO-FOCUS-74](ARK-PUZZLE-BOX-NO-FOCUS-74.md): The Dwemer puzzle box on a Dwemer bookshelf in Arkngthand cannot be focused: the line to it meets the shelf before it, although the box shows on the shelf's open lower board
 - [AW-20260928-03](AW-20260928-03.md): Silt Strider landing geometry
-- AW-20260928-04 (no report page): Invisible barriers across plank
+- [AW-20260928-04](AW-20260928-04.md): Invisible barriers across plank
 - [AW-20260928-06](AW-20260928-06.md): Player can leave pier and become stranded
-- AW-20260928-11 (no report page): Census missing floor and wall / falling into void
+- [AW-20260928-11](AW-20260928-11.md): Census missing floor and wall / falling into void
 - [AW-20260928-20](AW-20260928-20.md): Census clipped outside room near captain wing
 - [BALMORA-FLAMES-IN-SKY-51](BALMORA-FLAMES-IN-SKY-51.md): Four fire sprites in Balmora with no fire under them: two float in the air, two stand on the ground
 - [BC-TREE-74609-FLOATING-67](BC-TREE-74609-FLOATING-67.md): A Bitter Coast tree near cell -2,-8 is drawn above the ground while its collision reaches the ground
@@ -86,7 +86,7 @@ Family: Object placement and in-game geometry (`placement-geometry`). Placed obj
 - [ROOM-EMPTY-PERSON-STANDS-HIGH-67](ROOM-EMPTY-PERSON-STANDS-HIGH-67.md): A person in a room without scenery stays at his placed height, about 80 units above the floor
 - [ROOM-GROUND-STEEP-ICE-66](ROOM-GROUND-STEEP-ICE-66.md): With Bloodmoon selected, the image stage stopped on one Hound of Hircine in the Mortrag Glacier Inner Ring: its feet stand on a steep part of the converted ice floor
 - [ROOM-SHIFT-ACTOR-ANCHOR-72](ROOM-SHIFT-ACTOR-ANCHOR-72.md): In 267 rooms the placed items, the item aim and script positions are offset by the height a scripted actor or effect was moved to, and in Vivec, Redoran Temple Shrine by 4096 units
-- SHACK-VISIBILITY-29 (no report page): Indrele Rathryon shack front walls missing
+- [SHACK-VISIBILITY-29](SHACK-VISIBILITY-29.md): Indrele Rathryon shack front walls missing
 - [SOL-SEA-INVISIBLE-BLOCKER-68](SOL-SEA-INVISIBLE-BLOCKER-68.md): An object in Solstheim's eastern waters is not drawn but still stops a player walking on the water
 - [VIVEC-CITY-FRAME-EDGE-WALLS-69](VIVEC-CITY-FRAME-EDGE-WALLS-69.md): The Vivec city map is closed by invisible walls at its edge, so a player who arrives in Vivec or Ebonheart by travel cannot leave the city on foot, swimming or levitating
 - [VODUNIUS-HOUSE-HOLES-23](VODUNIUS-HOUSE-HOLES-23.md): Visibility holes in Vodunius Nuccius' house in Seyda Neen

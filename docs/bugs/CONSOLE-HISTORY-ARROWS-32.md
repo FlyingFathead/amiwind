@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 10 November 2026, in v0.0.64-dev3 |
 | Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
-| Status reason | Fixed in v0.0.63; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.63; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.64-dev3; the maintainer's approval not recorded; fixed |
 | Reopened | &bull; 7 November 2026, time not recorded, version v0.0.61 |
@@ -196,17 +196,23 @@ qualifiers through `Key_Event` into the console history, with the default
 with qualifier 32768. `tests/test_fsuae_keyboard_ports.py` keeps
 `joystick_port_1 = none` in every shipped FS-UAE configuration.
 
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in v0.0.63. Seen working in play in the v0.0.63 release check (round two, FS-UAE at 32 MB Fast, the released image): Up and Down recall the typed commands and run them again.
+<!-- END GENERATED ACCOUNT -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
 
 Family: Console, keyboard and mouse input (`console-input`). The console line editor, qualifier keys and the emulator key path. See [families](README.md#families).
 
-- AW25-04 (no report page): M/N switched to the desktop, including while typing in the console
+- [AW25-04](AW25-04.md): M/N switched to the desktop, including while typing in the console
 - [AW25-05](AW25-05.md): Console typed only uppercase letters and shifted digits
 - [CONSOLE-ADDITEM-ACTOR-UNLISTED-ITEM-74](CONSOLE-ADDITEM-ACTOR-UNLISTED-ITEM-74.md): The console's AddItem on a person refuses an item that no actor carries and no script names
 - [CONSOLE-ARGS-CAP-ROUTE-77](CONSOLE-ARGS-CAP-ROUTE-77.md): A long debug console line, such as a walked route with ten points, is refused with "Too many arguments: use debughelp" and nothing runs
-- CONSOLE-CAPS-29 (no report page): FS-UAE F10 Caps Lock appears stuck
+- [CONSOLE-CAPS-29](CONSOLE-CAPS-29.md): FS-UAE F10 Caps Lock appears stuck
 - [CONSOLE-HISTORY-EMPTY-32](CONSOLE-HISTORY-EMPTY-32.md): Console Up past the oldest command shows an empty line and stays there
 - [CONSOLE-PAGER-KEYS-TERMINAL-73](CONSOLE-PAGER-KEYS-TERMINAL-73.md): In the default console mode the help window does not scroll and a paged listing ignores Enter and q (q is typed into the input line)
 - [CONSOLE-QUEST-READS-MISSING-64](CONSOLE-QUEST-READS-MISSING-64.md): The console does not take the original journal and faction commands, so quest endings and expulsion cannot be read back

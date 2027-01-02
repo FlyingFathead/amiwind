@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.79-dev3._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.79._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -164,6 +164,7 @@ Each kind is set where its command takes effect:
 | `dbg npcaim` | - | [on / off / true / false / 1 / 0 / status]; alone: the setting now. dbg interact at a person: on (default): 0.75 of the height above the feet, then 0.83, 0.90, 0.70 of it while the use key's focus is another's; off: 0.75 alone; a creature: the middle of its body; a run keeps the setting it started with; not saved (cost: none) |
 | `dbg npcattack` | - | <ID / REF> [take ITEM ... / noloot] [limit S]: the nearest fought with the player's keys: weapon readied (dbg ready; none: the best carried equipped), aimed as dbg aim actor, run at if it shoots, a swing only with the crosshair on it; then its body searched (Take All or ITEMs); trace lines; OK, or FAILED and why (cost when on: one pass a frame) |
 | `dbg npcloot` | - | <ID / REF> [ITEM / count N ITEM ...] [dispose]: a dead one's body here, searched as the player does (walked to, the use key only with its focus on it, its window's keys: Take All, stacks, the count box); dispose: then Dispose of Corpse (X); OK, or FAILED after a line saying why and where (cost when on: one pass a frame) |
+| `dbg oldplaces` | - | [next / cancel; no argument: the counts] an earlier version's outdoor places in a save: put right, still waiting, or written after this version (left as stored); next: the next load, once, judges these too, and can also move a creature a script put somewhere (Seyda Neen, Vivec): only on a copy (docs/SAVEGAME_PLAN.md) |
 | `dbg opening dock` | - | [fixed / direct; no argument: the opening's state] the dock guard's walk in the opening (default fixed: along the middle of the pier to his place beside the census office door, then he faces you; direct: the earlier walk, to compare; not saved); no argument prints the opening's state, the guards' places and facing, the walk and its checks |
 | `dbg plantpick` | - | [1 or 0; no argument: query] plant and mushroom picking (default 1, saved; also Options > Prefs): 1 AmiWind, one press picks a plant, egg sack, kollop or ore rock, the pick sound, no window; 0 Original, its container window; stashes keep their window in both; small mushrooms and bracket fungi keep their pick in both |
 | `dbg printinventory` | - | [keys / mark / compare / clear] alone: under a header (who, when, where, the save) and rule lines: WORN, IN HAND, CARRIED (by record: count, each copy's condition, charge, soul, stolen mark), GOLD, TOTALS; one key=value line a fact into DEBUG.TXT; keys: those lines here; mark, then compare after a save and its load (cost: off none) |

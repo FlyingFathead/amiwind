@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 28 October 2026, in v0.0.54 |
 | Last checked | 25 October 2026 14:33 UTC, in v0.0.51, a report |
-| Status reason | Fixed in v0.0.54-dev1; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.54-dev1; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54; the maintainer's approval not recorded; fixed |
 | Where | Converted interiors with original small mushrooms (Addamasartus, Vivec plazas) |
@@ -167,6 +167,12 @@ The harvest step reports the interior placements it took and the ones it left ba
 catalogue for every shipped interior map that binds an interior mushroom, so a room converter that keeps a mushroom
 as scenery is found by the same geometry gate as outdoors. The pick audit (`tools/harvest_pick_audit.py`) runs on the
 interior catalogues too.
+
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in v0.0.54-dev1 (in the v0.0.54 release): the 93 owned mushrooms indoors can be picked, as theft, kept with their owner for when crimes are added; checked on 28 October 2026 in the Guild of Mages and the Telvanni Alchemist rooms.
+<!-- END GENERATED ACCOUNT -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
+_Last updated with AmiWind v0.0.79-dev3 (1 January 2027)._
 
 <!-- contents start -->
 ## Contents
@@ -38,6 +38,7 @@ _Last updated with AmiWind v0.0.77-dev6 (28 December 2026)._
 - [Saves of another actor table (v0.0.76)](#saves-of-another-actor-table-v0076)
 - [The selected spell, the powers used, the breath and a stored copy's own state (v0.0.77)](#the-selected-spell-the-powers-used-the-breath-and-a-stored-copys-own-state-v0077)
 - [The save list and a manual save's title (v0.0.77)](#the-save-list-and-a-manual-saves-title-v0077)
+- [Where outdoor actors stand, and a save two versions write (v0.0.79)](#where-outdoor-actors-stand-and-a-save-two-versions-write-v0079)
 - [References inspected](#references-inspected)
 
 <!-- contents end -->
@@ -1345,6 +1346,46 @@ there: every version of the menu since v0.0.21 drew the slot's name alone.
   and after one), and a character whose saves have used every number (refused, read whole or not). The rules
   (`tests/aga_save_titles_test.c`): the head of the codec's own bytes in each format the reader takes, refusals of a
   head that is not a save's, the title and its default, the facts line and the title field's keys.
+
+## Where outdoor actors stand, and a save two versions write (v0.0.79)
+
+The place of an actor let go outdoors is kept in the island's units. Until v0.0.79 a place on a town's map whose middle is
+no cell's centre (Seyda Neen, Vivec) went into the save in that map's own units and was read back as the island's: around
+Seyda Neen most creatures were gone as soon as the player stepped into the country beside the town
+(OUTDOOR-CREATURES-REGRESSION-66). Balmora's map is centred on a cell, and the places there were kept right in every
+version. The numbers alone do not say which of the two they are: `-4429 555` is a place on the island and one on Seyda
+Neen's map. So since v0.0.79 the save says it.
+
+- **The facing says whose place it is.** Every version reads a facing from -720 to 720 degrees and writes one from 0 up
+  to below 360. For an actor moved outdoors this version writes one turn more (360 up to below 720) when the place is
+  the island's, and one turn less (-360 up to below 0) when an earlier version stored it and its actor has not been met
+  since. A facing without a turn says nothing. In the running game a facing is always 0 up to below 360; a room's place
+  is the room's own and carries no mark. No save form, flag or byte was added for it.
+- **One named fact, `amiwind:places`,** is in every save of this version. Versions from v0.0.59 on carry a named fact
+  they do not know. A save without it was never written by this version. A game holds 1,024 named facts at most; one that
+  has all of them in use and not this one is not saved: the console says so, no other fact is dropped, and the save
+  before it stays on the disk as it was.
+- **A save of an earlier version.** Each of its outdoor places is judged once, when its actor takes it. It is put right
+  when only a town map's reading puts the actor within 4,096 units (two cells) of where the game data places it;
+  otherwise it stays as stored. A town's map centred on a cell (Balmora) is not among those readings. Until the actor is
+  met the save goes on saying that the place waits. The rule can be wrong for an actor that a script or the player had
+  moved far from there, where the numbers happen to fit.
+- **A save an earlier version wrote after this one.** A game does not go back to an earlier version and on again without
+  loss. That version writes places without the mark, and takes the mark off the actors that were alive at the save it
+  loaded. Such a place may be of either kind (`-4429 555` is a place on Seyda Neen's map, and one on the island a script
+  may have chosen), so it is not judged: it stays as stored, the load says how many there are, and `dbg oldplaces`
+  counts them. Those the earlier version stored on Seyda Neen's map or Vivec's are then wrong by that town's distance
+  from the island's middle: their actors are missing in the town too, not only in the country beside it. To have them
+  put right: copy the save's files, so that the game as it is stays; type `dbg oldplaces next`; load the copy before
+  playing the save on. That load, and only that one, judges them by the same rule. It can also move an actor that stands
+  where it should: one that a script has put somewhere in Seyda Neen or Vivec (by about 18,000 and 24,000 units). So look
+  at the copy before going on with it, and keep the save it was made from.
+- Kept by the actors' native test (`tests/aga_actors_test.c`, modes `oldplaces`, `newplaces` and `placemarks`) and the
+  codec's (`tests/aga_save_changes_test.c`): places and facings through three saves and loads, an earlier save's place
+  that waits beside this version's through two saves, a save an earlier version loaded and wrote again in between, and
+  the facing at the edge of each band (359.99997 degrees and a turn make 720 in a float, so 719.99994 is written). A
+  facing no save may hold (721, infinite, no number) is refused with a mark as it is without one, and so are both marks
+  at once; the game whose named facts are all in use: `tests/aga_save_refusal_test.c`.
 
 ## References inspected
 

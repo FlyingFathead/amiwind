@@ -53,26 +53,26 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 
 - [ACTOR-METHODS-BASE-MASTER-72](ACTOR-METHODS-BASE-MASTER-72.md): The actor methods tool run by hand leaves out every expansion creature: it plans from the base game file alone
 - [ACTOR-MODEL-ERROR-UNNAMED-48](ACTOR-MODEL-ERROR-UNNAMED-48.md): The actor model decoder's stops name neither the model nor the refused field
-- ACTOR-RECEIPT-01 (no report page): Windows actor-audit receipt hash did not match the CRLF-written file
+- [ACTOR-RECEIPT-01](ACTOR-RECEIPT-01.md): Windows actor-audit receipt hash did not match the CRLF-written file
 - [AFTER-PUSH-KIT-REF-MISSING-78](AFTER-PUSH-KIT-REF-MISSING-78.md): The after-push step marked no fixes shipped for a development snapshot packaged straight from its development line
 - [ASKS-LEDGER-FILING-OVERWRITTEN-70](ASKS-LEDGER-FILING-OVERWRITTEN-70.md): A request filed while the request ledger was being collected was written over and showed as unfiled again
 - [AW-CHIMPORT-ONE-NEGATIVE-CELL-68](AW-CHIMPORT-ONE-NEGATIVE-CELL-68.md): A CHIM import request for one cell whose coordinate starts with a minus sign is refused: the converter reads the cell as an option
 - [AW-CHIMPORT-REGION-NO-PALETTE-66](AW-CHIMPORT-REGION-NO-PALETTE-66.md): aw chimport-region passes a palette, qbsp and SDK the builder image does not hold: every cell fails in seconds
 - [AW-CHIMPORT-REGION-PASSED-ALL-FAILED-66](AW-CHIMPORT-REGION-PASSED-ALL-FAILED-66.md): aw chimport-region reports passed when every cell of the run failed
 - [AW-CHIMPORT-REGION-POOL-COPY-67](AW-CHIMPORT-REGION-POOL-COPY-67.md): aw chimport-region copies the units it reuses from the shared pool instead of linking them
-- AW25-07 (no report page): Python FS-UAE launcher not executable after extraction
+- [AW25-07](AW25-07.md): Python FS-UAE launcher not executable after extraction
 - [BUILD-END-USER-LAUNCHERS-36](BUILD-END-USER-LAUNCHERS-36.md): Requested: the builder's simple mode writes a Python launcher, an FS-UAE config and a WinUAE config for the end user, matching the build
 - [BUILD-FAILURE-NO-DETAILS-66](BUILD-FAILURE-NO-DETAILS-66.md): Requested: a failed build shows its failure details: the monitor showed only the percentage done and the word failed, and the failed stage's error line came without its traceback
 - [BUILD-GATE-CHECK-PARTS-MISSING-70](BUILD-GATE-CHECK-PARTS-MISSING-70.md): The build launcher counted a gate whose last parts never reported as a passed gate
 - [BUILD-MOJIBAKE-32](BUILD-MOJIBAKE-32.md): A builder error message contains mojibake
 - [BUILD-NAME-MOJIBAKE-32](BUILD-NAME-MOJIBAKE-32.md): A builder error message shows mojibake
-- BUILD-PY-AT-TEXT-LIMIT-49 (no report page): tools/build.py stands at 99.6 % of the 256 KiB release text limit: a 1.2 KB builder change failed the gate preflight
-- BUILD-REPAIR-01 (no report page): Image-repair retry omitted region-ownership files
-- BUILD-REPAIR-02 (no report page): Retry assertion rejected an empty failure list as a failure
+- [BUILD-PY-AT-TEXT-LIMIT-49](BUILD-PY-AT-TEXT-LIMIT-49.md): tools/build.py stands at 99.6 % of the 256 KiB release text limit: a 1.2 KB builder change failed the gate preflight
+- [BUILD-REPAIR-01](BUILD-REPAIR-01.md): Image-repair retry omitted region-ownership files
+- [BUILD-REPAIR-02](BUILD-REPAIR-02.md): Retry assertion rejected an empty failure list as a failure
 - [BUILD-RESIDENT-BUDGET-CAPS-DROPPED-64](BUILD-RESIDENT-BUDGET-CAPS-DROPPED-64.md): Raising the resident registry budget dropped the command cap block and its note from the budget file
 - [BUILD-SCRATCH-DISK-GROWTH-32](BUILD-SCRATCH-DISK-GROWTH-32.md): Build scratch volumes grow the container disk image on the system drive
 - [BUILD-STALE-BSP-CONFIG-48](BUILD-STALE-BSP-CONFIG-48.md): Docs and config still described things that ship as .chim as .bsp maps
-- BUILD-SUMMARY-INTERIOR-COUNTS-48 (no report page): The build summary and the inclusion ledger do not say how many interiors a build includes
+- [BUILD-SUMMARY-INTERIOR-COUNTS-48](BUILD-SUMMARY-INTERIOR-COUNTS-48.md): The build summary and the inclusion ledger do not say how many interiors a build includes
 - [CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67](CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67.md): The CHIM Progress Tracker's result and ingest steps write the tracker data without any remembered input they cannot read, with no error: a step run without one of those inputs drops the mapping quality, the limits, the place names, the build history or the rooms in the game
 - [CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67](CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67.md): The container count still reads a Mournhold district as a room: its 171 containers would be counted as having no row once their rows are keyed outdoors
 - [CHAIN-PINGED-SUPERSEDED-KIT-72](CHAIN-PINGED-SUPERSEDED-KIT-72.md): A development snapshot delivery announced a source hand-over as ready after a newer one had replaced it
@@ -87,7 +87,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73](DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73.md): After the debug start at Seyda Neen's centre (dbg aw hors 0), walking near the census office door shows some of the opening's tutorial messages again
 - [DBG-NPCATTACK-NO-SWINGS-73](DBG-NPCATTACK-NO-SWINGS-73.md): The automated fight command stays beside a mudcrab in shallow water for 80 seconds without swinging once while the mudcrab keeps attacking
 - [DEBUG-TP-ROOM-ENTRANCE-50](DEBUG-TP-ROOM-ENTRANCE-50.md): dbg tp <room map> finds a batch room s entrance only in Balmora s door list: rooms entered from Seyda Neen, Vivec or a region frame say No converted entrance
-- DELIVER-OUTPUT-NAMES-LATE-59 (no report page): deliver_dev.py checks that its output names are free only after the smoke and hops
+- [DELIVER-OUTPUT-NAMES-LATE-59](DELIVER-OUTPUT-NAMES-LATE-59.md): deliver_dev.py checks that its output names are free only after the smoke and hops
 - [DELIVER-RESUME-OWN-OUTPUT-66](DELIVER-RESUME-OWN-OUTPUT-66.md): A resumed delivery stopped on the package outputs of its own failed try
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
@@ -96,7 +96,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
 - [DEV-TRACKER-STALEMATE-REVIEW-HIDDEN-77](DEV-TRACKER-STALEMATE-REVIEW-HIDDEN-77.md): The Dev Tracker's stalemate review is hidden when the page reads the live register, and its record of applied proposals stays empty
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
-- DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
+- [DOC-STATE-01](DOC-STATE-01.md): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
 - [DOCS-BARILZAR-FILE-NAME-69](DOCS-BARILZAR-FILE-NAME-69.md): The dev7 release notes, the changelog, the roadmap, the actor records page and one register entry named the lich Barilzar after his model file instead of his game name
 - [DOCS-BUGS-FOLDER-OVER-1000-64](DOCS-BUGS-FOLDER-OVER-1000-64.md): The bug report folder holds more than 1,000 files, so the GitHub folder view leaves some out
@@ -114,16 +114,16 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DOOR-GRAPH-MWAD-SHADOW-48](DOOR-GRAPH-MWAD-SHADOW-48.md): tools/door_graph.py fails to start when PYTHONPATH names both src and tools
 - [DRYRUN-LIBS-LABEL-32](DRYRUN-LIBS-LABEL-32.md): A dry-run image built with --amiga-libs still says it contains no game assets or ROMs only
 - [ESTIMATE-EVR-BELOW-CUR-31](ESTIMATE-EVR-BELOW-CUR-31.md): World estimate: "everything" comes out below "current content" in some regions
-- EVIDENCE-STAMPS-TYPED-53 (no report page): Evidence script headers carried hand-typed times instead of copies of the stamp tool
+- [EVIDENCE-STAMPS-TYPED-53](EVIDENCE-STAMPS-TYPED-53.md): Evidence script headers carried hand-typed times instead of copies of the stamp tool
 - [EXPANSION-COUNTS-MISS-FRAME-STORES-68](EXPANSION-COUNTS-MISS-FRAME-STORES-68.md): The build's record of the expansions' actors and the script tracker leave out what the frame stores of the image hold: actors there count as not placed, Solstheim's built cells as missing, its attached scripts as outside the image, and scripts that only declare dialogue variables as not attached
 - [GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76](GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76.md): A gallery still or clip taken after a macro teleported is labelled with the session's start map instead of the map it shows
 - [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
-- GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
+- [GATE-NUMBER-RACE-53](GATE-NUMBER-RACE-53.md): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
 - [HANDBACK-MERGED-STEPS-UNFILED-76](HANDBACK-MERGED-STEPS-UNFILED-76.md): A worker's fix can be merged into a development line while its register entries keep showing no fix
-- HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
+- [HANDOFF-WRAPPER-01](HANDOFF-WRAPPER-01.md): Source handoff wrapper reused an existing extraction directory
 - [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
 - [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): A second session working in the project folder was given another session's alarms, and its receipts listed tracker entries that other sessions had filed
-- IMAGE-HDF-COPY-SPARSE-JDRIVE-59 (no report page): Copying a padded HDF from the build volume onto a mounted folder fails with Permission denied
+- [IMAGE-HDF-COPY-SPARSE-JDRIVE-59](IMAGE-HDF-COPY-SPARSE-JDRIVE-59.md): Copying a padded HDF from the build volume onto a mounted folder fails with Permission denied
 - [INDEX-ROWS-STALE-TRACKER-VIEW-69](INDEX-ROWS-STALE-TRACKER-VIEW-69.md): The tracker view counted its flags against an older development line's register, because the line it reads from was not moved on at the later version changes
 - [INTAKE-AUTOPLAY-WHERE-UNCHECKED-77](INTAKE-AUTOPLAY-WHERE-UNCHECKED-77.md): The tracker intake added the reproduction line to a fault's public location after its privacy check, so a private path reached a register page
 - [INTAKE-LINK-HOMES-FIXED-ENTRY-OPEN-77](INTAKE-LINK-HOMES-FIXED-ENTRY-OPEN-77.md): Linking a new bug entry to an old fixed one made an open work item for the fixed entry, and the tracker check before every gate then refused
@@ -149,7 +149,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [MAP-SUBMIT-ALL-READS-SELECTED-PATH-LATE-77](MAP-SUBMIT-ALL-READS-SELECTED-PATH-LATE-77.md): Submit all can file the example, the save or the commit of a different path than the one submitted
 - [MAP-WALKS-NOT-READ-BACK-77](MAP-WALKS-NOT-READ-BACK-77.md): The Toolkit map kept showing older route walk results because newer walks were not read back into its walk record
 - [MESH-EXPORT-FULL-67](MESH-EXPORT-FULL-67.md): tools/mesh_export.py writes no texture names in its material file and no texture coordinates
-- MONITOR-WARNINGS-ROW-54 (no report page): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
+- [MONITOR-WARNINGS-ROW-54](MONITOR-WARNINGS-ROW-54.md): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
 - [MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md): The script tracker lists two add-on scripts as placed only in cells the image does not carry, although their cells are in the image: scripts with no function have no binding, and only bindings were counted
 - [MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69](MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69.md): The script tracker's effect table still describes a function as it was before its fix
 - [MWSCRIPT-TRACKER-MAIN-INERT-63](MWSCRIPT-TRACKER-MAIN-INERT-63.md): The script tracker called Main named by nothing, although the game always starts it and AmiWind carries its work
@@ -163,8 +163,8 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PLAYTEST-KNOWN-ISSUES-STALE-54](PLAYTEST-KNOWN-ISSUES-STALE-54.md): The v0.0.54 playtest package's KNOWN-ISSUES list was made from the register of the build commit, older than the release's register
 - [PLAYTEST-PUBLISH-SLIM-ZIP-UNHASHED-78](PLAYTEST-PUBLISH-SLIM-ZIP-UNHASHED-78.md): The playtest publish step checks the full Pi image's checksum but uploads the slim Pi image on its recorded metadata alone, without hashing its bytes
 - [PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77](PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77.md): The automated playthrough's progress is not shown in the tracker, and a batch run's results reach the tries ledger only when filed by hand
-- PREFLIGHT-DISK-FIGURE-53 (no report page): The release preflight does not check the shipped disk figure, so the final commit failed its gate on it (gate 4078)
-- PREFLIGHT-PERSISTING-PARSE-53 (no report page): The release preflight counted only persisting bugs whose line ended in NOT SCHEDULED, so lapsed deferrals printed 0 bugs and half a list
+- [PREFLIGHT-DISK-FIGURE-53](PREFLIGHT-DISK-FIGURE-53.md): The release preflight does not check the shipped disk figure, so the final commit failed its gate on it (gate 4078)
+- [PREFLIGHT-PERSISTING-PARSE-53](PREFLIGHT-PERSISTING-PARSE-53.md): The release preflight counted only persisting bugs whose line ended in NOT SCHEDULED, so lapsed deferrals printed 0 bugs and half a list
 - [PROGRESS-NEWEST-BUILD-TIE-WRONG-72](PROGRESS-NEWEST-BUILD-TIE-WRONG-72.md): The CHIM progress page names an older development build as the newest ingested one when several builds reuse the same world
 - [PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68](PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68.md): The public progress snapshot accepts a build's raw tracker data without readiness counts and writes rooms 0 of 0 and no build history
 - [PUBLIC-REFERENCE-SCREENSHOT-40](PUBLIC-REFERENCE-SCREENSHOT-40.md): Original-game reference screenshot included in the public source list
@@ -180,7 +180,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-CONCURRENT-WRITE-LOST-67](REGISTER-CONCURRENT-WRITE-LOST-67.md): Two register writes at the same time in one checkout lose an entry: the later writer saves the register from a copy read before the earlier writer's change
 - [REGISTER-CONFIRMED-NEVER-CLOSED-75](REGISTER-CONFIRMED-NEVER-CLOSED-75.md): Register entries stay open after their fix is confirmed in play: the confirmation step does not move the entry's state, and nothing reports the mismatch
 - [REGISTER-COPY-DROPS-MERGED-README-70](REGISTER-COPY-DROPS-MERGED-README-70.md): Copying the register's pages into a release line replaced the bug tracking page whole and dropped a rule paragraph that a merged branch had added to it
-- REGISTER-DEFERRAL-EXPIRES-53 (no report page): A maintainer deferral naming a release (deferred to v0.0.52) still counted as a reason inside that release, so deferrals never expired
+- [REGISTER-DEFERRAL-EXPIRES-53](REGISTER-DEFERRAL-EXPIRES-53.md): A maintainer deferral naming a release (deferred to v0.0.52) still counted as a reason inside that release, so deferrals never expired
 - [REGISTER-IDS-ARCHIVE-UNREAD-CHECKS-75](REGISTER-IDS-ARCHIVE-UNREAD-CHECKS-75.md): Two documentation checks refused ids of fixed entries that had moved into the register's archive
 - [REGISTER-LIST-PAGES-REINDENT-72](REGISTER-LIST-PAGES-REINDENT-72.md): Listing a new report page rewrites the whole release file list in a different indent
 - [REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73](REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73.md): Merging the bug register into a development line drops the look-book guards of two entries
@@ -228,13 +228,13 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [STALL-WATCH-LEFTOVER-AGE-WRONG-69](STALL-WATCH-LEFTOVER-AGE-WRONG-69.md): The development process watch reported a short-lived test compile as running for decades and as a leftover to end
 - [STUCK-WATCH-NIGHT-BY-HOUR-ONLY-68](STUCK-WATCH-NIGHT-BY-HOUR-ONLY-68.md): The stall watcher judged night only by the clock, so an alert the session had not yet acknowledged still reached the maintainer after night mode was switched on in the evening
 - [TEST-CHIMPORT-POOL-COPY-MODE-48](TEST-CHIMPORT-POOL-COPY-MODE-48.md): test_chimport_pool's copy-mode reuse test fails in the gate container: the units are computed again
-- TEST-TOOLKIT-LINE-TIED-VERSION-49 (no report page): The Toolkit fold test tied the Toolkit line (Last updated with AmiWind vX) to VERSION: the v0.0.50-dev1 bump failed gate 3840 although the Toolkit had not changed
+- [TEST-TOOLKIT-LINE-TIED-VERSION-49](TEST-TOOLKIT-LINE-TIED-VERSION-49.md): The Toolkit fold test tied the Toolkit line (Last updated with AmiWind vX) to VERSION: the v0.0.50-dev1 bump failed gate 3840 although the Toolkit had not changed
 - [TICKET-RECEIPT-REPEATS-WORKER-TICKET-73](TICKET-RECEIPT-REPEATS-WORKER-TICKET-73.md): The internal ticket receipt kept listing one helper's filing again at every later step
 - [TODO-CHECK-SCRATCH-COPY-69](TODO-CHECK-SCRATCH-COPY-69.md): The work-list check kept the checked copy of a test list under the name of a real list, so a later check of a real list with that name would report items as lost
 - [TODO-SHIPPED-COUNTS-REVERTED-MERGE-72](TODO-SHIPPED-COUNTS-REVERTED-MERGE-72.md): The tracker step of a delivery marks an item shipped when its merge is in the range even though the merge was reverted
 - [TODO-STARTED-EMPTY-BLOCKS-START-72](TODO-STARTED-EMPTY-BLOCKS-START-72.md): Setting a work item in progress is refused when the item carries an empty start time
 - [TOOLING-HEADLESS-BROWSER-31](TOOLING-HEADLESS-BROWSER-31.md): No headless browser in the Docker images: Toolkit screenshots cannot be made in Docker
-- TOOLKIT-COPY-ONE-CELL-57 (no report page): The world map's copy-cells button is disabled when only one cell is clicked
+- [TOOLKIT-COPY-ONE-CELL-57](TOOLKIT-COPY-ONE-CELL-57.md): The world map's copy-cells button is disabled when only one cell is clicked
 - [TOOLKIT-CULL-DIAGNOSTICS-38](TOOLKIT-CULL-DIAGNOSTICS-38.md): Collision-only diagnostics disable terrain culling preview
 - [TOOLKIT-ELIGIBLE-RELEASE-STALE-64](TOOLKIT-ELIGIBLE-RELEASE-STALE-64.md): The CHIM Progress Tracker headline says eligible for a release six versions old
 - [TOOLKIT-GALLERY-PAGINATION-73](TOOLKIT-GALLERY-PAGINATION-73.md): The Toolkit gallery has no page buttons for a long list, only a Show more button at the bottom
@@ -247,19 +247,19 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TOOLKIT-LOCAL-CHIM-CELL-NO-MAP-67](TOOLKIT-LOCAL-CHIM-CELL-NO-MAP-67.md): On a CHIM cell in the game, the Toolkit offers no map: the World tab says the Local view is 2D only, the Local tab asks for its terrain file (island-cells.json) by hand, its map list is empty and its Show in 3D button does nothing
 - [TOOLKIT-MAP-SCALING-36](TOOLKIT-MAP-SCALING-36.md): The CHIM Progress Tracker map scales badly: a small box in the middle with inner scrollbars, controls far away, the island cropped
 - [TOOLKIT-MONITOR-BLIND-PHASES-36](TOOLKIT-MONITOR-BLIND-PHASES-36.md): The Toolkit Monitor shows nothing during silent build phases: no activity, no phases, no time since the last log line
-- TOOLKIT-MONITOR-FOLLOW-NOT-DEFAULT-49 (no report page): The Toolkit Monitor did not follow the newest running build on a load or a reload: follow latest started off and the page link pinned the old run
-- TOOLKIT-MONITOR-NO-MEMORY-55 (no report page): Requested: the Toolkit build monitor shows the build's memory: RAM used and available, a memory curve beside the cores, the peak
+- [TOOLKIT-MONITOR-FOLLOW-NOT-DEFAULT-49](TOOLKIT-MONITOR-FOLLOW-NOT-DEFAULT-49.md): The Toolkit Monitor did not follow the newest running build on a load or a reload: follow latest started off and the page link pinned the old run
+- [TOOLKIT-MONITOR-NO-MEMORY-55](TOOLKIT-MONITOR-NO-MEMORY-55.md): Requested: the Toolkit build monitor shows the build's memory: RAM used and available, a memory curve beside the cores, the peak
 - [TOOLKIT-NOW-RUNNING-STALE-RUNS-77](TOOLKIT-NOW-RUNNING-STALE-RUNS-77.md): The Toolkit header's running panel lists builds from weeks ago that ended without a result as still starting
 - [TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73](TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73.md): In a source tree without git history the checks do not judge the Toolkit's own version: a Toolkit change that left its own version at the previous release's passes the test suite
 - [TOOLKIT-PAINT-SEA-CELLS-48](TOOLKIT-PAINT-SEA-CELLS-48.md): Paint and the rectangle select on the World map skip sea cells, so their properties cannot be copied
 - [TOOLKIT-PROGRESS-FILE-REFETCHED-64](TOOLKIT-PROGRESS-FILE-REFETCHED-64.md): The World Map fetches and parses the whole 109 MB tracker file every 10 seconds
-- TOOLKIT-RELOAD-WORLD-55 (no report page): A reload of the Toolkit always opened the World tab instead of the tab that was open
-- TOOLKIT-RESULTS-NO-OPEN-55 (no report page): Requested: a build in the monitor's Recent builds and gates list opens that run with one click
-- TOOLKIT-SERVE-SOCKET-BUFFER-57 (no report page): The Toolkit server stops for good on one transient socket error while heavy builds run
+- [TOOLKIT-RELOAD-WORLD-55](TOOLKIT-RELOAD-WORLD-55.md): A reload of the Toolkit always opened the World tab instead of the tab that was open
+- [TOOLKIT-RESULTS-NO-OPEN-55](TOOLKIT-RESULTS-NO-OPEN-55.md): Requested: a build in the monitor's Recent builds and gates list opens that run with one click
+- [TOOLKIT-SERVE-SOCKET-BUFFER-57](TOOLKIT-SERVE-SOCKET-BUFFER-57.md): The Toolkit server stops for good on one transient socket error while heavy builds run
 - [TOOLKIT-SERVED-COPY-WHOLE-AGAIN-74](TOOLKIT-SERVED-COPY-WHOLE-AGAIN-74.md): The Toolkit's served copy of a build writes every file again, one at a time, although most are unchanged since the previous copy
 - [TOOLKIT-STALE-DOT-FOR-INGESTED-DATA-48](TOOLKIT-STALE-DOT-FOR-INGESTED-DATA-48.md): The World map status dot says stale for finished ingested data
 - [TOOLKIT-STATUS-STALE-BY-CLOCK-64](TOOLKIT-STATUS-STALE-BY-CLOCK-64.md): The World Map status strip says stale for data that covers the newest delivered build
-- TOOLKIT-TIMELINE-CORES-TOP-48 (no report page): Toolkit Monitor stage timeline: the top of the cores line ran into its label, so the peaks could not be seen
+- [TOOLKIT-TIMELINE-CORES-TOP-48](TOOLKIT-TIMELINE-CORES-TOP-48.md): Toolkit Monitor stage timeline: the top of the cores line ran into its label, so the peaks could not be seen
 - [TOOLKIT-VERSION-CHECK-NO-GIT-64](TOOLKIT-VERSION-CHECK-NO-GIT-64.md): The Toolkit version check passes in a source tree without git history, so the gate lets a stale Toolkit version line through and the dev delivery stops after the build
 - [TOOLKIT-WORLD-MAP-FRAME-LOOP-64](TOOLKIT-WORLD-MAP-FRAME-LOOP-64.md): The World Map vanished in Firefox after the frame was sized to its own content
 - [TOOLKIT-WORLD-MAP-NESTED-SCROLL-64](TOOLKIT-WORLD-MAP-NESTED-SCROLL-64.md): The World Map scrolls as separate boxes: the headline stays while the map frame scrolls, and the wheel over the map never scrolls the page
@@ -292,8 +292,8 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACKER-CHECK-LOG-LOST-ARCHIVED-72](TRACKER-CHECK-LOG-LOST-ARCHIVED-72.md): The tracker check reports filed entries as lost when they were archived or renamed
 - [TRACKER-CHIM-COUNT-STALE-44](TRACKER-CHIM-COUNT-STALE-44.md): The CHIM progress tracker still reports 1,193 of 1,436 cells after a build with every exterior cell: it counts audits over both islands, not what the build put on CHIM
 - [TRACKER-CHIM-LINK-MERGE-33](TRACKER-CHIM-LINK-MERGE-33.md): A merge dropped the CHIM Engine tracker link from the register; the integration head fails a tracker test
-- TRACKER-CHIM-PAGE-REPORT-LINKS-55 (no report page): The generated CHIM Engine tracker page links its report pages as bugs/bugs/<ID>.md: 45 links name no file
-- TRACKER-CHIM-PAGE-SIZE-48 (no report page): The generated CHIM tracker page reached 75 % of its 256 KiB release text limit
+- [TRACKER-CHIM-PAGE-REPORT-LINKS-55](TRACKER-CHIM-PAGE-REPORT-LINKS-55.md): The generated CHIM Engine tracker page links its report pages as bugs/bugs/<ID>.md: 45 links name no file
+- [TRACKER-CHIM-PAGE-SIZE-48](TRACKER-CHIM-PAGE-SIZE-48.md): The generated CHIM tracker page reached 75 % of its 256 KiB release text limit
 - [TRACKER-DISTRICTS-COUNTED-TWICE-67](TRACKER-DISTRICTS-COUNTED-TWICE-67.md): The progress tracker counts Mournhold's five districts twice: as their open-terrain cells in the game and again as rooms not started
 - [TRACKER-ENTRIES-WITHOUT-PAGES-67](TRACKER-ENTRIES-WITHOUT-PAGES-67.md): Half of the live bug entries have no report page: the category lists and links name them without a page to open (643 of 1307, 517 of them open, 207 from v0.0.66 and v0.0.67)
 - [TRACKER-FIXED-LEFT-OPEN-36](TRACKER-FIXED-LEFT-OPEN-36.md): Fixed work whose bug entry stayed open (LAVA-NOT-IMPLEMENTED-33)
@@ -312,7 +312,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACKER-REGISTER-SIZE-36](TRACKER-REGISTER-SIZE-36.md): The live register bugs.json reached 75 % of its 1 MiB release text limit; the size warning was raised to 85 % until a second archive rotation
 - [TRACKER-RELEASE-HEADROOM-MISSING-42](TRACKER-RELEASE-HEADROOM-MISSING-42.md): The CHIM tracker keeps no memory headroom per cell from a full build, and older CHIMport results replace a newer full build's audits: every headroom figure dates from the v0.0.36-v0.0.40 builders
 - [TRACKER-ROOM-MAPS-NOT-READY-67](TRACKER-ROOM-MAPS-NOT-READY-67.md): The progress tracker counts the two opening rooms (the prison ship and the Census and Excise Office) as not ready although both are in the game
-- TRACKER-SEA-CELL-LAND-GREEN-57 (no report page): The world map paints in-game sea cells land-green in its build view: a lone tile at -15,-8 looks like leftover land
+- [TRACKER-SEA-CELL-LAND-GREEN-57](TRACKER-SEA-CELL-LAND-GREEN-57.md): The world map paints in-game sea cells land-green in its build view: a lone tile at -15,-8 looks like leftover land
 - [TRACKER-SEA-CELL-SET-36](TRACKER-SEA-CELL-SET-36.md): The CHIM tracker's island view leaves out 37 land cells that hold only terrain and sea; one is labelled Solstheim
 - [TRACKER-STAMP-BLOCKS-WORKER-GATES-68](TRACKER-STAMP-BLOCKS-WORKER-GATES-68.md): After the main line takes a new development version, every other branch's pre-check is refused until that version is published
 - [TRACKERS-COUNT-MOURNHOLD-OUT-67](TRACKERS-COUNT-MOURNHOLD-OUT-67.md): The script tracker and the CHIM progress tracker still count Mournhold as not in the game: 187 Tribunal scripts are listed as add-on only and Mournhold's exterior shows 0

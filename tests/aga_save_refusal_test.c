@@ -102,6 +102,11 @@ static int file_bytes(int generation,unsigned char *out){
     if(!(f=fopen(filename,"rb")))return -1;
     n=(int)fread(out,1,AW_SAVE_MAX_BYTES,f);fclose(f);return n;
 }
+/* the game's 1,024 named facts as facts_kept wants them: amiwind:fact:N is N+7, from 0 to COUNT-1 */
+static void facts_kept(const aw_ledger_t *l,int count){
+    char id[32];int i;int32_t v;
+    for(i=0;i<count;i++){sprintf(id,"amiwind:fact:%d",i);assert(AW_LedgerFact(l,id,&v) && v==i+7);}
+}
 static void refused_with(int how,const char *part){
     int n,m;uint32_t sequence=world.sequence;
     fail=how;line[0]=0;
@@ -242,6 +247,40 @@ int main(int argc,char **argv){
      player.v.movetype=MOVETYPE_WALK;settings[0]=0;denied_loaded=0;
      /* and with the conditions met the save is written again */
      line[0]=0;assert(AW_SaveWrite(1)==1 && strstr(line,"Saved Manual 1"));}
+    /* OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): a game whose 1,024 named facts are all in use, none of them the mark of the
+     * outdoor actors' places (an earlier version's), cannot take that one: refused, every time; both generations on the disk
+     * stay byte for byte and every fact it had is there with its value. One fact fewer, and the save puts the mark in the
+     * last place; the save after it finds it there. Both are written and hold all 1,024 */
+    {static const char *const why="the mark of the outdoor actors' places (all 1024 named facts are in use) could not be kept";
+     static unsigned char other[AW_SAVE_MAX_BYTES];char id[32];int i,step,n0,n1,g;int32_t v;uint32_t first=world.sequence;
+     while(aw_ledger.fact_count)assert(AW_LedgerFactDrop(&aw_ledger,aw_ledger.fact[0].id));
+     for(i=0;i<AW_LEDGER_FACTS_MAX;i++){sprintf(id,"amiwind:fact:%d",i);assert(AW_LedgerFactSet(&aw_ledger,id,i+7));}
+     n0=file_bytes(0,before);n1=file_bytes(1,other);assert(n0>0 && n1>0);
+     for(step=0;step<3;step++){
+         line[0]=subtitle[0]=0;
+         if(step<2)assert(!AW_SaveWrite(1));
+         else{quicksave();printf("full, the quick save key shows: %s\n",subtitle[0]?subtitle:"nothing");}
+         assert(strstr(line,why) && !strncmp(last_save,"refused: ",9) && !strcmp(last_save+9,why) && world.sequence==first);
+         printf("full: %s",line);
+         assert(file_bytes(0,now)==n0 && !memcmp(before,now,(size_t)n0));
+         assert(file_bytes(1,now)==n1 && !memcmp(other,now,(size_t)n1));
+         assert(aw_ledger.fact_count==AW_LEDGER_FACTS_MAX && !AW_LedgerFact(&aw_ledger,"amiwind:places",NULL));
+         facts_kept(&aw_ledger,AW_LEDGER_FACTS_MAX);
+     }
+     {aw_save_t got;assert(AW_SaveDecodeChanges(before,n0,&got,NULL));AW_SaveRelease(&got);
+      assert(AW_SaveDecodeChanges(other,n1,&got,NULL));AW_SaveRelease(&got);}     /* and both still load */
+     assert(AW_LedgerFactDrop(&aw_ledger,"amiwind:fact:1023") && aw_ledger.fact_count==AW_LEDGER_FACTS_MAX-1);
+     for(step=0;step<2;step++){
+         aw_save_t got;aw_changes_t back;aw_ledger_t read;
+         memset(&back,0,sizeof(back));memset(&read,0,sizeof(read));back.ledger=&read;
+         line[0]=0;assert(AW_SaveWrite(1)==1 && world.sequence==first+1+(uint32_t)step && strstr(line,"Saved Manual 1"));
+         assert(aw_ledger.fact_count==AW_LEDGER_FACTS_MAX && AW_SaveLastWritten(&g)==1);
+         i=file_bytes(g,now);assert(i>0 && AW_SaveDecodeChanges(now,i,&got,&back) && got.sequence==world.sequence);
+         assert(read.fact_count==AW_LEDGER_FACTS_MAX && AW_LedgerFact(&read,"amiwind:places",&v) && v==1);
+         facts_kept(&read,AW_LEDGER_FACTS_MAX-1);
+         AW_SaveRelease(&got);back.ledger=NULL;AW_SaveChangesFree(&back);AW_LedgerClear(&read);
+         printf("facts %d saved, save %d\n",aw_ledger.fact_count,step+1);
+     }}
     puts("Every export refused in turn: no generation written, the previous kept, the part named; then saved; a save inside a script step waits for the settled frame.");
     return 0;
 }

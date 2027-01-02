@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026 20:25 UTC, in v0.0.74-dev9, a report |
-| Status reason | Not seen or checked since v0.0.74-dev9 (4 releases); the last look: a return, 16 December 2026. Came back 1 time; last between v0.0.72-dev8 and v0.0.74-dev9. |
+| Status reason | Not seen or checked since v0.0.74-dev9 (5 releases); the last look: a return, 16 December 2026. Came back 1 time; last between v0.0.72-dev8 and v0.0.74-dev9. |
 | Filed | By a worker, on 7 December 2026 at 22:37 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Reopened | &bull; 16 December 2026, 20:25 UTC, version v0.0.74-dev9 |
@@ -78,7 +78,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: FPU and CPU behaviour (68040/68060) (`fpu-cpu`). Results must not depend on the FPU; unimplemented instructions trap on a real 68040 without a support library. See [families](README.md#families).
 
 - [BUILD-OPENBLAS-HASWELL-SINGLE-THREAD-SEGFAULT-76](BUILD-OPENBLAS-HASWELL-SINGLE-THREAD-SEGFAULT-76.md): A float64 matrix product crashes with a segmentation fault when the OpenBLAS kernel is pinned to Haswell and its thread count is 1
-- COMBAT-PLAYGROUND-JIT-FREEZE-54 (no report page): The combat playground freezes about 4 s into the fight of a group of four with the JIT on
+- [COMBAT-PLAYGROUND-JIT-FREEZE-54](COMBAT-PLAYGROUND-JIT-FREEZE-54.md): The combat playground freezes about 4 s into the fight of a group of four with the JIT on
 - [DAGOTH-CHAMBER-JIT-FAULT-53](DAGOTH-CHAMBER-JIT-FAULT-53.md): Loading Akulakhan's Chamber freezes with the JIT on and loads fine with the JIT off
 - [ENGINE-060-FSCC-41](ENGINE-060-FSCC-41.md): The engine has 263 fscc instructions (float comparisons as true/false), which the 68060 traps to its support library
 - [ENGINE-060-MUL64-41](ENGINE-060-MUL64-41.md): The 68040 engine has 151 64-bit MULS.L/MULU.L instructions (divisions by constants), which the 68060 traps to its support library

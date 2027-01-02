@@ -1,6 +1,6 @@
 {
  "schema": "complete-game 1",
- "updated": "2026-12-25",
+ "updated": "2027-01-02",
  "reconciled": "2026-11-28",
  "intro": "Below, every part of the game has its own line: where it stands, whose rules it follows, what is still missing and the open tasks that move it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
  "areas": [
@@ -135,7 +135,7 @@
    "key": "mournhold-land",
    "area": "worlds",
    "name": "Mournhold: the city districts",
-   "state": "plays",
+   "state": "partial",
    "way": [
     "amiwind",
     "original"
@@ -145,8 +145,10 @@
     "ref": "mournhold/terrain"
    },
    "evidence": "11 of 11 districts in the game on CHIM in v0.0.78-dev6 (3dbf6de9) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
-   "missing": "",
-   "bugs": [],
+   "missing": "1 open fault found in play (MOURNHOLD-PLATFORM-INVISIBLE-WALL-79).",
+   "bugs": [
+    "MOURNHOLD-PLATFORM-INVISIBLE-WALL-79"
+   ],
    "measured": {
     "ready": 11,
     "total": 11
@@ -674,6 +676,7 @@
     "MESH-VIVEC-CAP-GAP-38",
     "OBJECT-ENABLE-NOT-DRAWN-65",
     "PLAYER-ROBE-WAIST-SEAM-67",
+    "ROCK-DRAWN-LOWER-THAN-ITS-SHAPE-79",
     "SEAM-AUDIT-IGNORES-RIM-TEARS-54",
     "SEAM-CASES-METHODS-OPEN-72",
     "SEYDA-GROUND-BRIDGES-PONDS-69",
@@ -1126,6 +1129,10 @@
    "bugs": [
     "CHIM-YAW-PLAYER-BOX-TURNS-46",
     "FP-ARMS-CUT-62",
+    "FP-FINGER-COLOUR-79",
+    "FP-GAUNTLET-BARE-WRIST-79",
+    "FP-GUARD-ARMS-BARE-79",
+    "FP-KHAJIIT-ARM-RED-79",
     "HORS-SUPER-SEAMS-OPEN-78",
     "KHAJIIT-STICK-LEGS-73",
     "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
@@ -1325,14 +1332,18 @@
    "bugs": [
     "DBG-COMBAT-OFF-NO-DEBUG-MARK-77",
     "DEATH-BOX-SAVE-MAP-ID-79",
+    "DROWNING-FACTS-NEVER-LEAVE-SAVE-79",
     "ESS-IMPORT-CLOCK-GLOBAL-NONFINITE-UNNAMED-77",
     "ESS-IMPORT-NONFINITE-CHARGE-77",
     "ESS-IMPORT-REPORT-LATE-WRITE-STRANDS-77",
     "EVERY-RESIDENT-SAVED-AS-HURT-74",
     "LOAD-FATAL-ERRORS-67",
     "LOAD-JOINS-READ-OLD-LIST-REROLL-75",
+    "MWSCRIPT-MOVED-ACTOR-PLACE-LOST-79",
     "NEWGAME-EMPTIES-MARK-AIDS-ON-77",
     "POWER-COOLDOWN-NOT-SAVED-66",
+    "QUICKSAVE-FAILURE-NOT-ON-SCREEN-79",
+    "READ-COMMAND-MARKS-SAVE-79",
     "RECORDER-PLAYBACK-SAVE-NO-FOLDER-61",
     "SAVE-ACTOR-BLOCK-OVERFLOW-59",
     "SAVE-CONTENT-ID-OMITS-SCRIPT-TABLE-76",
@@ -1395,6 +1406,7 @@
     "ARENA-LOADOUT-WEAPON-LOST-78",
     "ARMOUR-PIECE-NO-WEAR-73",
     "ATTACK-TYPE-ANIMS-62",
+    "BLOCK-HIDES-WEAPON-79",
     "COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69",
     "COMBAT-AMBIENT-SPEECH-GATING-38",
     "COMBAT-ARMOUR-NEVER-WEARS-69",
@@ -2253,6 +2265,7 @@
     "MENU-TEXT-LEFT-OF-TRIANGLE-77",
     "MENU-TITLE-AFTER-CONSOLE-START-68",
     "RENDER-FOG-PASS-COST-33",
+    "SESSION-MENU-ROWS-COUNTED-79",
     "SMOKE-START-ENTER-MENU-52",
     "TITLE-MENU-CREDITS-MISSING-76",
     "TP-MENU-LABEL-CUT-63",
@@ -4318,8 +4331,13 @@
   },
   {
    "version": "v0.0.79",
-   "title": "Slim Fit, the next version",
-   "text": "A smaller installation: the whole game, both expansions and its saves on one 2 GB partition, by packing the converted files and storing a model once that is stored again today for every tilt it stands at. No snapshot yet."
+   "title": "Slim Fit, released on 2 January 2027",
+   "text": "Released on 2 January 2027, made from the third snapshot ([release notes](releases/notes/RELEASE-v0.0.79.md); snapshots [dev1](releases/notes/RELEASE-v0.0.79-dev1.md) to [dev3](releases/notes/RELEASE-v0.0.79-dev3.md)). The whole game, both expansions included, fits on one 2 GB partition with room for saves: the converted files are packed and unpack to exactly the bytes they were made from, and the disk image is 1.93 GB instead of 3.86 GB. Loading asks the disk for far less, sound keeps up better with long pictures, and the game starts and plays on a real THEA1200, slowly for now. The player's death fills the screen, photo mode keeps the fog, the weapon stays in the hand behind a raised shield, and gauntlets cover the wrist. Seen in play: what the release notes list, among it the main quest in recorded walks as far as the order to find the Urshilaku, not counted as played without help until it is repeated on clean saves; the main quest has never been played from start to end in one go. It does not draw faster than v0.0.78. The character and creature models ship as an exception: they do not pass the model shape check yet."
+  },
+  {
+   "version": "v0.0.80",
+   "title": "The next version",
+   "text": "The arms behind a raised shield keep what they wear; the ship and the towns draw with less work; the roads on the ground lose their steps; people and the automated walks no longer stop at hulls fuller than their rocks. No snapshot yet."
   }
  ],
  "reconcile": [

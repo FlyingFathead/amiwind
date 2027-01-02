@@ -68,7 +68,7 @@ ROWS = {
     'loadtrace': 'record', 'magic select': 'played', 'maxstat': 'set-stats', 'maxstats': 'set-stats',
     'memcensus': 'read', 'mempurge': 'fault-inject', 'modelgallery': 'teleport', 'netstat': 'read',
     'nightgallery': 'display', 'npcaim': 'setting', 'npcattack': 'played', 'npcgallery': 'teleport',
-    'npcloot': 'played', 'opening dock': 'setting', 'pickcompanion': 'state-set', 'plantpick': 'setting',
+    'npcloot': 'played', 'oldplaces': 'setting', 'opening dock': 'setting', 'pickcompanion': 'state-set', 'plantpick': 'setting',
     'printinventory': 'read', 'printstats': 'read',
     'playground': 'teleport', 'quest': 'journal-set', 'quests': 'journal-set', 'quickchar': 'character-preset',
     'quickload': 'checkpoint', 'quicksave': 'save', 'race': 'character-preset', 'reader': 'played',

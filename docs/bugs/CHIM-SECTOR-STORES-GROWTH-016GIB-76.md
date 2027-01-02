@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 25 December 2026, in v0.0.76-dev3 |
+| Status | Unknown (stale), since 2 January 2027, in v0.0.79 |
 | Last checked | 25 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 25 December 2026, in v0.0.76-dev3. |
+| Status reason | Not seen or checked since v0.0.76-dev3 (3 releases); the last look: first noticed, 25 December 2026. |
 | Filed | By a build check, on 25 December 2026 at 10:57 UTC, in v0.0.76 |
 | Closed | Not closed |
 | Where | Builder: the chim-world stage, the sector stores under chim/frames |

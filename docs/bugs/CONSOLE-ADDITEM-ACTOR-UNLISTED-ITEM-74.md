@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 December 2026, in v0.0.77 |
 | Last checked | 16 December 2026, in v0.0.74-dev9, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.74-dev9 (4 releases); the last look: first noticed, 16 December 2026. |
+| Status reason | Not seen or checked since v0.0.74-dev9 (5 releases); the last look: first noticed, 16 December 2026. |
 | Filed | By a worker, on 16 December 2026 at 23:07 UTC, in v0.0.74-dev9 |
 | Closed | Not closed |
 | Where | the console, AddItem on a person other than the player; reproduced by the automated run of the macro mechanics/casting/fighter_casts_ring (tests/macros/mechanics/casting/fighter_casts_ring.awdbg, the step at line 33; page docs/MACROS.md) |
@@ -32,10 +32,10 @@
 
 Family: Console, keyboard and mouse input (`console-input`). The console line editor, qualifier keys and the emulator key path. See [families](README.md#families).
 
-- AW25-04 (no report page): M/N switched to the desktop, including while typing in the console
+- [AW25-04](AW25-04.md): M/N switched to the desktop, including while typing in the console
 - [AW25-05](AW25-05.md): Console typed only uppercase letters and shifted digits
 - [CONSOLE-ARGS-CAP-ROUTE-77](CONSOLE-ARGS-CAP-ROUTE-77.md): A long debug console line, such as a walked route with ten points, is refused with "Too many arguments: use debughelp" and nothing runs
-- CONSOLE-CAPS-29 (no report page): FS-UAE F10 Caps Lock appears stuck
+- [CONSOLE-CAPS-29](CONSOLE-CAPS-29.md): FS-UAE F10 Caps Lock appears stuck
 - [CONSOLE-HISTORY-ARROWS-32](CONSOLE-HISTORY-ARROWS-32.md): Console Up/Down arrows recall nothing on the maintainer's FS-UAE (Ubuntu)
 - [CONSOLE-HISTORY-EMPTY-32](CONSOLE-HISTORY-EMPTY-32.md): Console Up past the oldest command shows an empty line and stays there
 - [CONSOLE-PAGER-KEYS-TERMINAL-73](CONSOLE-PAGER-KEYS-TERMINAL-73.md): In the default console mode the help window does not scroll and a paged listing ignores Enter and q (q is typed into the input line)

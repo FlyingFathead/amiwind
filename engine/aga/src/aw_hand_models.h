@@ -20,6 +20,9 @@ void AW_BlockCompose(const float base_origin[3],const float base_angles[3],
 extern int (*aw_hand_block_item)(char id[64],char model[64]);
 int AW_HandBlockApply(void);
 int AW_HandBlockItemApply(void);
+/* BLOCK-HIDES-WEAPON-79: the guard's arms and the shield's tags are this many units further forward along the view than
+ * the stance arms and the weapon's tags (tools/prepare_torch.py VIEW_OFFSET, tools/prepare_block_view.py). */
+#define AW_BLOCK_VIEW_FORWARD 4.0f
 /* First-person weapons (PLAYER-GEAR-VISUAL-59, FIRST-PERSON-WEAPONS-56): the player's equipped melee weapon in the
  * hand. The builder (tools/prepare_hand_catalog.py) bakes, per appearance, one arms model per stance of
  * base_anim.1st.nif with the same 28-frame contract as the bare hands (idle 8, draw 6, lower 4, swing 10):

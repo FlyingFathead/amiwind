@@ -1269,6 +1269,12 @@ def bug_link(rid, root=ROOT):
     return '../bugs/%s.md' % rid if (Path(root) / 'docs/bugs' / ('%s.md' % rid)).exists() else '../BUGS.md'
 
 
+def event_line(when, note):
+    """One line of a register entry's history in a page: the note on one line, its first 600 characters. The cut can fall
+    after a word's blank, so the line's end is trimmed after it, never before."""
+    return ('- %s %s' % (when or '-', ' '.join(note.split())[:600])).rstrip()
+
+
 def render_page(page, blocks, entries, version, root=ROOT):
     out = ['# Look book page %s' % page['id'], '',
            '_Generated from tests/lookbook/pages.json with AmiWind v%s._' % version, '',
@@ -1362,7 +1368,7 @@ def render_page(page, blocks, entries, version, root=ROOT):
         if events:
             out.append('')
             for when, note in sorted(events):
-                out.append('- %s %s' % (when or '-', ' '.join(note.split())[:600]))
+                out.append(event_line(when, note))
         out.append('')
     return '\n'.join(out).rstrip() + '\n'
 

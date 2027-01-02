@@ -1,0 +1,52 @@
+#% macro 1
+#% what: Gauntlets and gloves of six kinds from the three games worn in first person, one pair after another: no bare wrist is drawn under any of them, and the skin is back when they are off
+#% title: Gauntlets cover the wrist
+#% feature: player-body
+#% register: FP-GAUNTLET-BARE-WRIST-79
+#% todo: FP-GAUNTLET-BARE-WRIST-79
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, state-set, time-set
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# FP-GAUNTLET-BARE-WRIST-79. A gauntlet's record names a hand with a model and a wrist without one: the wrist is taken and
+# nothing is drawn there. The first-person list left that entry out, so the bare wrist of the race stayed and came through
+# the cuff. The line of dbg camera tells it: bare hands draw eight places of the arms, 8 and 9 the wrists; a pair of
+# gauntlets draws six. On an image from before the repair the first pair fails.
+# 1. Hors at Seyda Neen (smoke/hors_new_game), a steel war axe in the hand, first person: eight places.
+# 2. Iron, daedric, chitin, an extravagant glove, Imperial steel and ice armor, each given and put on with the inventory
+#    window's own keys, a still and the line for each (mechanics/player-body/seg_gauntlet_pair): six places.
+# 3. The last pair off: eight places again. aw_inventory unequip is a test command, not the player's own click.
+call smoke/hors_new_game
+dbg hud on
+dbg timeofday 11
+dbg weather clear
+player->additem "steel war axe" 1
+dbg inventory equip "steel war axe"
+waitfor line "inventory: equip: done: 1 steel war axe " timeout 30
+dbg ready weapon
+waitfor line "dbg ready: weapon" timeout 30
+dbg camera first
+sleep 3
+dbg screenshot gauntlets_bare
+dbg camera
+waitfor line "slots 6 7 8 9 11 12 13 14" timeout 10
+call mechanics/player-body/seg_gauntlet_pair iron "iron_gauntlet_left" "iron_gauntlet_right"
+call mechanics/player-body/seg_gauntlet_pair daedric "daedric_gauntlet_left" "daedric_gauntlet_right"
+call mechanics/player-body/seg_gauntlet_pair chitin "chitin guantlet - left" "chitin guantlet - right"
+call mechanics/player-body/seg_gauntlet_pair extravagant "extravagant_glove_left_01" "extravagant_glove_right_01"
+call mechanics/player-body/seg_gauntlet_pair imperial "imperial left gauntlet" "imperial right gauntlet"
+call mechanics/player-body/seg_gauntlet_pair ice "bm_ice_gauntletl" "bm_ice_gauntletr"
+aw_inventory unequip "bm_ice_gauntletl"
+sleep 1
+aw_inventory unequip "bm_ice_gauntletr"
+sleep 2
+dbg screenshot gauntlets_off_again
+dbg camera
+waitfor line "slots 6 7 8 9 11 12 13 14" timeout 10
+assert map seyda
+assert health > 0

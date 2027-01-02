@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.79-dev3 (1 January 2027)._
+_Last updated with AmiWind v0.0.79 (2 January 2027)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.79: Slim Fit, 2 January 2027](#v0079-slim-fit-2-january-2027)
 - [v0.0.79-dev3: third snapshot of v0.0.79, 1 January 2027](#v0079-dev3-third-snapshot-of-v0079-1-january-2027)
 - [v0.0.79-dev2: second snapshot of v0.0.79, 31 December 2026](#v0079-dev2-second-snapshot-of-v0079-31-december-2026)
 - [v0.0.79-dev1: first snapshot of v0.0.79, 31 December 2026](#v0079-dev1-first-snapshot-of-v0079-31-december-2026)
@@ -315,6 +316,32 @@ _Last updated with AmiWind v0.0.79-dev3 (1 January 2027)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.79: Slim Fit, 2 January 2027
+
+Release ([its notes](releases/notes/RELEASE-v0.0.79.md)), made from the third snapshot. Emulator presets:
+`AmiWind-v0.0.79-FS-UAE.fs-uae` and `AmiWind-v0.0.79-WinUAE.uae`, both with 32 MB of Fast RAM, which the game needs. The
+changes since v0.0.78 are in the three entries below, each with its snapshot's notes:
+[dev1](releases/notes/RELEASE-v0.0.79-dev1.md), [dev2](releases/notes/RELEASE-v0.0.79-dev2.md) and
+[dev3](releases/notes/RELEASE-v0.0.79-dev3.md); in short, by area:
+
+- **The game's size:** one partition instead of two, and a disk image of 1.93 GB instead of 3.86 GB, with 100 MiB free for
+  saves. The files are packed in blocks of 16 KiB and unpack to exactly the bytes they were made from.
+- **Slow machines and the THEA1200:** five loads in a row took 30,858 disk commands instead of 170,322; more sound is prepared
+  when pictures take long; clicks and blows join it soon after they start; a name can be typed during a long picture; the start
+  line takes options. The THEA1200's settings file is in the repository and in the playtest package.
+- **The game:** the death view fills the screen; photo mode keeps the fog, switched with Ctrl+F; dead creatures lie whole; mist is
+  drawn as mist; Goodbye lights up; the Vivec Arena Duel has its own submenu.
+- **Repaired since the third snapshot:** the weapon stays in the hand while the shield is raised; gauntlets and gloves cover the
+  wrist in first person; a container's long name no longer runs over the word Inventory. People and creatures around Seyda Neen and Vivec keep their places when the player leaves the town's map or loads a game.
+- **The automated playthrough:** in recorded walks the main quest reached Caius Cosades's order to find the Urshilaku. Huleeya
+  finished one fight, and the character died on the road to the camp. The saves carry the mark that debug commands leave, so
+  these walks are not counted as played without help yet. The main quest has never been played from start to end in one go.
+- **The front cover:** AmiWind has a front cover, in the shape of a game box, as artwork for a game selector
+  ([gallery](GALLERY.md#v0079-artwork-for-a-game-selector), [project media](MEDIA_ASSETS.md#front-cover)).
+- **Known:** the changes not listed as seen in the release notes are not yet seen in play; the character and creature models are
+  still unsettled and ship as an exception to the model shape check; with the shield raised both arms are bare; the drawing is not
+  faster than in v0.0.78.
 
 ## v0.0.79-dev3: third snapshot of v0.0.79, 1 January 2027
 

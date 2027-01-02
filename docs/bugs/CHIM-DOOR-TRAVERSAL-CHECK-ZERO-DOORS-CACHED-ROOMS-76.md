@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 25 December 2026, in v0.0.75, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: first noticed, 25 December 2026. Its last fix step: shipped, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec), 26 December 2026. |
+| Status reason | Not seen or checked since v0.0.75 (4 releases); the last look: first noticed, 25 December 2026. Its last fix step: shipped, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec), 26 December 2026. |
 | Filed | By a worker, on 25 December 2026 at 15:27 UTC, in v0.0.76 |
 | Closed | Not closed |
 | Where | Builder: the door to room traversal memory check (tools/chim/traversal_heap.py) |

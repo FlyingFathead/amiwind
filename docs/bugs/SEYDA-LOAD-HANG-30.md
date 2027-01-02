@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 2 November 2026 13:23 UTC, in v0.0.59-dev4, a report |
-| Status reason | Not seen or checked since v0.0.59-dev4 (19 releases); the last look: a sighting, 2 November 2026. Its last fix step: shipped, v0.0.59 (c07f0a7a92), 3 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev4 (20 releases); the last look: a sighting, 2 November 2026. Its last fix step: shipped, v0.0.59 (c07f0a7a92), 3 November 2026. |
 | Filed | By a build check, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Seyda Neen region load, music stream read (aw_music refill) |
@@ -176,7 +176,7 @@ Family: Loading and disk reads (`disk-loading`). Load time follows bytes read an
 - [CHIM-READ-RUNS-33](CHIM-READ-RUNS-33.md): CHIM crossings read little but in many separate runs, so FFS seeks dominate
 - [COMBAT-SETTINGS-REREAD-63](COMBAT-SETTINGS-REREAD-63.md): A combat settings file that lacks some keys is read again on every actor spawn
 - [CONTAINER-WRITE-EINVAL-69](CONTAINER-WRITE-EINVAL-69.md): A generated docs page write fails once with an invalid-argument error from the container's view of the drive and succeeds on a second try
-- DIALOGUE-HEADER-OVERREAD-58 (no report page): Dialogue table header check read past a buffer shorter than the header
+- [DIALOGUE-HEADER-OVERREAD-58](DIALOGUE-HEADER-OVERREAD-58.md): Dialogue table header check read past a buffer shorter than the header
 - [ENGINE-FOPEN-TEXT-MODE-35](ENGINE-FOPEN-TEXT-MODE-35.md): Binary files (paks, maps) were opened in text mode
 - [ENGINE-PAK-HEADER-TRUST-35](ENGINE-PAK-HEADER-TRUST-35.md): The pak loader trusted the header: a negative or oversized directory length sized a read into a 128 KiB stack array, and entry offsets were never checked
 - [ENGINE-SYNC-IO-MAIN-LOOP-36](ENGINE-SYNC-IO-MAIN-LOOP-36.md): Disk reads and writes on the main loop wait without a bound: one lost reply stops the game

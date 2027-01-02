@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, in v0.0.29-dev4 (date not recorded) |
+| Status | Unknown (stale), since 2 January 2027, in v0.0.79 |
 | Last checked | 25 December 2026 18:31 UTC, in v0.0.76-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 25 December 2026, in v0.0.76-dev2. |
+| Status reason | Not seen or checked since v0.0.76-dev2 (3 releases); the last look: a sighting, 25 December 2026. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Mushroom placement and picking across world maps |

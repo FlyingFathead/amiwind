@@ -26,6 +26,11 @@
 #include "aw_save.h"
 #include "aw_state.h"
 #include "aw_ledger.h"
+#if defined(__has_include)
+#if __has_include("aw_placemark.h")
+#include "aw_placemark.h"		/* what a saved row says of its place; not in an engine tree before it */
+#endif
+#endif
 
 server_t sv;
 server_static_t svs;
@@ -356,15 +361,31 @@ float Q_atof (char *str) {return (float)atof (str);}	/* common.c; the Amiga buil
 void Sys_Error (char *error, ...) {va_list ap; va_start (ap, error); vprintf (error, ap); va_end (ap); abort ();}
 void AW_AnimPrep (edict_t *e) {}
 void AW_ItemsPrep (edict_t *e) {}
-int AW_CompanionEdict (edict_t *e) {return 0;}
-/* combat: the reference DEAD_REF counts as killed (slot state 2) */
-static float dead_ref;
+/* the reference FOLLOWING goes with the player (none: 0) */
+static float following;
+int AW_CompanionEdict (edict_t *e)
+{
+	eval_t *v = following ? GetEdictFieldValue (e, "aw_ref") : NULL;
+	return v && v->_float == following;
+}
+/* combat: the reference DEAD_REF counts as killed (slot state 2), FIGHTING as alive in a fight (1) */
+static float dead_ref, fighting;
 static int is_laid (float ref);
 static int on_map (float ref);
 int AW_CombatSlotState (edict_t *e, float *health)
 {
 	eval_t *v = GetEdictFieldValue (e, "aw_ref");
-	return v && ((dead_ref && v->_float == dead_ref) || is_laid (v->_float)) ? 2 : 0;
+	if (v && ((dead_ref && v->_float == dead_ref) || is_laid (v->_float)))
+	{
+		if (health)
+			*health = 0;
+		return 2;
+	}
+	if (!v || !fighting || v->_float != fighting)
+		return 0;
+	if (health)
+		*health = 25;			/* as the engine's: written for one in a slot */
+	return 1;
 }
 /* ACTOR-DEAD-RESPAWN-INTERIOR-65: the bodies laid down (AW_CombatTestEngage with DEAD), as the combat slots hold them;
  * the scene's set-up empties them (AW_CombatSceneSpawn: combat_scene_reset) */
@@ -398,9 +419,19 @@ void AW_CompanionDespawnMode (void) {}	/* dbg despawn (DBG-SPAWN-MENU-67) */
 void AW_SpawnCommand (const char *id, const char *how) {(void)id; (void)how;}
 void AW_MwscriptDespawnAll (void) {}
 /* the town seam test (seam_case): a town map has no window; the window's home cell (the session's origin) may be
- * another than 0 0 */
-static int seam_town_map, seam_home[2];
-int ChimChunks_OriginCell (int *cx, int *cy) {*cx = seam_home[0]; *cy = seam_home[1]; return 1;}
+ * another than 0 0. A town's map whose frame is not centred on a cell (Seyda Neen's, Vivec's) has no origin cell
+ * (chim_chunks.c ChimChunks_OriginCell gives 0 there, its WindowFits; a stand-in that gave one hid
+ * OUTDOOR-CREATURES-REGRESSION-66's town places); one that is (Balmora's: SEAM_CENTRED, tp_map) has: SEAM_HOME */
+static int seam_town_map, seam_centred, seam_home[2];
+int ChimChunks_OriginCell (int *cx, int *cy)
+{
+	*cx = *cy = 0;
+	if (seam_town_map && !seam_centred)
+		return 0;
+	*cx = seam_home[0];
+	*cy = seam_home[1];
+	return 1;
+}
 /* the residents' recipe tables (aw_npc_parts.c, BUILD-NPC-RECIPES-PER-CELL-59): in with a join, out with a leave */
 static int parts_cells_in, parts_cells_out, parts_rooms;
 void AW_NpcPartsCell (int cx, int cy, int in) {if (in) parts_cells_in++; else parts_cells_out++;}
@@ -1009,6 +1040,9 @@ static void load_rows (void)
 	c->moved = 1;									/* let go where it stood */
 	c->origin[0] = 5000; c->origin[1] = 6000; c->origin[2] = 10; c->health = 40;
 	/* the save: the list's bytes, the entries of the actors alive now, and one alive whose cell the load does not join */
+#ifdef AW_PLACES_FACT
+	assert (AW_LedgerFactSet (&aw_ledger, AW_PLACES_FACT, 1));		/* as every save of this engine (aw_save.c encode_world) */
+#endif
 	k = AW_LedgerEncode (&aw_ledger, first, sizeof(first));
 	assert (k > 0);
 	assert (aw_save_changes_export (&saved) == 4 && saved.count == 4);
@@ -2003,6 +2037,962 @@ static void seam_case (unsigned seed)
 	puts ("seam passed");
 }
 
+/* OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): A PLACE HOLDS BETWEEN A TOWN'S MAP AND THE MAPS BESIDE IT. The change list
+ * keeps a place as the island's; a town's map (Seyda Neen, Vivec) has its own origin, which is no cell's centre, and no
+ * window. Before, a place on it went into the list as it stood there and came out on the next map as an island place.
+ * Balmora's map is centred on cell -3 -2: its places were the island's in every version.
+ * The towns' real origins and cores (world/regions.awr), and the frame beside Seyda Neen (cell -4 -9, its centre -7168
+ * -17408 on the island), whose own text holds the same references at their points ("frame": the Python side writes it):
+ *   363395 a slaughterfish of a levelled point, walked off it (the one of the session that showed the fault: -4429 555
+ *   of the town's map, -7245 -17365 on the island, -77 43 of the frame); 363396 killed; 363397 in a fight; 363399 calm,
+ *   without a row; the follower 800001 comes along with the player (aw_mwhost.c: AW_ActorsArriveHere, then its spawn); a
+ *   script's creature comes back by AW_ActorsPlacedTick.
+ * From the town into the wild and back, the same town again, into another town and back, through a save and a load. Each
+ * step prints where each stands and where it should (wanted), within a unit; the C side counts the wrong ones and fails at
+ * the end. A room's place and a place a script gave (the island's own units) are read as they are. */
+#define TP_FISH		363395
+#define TP_DEAD		363396
+#define TP_FIGHTER	363397
+#define TP_CALM		363399
+#define TP_BALMORA	500001
+#define TP_FOLLOWER	800001
+#define TP_PLACED	(AW_ACTORS_PLACED | (7 << 12) | 1)
+static const struct {const char *map; float origin[3], core[4];} tp_towns[] = {
+	{"seyda", {-2816, -17920, 0}, {-3328, -4608, 4864, 3584}},
+	{"balmora", {-5120, -3072, 0}, {-3072, -3072, 3072, 3072}},
+	{"vivec_city", {8192, -23040, 0}, {-6144, -5632, 6144, 6656}},
+	{"vivec_foreign", {8192, -19456, 0}, {-2048, -1024, 2048, 1024}},	/* centred on a cell on one axis only */
+};
+static int tp_quarter;			/* Vivec is the one quarter's map, not the city's: their places overlap */
+static int tp_town_frame (const char *map, float *origin, float *core)
+{
+	int i;
+	for (i=0 ; i<(int)(sizeof(tp_towns)/sizeof(tp_towns[0])) ; i++)
+		if (!strcmp (map, tp_towns[i].map) && (i < 2 || (i == 3) == tp_quarter))
+		{
+			memcpy (origin, tp_towns[i].origin, sizeof(tp_towns[i].origin));
+			memcpy (core, tp_towns[i].core, sizeof(tp_towns[i].core));
+			return 1;
+		}
+	return 0;
+}
+static int tp_bad, tp_extra;	/* the wrong places; the towns' further residents (old_places) */
+/* the actor of REF stands at X Y of the map that runs (or, a row's place, was read so), within a unit */
+static void tp_say (const char *what, float ref, const float *at, float x, float y)
+{
+	int ok = at && fabs (at[0] - x) < 1 && fabs (at[1] - y) < 1;
+	if (at)
+		printf ("town places: %s: ref %.0f at %.0f %.0f", what, ref, at[0], at[1]);
+	else
+		printf ("town places: %s: ref %.0f gone", what, ref);
+	printf (", wanted %.0f %.0f%s\n", x, y, ok ? "" : " WRONG");
+	tp_bad += !ok;
+}
+static void tp_at (const char *what, float ref, float x, float y)
+{
+	edict_t *e = by_ref (ref);
+	tp_say (what, ref, e ? e->v.origin : NULL, x, y);
+}
+static void tp_row (const char *what, unsigned ref, float x, float y)
+{
+	aw_ledger_actor_t *c = AW_LedgerActor (&aw_ledger, ref, 0);
+	tp_say (what, (float)ref, c ? c->origin : NULL, x, y);
+}
+static void tp_walk (float ref, float x, float y)
+{
+	edict_t *e = by_ref (ref);
+	if (e)
+	{
+		e->v.origin[0] = x;
+		e->v.origin[1] = y;
+	}
+}
+static int tp_spawn (unsigned key)
+{
+	static char text[256];
+	snprintf (text, sizeof(text), "{\n\"classname\" \"aw_creature\"\n\"model\" \"progs/a_mid.mdl\"\n\"aw_ref\" \"%u\"\n}", key);
+	return AW_ActorsSpawnVisitor (text, strlen (text)) != NULL;
+}
+/* the map that runs is left (aw_save.c AW_SaveLeave: every actor through aw_save_actor_leave) */
+static void tp_leave (void)
+{
+	int i;
+	for (i=1 ; i<sv.num_edicts ; i++)
+		AW_ActorsCapture (&ents[i]);
+	dead_ref = fighting = 0;	/* the map change empties the slots; the list keeps the death and the fight */
+}
+static int tp_resume (edict_t *e)
+{
+	fighting = GetEdictFieldValue (e, "aw_ref")->_float;
+	return 1;
+}
+static model_t tp_maps[4];
+static void tp_map (const char *name, int which)
+{
+	float origin[3], core[4];
+	reset_level ();
+	strcpy (sv.name, name);
+	/* the frame's middle is a cell's centre on both axes: that cell is its origin cell */
+	seam_centred = tp_town_frame (name, origin, core) && !fmod (origin[0] - 1024, 2048) && !fmod (origin[1] - 1024, 2048);
+	if (seam_centred)
+	{
+		seam_home[0] = (int)((origin[0] - 1024) / 2048);
+		seam_home[1] = (int)((origin[1] - 1024) / 2048);
+	}
+	tp_maps[which].entities = which == 3 ? "{\n\"classname\" \"worldspawn\"\n\"_aw_cell_int\" \"77\"\n}\n" :
+		"{\n\"classname\" \"worldspawn\"\n}\n";
+	sv.worldmodel = &tp_maps[which];
+	combat_scene_reset ();
+}
+static float tp_left[3];
+static void tp_arrive (float x, float y)
+{
+	float spot[3], angles[3];
+	int i;
+	ents[1].v.origin[0] = x;
+	ents[1].v.origin[1] = y;
+	AW_ActorsServerReset ();
+	scene_set_up ();
+	if (!seam_town_map)
+	{
+		static const float none[2] = {0, 0};
+		chim_actors_join (seam_home[0], seam_home[1], "frame", none);
+	}
+	seam_ticks (4);
+	now += 2;				/* it looks once a second */
+	AW_ActorsPlacedTick (tp_spawn);
+	/* where its row, written on the map before, puts the follower here; then it is beside the player (aw_mwhost.c
+	 * followers) */
+	if (!AW_ActorsRowPlace (TP_FOLLOWER, tp_left, angles))
+		tp_left[0] = tp_left[1] = 0;
+	spot[0] = x + 20;
+	spot[1] = y + 10;
+	spot[2] = 0;
+	assert (AW_ActorsArriveHere (TP_FOLLOWER, spot, 90) && tp_spawn (TP_FOLLOWER));
+	for (i=0 ; i<30 ; i++)
+		chim_actors_tick ();		/* long enough for the window to let go of what stands outside it */
+}
+static void tp_seyda (void)
+{
+	tp_map ("seyda", 0);
+	seam_town_map = 1;
+	grid_mode = nheld = 0;
+	map_actor ("\"classname\" \"aw_creature\" \"model\" \"progs/a_near.mdl\" \"origin\" \"-4400 500 -20\" \"aw_ref\" \"363395\" }");
+	map_actor ("\"classname\" \"aw_creature\" \"model\" \"progs/a_near.mdl\" \"origin\" \"-4200 300 0\" \"aw_ref\" \"363396\" }");
+	map_actor ("\"classname\" \"aw_creature\" \"model\" \"progs/a_near.mdl\" \"origin\" \"-4100 100 0\" \"aw_ref\" \"363397\" }");
+	map_actor ("\"classname\" \"aw_creature\" \"model\" \"progs/a_near.mdl\" \"origin\" \"-4000 0 0\" \"aw_ref\" \"363399\" }");
+	if (tp_extra)
+	{
+		map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"3000 3000 0\" \"aw_ref\" \"363400\" }");
+		map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"-3900 -100 0\" \"aw_ref\" \"363401\" }");
+		map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"-3800 -200 0\" \"aw_ref\" \"363402\" }");
+	}
+	tp_arrive (-4300, 600);
+}
+static void tp_balmora (void)
+{
+	tp_map ("balmora", 1);
+	seam_town_map = 1;
+	grid_mode = nheld = 0;
+	map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"10 20 0\" \"aw_ref\" \"500001\" }");
+	if (tp_extra)
+	{
+		map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"1000 1000 0\" \"aw_ref\" \"500002\" }");
+		map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"0 0 0\" \"aw_ref\" \"500003\" }");
+		map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"0 0 0\" \"aw_ref\" \"500004\" }");
+	}
+	tp_arrive (50, 60);
+}
+static void tp_wild (void)
+{
+	tp_map ("vf0690", 2);
+	seam_town_map = 0;
+	grid_mode = nheld = 1;
+	held_cells[0][0] = seam_home[0] = -4;
+	held_cells[0][1] = seam_home[1] = -9;
+	tp_arrive (52, 88);
+}
+/* where everyone stands, in the town and in the wild: the same place on the island */
+static void tp_town_places (const char *what, float dx, float dy)
+{
+	tp_at (what, TP_FISH, -4429 + dx, 555 + dy);
+	tp_at (what, TP_DEAD, -4250, 350);
+	tp_at (what, TP_FIGHTER, -4180, 130);
+	tp_at (what, TP_CALM, -4000, 0);
+	tp_at (what, TP_PLACED, -4350, 620);
+	tp_at (what, TP_FOLLOWER, -4280, 610);
+}
+static void tp_wild_places (const char *what, float dx, float dy)
+{
+	tp_at (what, TP_FISH, -77 + dx, 43 + dy);
+	tp_at (what, TP_DEAD, 102, -162);
+	tp_at (what, TP_FIGHTER, 172, -382);
+	tp_at (what, TP_CALM, 352, -512);
+	tp_at (what, TP_PLACED, 2, 108);
+	tp_at (what, TP_FOLLOWER, 72, 98);
+}
+static int tp_ground (const float *p) {return p[0] > -4420;}
+static void tp_here (void *user, uint32_t ref, const float *origin, float yaw, int health, int state)
+{
+	if (ref == TP_FISH)
+		tp_say ((const char *)user, (float)ref, origin, -7245, -17365);
+}
+extern int (*aw_actors_fight_resume)(edict_t *ent);
+int AW_ActorsHereEach (void (*fn)(void *user, uint32_t reference, const float *origin, float yaw, int health, int state),
+	void *user);		/* aw_savecmd.c declares it so */
+static void town_places (void)
+{
+	static unsigned char bytes[65536];
+	static aw_changes_t saved;
+	static aw_ledger_t loaded;
+	static const float placed_at[3] = {-4350, 620, 0}, in_room[3] = {10, 20, 30}, scripted[3] = {-2716, -17820, 5};
+	float at[3], angles[3];
+	int i, k;
+	nlaid = 0;
+	command ("clear", NULL);
+	command ("budget", "0");
+	aw_town_frame = tp_town_frame;
+	aw_actors_fight_resume = tp_resume;
+	/* in the town: one walked off its levelled point, one killed, one in a fight, one calm, one a script placed */
+	tp_seyda ();
+	tp_at ("town, at first", TP_FISH, -4400, 500);
+	AW_LedgerActor (&aw_ledger, TP_FISH, 1)->pick = 2;		/* a levelled point's creature keeps its row */
+	tp_walk (TP_FISH, -4429, 555);
+	tp_walk (TP_DEAD, -4250, 350);
+	tp_walk (TP_FIGHTER, -4180, 130);
+	dead_ref = TP_DEAD;
+	fighting = TP_FIGHTER;
+	following = TP_FOLLOWER;
+	assert (AW_ActorsPlaceRow (TP_PLACED, placed_at, 45) && tp_spawn (TP_PLACED));
+	tp_town_places ("town", 0, 0);
+	AW_ActorsHereEach (tp_here, "town, the island's place");
+	command ("hash", "town");
+	command ("list", NULL);			/* each one's cell of the island */
+	aw_actors_frame_ground = tp_ground;
+	puts ("list with the ground's hook");
+	command ("list", NULL);
+	aw_actors_frame_ground = NULL;
+	/* into the wild beside it */
+	tp_leave ();
+	tp_row ("the list", TP_FISH, -7245, -17365);
+	tp_wild ();
+	tp_wild_places ("wild", 0, 0);
+	tp_say ("wild, where the follower was left", TP_FOLLOWER, tp_left, 72, 98);
+	assert (is_laid (TP_DEAD));
+	dead_ref = TP_DEAD;
+	command ("hash", "wild");		/* the same lines as in the town */
+	/* it swims on there; back in the town, and the same town again */
+	tp_walk (TP_FISH, -37, 13);
+	tp_leave ();
+	tp_row ("the list again", TP_FISH, -7205, -17395);
+	tp_seyda ();
+	tp_town_places ("town again", 40, -30);
+	tp_say ("town again, where the follower was left", TP_FOLLOWER, tp_left, -4280, 610);
+	assert (is_laid (TP_DEAD));
+	tp_leave ();
+	tp_seyda ();
+	tp_town_places ("same town", 40, -30);
+	/* town to town and back: each town's own stay where they were left, the follower arrives */
+	tp_leave ();
+	tp_balmora ();
+	tp_at ("other town", TP_FOLLOWER, 70, 70);
+	AW_LedgerActor (&aw_ledger, TP_BALMORA, 1)->pick = 2;
+	tp_walk (TP_BALMORA, 300, 400);
+	tp_leave ();
+	tp_row ("the other town's row", TP_BALMORA, -4820, -2672);
+	tp_row ("the follower's row", TP_FOLLOWER, -5050, -3002);
+	tp_seyda ();
+	tp_town_places ("town after the other", 40, -30);
+	tp_leave ();
+	tp_balmora ();
+	tp_at ("other town again", TP_BALMORA, 300, 400);
+	tp_leave ();
+	/* a place a script gave is the island's (aw_mwhost.c: game units / 4); a room keeps its own units */
+	tp_seyda ();
+	assert (AW_ActorsMoveTo (700002, 0, scripted, 0) && AW_ActorsRowPlace (700002, at, angles));
+	tp_say ("a script's place", 700002, at, 100, 100);
+	assert (AW_ActorsMoveTo (700001, 77, in_room, 0));
+	/* a save here and its load: everyone as at the save, the saved entry of a calm one an island place; then the wild */
+	saved.count = 0;
+	k = AW_LedgerEncode (&aw_ledger, bytes, sizeof(bytes));
+	assert (k > 0 && aw_save_changes_export (&saved) > 0);
+	for (i=0 ; i<saved.count && saved.entry[i].key != TP_CALM ; i++)
+		;
+	assert (i < saved.count);
+	tp_say ("the save's entry", TP_CALM, saved.entry[i].position, -6816, -17920);
+	tp_bad += saved.entry[i].where != (int32_t)((((uint32_t)-4 & 0xFFFF) << 16) | ((uint32_t)-9 & 0xFFFF));
+	AW_LedgerClear (&loaded);
+	assert (AW_LedgerDecode (bytes, k, &loaded));
+	command ("clear", NULL);
+	saved.ledger = &loaded;
+	aw_save_changes_import (&saved);
+	AW_LedgerMove (&aw_ledger, &loaded);
+	saved.ledger = NULL;
+	fighting = 0;			/* the load's map has empty slots */
+	tp_seyda ();
+	tp_town_places ("after a load", 40, -30);
+	tp_leave ();
+	tp_wild ();
+	tp_wild_places ("wild after a load", 40, -30);
+	tp_leave ();
+	/* the room: no town, no window */
+	tp_map ("room", 3);
+	seam_town_map = 1;
+	grid_mode = nheld = 0;
+	assert (AW_ActorsRowPlace (700001, at, angles));
+	tp_say ("a room's own place", 700001, at, 10, 20);
+	map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"1 2 3\" \"aw_ref\" \"700001\" }");
+	command ("list", NULL);
+	command ("hash", "room");
+	AW_SaveChangesClear (&saved);
+	sv.worldmodel = NULL;
+	sv.name[0] = 0;
+	seam_town_map = 0;
+	seam_home[0] = seam_home[1] = 0;
+	aw_town_frame = NULL;
+	aw_actors_fight_resume = NULL;
+	following = fighting = dead_ref = 0;
+	command ("budget", "1");
+	printf ("town places: %d wrong\n", tp_bad);
+	assert (!tp_bad);
+	puts ("town places passed");
+}
+
+/* OUTDOOR-CREATURES-REGRESSION-66, AN EARLIER VERSION'S SAVE (v0.0.79): made on a town's map, it holds the places there in
+ * that map's own units, as rows of the list (a killed one, a fighter, a levelled point's creature) and as the entries of
+ * the actors alive then. Each is put right when only that reading puts its actor within 4096 units of its own point (a
+ * follower: of the player); a place that is the island's, one that fits neither and a script's creature stay as stored,
+ * and so does every place in Balmora, whose map is centred on a cell: that engine kept the island's there. Loaded in the
+ * town and in the wild beside it; what play writes is not judged. */
+#define TP_ESCORT	363400		/* follows; its own point is far from the player */
+#define TP_TRUE		363401		/* the island's place */
+#define TP_FAR		363402		/* a script put it far away */
+static void tp_old_row (unsigned ref, float x, float y, int dead, int fight, int pick)
+{
+	aw_ledger_actor_t *c = AW_LedgerActor (&aw_ledger, ref, 1);
+	assert (c);
+	c->moved = 1;
+	c->dead = dead;
+	c->fight = fight;
+	c->pick = pick;
+	c->origin[0] = x;
+	c->origin[1] = y;
+	c->health = dead ? 0 : 20;
+}
+static void tp_old_entry (aw_changes_t *s, unsigned ref, float x, float y, int follow)
+{
+	aw_change_t *e = AW_SaveChangeAdd (s, AW_SaveChangeKey (ref));
+	assert (e);
+	e->flags = AW_CHANGE_MOVED | (follow ? AW_CHANGE_FOLLOW : 0);
+	e->position[0] = x;
+	e->position[1] = y;
+	e->health = 20;
+}
+/* an entry of an actor alive at the save, a moved one outdoors: what the save's codec makes of its facing and back
+ * (aw_save_codec.c changes_fields; the codec's own test is tests/aga_save_changes_test.c). An engine before the marks
+ * writes and reads it as it is */
+static int tp_outdoors (const aw_change_t *e)
+{
+	return (e->flags & AW_CHANGE_MOVED) && !(e->flags & (AW_CHANGE_ROOM | AW_CHANGE_SCENE));
+}
+static void tp_entry_written (aw_change_t *e)
+{
+#ifdef AW_PLACES_FACT
+	if (tp_outdoors (e))
+		e->yaw = AW_PlaceYawSaved (e->yaw, AW_PLACE_OF_ENTRY (e->flags));
+#endif
+	e->flags &= 0xFFFFU;
+}
+static void tp_entry_read (aw_change_t *e)
+{
+#ifdef AW_PLACES_FACT
+	if (tp_outdoors (e))
+		e->flags |= AW_PLACE_IN_ENTRY (AW_PlaceYawRead (&e->yaw));
+#endif
+	(void)e;
+}
+/* the save between its write and its load: the list's bytes, and S's entries with their facings as the file has them */
+static unsigned char tp_bytes[65536];
+static int tp_size;
+static void tp_write (aw_changes_t *s)
+{
+	int i;
+	for (i=0 ; i<s->count ; i++)
+		tp_entry_written (&s->entry[i]);
+	tp_size = AW_LedgerEncode (&aw_ledger, tp_bytes, sizeof(tp_bytes));
+	assert (tp_size > 0);
+}
+static void tp_read (aw_changes_t *s)
+{
+	static aw_ledger_t loaded;
+	int i;
+	AW_LedgerClear (&loaded);
+	assert (AW_LedgerDecode (tp_bytes, tp_size, &loaded));
+	for (i=0 ; i<s->count ; i++)
+		tp_entry_read (&s->entry[i]);
+	command ("clear", NULL);
+	s->ledger = &loaded;
+	aw_save_changes_import (s);
+	AW_LedgerMove (&aw_ledger, &loaded);
+	s->ledger = NULL;
+	AW_SaveChangesClear (s);
+	nlaid = 0;
+	fighting = dead_ref = 0;
+}
+/* the session's list and S's entries as an earlier version's save (no facing is a mark and no fact says so), and its
+ * load by this engine */
+static void tp_load (aw_changes_t *s)
+{
+#ifdef AW_PLACES_FACT
+	AW_LedgerFactDrop (&aw_ledger, AW_PLACES_FACT);
+#endif
+	tp_write (s);
+	tp_read (s);
+}
+/* the place as it stands saved by this engine (aw_save.c encode_world: the fact that its rows say what their places
+ * are, then the entries) */
+static void tp_save (aw_changes_t *s)
+{
+	s->count = 0;
+#ifdef AW_PLACES_FACT
+	assert (AW_LedgerFactSet (&aw_ledger, AW_PLACES_FACT, 1));
+#endif
+	assert (aw_save_changes_export (s) >= 0);	/* 0: everyone alive here has a row of the list */
+	tp_write (s);
+}
+static void tp_save_and_load (aw_changes_t *s)
+{
+	tp_save (s);
+	tp_read (s);
+}
+/* Vivec's map MAP with two residents */
+static void tp_vivec (const char *map)
+{
+	tp_map (map, 1);
+	seam_town_map = 1;
+	grid_mode = nheld = 0;
+	map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"100 200 0\" \"aw_ref\" \"600001\" }");
+	map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"-600 200 0\" \"aw_ref\" \"600002\" }");
+	tp_arrive (50, 60);
+}
+static void old_places (void)
+{
+	static aw_changes_t saved;
+	/* Balmora's resident 500001 (its own point is at -5110 -3052 of the island) led to the north-east: 4,096 and 4,097 units
+	 * away, and at 10 20 of the island, its own point's numbers on the town's map */
+	static const float led[3][2] = {{-1598, -945}, {-1597, -944}, {10, 20}};
+	char what[64];
+	int i;
+	nlaid = 0;
+	command ("clear", NULL);
+	command ("budget", "0");
+	aw_town_frame = tp_town_frame;
+	aw_actors_fight_resume = tp_resume;
+	/* Seyda Neen, the save made there */
+	tp_old_row (TP_FISH, -4429, 555, 0, 0, 2);
+	tp_old_row (TP_DEAD, -4250, 350, 1, 0, 0);
+	tp_old_row (TP_FIGHTER, -4180, 130, 0, 1, 0);
+	tp_old_row (TP_PLACED, -4350, 620, 0, 0, 0);
+	tp_old_entry (&saved, TP_CALM, -3900, 40, 0);
+	tp_old_entry (&saved, TP_ESCORT, -4280, 640, 1);
+	tp_old_entry (&saved, TP_TRUE, -6700, -17900, 0);
+	tp_old_entry (&saved, TP_FAR, 30000, 40000, 0);
+	tp_load (&saved);
+	tp_extra = 1;
+	tp_seyda ();
+	tp_extra = 0;
+	tp_at ("old save", TP_FISH, -4429, 555);
+	tp_at ("old save", TP_DEAD, -4250, 350);
+	tp_at ("old save", TP_FIGHTER, -4180, 130);
+	tp_at ("old save", TP_CALM, -3900, 40);
+	tp_at ("old save", TP_ESCORT, -4280, 640);
+	tp_at ("old save", TP_TRUE, -3884, 20);
+	tp_at ("old save", TP_FAR, 32816, 57920);
+	tp_row ("old save, a script's creature as stored", TP_PLACED, -4350, 620);
+	assert (is_laid (TP_DEAD));
+	command ("", NULL);
+	/* saved again here and loaded: nothing is put right a second time */
+	tp_save_and_load (&saved);
+	tp_extra = 1;
+	tp_seyda ();
+	tp_extra = 0;
+	tp_at ("saved again", TP_FISH, -4429, 555);
+	tp_at ("saved again", TP_DEAD, -4250, 350);
+	tp_at ("saved again", TP_FIGHTER, -4180, 130);
+	tp_at ("saved again", TP_CALM, -3900, 40);
+	tp_at ("saved again", TP_ESCORT, -4280, 640);
+	tp_at ("saved again", TP_TRUE, -3884, 20);
+	tp_at ("saved again", TP_FAR, 32816, 57920);
+	command ("", NULL);			/* the same count */
+	tp_leave ();
+	tp_row ("old save, the list", TP_FISH, -7245, -17365);
+	tp_wild ();
+	tp_at ("old save, then the wild", TP_FISH, -77, 43);
+	tp_at ("old save, then the wild", TP_DEAD, 102, -162);
+	tp_at ("old save, then the wild", TP_FIGHTER, 172, -382);
+	tp_leave ();
+	/* made later in the wild, with the rows the town had left */
+	command ("clear", NULL);
+	tp_old_row (TP_FISH, -4429, 555, 0, 0, 2);
+	tp_old_row (TP_DEAD, -4250, 350, 1, 0, 0);
+	tp_old_row (TP_FIGHTER, -4180, 130, 0, 1, 0);
+	tp_old_entry (&saved, TP_CALM, -6900, -17800, 0);
+	tp_load (&saved);
+	tp_wild ();
+	tp_at ("old save in the wild", TP_FISH, -77, 43);
+	tp_at ("old save in the wild", TP_DEAD, 102, -162);
+	tp_at ("old save in the wild", TP_FIGHTER, 172, -382);
+	tp_at ("old save in the wild", TP_CALM, 268, -392);
+	tp_leave ();
+	/* Balmora: no place there is ever put right. Its origin is 5971 units from the island's zero: read as the numbers on its
+	 * map too, a place more than 4,096 units to the north-east of its actor's own point was moved by that much */
+	for (i=0 ; i<3 ; i++)
+	{
+		command ("clear", NULL);
+		tp_old_row (TP_BALMORA, led[i][0], led[i][1], 0, 0, 2);
+		tp_load (&saved);
+		tp_balmora ();
+		snprintf (what, sizeof(what), "old save, Balmora, led away %d", i + 1);
+		tp_at (what, TP_BALMORA, led[i][0] + 5120, led[i][1] + 3072);
+		tp_save_and_load (&saved);
+		tp_balmora ();
+		tp_at (what, TP_BALMORA, led[i][0] + 5120, led[i][1] + 3072);
+		tp_leave ();
+		tp_row (what, TP_BALMORA, led[i][0], led[i][1]);
+	}
+	command ("clear", NULL);
+	tp_old_row (TP_FISH, -4429, 555, 0, 0, 2);		/* Seyda Neen's: not met here */
+	tp_old_row (TP_BALMORA, -4820, -2672, 0, 0, 2);
+	tp_old_entry (&saved, TP_BALMORA + 1, -1500, -500, 0);
+	tp_old_entry (&saved, TP_BALMORA + 2, -5000, -3000, 0);
+	tp_old_entry (&saved, TP_BALMORA + 3, 20000, 20000, 0);	/* far from every point */
+	tp_load (&saved);
+	tp_extra = 1;
+	tp_balmora ();
+	tp_extra = 0;
+	tp_at ("old save, Balmora", TP_BALMORA, 300, 400);
+	tp_at ("old save, Balmora", TP_BALMORA + 1, 3620, 2572);
+	tp_at ("old save, Balmora", TP_BALMORA + 2, 120, 72);
+	tp_at ("old save, Balmora, far away", TP_BALMORA + 3, 25120, 23072);
+	/* saved again and loaded: the same places */
+	tp_save_and_load (&saved);
+	tp_extra = 1;
+	tp_balmora ();
+	tp_extra = 0;
+	tp_at ("saved again, Balmora", TP_BALMORA, 300, 400);
+	tp_at ("saved again, Balmora", TP_BALMORA + 1, 3620, 2572);
+	tp_at ("saved again, Balmora", TP_BALMORA + 2, 120, 72);
+	tp_at ("saved again, Balmora, far away", TP_BALMORA + 3, 25120, 23072);
+	/* in play: one led to where the numbers are its own point's on the map is left there */
+	tp_walk (TP_BALMORA, 5130, 3092);
+	tp_leave ();
+	tp_balmora ();
+	tp_at ("play, not judged", TP_BALMORA, 5130, 3092);
+	tp_leave ();
+	/* the other town's creature, not met before this second save, is put right when it is */
+	tp_row ("not met yet", TP_FISH, -4429, 555);
+	tp_save_and_load (&saved);
+	tp_row ("not met yet, saved again", TP_FISH, -4429, 555);
+	tp_seyda ();
+	tp_at ("met after the second save", TP_FISH, -4429, 555);
+	tp_row ("met after the second save, the list", TP_FISH, -7245, -17365);
+	tp_leave ();
+	/* Vivec */
+	command ("clear", NULL);
+	tp_old_entry (&saved, 600001, 500, -300, 0);
+	tp_old_row (600002, -700, 250, 0, 1, 0);
+	tp_load (&saved);
+	tp_vivec ("vivec_city");
+	tp_at ("old save, Vivec", 600001, 500, -300);
+	tp_at ("old save, Vivec", 600002, -700, 250);
+	command ("", NULL);
+	/* a map centred on a cell on one axis only has no origin cell: its old places are put right as well */
+	command ("clear", NULL);
+	tp_old_row (600001, 500, -300, 0, 0, 2);
+	tp_load (&saved);
+	tp_quarter = 1;
+	tp_vivec ("vivec_foreign");
+	tp_at ("old save, one axis", 600001, 500, -300);
+	tp_quarter = 0;
+	sv.worldmodel = NULL;
+	sv.name[0] = 0;
+	seam_town_map = 0;
+	seam_home[0] = seam_home[1] = 0;
+	aw_town_frame = NULL;
+	aw_actors_fight_resume = NULL;
+	following = fighting = dead_ref = 0;
+	command ("budget", "1");
+	printf ("old places: %d wrong\n", tp_bad);
+	assert (!tp_bad);
+	puts ("old places passed");
+}
+
+/* OUTDOOR-CREATURES-REGRESSION-66, THIS VERSION'S OWN SAVES (v0.0.79): a place this engine wrote is the island's and is
+ * never read as an earlier version's, whatever its numbers, through any number of saves and loads; a place of an earlier
+ * version's save whose actor nobody has met yet waits, recognisable, beside it. Seyda Neen's 363396, its own point at
+ * -4200 300 of the town's map, was moved by a script to -4190 310 of the island: read as an earlier version's it would go
+ * 18,140 units away, to 14 units from its own point. Balmora's resident 500001 stands at 10 20 of the town's map: walked
+ * to 5130 3092 its place on the island is 10 20, its own point's numbers on the map. 500003 is alive at the save without
+ * a row (an entry). Then the save goes through an earlier engine and comes back. Each step looks at the place and at the
+ * facing. */
+#define TP_MOVED	TP_DEAD		/* alive in these checks */
+static const float tp_moved_to[3] = {-4190, 310, 0};
+static void tp_turn (float ref, float yaw)
+{
+	edict_t *e = by_ref (ref);
+	if (e)
+		e->v.angles[1] = yaw;
+}
+static void tp_face (const char *what, float ref, float yaw)
+{
+	edict_t *e = by_ref (ref);
+	float at = e ? e->v.angles[1] : -1;
+	int ok = e && at >= 0 && at < 360 && fabs (at - yaw) < 0.01;
+	printf ("town facings: %s: ref %.0f faces %.2f, wanted %.2f%s\n", what, ref, at, yaw, ok ? "" : " WRONG");
+	tp_bad += !ok;
+}
+/* THE SAVE LOADED AND WRITTEN AGAIN BY AN EARLIER ENGINE, as v0.0.78 does it: it knows no mark, and it keeps the named
+ * facts. A row of the list goes back with the facing it came with as long as its actor was not met (aw_ledger.c
+ * actor_row_fields, the same both ways). An actor alive at the save is a scene row there and goes back through anglemod,
+ * met or not (aw_actors.c ToEntry), as does a row whose actor it met (Capture): a mark is gone then. The numbers of a
+ * place stay: what it takes off for its map it puts on again. MET: the rows it met, 0 at the end. TOWN: it also played
+ * in Seyda Neen, whose creature it wrote in that map's own units. */
+static void tp_earlier_engine (aw_changes_t *s, const unsigned *met, int town)
+{
+	static aw_ledger_t l;
+	int i;
+	for (i=0 ; i<s->count ; i++)
+		s->entry[i].yaw = anglemod (s->entry[i].yaw);
+	AW_LedgerClear (&l);
+	assert (AW_LedgerDecode (tp_bytes, tp_size, &l));
+	for ( ; *met ; met++)
+	{
+		aw_ledger_actor_t *c = AW_LedgerActor (&l, *met, 0);
+		assert (c && c->moved);
+#ifdef AW_PLACES_FACT
+		c->unused &= ~AW_PLACE_STATES;
+#endif
+	}
+	if (town)
+	{
+		aw_ledger_actor_t *c = AW_LedgerActor (&l, TP_FISH, 1);
+		c->moved = 1;
+		c->pick = 2;
+		c->origin[0] = -4429;
+		c->origin[1] = 555;
+		c->angles[1] = 120;
+		c->health = 40;
+	}
+	tp_size = AW_LedgerEncode (&l, tp_bytes, sizeof(tp_bytes));
+	assert (tp_size > 0);
+	AW_LedgerClear (&l);
+}
+/* Balmora with its further residents, the two lured ones where they were left */
+static void tp_lured (const char *what)
+{
+	tp_extra = 1;
+	tp_balmora ();
+	tp_extra = 0;
+	tp_at (what, TP_BALMORA, 5130, 3092);
+	tp_face (what, TP_BALMORA, 300);
+	tp_at (what, TP_BALMORA + 2, 5140, 3102);
+	tp_face (what, TP_BALMORA + 2, 45);
+	tp_row (what, TP_MOVED, -4190, 310);
+}
+/* Seyda Neen, and the one a script moved away from it, met */
+static void tp_moved (const char *what)
+{
+	tp_leave ();
+	tp_seyda ();
+	tp_at (what, TP_MOVED, -1374, 18230);
+	tp_face (what, TP_MOVED, 90);
+	tp_row (what, TP_MOVED, -4190, 310);
+}
+/* the two lured away from their points, and a save there; with OLD, the game comes from an earlier version's save made in
+ * Seyda Neen: one creature's row of its list (TP_FISH) and the entry of one alive at that save (TP_CALM), neither met */
+static void tp_lure (aw_changes_t *s, int old)
+{
+	command ("clear", NULL);
+	AW_SaveChangesClear (s);
+	if (old)
+	{
+		tp_old_row (TP_FISH, -4429, 555, 0, 0, 2);
+		AW_LedgerActor (&aw_ledger, TP_FISH, 0)->angles[1] = 120;
+		tp_old_entry (s, TP_CALM, -3900, 40, 0);
+		s->entry[0].yaw = 200;
+		tp_load (s);
+	}
+	AW_LedgerActor (&aw_ledger, TP_BALMORA, 1)->pick = 2;		/* keeps its row */
+	tp_balmora ();
+	assert (AW_ActorsMoveTo (TP_MOVED, 0, tp_moved_to, 90));
+	tp_walk (TP_BALMORA, 5130, 3092);
+	tp_turn (TP_BALMORA, 300);
+	tp_leave ();
+	tp_row ("the lured one's row", TP_BALMORA, 10, 20);
+	tp_extra = 1;
+	tp_balmora ();
+	tp_extra = 0;
+	tp_walk (TP_BALMORA + 2, 5140, 3102);
+	tp_turn (TP_BALMORA + 2, 45);
+	tp_save (s);
+}
+/* A PLACE'S MARK IN ITS FACING (aw_placemark.h), the list's rows: what is written and what is read again, at the edges of
+ * each band; a second save writes the same number; a room's row never carries one and its facing is left alone */
+#ifdef AW_PLACES_FACT
+static void place_marks (void)
+{
+	static const struct {float yaw; unsigned state; float saved, read; unsigned says;} put[] = {
+		/* the facing and the mark in memory; the facing in the save; both as read again */
+		{0, AW_PLACE_ISLAND, 360, 0, AW_PLACE_ISLAND}, {45, AW_PLACE_ISLAND, 405, 45, AW_PLACE_ISLAND},
+		{359.9375f, AW_PLACE_ISLAND, 719.9375f, 359.9375f, AW_PLACE_ISLAND},
+		{359.999969482421875f, AW_PLACE_ISLAND, 719.99993896484375f, 359.99993896484375f, AW_PLACE_ISLAND},
+		{359.99993896484375f, AW_PLACE_ISLAND, 719.99993896484375f, 359.99993896484375f, AW_PLACE_ISLAND},
+		{0, AW_PLACE_OLD, -360, 0, AW_PLACE_OLD}, {45, AW_PLACE_OLD, -315, 45, AW_PLACE_OLD},
+		{359.999969482421875f, AW_PLACE_OLD, -0.000030517578125f, 359.999969482421875f, AW_PLACE_OLD},
+		/* without a mark a facing is written as it is: what any engine may have left there */
+		{0, 0, 0, 0, 0}, {45, 0, 45, 45, 0}, {359.999969482421875f, 0, 359.999969482421875f, 359.999969482421875f, 0},
+		{360, 0, 360, 0, AW_PLACE_ISLAND}, {405, 0, 405, 45, AW_PLACE_ISLAND},
+		{719.99993896484375f, 0, 719.99993896484375f, 359.99993896484375f, AW_PLACE_ISLAND}, {720, 0, 720, 0, 0},
+		{-0.000030517578125f, 0, -0.000030517578125f, 359.999969482421875f, AW_PLACE_OLD}, {-1e-9f, 0, -1e-9f, 0, AW_PLACE_OLD},
+		{-360, 0, -360, 0, AW_PLACE_OLD}, {-360.000030517578125f, 0, -360.000030517578125f, 359.999969482421875f, 0},
+		{-720, 0, -720, 0, 0}};
+	static aw_ledger_t a, b;
+	static unsigned char one[4096], two[4096];
+	float raw;
+	int i, j, n, room;
+	for (room=0 ; room<2 ; room++)
+		for (i=0 ; i<(int)(sizeof(put) / sizeof(put[0])) ; i++)
+		{
+			aw_ledger_actor_t *c;
+			AW_LedgerClear (&a);
+			c = AW_LedgerActor (&a, TP_FISH, 1);
+			c->moved = 1;
+			c->room = room ? 77 : 0;
+			c->health = 40;
+			c->angles[1] = put[i].yaw;
+			c->unused = (unsigned char)put[i].state;
+			n = AW_LedgerEncode (&a, one, sizeof(one));
+			assert (n > 0 && c->angles[1] == put[i].yaw && c->unused == put[i].state);	/* written from a copy */
+			for (raw=put[i].saved, j=0 ; j<=n-4 && memcmp (one + j, &raw, 4) ; j++)
+				;
+			if (!room)
+				assert (j <= n-4);
+			assert (AW_LedgerDecode (one, n, &b) && (c = AW_LedgerActor (&b, TP_FISH, 0)) != NULL && c->moved);
+			if (room)
+			{
+				assert (c->angles[1] == put[i].yaw && !c->unused);
+				continue;
+			}
+			printf ("place mark: %.9g state %u saved %.9g read %.9g state %u\n", put[i].yaw, put[i].state, put[i].saved,
+				c->angles[1], c->unused);
+			assert (c->angles[1] == put[i].read && c->unused == put[i].says);
+			assert (c->angles[1] >= 0 && c->angles[1] < 360);
+			if (put[i].says)		/* and the same bytes from then on */
+			{
+				n = AW_LedgerEncode (&b, one, sizeof(one));
+				assert (n > 0 && AW_LedgerDecode (one, n, &a) && AW_LedgerEncode (&a, two, sizeof(two)) == n);
+				assert (!memcmp (one, two, n) && AW_LedgerActor (&a, TP_FISH, 0)->angles[1] == put[i].read);
+			}
+		}
+	/* A FACING NO SAVE MAY HOLD is refused with either mark as it is without one (folded into the range first it would be
+	 * written as a good one: 721 as 360), and so are both marks at once, whatever the facing and wherever the row's place;
+	 * the counting pass and the writing one alike, and the caller's row stays as it was, to the bit */
+	{
+		static const uint32_t wrong[] = {0x44344000u, 0xC4344000u, 0x7FC00000u, 0x7F800000u, 0xFF800000u};	/* 721, -721, no number, both infinities */
+		static const unsigned marks[] = {0, AW_PLACE_ISLAND, AW_PLACE_OLD, AW_PLACE_STATES};
+		aw_ledger_actor_t was;
+		int refused = 0, kept = 0;
+		for (room=0 ; room<2 ; room++)
+			for (j=0 ; j<4 ; j++)
+				for (i=-1 ; i<5 ; i++)
+				{
+					aw_ledger_actor_t *c;
+					int good = i < 0 && marks[j] != AW_PLACE_STATES;
+					AW_LedgerClear (&a);
+					c = AW_LedgerActor (&a, TP_FISH, 1);
+					c->moved = 1;
+					c->room = room ? 77 : 0;
+					c->health = 40;
+					c->angles[1] = 45;
+					if (i >= 0)
+						memcpy (&c->angles[1], &wrong[i], 4);
+					c->unused = (unsigned char)marks[j];
+					was = *c;
+					n = AW_LedgerEncode (&a, NULL, 0);
+					assert ((n > 0) == good && AW_LedgerEncode (&a, one, sizeof(one)) == n);
+					assert (!memcmp (&was, c, sizeof(was)));
+					refused += !good;
+					kept += good;
+				}
+		printf ("place marks: %d refused, %d written\n", refused, kept);
+	}
+	AW_LedgerClear (&a);
+	AW_LedgerClear (&b);
+	puts ("place marks passed");
+}
+#endif
+static void new_places (void)
+{
+	static aw_changes_t saved;
+	static const unsigned none[] = {0}, met[] = {TP_BALMORA, TP_MOVED, 0}, resident[] = {TP_BALMORA, 0};	/* met there */
+	static const float near_zero[3] = {-3900, 40, 0}, made_at[3] = {400, 300, 0};
+	static const float edge[2] = {4106, 4107};
+	char what[64];
+	int i;
+	nlaid = 0;
+	command ("clear", NULL);
+	command ("budget", "0");
+	aw_town_frame = tp_town_frame;
+	aw_actors_fight_resume = tp_resume;
+	/* lured, saved, loaded: where they were; saved and loaded again: still there */
+	tp_lure (&saved, 0);
+	tp_read (&saved);
+	tp_lured ("new save");
+	tp_save_and_load (&saved);
+	tp_lured ("new save, second round");
+	tp_save_and_load (&saved);
+	tp_lured ("new save, third round");
+	command ("oldplaces", NULL);
+	tp_moved ("new save, moved by a script");
+	tp_save_and_load (&saved);
+	tp_moved ("new save, moved by a script, met and saved");
+	tp_leave ();
+	/* 4,096 and 4,097 units from its own point: no border between them */
+	for (i=0 ; i<2 ; i++)
+	{
+		command ("clear", NULL);
+		AW_LedgerActor (&aw_ledger, TP_BALMORA, 1)->pick = 2;
+		tp_balmora ();
+		tp_walk (TP_BALMORA, edge[i], 20);
+		tp_leave ();
+		tp_balmora ();
+		tp_save_and_load (&saved);
+		tp_balmora ();
+		snprintf (what, sizeof(what), "%.0f units from its point", edge[i] - 10);
+		tp_at (what, TP_BALMORA, edge[i], 20);
+		tp_leave ();
+	}
+	/* an earlier save's creature, not met for two saves and two loads, beside this engine's rows; then it is met */
+	tp_lure (&saved, 1);
+	tp_read (&saved);
+	tp_lured ("beside an old place");
+	tp_row ("beside an old place, not met", TP_FISH, -4429, 555);
+	tp_row ("beside an old place, not met", TP_CALM, -3900, 40);
+	tp_save_and_load (&saved);
+	tp_lured ("beside an old place, second round");
+	tp_row ("beside an old place, not met, second round", TP_FISH, -4429, 555);
+	tp_row ("beside an old place, not met, second round", TP_CALM, -3900, 40);
+	command ("oldplaces", NULL);
+	tp_moved ("beside an old place, moved by a script");
+	tp_at ("the old place met", TP_FISH, -4429, 555);
+	tp_face ("the old place met", TP_FISH, 120);
+	tp_at ("the old place met", TP_CALM, -3900, 40);
+	tp_face ("the old place met", TP_CALM, 200);
+	tp_row ("the old place met, the list", TP_FISH, -7245, -17365);
+	tp_save_and_load (&saved);
+	tp_seyda ();
+	tp_at ("the old place met and saved", TP_FISH, -4429, 555);
+	tp_face ("the old place met and saved", TP_FISH, 120);
+	tp_at ("the old place met and saved", TP_CALM, -3900, 40);
+	tp_face ("the old place met and saved", TP_CALM, 200);
+	command ("oldplaces", NULL);
+	tp_leave ();
+	/* A resident a script MOVED (PositionCell; AW_ActorsMoveTo) from Seyda Neen to the country round the island's zero,
+	 * its numbers 108 units from its own point's on the town's map; and a creature a script MADE (PlaceAtPC;
+	 * AW_ActorsPlaceRow) in Balmora: it has no point of its own. Both hold through saves and loads */
+	command ("clear", NULL);
+	tp_balmora ();
+	assert (AW_ActorsMoveTo (TP_CALM, 0, near_zero, 90));
+	assert (AW_ActorsPlaceRow (TP_PLACED, made_at, 45) && tp_spawn (TP_PLACED));
+	for (i=0 ; i<2 ; i++)
+	{
+		tp_save_and_load (&saved);
+		tp_balmora ();
+		tp_row ("moved by a script, the list", TP_CALM, -3900, 40);
+		tp_row ("made by a script, the list", TP_PLACED, -4720, -2772);
+		tp_at ("made by a script", TP_PLACED, 400, 300);
+		tp_face ("made by a script", TP_PLACED, 45);
+	}
+	tp_leave ();
+	tp_seyda ();
+	tp_at ("moved by a script", TP_CALM, -1084, 17960);
+	tp_face ("moved by a script", TP_CALM, 90);
+	tp_row ("moved by a script, met", TP_CALM, -3900, 40);
+	tp_leave ();
+	/* THROUGH AN EARLIER ENGINE AND BACK, no actor met there, then the lured ones met there: a place without its mark is
+	 * left as stored, which is right for the lured ones and the one a script moved. Of the two old places the list's row
+	 * kept its mark and is still put right when it is met; the entry lost it there, so it stays as stored too, until the
+	 * player asks (below) */
+	for (i=0 ; i<2 ; i++)
+	{
+		tp_lure (&saved, 1);
+		tp_earlier_engine (&saved, i ? met : none, 0);
+		tp_read (&saved);
+		tp_lured (i ? "earlier engine, met" : "earlier engine, not met");
+		command ("oldplaces", NULL);
+		tp_save_and_load (&saved);
+		tp_lured (i ? "earlier engine, met, saved again" : "earlier engine, not met, saved again");
+		tp_moved (i ? "earlier engine, met, moved by a script" : "earlier engine, not met, moved by a script");
+		tp_at ("earlier engine, the old place", TP_FISH, -4429, 555);
+		tp_face ("earlier engine, the old place", TP_FISH, 120);
+		tp_at ("earlier engine, the old place without its mark, as stored", TP_CALM, -1084, 17960);
+		tp_face ("earlier engine, the old place without its mark, as stored", TP_CALM, 200);
+		tp_leave ();
+	}
+	/* AN EARLIER ENGINE PLAYED THE SAVE in Seyda Neen: the place it wrote there has no mark and the save has the fact, so it
+	 * stays as stored, through a further save too, and is counted. "oldplaces next": the next load, and only that one, has
+	 * it judged when its actor takes it; the place with this engine's mark stays what it is */
+	command ("clear", NULL);
+	AW_LedgerActor (&aw_ledger, TP_BALMORA, 1)->pick = 2;
+	tp_balmora ();
+	assert (AW_ActorsMoveTo (TP_MOVED, 0, tp_moved_to, 90));
+	tp_walk (TP_BALMORA, 5130, 3092);
+	tp_turn (TP_BALMORA, 300);
+	tp_leave ();
+	tp_save (&saved);
+	tp_earlier_engine (&saved, none, 1);
+	tp_read (&saved);
+	for (i=0 ; i<3 ; i++)
+	{
+		snprintf (what, sizeof(what), "played by an earlier engine, load %d", i + 1);
+		tp_balmora ();
+		tp_at (what, TP_BALMORA, 5130, 3092);
+		tp_face (what, TP_BALMORA, 300);
+		tp_leave ();
+		tp_row (what, TP_FISH, -4429, 555);
+		command ("oldplaces", i == 1 ? "next" : NULL);
+		if (i < 2)
+			tp_save_and_load (&saved);
+	}
+	tp_moved ("on request, moved by a script");
+	tp_at ("put right on request", TP_FISH, -4429, 555);
+	tp_face ("put right on request", TP_FISH, 120);
+	tp_row ("put right on request, the list", TP_FISH, -7245, -17365);
+	command ("oldplaces", NULL);
+	tp_leave ();
+	/* and Balmora's resident, met by the earlier engine, so without a mark: the request leaves it where it is */
+	tp_lure (&saved, 0);
+	tp_earlier_engine (&saved, resident, 0);
+	command ("oldplaces", "next");
+	tp_read (&saved);
+	tp_lured ("on request, Balmora");
+	tp_leave ();
+	command ("oldplaces", "never");
+	command ("clear", NULL);
+	AW_SaveChangesClear (&saved);
+	sv.worldmodel = NULL;
+	sv.name[0] = 0;
+	seam_town_map = 0;
+	seam_home[0] = seam_home[1] = 0;
+	aw_town_frame = NULL;
+	aw_actors_fight_resume = NULL;
+	following = fighting = dead_ref = 0;
+	command ("budget", "1");
+	printf ("new places: %d wrong\n", tp_bad);
+	assert (!tp_bad);
+	puts ("new places passed");
+}
+
 /* CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the first frame after an arrival in a town map applies the change list to the
  * map's own residents (ApplyLoaded), two room-number lookups for every moved row. Each lookup read the whole map text
  * (Seyda Neen's town map: 231,449 bytes, no "_aw_cell_int" anywhere), so 15 to 17 rows made the long frame of every
@@ -2404,6 +3394,16 @@ int main (int argc, char **argv)
 		load_join ((unsigned)atoi (argv[4]), argc > 6 ? (unsigned)atoi (argv[6]) : 0);
 	else if (!strcmp (argv[1], "seam"))
 		seam_case ((unsigned)atoi (argv[4]));
+	else if (!strcmp (argv[1], "townplaces"))
+		town_places ();
+	else if (!strcmp (argv[1], "newplaces"))
+		new_places ();
+#ifdef AW_PLACES_FACT
+	else if (!strcmp (argv[1], "placemarks"))
+		place_marks ();
+#endif
+	else if (!strcmp (argv[1], "oldplaces"))
+		old_places ();
 	else if (!strcmp (argv[1], "full"))
 		full_table ();
 	else if (!strcmp (argv[1], "reroll"))

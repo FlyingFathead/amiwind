@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 10 October 2026, in v0.0.35 |
 | Last checked | 7 October 2026, in v0.0.29, a report (time not recorded) |
-| Status reason | Fixed in v0.0.35; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.35; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35; the maintainer's approval not recorded; fixed |
 | Where | image step Seyda Neen region conversion (tools/build_aga.py) |
@@ -157,6 +157,12 @@ recorded maps, converted all 65 Seyda Neen maps and passed the actor check (759 
 
 The from-scratch comparison ([DEVELOPMENT.md](../DEVELOPMENT.md)) checks maps under a recorded
 exception against the recorded bytes.
+
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in source for v0.0.35 (first built on the v0.0.34-dev1 line): --seyda-recorded is optional; a CHIM build converts the Seyda Neen region maps from your data without the terrain visual cull (they are only the CHIM frame maps' check reference and leave the image) and checks the frame maps against them. Measured 9-10 October 2026: the actor-contact stage passes from data (65 Seyda maps, 759 s at 12 workers). The recorded input stays selectable and is checked byte for byte when given; the legacy builder still needs it (BUILD-SEYDA-CULL-STABLE-32). Pending: a full from-scratch image build without the recorded maps
+<!-- END GENERATED ACCOUNT -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

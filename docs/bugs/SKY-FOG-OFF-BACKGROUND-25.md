@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 7 October 2026, in v0.0.30 |
 | Last checked | 2 October 2026, in an unknown version, a report (time not recorded) |
-| Status reason | Not seen or checked since 2 October 2026 (42 releases); the last look: first noticed, 2 October 2026. |
+| Status reason | Not seen or checked since 2 October 2026 (43 releases); the last look: first noticed, 2 October 2026. |
 | Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | renderer: the outdoor clear colour where far culling leaves pixels uncovered |
@@ -83,7 +83,7 @@ Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Fa
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours
 - [CHUNK-DETAIL-CULLED-BEFORE-ITS-BUILDING-77](CHUNK-DETAIL-CULLED-BEFORE-ITS-BUILDING-77.md): Windows and other small details of a building disappear at mid distance while the building is still drawn
 - [FOG-TOWN-HEAVY-32](FOG-TOWN-HEAVY-32.md): Heavy fog at the Vivec Arena and in Balmora in v0.0.32-dev1
-- GEO-02 (no report page): Seyda Neen ground ends before the world terrain handoff
+- [GEO-02](GEO-02.md): Seyda Neen ground ends before the world terrain handoff
 - [HEART-CHAMBER-FPS-NO-FOG-75](HEART-CHAMBER-FPS-NO-FOG-75.md): Akulakhan's Chamber runs at about 6 frames a second on a Raspberry Pi 4B since the room's fog distance was raised to 900 units
 - [HORIZON-FLORA-SPRITES-32](HORIZON-FLORA-SPRITES-32.md): Horizon silhouetting: not yet perfect
 - [HORIZON-HOLES-31](HORIZON-HOLES-31.md): Distant buildings break up against the sky
@@ -92,7 +92,7 @@ Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Fa
 - [RENDER-FOG-PASS-COST-33](RENDER-FOG-PASS-COST-33.md): The per-pixel fog and day-night sky pass costs 150-210 ms per frame on a slow 68040
 - [SEYDA-WALL-SHAPE-31](SEYDA-WALL-SHAPE-31.md): Dark shape pokes out of a stone wall by the Seyda Neen shore
 - [SHELL-TEXTURE-VOTE-32](SHELL-TEXTURE-VOTE-32.md): Distant shells: door and grille textures win over large sealed areas
-- SKY-NIGHT-COVER-29 (no report page): Dense night clouds rarely reveal moons/stars
+- [SKY-NIGHT-COVER-29](SKY-NIGHT-COVER-29.md): Dense night clouds rarely reveal moons/stars
 - [SKY-STARS-28](SKY-STARS-28.md): Enlarged stars cover original night artwork
 - [SKY-VISUAL-01](SKY-VISUAL-01.md): Sky-only day/night remap clashed with gray distance fog
 - [TREE-PILLAR-28](TREE-PILLAR-28.md): Sprite-tree roots extend into unintended striped pillars

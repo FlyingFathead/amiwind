@@ -31,6 +31,56 @@ PIECE_DEV4 = [ln.replace("'112.0 224.0  48.0'", "'112.0 224.0 -13.7'") for ln in
 BODIES = ('dead bodies: %d at rest or falling here (of 32); 2 tracked, 2 fell, 0 came to rest again (0 on a liquid), 0 '
           'not tracked (the list full), 0 looks from inside a solid, 4791 ticks waited for ground; last drop 0 units')
 
+# the three pages of the week of v0.0.79, the engine's own lines (console logs of 31 December 2026 and 1 January 2027)
+VIEW_FIRST = 'View: first person (primary first person), distance 48.0 (7.5..200.0), vanity off, death camera on, retry on'
+VIEW_DEATH = VIEW_FIRST.replace('View: first person', 'View: death camera')
+ARMS_BARE = ('First-person arms: 8 parts, table progs/humanoid_1st.awsk, frame 28, assembled 3 times, last 9.9 ms; slots '
+             '6 7 8 9 11 12 13 14')
+ARMS_COVERED = ('First-person arms: 6 parts, table progs/humanoid_1st.awsk, frame 28, assembled 3 times, last 99.2 ms; '
+                'slots 6 7 11 12 13 14')
+HAND_AXE = 'First-person right hand: progs/items/m1458666dbd4cf71e.mdl, stance 1, on the arms\' weapon bone'
+HAND_AXE_GUARD = HAND_AXE.replace('the arms\' weapon bone', 'the baked arms\' tag')
+HAND_KNIFE = 'First-person right hand: progs/items/m3fc24091e2c60f71.mdl, stance 6, on the baked arms\' tag'
+HAND_EMPTY = 'First-person right hand: no item model drawn'
+BLOCKING = 'Blocking: hold to block (AmiWind)%s; blocks: you 0, NPCs 0; guards %d'
+LYING = 'Body animation: frame 748/2932, group 7, layers 0, kit 1, water 0, torch 0'
+DEATH_FRAMES = ('Death view: the last death\'s first frame drew 320 x %d at 0 0, the first one after it %s (screen 320 x '
+                '200, viewsize 100)')
+DEATH_PAUSE = 'Death question: 1.5 s after the fall (aw_death_pause, 0 to 10, saved).'
+
+
+def worn_hands(left, right):
+    """The worn list (aw_inventory worn) with LEFT and RIGHT in the two hands' places, as the engine prints it."""
+    return ['  worn slot 5: %s' % left, '  worn slot 6: %s' % right, '  worn slot 7: common_shoes_01',
+            '  worn slot 8: common_shirt_01', '  worn slot 9: common_pants_01', '  right hand: steel war axe',
+            '  left hand: -', '  ammunition: -']
+
+
+IRON_PAIR = ('iron_gauntlet_left', 'iron_gauntlet_right')
+CHITIN_PAIR = ('chitin guantlet - left', 'chitin guantlet - right')
+GLOVE_PAIR = ('extravagant_glove_left_01', 'extravagant_glove_right_01')
+WEEK_ANSWERS = {
+    'wrist_bare': [VIEW_FIRST, ARMS_BARE, HAND_AXE], 'wrist_off': [VIEW_FIRST, ARMS_BARE, HAND_AXE],
+    'wrist_iron_worn': worn_hands(*IRON_PAIR), 'wrist_chitin_worn': worn_hands(*CHITIN_PAIR),
+    'wrist_glove_worn': worn_hands(*GLOVE_PAIR),
+    'wrist_iron': [VIEW_FIRST, ARMS_COVERED, HAND_AXE], 'wrist_chitin': [VIEW_FIRST, ARMS_COVERED, HAND_AXE],
+    'wrist_glove': [VIEW_FIRST, ARMS_COVERED, HAND_AXE],
+    'shield_worn': ['  right hand: steel war axe', '  left hand: steel_shield', '  ammunition: -'],
+    'shield_axe_down': [VIEW_FIRST, ARMS_BARE, HAND_AXE], 'shield_axe_after': [VIEW_FIRST, ARMS_BARE, HAND_AXE],
+    'shield_rest': [BLOCKING % ('', 0)], 'shield_guard': [BLOCKING % (', guarding', 1)],
+    'shield_axe_up': [VIEW_FIRST, ARMS_BARE, HAND_AXE_GUARD], 'shield_knife_down': [VIEW_FIRST, ARMS_BARE, HAND_KNIFE],
+    'shield_guard_knife': [BLOCKING % (', guarding', 2)], 'shield_knife_up': [VIEW_FIRST, ARMS_BARE, HAND_KNIFE],
+    'death_pause': [DEATH_PAUSE, 'Saved Quicksave (27282 bytes, generation 45).'], 'death_pause_back': [DEATH_PAUSE],
+    'death_first_view': [VIEW_DEATH, LYING, DEATH_FRAMES % (200, '0 x 0 at 0 0')],
+    'death_first_after': [VIEW_FIRST, DEATH_FRAMES % (200, '320 x 152 at 0 0')],
+    'death_lies': [VIEW_DEATH, LYING, DEATH_FRAMES % (200, '0 x 0 at 0 0')],
+    'death_lies_still': [VIEW_DEATH, LYING, DEATH_FRAMES % (200, '0 x 0 at 0 0')],
+    'death_end': [VIEW_FIRST, DEATH_FRAMES % (200, '320 x 152 at 0 0')],
+}
+# the state file's values at the same page's probes: the first question 5 s after the blow, the second 13
+WEEK_STATES = {'death_first_from': '83.20', 'death_first_to': '88.10', 'death_second_from': '130.00',
+               'death_second_to': '142.90', 'death_lies_screen': 'game'}
+
 
 def spot_answers(marks):
     """{probe: answer} of every spot of a composed session's marks, as the engine answers at the mark: the travel, the
@@ -64,6 +114,8 @@ def answers_for(journey, overrides=None, marks=None):
         cmd = pr['command']
         if name in spots:
             good[name] = spots[name]
+        elif name in WEEK_ANSWERS:
+            good[name] = WEEK_ANSWERS[name]
         elif name == 'census_bodies':
             good[name] = [BODIES % 1, '  body ref 288981 edict 3: falling, root 0.2 over its ground at 45.5']
         elif name == 'census_piece':
@@ -120,8 +172,8 @@ def answers_for(journey, overrides=None, marks=None):
 
 
 def fake_run(d, scripts, overrides=None, result='PASS script, maps/seyda-chim.chim running, 300 s', stop_step=None,
-             placed='composed'):
-    """A session's logs. PLACED: the marks file its prep.log says it placed as saves/camera-marks.txt (fsuae_session.py
+             placed='composed', states=None):
+    """A session's logs. STATES: other values of the state file at the probes of WEEK_STATES. PLACED: the marks file its prep.log says it placed as saves/camera-marks.txt (fsuae_session.py
     --id1-place): 'composed' the composed one, a sha256 another, None no line."""
     meta = json.loads((Path(scripts) / 'lookbook.json').read_text(encoding='utf-8'))
     run = Path(d)
@@ -134,6 +186,10 @@ def fake_run(d, scripts, overrides=None, result='PASS script, maps/seyda-chim.ch
     steps = []
     for s in meta['journey']['steps']:
         steps.append('10:00:00 cmd echo %s STEP %d' % (js.MARK, s['step']))
+        for name, pr in meta['journey']['probes'].items():
+            if pr['step'] == s['step'] and name in WEEK_STATES:
+                steps += ['10:00:00 cmd echo %s PROBE %s' % (js.MARK, name), '10:00:00 state %s: %s' % (
+                    pr['command'].split()[1], dict(WEEK_STATES, **(states or {}))[name])]
         if stop_step and s['step'] == stop_step:
             break
     steps.append('10:05:00 smoke RESULT %s' % result)
@@ -153,12 +209,29 @@ class BookTests(unittest.TestCase):
         self.assertEqual(lb.check_book(book), [])
         ids = [p['id'] for p in book['pages']]
         for first in ('HELD-LIGHT-IN-HAND', 'ROBE-WORN', 'TELEPORT-ARRIVALS', 'DOCK-GUARD-POST', 'INVENTORY-HINT-PER-KIND',
-                      'CLIFF-RACER-WHOLE'):
+                      'CLIFF-RACER-WHOLE', 'GAUNTLETS-COVER-WRISTS', 'WEAPON-BESIDE-RAISED-SHIELD',
+                      'PLAYER-DEATH-FULL-SCREEN'):
             self.assertIn(first, ids)
         self.assertGreaterEqual(len(book['seeds']), 10)
 
     def test_every_page_has_its_rendered_reference_page(self):
         self.assertEqual(lb.render(lb.load_book(), check=True), [])
+
+    def test_no_line_of_a_page_ends_in_a_blank(self):
+        # a history note is cut at 600 characters, and the cut fell after "also plays " on the player's death page
+        cut = 'x' * 588 + ' also plays the sound'
+        self.assertTrue(cut[:600].endswith(' also plays '))
+        page = next(p for p in lb.load_book()['pages'] if p['id'] == 'PLAYER-DEATH-FULL-SCREEN')
+        text = lb.render_page(page, [], {page['register'][0]: {'title': 'T', 'state': 'open', 'found_in': 'v1', 'history': [
+            {'at': '2026-10-10', 'note': cut}]}}, '0')
+        self.assertIn('- 2026-10-10 ' + cut[:599] + '\n', text)
+        # the pages in the tree too: check does not compare the register history, so it is read here
+        for path in sorted((ROOT / lb.DOC_DIR).glob('*.md')):
+            lines = path.read_text(encoding='utf-8').splitlines()
+            self.assertEqual([n for n, ln in enumerate(lines, 1) if ln != ln.rstrip()], [], path.name)
+        word = 'x' * 592 + ' also plays the sound'     # a cut inside a word, no note and no date: as they were
+        self.assertEqual(lb.event_line('2026-10-10', word), '- 2026-10-10 ' + 'x' * 592 + ' also pl')
+        self.assertEqual((lb.event_line('2026-10-10', ''), lb.event_line('', ' a  b ')), ('- 2026-10-10', '- - a b'))
 
     def test_the_marked_code_is_as_its_pages_last_passed_it(self):
         problems, changed = lb.check_guards(lb.load_book())
@@ -389,6 +462,106 @@ class JudgeTests(JudgeBase):
 
 def page_of(report, pid):
     return next(p for p in report['pages'] if p['page'] == pid)
+
+
+class WeekTests(JudgeBase):
+    """The pages of the gauntlets over the wrists, the weapon beside the raised shield and the player's death on the whole
+    screen: each passes on the engine's lines after its repair and fails on the lines before it, without touching the
+    other pages."""
+
+    def verdict(self, pid, overrides, want, **kw):
+        ok, lines, report = self.run_book(overrides, **kw)
+        page = page_of(report, pid)
+        self.assertFalse(ok)
+        self.assertEqual(page['state'], 'FAIL', page['checks'])
+        self.assertIn('LOOKBOOK RESULT FAIL 1 of', lines[-1])     # this page alone
+        failed = [c for c in page['checks'] if c.startswith('FAIL')]
+        for w in want:
+            self.assertTrue(any(w in c for c in failed), (w, failed))
+        return failed
+
+    def test_the_pages_read_lines_that_the_engine_prints(self):
+        view = (ROOT / 'engine/aga/src/aw_view.c').read_text(encoding='utf-8')
+        for line in ('First-person arms: %d parts', 'First-person right hand: no item model drawn',
+                     "Death view: the last death's first frame drew %d x %d at %d %d, the first one after it %d x %d",
+                     'Death question: %.1f s after the fall', 'Body animation: frame %d/%d, group %d'):
+            self.assertIn(line, view)
+        combat = (ROOT / 'engine/aga/src/aw_combat.c').read_text(encoding='utf-8')
+        self.assertIn('AW_CombatGuarding()?", guarding":""', combat)
+        self.assertIn('Cmd_AddCommand("aw_combat_cmd",command)', combat)
+        # the longest pause of the second death is one the engine takes
+        self.assertIn('cmd aw_camera deathpause 10\n', (ROOT / 'tests/lookbook/player_death_full_screen.txt')
+                      .read_text(encoding='utf-8'))
+
+    def test_the_bare_wrist_under_the_cuff_fails_its_page(self):
+        # the v0.0.79-dev3 image: with iron gauntlets on, the arms still drew eight places (session of 1 January 2027)
+        before = [VIEW_FIRST, ARMS_BARE, HAND_AXE]
+        pid = 'GAUNTLETS-COVER-WRISTS'
+        self.verdict(pid, {'wrist_iron': before, 'wrist_chitin': before, 'wrist_glove': before},
+                     ('wrist_iron_parts == 6: read 8', 'has wrist_iron ms;', 'wrist_chitin_parts == 6', 'has wrist_glove'))
+        # one kind alone is enough, and so are arms that stay covered when the pair is off
+        self.verdict(pid, {'wrist_glove': before}, ('wrist_glove_parts == 6',))
+        self.verdict(pid, {'wrist_off': [VIEW_FIRST, ARMS_COVERED, HAND_AXE]}, ('wrist_off_parts == 8',))
+
+    def test_a_pair_left_on_from_before_fails_its_page(self):
+        # the arms draw the same six places with any pair on: only the worn list tells that the next one never went on
+        pid = 'GAUNTLETS-COVER-WRISTS'
+        names = lambda probe, pair: tuple('has %s worn slot %d: %s' % (probe, slot, piece)
+                                          for slot, piece in zip((5, 6), pair))
+        for probe, pair, stale in (('wrist_chitin_worn', CHITIN_PAIR, IRON_PAIR),
+                                   ('wrist_glove_worn', GLOVE_PAIR, CHITIN_PAIR)):
+            want = names(probe, pair)
+            failed = self.verdict(pid, {probe: worn_hands(*stale)}, want)
+            self.assertEqual(len(failed), 2, failed)     # the names alone: every number of the arms still passes
+            # one hand of the pair left over is enough, and so are the two pieces in each other's places
+            self.assertEqual(len(self.verdict(pid, {probe: worn_hands(pair[0], stale[1])}, want[1:])), 1)
+            self.assertEqual(len(self.verdict(pid, {probe: worn_hands(pair[1], pair[0])}, want)), 2)
+        # the iron pair through the whole page: both later pairs fail, the iron one does not
+        failed = self.verdict(pid, {'wrist_chitin_worn': worn_hands(*IRON_PAIR), 'wrist_glove_worn': worn_hands(*IRON_PAIR)},
+                              names('wrist_chitin_worn', CHITIN_PAIR) + names('wrist_glove_worn', GLOVE_PAIR))
+        self.assertEqual(len(failed), 4, failed)
+        # nothing in the hands' places at all
+        self.verdict(pid, {'wrist_iron_worn': ['  right hand: steel war axe', '  left hand: -']},
+                     names('wrist_iron_worn', IRON_PAIR))
+
+    def test_an_empty_hand_beside_the_raised_shield_fails_its_page(self):
+        # v0.0.79-dev2 and -dev3: nothing in the right hand while the shield is up (session of 1 January 2027)
+        before = [VIEW_FIRST, ARMS_BARE, HAND_EMPTY]
+        pid = 'WEAPON-BESIDE-RAISED-SHIELD'
+        self.verdict(pid, {'shield_axe_up': before, 'shield_knife_up': before},
+                     ('lacks shield_axe_up', 'shield_axe_up_stance == 1', 'lacks shield_knife_up',
+                      'shield_knife_up_stance == 6'))
+        self.verdict(pid, {'shield_knife_up': before}, ('lacks shield_knife_up',))
+        # a shield that never went up is no check, and neither are guard arms that could not be loaded
+        self.verdict(pid, {'shield_guard': [BLOCKING % ('', 0)]}, ('has shield_guard',))
+        self.verdict(pid, {'shield_rest': [BLOCKING % ('', 0), 'First-person block appearance or equipped shield '
+                                           'unavailable; retaining the current view.']}, ('lacks shield_rest',))
+
+    def test_a_death_in_a_cut_picture_or_an_early_question_fails_its_page(self):
+        pid = 'PLAYER-DEATH-FULL-SCREEN'
+        # v0.0.79-dev1 and before: no pause word, no line of the death's picture, the question with the fall
+        usage = ['Usage: dbg camera [first | third | toggle | ... | die]']
+        self.verdict(pid, {'death_pause': usage, 'death_pause_back': usage,
+                           'death_first_view': [VIEW_DEATH, LYING], 'death_first_after': [VIEW_FIRST],
+                           'death_lies': [VIEW_DEATH, LYING], 'death_lies_still': [VIEW_DEATH, LYING],
+                           'death_end': [VIEW_FIRST]},
+                     ('death_pause_secs == 1.5', "has death_first_view the last death's first frame drew 320 x 200",
+                      'death_lies_screen == game', 'death_second_to >= death_second_from+11'),
+                     states={'death_lies_screen': 'death', 'death_second_to': '139.10'})
+        # the picture cut by the bars in the death's first frame, the rest as it is now
+        self.verdict(pid, {'death_first_view': [VIEW_DEATH, LYING, DEATH_FRAMES % (152, '0 x 0 at 0 0')]},
+                     ("first frame drew 320 x 200 at 0 0",))
+        # the first-person death view
+        self.verdict(pid, {'death_lies': [VIEW_FIRST, LYING]}, ('has death_lies View: death camera',))
+        # the question while the body still falls: another frame two seconds later, or the question up already
+        self.verdict(pid, {'death_lies_still': [VIEW_DEATH, LYING.replace('748', '752'),
+                                                DEATH_FRAMES % (200, '0 x 0 at 0 0')]},
+                     ('death_lies_still_frame == death_lies_frame',))
+        self.verdict(pid, None, ('death_lies_screen == game',), states={'death_lies_screen': 'death'})
+        # the shipped pause grown long, and a load that leaves the whole screen without its bars
+        self.verdict(pid, None, ('death_first_to <= death_first_from+10',), states={'death_first_to': '95.00'})
+        self.verdict(pid, {'death_first_after': [VIEW_FIRST, DEATH_FRAMES % (200, '320 x 200 at 0 0')]},
+                     ('death_first_after_high <= 180',))
 
 
 class SpotTests(JudgeBase):

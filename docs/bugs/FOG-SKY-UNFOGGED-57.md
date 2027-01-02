@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 31 October 2026, in v0.0.57 |
 | Last checked | 30 October 2026, in v0.0.57-dev3, a report (time not recorded) |
-| Status reason | Fixed in v0.0.57; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.57; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57; the maintainer's approval not recorded; fixed |
 | Where | Seyda Neen start street looking north (local 16 44 60, cell -2,-9): aw_fog.c colour fog vs the sky |
@@ -27,6 +27,19 @@
 <!-- END GENERATED FACTS -->
 
 _Last updated with AmiWind v0.0.57-dev4 (30 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Status: 30 October 2026](#status-30-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [Cause](#cause)
+- [Fix](#fix)
+- [Measured (30 October 2026)](#measured-30-october-2026)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 30 October 2026
 
@@ -77,6 +90,12 @@ preset, headlamp off, the same view in every variant; only the sky table differs
 The sky and the fog pass cost the same with and without the haze. Emulator numbers are relative; the verdict on
 the 300 default comes from the Raspberry Pi 4B.
 
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in source (0bd5d1a5, aa2d16ee; in v0.0.57-dev5 and the v0.0.57 release): the sky fades toward the fog colour as the draw distance shortens, folded into the sky tables, no per-pixel cost; level 11 at 300.
+<!-- END GENERATED ACCOUNT -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -109,7 +128,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 - [ENGINE-VID-UPDATE-FIRST-RECT-35](ENGINE-VID-UPDATE-FIRST-RECT-35.md): VID_Update converted only the first rectangle of the update list
 - [EVERYWHERE-ROWS-HEAVIER-67](EVERYWHERE-ROWS-HEAVIER-67.md): Suspected: the everywhere recipe's reduction rows give their models more triangles than the converter's own profile
 - [FENCE-PLACED-ORIGIN-68](FENCE-PLACED-ORIGIN-68.md): See-through faces of outdoor placed models are not drawn see-through: the spruce needle cards show as solid sheets, and many such faces are not drawn at all
-- FP-ARMS-PARTS-COST-59 (no report page): First-person arms from parts cost about twice the baked arms per frame; their models carry about three times the vertices
+- [FP-ARMS-PARTS-COST-59](FP-ARMS-PARTS-COST-59.md): First-person arms from parts cost about twice the baked arms per frame; their models carry about three times the vertices
 - [GAME-TIME-SLOW-LOW-FPS-79](GAME-TIME-SLOW-LOW-FPS-79.md): Below ten pictures a second the game runs slower than real time
 - [HEART-CHAMBER-POLYCOUNT-63](HEART-CHAMBER-POLYCOUNT-63.md): Akulakhan's Chamber is to be measured on the polycount heatmap: its room models are likely too heavy
 - [INTERIOR-FAR-BLANK-MANOR-56](INTERIOR-FAR-BLANK-MANOR-56.md): In Ald'ruhn's Manor District the far parts appear as blank spots instead of fading into dark grey, and the room is slow
@@ -128,7 +147,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 - [RENDER-EDGECACHE-SEYDA-32](RENDER-EDGECACHE-SEYDA-32.md): No edges are reused between frames in Seyda Neen views
 - [RENDER-SURFACE-CAP-DROPS-FACES-64](RENDER-SURFACE-CAP-DROPS-FACES-64.md): The renderer posts at most 800 surfaces and 2,400 edges a frame and drops further faces silently, so a dense view such as a Solstheim forest loses most of its faces
 - [RENDER-SURFCACHE-THRASH-32](RENDER-SURFCACHE-THRASH-32.md): Seyda Neen views rebuild the surface cache every frame at a fixed camera
-- SKEL-16MB-TRAP-52 (no report page): With skeletal actors the game stops loading Balmora at 16 MB of Fast RAM with a software failure (error 80000027); the baked build loads
+- [SKEL-16MB-TRAP-52](SKEL-16MB-TRAP-52.md): With skeletal actors the game stops loading Balmora at 16 MB of Fast RAM with a software failure (error 80000027); the baked build loads
 - [SKEL-RUNTIME-COST-52](SKEL-RUNTIME-COST-52.md): The skeletal prototype poses every vertex twice a drawn frame, with three divisions and three float-to-integer conversions each: it must cost what a baked frame costs
 - [SOL-FROSTMOTH-DOCK-FRAME-RATE-68](SOL-FROSTMOTH-DOCK-FRAME-RATE-68.md): Fort Frostmoth's dock on Solstheim runs at about a quarter of the island's usual frame rate when looking over the dock and the ship
 - [SPRITE-BAD-TYPE-THREADED-56](SPRITE-BAD-TYPE-THREADED-56.md): R_DrawSprite: Bad sprite type ends a load (dbg aw hors 0) on Amiberry with the threaded CPU: the game stays on Loading

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
 | Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.75-dev9 (3 releases); the last look: first noticed, 20 December 2026. |
+| Status reason | Not seen or checked since v0.0.75-dev9 (4 releases); the last look: first noticed, 20 December 2026. |
 | Filed | By the developer, on 20 December 2026 at 10:55 UTC, in v0.0.75-dev9 |
 | Closed | Not closed |
 | Where | the Pi stick update of the delivery chain |

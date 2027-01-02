@@ -1,0 +1,87 @@
+# Look book page PLAYER-DEATH-FULL-SCREEN (tests/lookbook/pages.json; docs/lookbook/PLAYER-DEATH-FULL-SCREEN.md): the
+# player's death fills the whole screen in third person, without the bars, until the body lies on the ground; the
+# question (load the last save?) comes one and a half seconds later. Up to v0.0.79-dev1 the fall was seen in a picture
+# cut by the bars, and the question came while the body still fell or at once after it. This page must FAIL there.
+#
+# The numbers:
+#   aw_camera                      "View: death camera" while the player is dead; "Death view: the last death's first frame
+#                                  drew W x H at X Y, the first one after it W x H at X Y (screen W x H, ...)": the picture's
+#                                  size in the death's first frame and in the first frame of play after it (0 x 0 until
+#                                  there is one); "Body animation: frame N/COUNT, group 7": the death's own frame, the
+#                                  same one twice once the body lies
+#   aw_camera deathpause [N]       the seconds from the body at rest to the question (1.5 as shipped, saved)
+#   the state file                 screen: "game" during the fall, "death" while the question is up; realtime: seconds
+# Two deaths, both with aw_camera die (damage through the combat layer, as lava does it), each ended by the question's
+# Yes, which loads the quick save made here. The first has the shipped pause: the question must be there soon. The second
+# has the longest pause (10), so that the time between the fall and the question is long enough to read: the body lies,
+# the picture is still the death camera's, and no question is up yet.
+cmd aw_camera first
+probe death_pause aw_camera deathpause
+pick death_pause_secs death_pause after Death question:
+expect death_pause_secs == 1.5
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+rec lookbook-player-death-full-screen
+# the first death: the shipped pause
+probe death_first_from state realtime
+cmd aw_camera die
+waitfor screen 60 death
+probe death_first_to state realtime
+expect death_first_to >= death_first_from+2
+expect death_first_to <= death_first_from+10
+probe death_first_view aw_camera
+expect has death_first_view View: death camera
+expect has death_first_view the last death's first frame drew 320 x 200 at 0 0,
+expect has death_first_view (screen 320 x 200,
+expect has death_first_view , group 7,
+still question-over-the-body
+mark
+key y
+saw 300 Game restored
+until loaded 300
+wait 3
+# play again: the first person and the bars are back
+probe death_first_after aw_camera
+expect has death_first_after View: first person
+pick death_first_after_high death_first_after after the first one after it 320 x
+expect death_first_after_high >= 100
+expect death_first_after_high <= 180
+# the second death: the longest pause, to read the body at rest before the question
+cmd aw_camera deathpause 10
+wait 1
+probe death_second_from state realtime
+cmd aw_camera die
+wait 4
+probe death_lies aw_camera
+expect has death_lies View: death camera
+expect has death_lies , group 7,
+pick death_lies_frame death_lies after Body animation: frame
+# read here, before the second look at the body: a probe takes up to five seconds on a busy host, and the question is due
+# about eleven seconds after the blow
+probe death_lies_screen state screen
+expect death_lies_screen == game
+probe death_lies_still aw_camera
+expect has death_lies_still View: death camera
+expect has death_lies_still the last death's first frame drew 320 x 200 at 0 0,
+pick death_lies_still_frame death_lies_still after Body animation: frame
+expect death_lies_still_frame == death_lies_frame
+waitfor screen 60 death
+probe death_second_to state realtime
+expect death_second_to >= death_second_from+11
+recstop
+# the question has to be drawn once before its key counts
+wait 2
+mark
+key y
+saw 300 Game restored
+until loaded 300
+wait 3
+cmd aw_camera deathpause 1.5
+wait 1
+probe death_end aw_camera
+expect has death_end View: first person
+probe death_pause_back aw_camera deathpause
+pick death_pause_back_secs death_pause_back after Death question:
+expect death_pause_back_secs == 1.5

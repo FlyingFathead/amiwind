@@ -8,6 +8,7 @@
 #include "aw_maps.h"
 #include "aw_tryalloc.h"	/* a load's rows and sections in buffers of their own sizes (SAVE-ACTOR-ROWS-256-66) */
 #include "aw_debuguse.h"	/* the debug-use mark's bits (SAVE-ANCESTRY-75); its names only, nothing linked */
+#include "aw_placemark.h"	/* what a moved entry's facing says of its place (OUTDOOR-CREATURES-REGRESSION-66) */
 int aw_save_rows_form;
 int (*aw_save_explored_encode)(unsigned char *out,int capacity);
 void (*aw_save_explored_import)(const unsigned char *p,int bytes);
@@ -775,6 +776,12 @@ uint32_t AW_SaveChangeKey(uint32_t reference)
 {
     return reference>=0x800000U && reference<=0xffffffU?AW_CHANGE_BUILDER|(reference-0x800000U):reference;
 }
+/* a moved actor's entry outdoors: its place's mark (aw_placemark.h) is above the 16 flag bits in memory and in its facing
+ * in the save; changes_fields puts it there in the sorted copy its caller writes from, and takes it out again */
+static int place_entry(const aw_change_t *e)
+{
+    return (e->flags&AW_CHANGE_MOVED) && !(e->flags&(AW_CHANGE_ROOM|AW_CHANGE_SCENE));
+}
 /* COUNT entries of *ENTRIES: written from them, or read into a buffer of the count's size the decoder takes (only for
  * entries the save holds: a damaged count asks for nothing) */
 static void changes_fields(aw_change_t **entries,int *count)
@@ -789,6 +796,11 @@ static void changes_fields(aw_change_t **entries,int *count)
     }
     for(i=0;i<*count;i++){
         aw_change_t *e=&(*entries)[i];
+        /* a mark on any other entry, or both at once, stays above the 16 bits: refused below as no flags of this game's */
+        if(writing && place_entry(e) && !AW_PLACE_BOTH(AW_PLACE_OF_ENTRY(e->flags))){
+            e->yaw=AW_PlaceYawSaved(e->yaw,AW_PLACE_OF_ENTRY(e->flags));
+            e->flags&=~AW_PLACE_IN_ENTRY(AW_PLACE_STATES);
+        }
         word(&e->key);
         packed=writing?(e->flags&0xffffU)|((e->pick&0xffffU)<<16):0;word(&packed);
         if(!writing){e->flags=packed&0xffffU;e->pick=packed>>16;}
@@ -826,6 +838,7 @@ static void changes_fields(aw_change_t **entries,int *count)
             if(cx<-1024 || cx>1024){refuse_int("the change entry's cell x",i,NULL,cx,-1024,1024);return;}
             if(cy<-1024 || cy>1024){refuse_int("the change entry's cell y",i,NULL,cy,-1024,1024);return;}
         }
+        if(!writing && place_entry(e))e->flags|=AW_PLACE_IN_ENTRY(AW_PlaceYawRead(&e->yaw));
         previous=e->key;
     }
 }

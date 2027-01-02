@@ -65,6 +65,12 @@ class LootWindowNativeTests(unittest.TestCase):
         # a take the player cannot carry, a chest and a build without the hook
         self.strip('dispose')
 
+    def test_long_names_clear_the_second_name_and_the_buttons(self):
+        # the title and the Inventory side's name for a container, a body and a share, on 320 x 200 and 320 x 256 in both
+        # console fonts, with the longest names of the game and names of 1 to 48 of the widest letter: nothing over
+        # anything else, a click on each name its own side, a short name where it always was (LOOT-WINDOW-LAYOUT-60)
+        self.strip('names')
+
     def test_the_world_ui_count_box_over_the_strip(self):
         native.NativeSourceTests().compile_run(
             'aga_worldui_test.c', [Path(native.SOURCE) / 'src' / n for n in WORLDUI_SOURCES],

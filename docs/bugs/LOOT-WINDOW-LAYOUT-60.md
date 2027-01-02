@@ -1,28 +1,37 @@
 # LOOT-WINDOW-LAYOUT-60: Loot window: key help cut off, item names clipped, buttons crammed against the frame
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.75 at 2026-12-22 20:20 +0200: Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons.
+- Reported with v0.0.79-dev2 at 2027-01-01 13:10 +0200: A container with a long name writes its name over the word Inventory in the loot window. The window of a body is right: the three buttons stand in one row and the names on a row of their own. Seen at native size.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 31 December 2026, in v0.0.78 |
-| Last checked | 22 December 2026 18:20 UTC, in v0.0.75, a report |
-| Status reason | Not seen or checked since v0.0.75 (3 releases); the last look: a sighting, 22 December 2026. Its last fix step: shipped, v0.0.76-dev2 (00d3fbb05), 23 December 2026. Came back 1 time; last between v0.0.61 and v0.0.67. |
+| Status | Open, since 1 January 2027, in v0.0.79-dev2 |
+| Last checked | 1 January 2027 11:10 UTC, in v0.0.79-dev2, a report |
+| Status reason | Fixed in source in v0.0.79 (74c33a91, after v0.0.79-dev3), 2 January 2027; not in a release yet. Came back 2 times; last between v0.0.76-dev2 and v0.0.79-dev2. |
 | Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
 | Closed | Not closed |
-| Reopened | &bull; 20 November 2026, 12:47 UTC, version v0.0.67 |
+| Reopened | &bull; 20 November 2026, 12:47 UTC, version v0.0.67<br>&bull; 1 January 2027, 11:10 UTC, version v0.0.79-dev2 |
 | Where | Engine: the corpse and container loot window |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 5 November 2026, in v0.0.61-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67 (last seen) |
-| Severity | medium: Regressed in v0.0.67 (was low): readable but cramped; the key help line is cut off at the bottom |
+| Persists in | v0.0.79-dev2 (last seen) |
+| Severity | high: Regressed in v0.0.79-dev2 (was medium): Regressed in v0.0.67 (was low): readable but cramped; the key help line is cut off at the bottom |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Death and bodies (`death-corpses`) |
-| Deferred by the maintainer | 2026-12-31: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): needed: a container and a corpse shown at native size, with the spacing, both buttons, long names and the key hints |
+| Deferred by the maintainer | 2027-01-02: moved to v0.0.80 at the v0.0.79 release, after a review of each entry (the maintainer can change it): repaired in v0.0.79 (a long container name has a row of its own, seen on an emulated Amiga); closes when a container and a corpse are seen in the released image at native size |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
-| Regression window | Came back between v0.0.61 (commit not recorded) and v0.0.67 (commit not recorded) |
+| Regression window | Came back between v0.0.61 (commit not recorded) and v0.0.67 (commit not recorded)<br>Came back between v0.0.76-dev2 (e69042d) and v0.0.79-dev2 (af47876) |
 | Playtest version | v0.0.61-dev1 |
 | From commit | source 374d59b, engine 374d59b, CHIM world 374d59b |
 | CHIM engine version | CHIM 0.2.2, engine 374d59b, world format unknown |
@@ -39,8 +48,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a worker's commit on branch v0.0.76-lootwin, not yet gated | v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin) | 2026-12-22 | tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's label measured inside its frame: now 1 to 4 clear rows above and below; the old 14-row buttons -3 rows, past the frame), tests/aga_container_strip_test.c and aga_container_strip_open_test.c (the button row's layout and drawing), tests/test_dialogue_window_ui.py and test_companion_share.py; session tests/sessions/loot_window_buttons.txt not yet run in play | the loot window's buttons are 24 rows high as the original's, each label centred inside its frame with clear rows above and below, and Dispose of Corpse, Take All and Close are laid out together in one row; these tests fail on the base dd856fb57 and pass on the branch |
-| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commit e69042d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| fixed in source | developer | v0.0.79 (commit d36362e3d6 on the release line) | 2027-01-01 | Seen in the game with the repaired engine on the v0.0.79-dev2 image: four loot windows with the longest names the game has (a chest, a desk, a person with a short name and one with the longest), three pictures of the Inventory side, clicks on both sides of the boundary. Names and the Inventory button have clear space. A refused disposal and a sack were not shown. | The title row of the loot window gave the container's name a fixed width, so a long name ran over the Inventory button. The button now starts after the name. |
+| fixed in source | a gated commit | v0.0.79 (74c33a91, after v0.0.79-dev3) | 2027-01-02 | gate 18598 | The loot window lays its rows out to fit, and a click takes the row under the pointer. (commit d36362e3d6) |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +59,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-05 | v0.0.61-dev1 | noticed | v0.0.61-dev1 | - | - | - | maintainer | - |
 | 2026-11-20T12:47Z | v0.0.67 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.61 (commit not recorded) and v0.0.67 (commit not recorded). |
 | 2026-12-22 20:20 +0200 | v0.0.75 | seen again | v0.0.75 | - | - | - | maintainer | Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons. |
+| 2027-01-01 13:10 +0200 | v0.0.79-dev2 | seen again | - | - | - | - | - | A container with a long name writes its name over the word Inventory in the loot window. |
+| 2027-01-01T11:10Z | v0.0.79-dev2 | came back | v0.0.79-dev2 | `bmmages` (interior, the base game) | local -63 8 -45; facing S 180, tilt P:36; cell Balmora, Guild of Mages; from a session report | - | the developer | Came back between v0.0.76-dev2 (e69042d) and v0.0.79-dev2 (af47876). |
 | unknown | v0.0.61 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -57,17 +68,32 @@ Reopened, oldest first (each return, with its regression window: the cause lies 
 | n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 20 November 2026, 12:47 UTC | v0.0.67 | Came back between v0.0.61 (commit not recorded) and v0.0.67 (commit not recorded) | not recorded | Seen again in the v0.0.67 release: the container window's Take All and Close buttons have too little room above and below them; the room to their sides is right. |
+| 2 | 1 January 2027, 11:10 UTC | v0.0.79-dev2 | Came back between v0.0.76-dev2 (e69042d) and v0.0.79-dev2 (af47876) | `bmmages` (interior, the base game); local -63 8 -45; facing S 180, tilt P:36; cell Balmora, Guild of Mages; from a session report | A container with a long name writes its name over the word Inventory in the loot window. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-05: reported in v0.0.61-dev1
 - 2026-11-20T12:47Z: came back in v0.0.67 (fixed in v0.0.61 before): Seen again in the v0.0.67 release: the container window's Take All and Close buttons have too little room above and below them; the room to their sides is right.
-- 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-lootwin, not yet gated, v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin); tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's label measured inside its frame: now 1 to 4 clear rows above and below; the old 14-row buttons -3 rows, past the frame), tests/aga_container_strip_test.c and aga_container_strip_open_test.c (the button row's layout and drawing), tests/test_dialogue_window_ui.py and test_companion_share.py; session tests/sessions/loot_window_buttons.txt not yet run in play: the loot window's buttons are 24 rows high as the original's, each label centred inside its frame with clear rows above and below, and Dispose of Corpse, Take All and Close are laid out together in one row; these tests fail on the base ...
+- 2026-12-22: Before the regression: fixed in source, v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin) (a worker's commit on branch v0.0.76-lootwin, not yet gated; tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's ...
 - 2026-12-22 20:20 +0200: seen again in v0.0.75: Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons.
-- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit e69042d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-31: deferred by the maintainer: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): needed: a container and a corpse shown at native size, with the spacing, both buttons, long names and the key hints
+- 2026-12-23 06:42 +0200: Before the regression: shipped, v0.0.76-dev2 (00d3fbb05) (the v0.0.76-dev2 snapshot build; the delivered build's commit 00d3fbb05 holds the fix commit e69042d (in its git history); it is the first delivered build that does: a numbered ...
+- 2027-01-01: fixed in source: developer, v0.0.79 (commit d36362e3d6 on the release line); Seen in the game with the repaired engine on the v0.0.79-dev2 image: four loot windows with the longest names the game has (a chest, a desk, a person with a short name and one with the longest), three pictures of the Inventory side, clicks on both sides of the boundary. Names and the Inventory button have clear space. A refused disposal and a sack were not shown.: The title row of the loot window gave the container's name a fixed width, so a long name ran over the Inventory button.
+- 2027-01-01 13:10 +0200: seen again in v0.0.79-dev2: A container with a long name writes its name over the word Inventory in the loot window.
+- 2027-01-01 13:10 +0200: v0.0.79-dev2: Came back in v0.0.79-dev2 after its fix (v0.0.76-dev1, v0.0.76-dev2, closed internally) did not hold: A container with a long name writes its name over the word Inventory in the loot window.
+- 2027-01-01T11:10Z: came back in v0.0.79-dev2 (closed internally in v0.0.76-dev2 before): A container with a long name writes its name over the word Inventory in the loot window.
+- 2027-01-02: fixed in source: a gated commit, v0.0.79 (74c33a91, after v0.0.79-dev3); gate 18598: The loot window lays its rows out to fit, and a click takes the row under the pointer.
+- 2027-01-02: deferred by the maintainer: moved to v0.0.80 at the v0.0.79 release, after a review of each entry (the maintainer can change it): repaired in v0.0.79 (a long container name has a row of its own, seen on an emulated Amiga); closes when a container and a corpse are ...
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -92,9 +118,9 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [BOOK-DAEDRIC-FACE-DRAWN-LATIN-73](BOOK-DAEDRIC-FACE-DRAWN-LATIN-73.md): Text marked for the Daedric font in 137 books and scrolls (the incantation line of most magic scrolls and two letters) is drawn in the ordinary book font
 - [BOOK-PICTURE-MARKER-SHOWN-67](BOOK-PICTURE-MARKER-SHOWN-67.md): A book shows a line with a literal picture marker where the original draws an image (seen in a book on the stars, page 3 of 15)
 - [BOOK-PICTURES-DROPPED-75](BOOK-PICTURES-DROPPED-75.md): Pictures inside books and notes are left out: the reader shows only their text
-- BOOK-TEXT-MACROS-58 (no report page): A book read where it lies shows the text defines as written (Name: %PCName Race: %PCRace Class: %PCClass)
+- [BOOK-TEXT-MACROS-58](BOOK-TEXT-MACROS-58.md): A book read where it lies shows the text defines as written (Name: %PCName Race: %PCRace Class: %PCClass)
 - [CAPTION-ENDS-BEFORE-LATE-VOICE-79](CAPTION-ENDS-BEFORE-LATE-VOICE-79.md): After one long frame the caption of a spoken line can disappear a moment before the voice ends
-- CHAR-CONFIRM-BORDER-29 (no report page): Character Go back / Choose actions lack OK-style frames
+- [CHAR-CONFIRM-BORDER-29](CHAR-CONFIRM-BORDER-29.md): Character Go back / Choose actions lack OK-style frames
 - [CHARGEN-ABILITY-DESCRIPTIONS-65](CHARGEN-ABILITY-DESCRIPTIONS-65.md): The birthsign and race menus do not show what an ability or a special power does
 - [CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71](CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71.md): Character creation's class step opens the class list at once; the original first offers a choice of answering the officer's questions, picking from the list or making a custom class, and asks the questions one at a time
 - [CHARGEN-LINES-TOUCH-IMAGE-FONT-72](CHARGEN-LINES-TOUCH-IMAGE-FONT-72.md): With the image's own fonts, lines of the race window's stats box and of the class list are drawn close enough to touch
@@ -106,7 +132,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CONSOLE-HELP-HINT-LINE-JOINED-73](CONSOLE-HELP-HINT-LINE-JOINED-73.md): At a map load the console's help hint is not ended by a line break, so the next console line is drawn on the same row
 - [CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73](CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73.md): The console's title lines at a map load (the game's name and version, the place's name) show scrambled letters, each one replaced by an unrelated plain letter
 - [CONTAINER-OWNED-PROMPT-WORDING-67](CONTAINER-OWNED-PROMPT-WORDING-67.md): An owned container's aim hint reads "E: Steal" instead of "E: Open" in red, and the container window's "E: Steal" is not red
-- CONTAINER-STRIP-REDRAW-COST-59 (no report page): The container strip redraws the whole screen every frame: about 17 fps while it is open
+- [CONTAINER-STRIP-REDRAW-COST-59](CONTAINER-STRIP-REDRAW-COST-59.md): The container strip redraws the whole screen every frame: about 17 fps while it is open
 - [CONTAINER-STRIP-TAKE-STALL-59](CONTAINER-STRIP-TAKE-STALL-59.md): A take or put in the container strip can hold the game for seconds
 - [CONTAINER-TAKE-NO-CONFIRM-62](CONTAINER-TAKE-NO-CONFIRM-62.md): Taking an item from a container shows only its name; nothing says it was taken
 - [CRIME-RELEASE-LINE-CUT-62](CRIME-RELEASE-LINE-CUT-62.md): The release from jail shows only its first three lines: the skills that changed are cut off
@@ -126,10 +152,10 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DIALOGUE-HOVER-COLOURS-MISSING-73](DIALOGUE-HOVER-COLOURS-MISSING-73.md): The dialogue window shows no hover or pressed colour on topics, links and choices under the pointer, which the original has
 - [DIALOGUE-ITEM-NOTICE-MISSING-61](DIALOGUE-ITEM-NOTICE-MISSING-61.md): An item a dialogue answer gives or takes shows no notice while talking
 - [DIALOGUE-LINK-CHOICE-COLOURS-74](DIALOGUE-LINK-CHOICE-COLOURS-74.md): The dialogue window draws its links in a lighter blue than the original's link colour, and its Choice rows in that blue instead of the original's answer colour
-- DIALOGUE-LINK-MARK-AS-DEFINE-58 (no report page): Dialogue links lose their first two letters to a number, and the link itself, since the text defines table
+- [DIALOGUE-LINK-MARK-AS-DEFINE-58](DIALOGUE-LINK-MARK-AS-DEFINE-58.md): Dialogue links lose their first two letters to a number, and the link itself, since the text defines table
 - [DIALOGUE-LINKS-62](DIALOGUE-LINKS-62.md): The blue topic words in dialogue text cannot be clicked, a word is highlighted inside a longer word, and asking about a dead person gives "Who?"
 - [DIALOGUE-MSGBOX-BEHIND-60](DIALOGUE-MSGBOX-BEHIND-60.md): Message boxes raised during a conversation open behind the dialogue window
-- DIALOGUE-OPEN-STALL-58 (no report page): Opening a conversation hangs the game for many seconds
+- [DIALOGUE-OPEN-STALL-58](DIALOGUE-OPEN-STALL-58.md): Opening a conversation hangs the game for many seconds
 - [DIALOGUE-PADDING-UNEVEN-23](DIALOGUE-PADDING-UNEVEN-23.md): Two dialogue rows had uneven vertical spacing
 - [DIALOGUE-SPENT-COLOUR-LOST-AFTER-REFUSED-ANSWER-77](DIALOGUE-SPENT-COLOUR-LOST-AFTER-REFUSED-ANSWER-77.md): A heard topic can lose its spent colour when an earlier answer in its list was refused for low disposition
 - [DIALOGUE-WINDOW-24-LINK-CAP-77](DIALOGUE-WINDOW-24-LINK-CAP-77.md): A dialogue answer with more than 24 links drops the links after the 24th, so topics named late in it are never learned
@@ -140,7 +166,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [EXTRAS-MENU-54](EXTRAS-MENU-54.md): Requested: an Extras choice on the main menu that opens what the game holds: the arena, the dance scenes, the in-game videos, later a library of every book
 - [FOCUS-BOX-NO-TRAPPED-WORD-75](FOCUS-BOX-NO-TRAPPED-WORD-75.md): In the AmiWind focus style a trapped container does not say "Trapped"
 - [FOCUS-BOX-TWO-AT-ONCE-59](FOCUS-BOX-TWO-AT-ONCE-59.md): Two item boxes at once: the box of the item aimed at before stays while the next item's box is drawn below the view
-- FOCUS-BOX-UNDRAWN-ITEMS-58 (no report page): The focus box showed for room items that the room does not draw, and the activate key then took nothing
+- [FOCUS-BOX-UNDRAWN-ITEMS-58](FOCUS-BOX-UNDRAWN-ITEMS-58.md): The focus box showed for room items that the room does not draw, and the activate key then took nothing
 - [FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76](FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76.md): The aimed item's box shows a weight or value of 0, and a value for keys and gold, where the original's tooltip leaves them out
 - [FOCUS-NPC-OVERRIDES-ITEM-62](FOCUS-NPC-OVERRIDES-ITEM-62.md): Trying to take an item near a character talks to the character instead: the nearby character overrides the item under the crosshair
 - [FOCUS-REACH-ITEM-ORIGIN-58](FOCUS-REACH-ITEM-ORIGIN-58.md): The focus box measures the reach to an item's origin, not to its nearer surface as the original does
@@ -152,12 +178,12 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [HUD-EFFECT-ICONS-AT-ACTION-ROW-76](HUD-EFFECT-ICONS-AT-ACTION-ROW-76.md): With the debug HUD on, the active-effect icons are drawn at the height of the aim's action row under the view
 - [HUD-ENEMY-BAR-COLOUR-33](HUD-ENEMY-BAR-COLOUR-33.md): The enemy health bar draws orange, not yellow
 - [HUD-FPS-NEEDS-DBG-HUD-56](HUD-FPS-NEEDS-DBG-HUD-56.md): dbg fps shows nothing unless dbg hud is on; with it, the box sits over the view near the top left
-- HUD-INTERIOR-CLOCK-CUT-54 (no report page): The dbg hud line GLOBAL XYZ: unavailable (interior) is so long that the clock is cut off
+- [HUD-INTERIOR-CLOCK-CUT-54](HUD-INTERIOR-CLOCK-CUT-54.md): The dbg hud line GLOBAL XYZ: unavailable (interior) is so long that the clock is cut off
 - [HUD-NOTIFY-OVERLAP-31](HUD-NOTIFY-OVERLAP-31.md): Console messages print over the location title
 - [HUD-STATS-29](HUD-STATS-29.md): Health uses fixed 100; other bars hardcoded full
 - [HUD-STRIP-TEXTS-OVERDRAWN-72](HUD-STRIP-TEXTS-OVERDRAWN-72.md): In the strip below the view, an aimed door's title is drawn over the line with the version and the place name, and a spoken line's box over the position read-out of the debug display
 - [HUD-TEXTS-OVERLAP-67](HUD-TEXTS-OVERLAP-67.md): Two texts are drawn on top of each other in the HUD: the name of the aimed character and the place name
-- HUD-WEAPON-BOX-EMPTY-59 (no report page): HUD weapon box stays empty after equipping a weapon from the console
+- [HUD-WEAPON-BOX-EMPTY-59](HUD-WEAPON-BOX-EMPTY-59.md): HUD weapon box stays empty after equipping a weapon from the console
 - [HUD-WEAPON-BOX-FIST-WITH-PICK-75](HUD-WEAPON-BOX-FIST-WITH-PICK-75.md): The HUD's weapon box shows the fist while a lockpick or probe is equipped in the right hand
 - [INFO-BOX-TEXT-CUT-62](INFO-BOX-TEXT-CUT-62.md): The name of an aimed door or object is drawn in a box over the view that cuts its text; before, the name was shown only below the view
 - [INTERIOR-MAP-SPLIT-INTO-GRID-75](INTERIOR-MAP-SPLIT-INTO-GRID-75.md): The map in interiors is split into a visible grid of squares
@@ -199,7 +225,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [MAP-MARKER-29](MAP-MARKER-29.md): Requested: click to place a user map marker
 - [MAP-ORIGINAL-FEATURES-66](MAP-ORIGINAL-FEATURES-66.md): The map window lacks the original's map: the explored fog, the local map, the interior map and the place markers
 - [MAP-PLACE-HIDDEN-IN-ITS-OWN-CELL-68](MAP-PLACE-HIDDEN-IN-ITS-OWN-CELL-68.md): The normal map does not show a place while the player stands in it, until the place's averaged marker spot is explored
-- MAP-REG-01 (no report page): In-Game map mode hid settlement markers (regression)
+- [MAP-REG-01](MAP-REG-01.md): In-Game map mode hid settlement markers (regression)
 - [MAP-RIGHT-DRAG-29](MAP-RIGHT-DRAG-29.md): Advertised right-drag does not pan teleport map
 - [MAP-SPOTS-28](MAP-SPOTS-28.md): In-game map screen has white/yellow spots
 - [MAP-WORLD-TAB-BLANK-67](MAP-WORLD-TAB-BLANK-67.md): The World tab of the in-game map draws no land: only the player arrow and the place markers show on a blank background
@@ -213,16 +239,16 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [OPENING-QUOTE-OVERLAY-23](OPENING-QUOTE-OVERLAY-23.md): The first prophecy quote of the intro showed unreadable burned-in lettering again
 - [OPENING-SPEECH-LEADING-DOTS-65](OPENING-SPEECH-LEADING-DOTS-65.md): A speech line in the opening starts with a long row of dots before its text
 - [OPENING-TUTORIAL-KEYS-65](OPENING-TUTORIAL-KEYS-65.md): The opening's tutorial boxes name the original game's controls (right click for the menus) instead of AmiWind's keys
-- OPTIONS-CROSSHAIR-STYLE-48 (no report page): Requested: crosshair colour and shape in Options, and Options in framed categories, full screen
-- OPTIONS-MOUSE-SENSITIVITY-48 (no report page): Requested: mouse sensitivity in Options and the console (the default is too fast for some players)
+- [OPTIONS-CROSSHAIR-STYLE-48](OPTIONS-CROSSHAIR-STYLE-48.md): Requested: crosshair colour and shape in Options, and Options in framed categories, full screen
+- [OPTIONS-MOUSE-SENSITIVITY-48](OPTIONS-MOUSE-SENSITIVITY-48.md): Requested: mouse sensitivity in Options and the console (the default is too fast for some players)
 - [PHOTO-CROSSHAIR-51](PHOTO-CROSSHAIR-51.md): In photo mode the crosshair stays: crosshair off and dbg crosshair off do nothing, and photo mode does not hide it by itself
 - [PHOTO-DEBUG-STRIP-33](PHOTO-DEBUG-STRIP-33.md): Photo mode with Ctrl+H: the coordinate strip blacks out only from x=88, leaving the bottom-left corner of the view
 - [PHOTO-GALLERY-TEXT-33](PHOTO-GALLERY-TEXT-33.md): Photo mode leaves test-room and gallery instruction text over the view
 - [PICKUP-NAME-ONLY-BOX-67](PICKUP-NAME-ONLY-BOX-67.md): Picking up an item shows only the item name in a box
 - [PLACE-NAMES-INTERIOR-31](PLACE-NAMES-INTERIOR-31.md): Location label has no place name inside interiors
-- QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
+- [QUICKSAVE-NO-PROFILE-SILENT-57](QUICKSAVE-NO-PROFILE-SILENT-57.md): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
-- RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [RAM-WARNING-BOX-52](RAM-WARNING-BOX-52.md): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
 - [READER-BUTTON-WORDS-ILLEGIBLE-76](READER-BUTTON-WORDS-ILLEGIBLE-76.md): The "Take", "Close" and "Next" buttons under a scroll are too small to read
 - [READER-ONE-VIEW-NO-SCROLL-WINDOW-72](READER-ONE-VIEW-NO-SCROLL-WINDOW-72.md): Every book, note, letter and scroll opens in the same plain one-page reader; the original opens notes and scrolls in a scroll window and books in a two-page book window
 - [READER-TITLE-SHOWN-TWICE-76](READER-TITLE-SHOWN-TWICE-76.md): The reader adds the item's name above a text that already starts with it ("Lives of the Saints")
@@ -261,7 +287,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [UI-OK-BUTTON-THIN-FRAME-67](UI-OK-BUTTON-THIN-FRAME-67.md): The OK button in the menus has a thin outline instead of the regular button frame that View Stats has
 - [UI-OPTIONS-WRAP-29](UI-OPTIONS-WRAP-29.md): Setup selection wraps despite a bounded scrollbar
 - [UI-ORNAMENT-GLYPHS-23](UI-ORNAMENT-GLYPHS-23.md): The name-entry caret drew as a ball and the rotation hints as a skull and a tree (ornamental font glyphs)
-- UI-PALETTE-NO-WHITE-48 (no report page): The game palette has no white: a White crosshair draws as the console ink cream (238,221,170)
+- [UI-PALETTE-NO-WHITE-48](UI-PALETTE-NO-WHITE-48.md): The game palette has no white: a White crosshair draws as the console ink cream (238,221,170)
 - [UI-RACE-STATS-RETURN-SPACING-67](UI-RACE-STATS-RETURN-SPACING-67.md): Requested: the race stats screen gets a Return button under the attributes and space under the Attributes heading
 - [UI-STATS-WINDOW-48](UI-STATS-WINDOW-48.md): No Stats window (attributes, skills, health/magicka/fatigue) and no Magic window: the original's P and O windows
 - [UI-TEXT-BOX-CLEARANCE-64](UI-TEXT-BOX-CLEARANCE-64.md): Text boxes leave too little room above and below their text (the opening hint: the last line touches the bottom edge)

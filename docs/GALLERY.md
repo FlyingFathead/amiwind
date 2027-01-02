@@ -7,6 +7,7 @@ What changed in each version: [changelog](CHANGELOG.md).
 <!-- contents start -->
 ## Contents
 
+- [v0.0.79: artwork for a game selector](#v0079-artwork-for-a-game-selector)
 - [v0.0.77: the menus' item details and reader](#v0077-the-menus-item-details-and-reader)
 - [v0.0.75: the new journal font](#v0075-the-new-journal-font)
 - [v0.0.73: an item's details in the inventory](#v0073-an-items-details-in-the-inventory)
@@ -32,7 +33,20 @@ What changed in each version: [changelog](CHANGELOG.md).
 
 <!-- contents end -->
 
-_Last updated with AmiWind v0.0.77 (29 December 2026)._
+_Last updated with AmiWind v0.0.79 (2 January 2027)._
+
+## v0.0.79: artwork for a game selector
+
+AmiWind's front cover, for a game selector or launcher that shows a box picture beside each game, such as RetroArch:
+the gold AmiWind name, the red and white checkered ball and the words "The Elder Scrolls III: Morrowind on Commodore
+Amiga" on black. It is artwork made for this project, not a screenshot, and it holds no artwork of the original game.
+
+<p align="center">
+  <img src="../resources/media/AmiWind_cover.png" width="360" alt="AmiWind's front cover, artwork for a game selector: the gold AmiWind name on black, with the red and white checkered ball and the line The Elder Scrolls III: Morrowind on Commodore Amiga">
+</p>
+
+The file is `resources/media/AmiWind_cover.png` (1049 × 1500 pixels), beside the AmiWind logos:
+[project media](MEDIA_ASSETS.md#front-cover).
 
 ## v0.0.77: the menus' item details and reader
 

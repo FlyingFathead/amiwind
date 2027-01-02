@@ -112,7 +112,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-TP-NO-FLOOR-FALLBACK-63](DBG-TP-NO-FLOOR-FALLBACK-63.md): dbg tp to a spot with no floor under it falls back to the frame centre
 - [DBG-TP-OPENING-WRONG-REASON-79](DBG-TP-OPENING-WRONG-REASON-79.md): dbg tp with coordinates during the opening says that no map holds the point, after a long wait
 - [DBG-TP-ROOM-NAME-COMMA-67](DBG-TP-ROOM-NAME-COMMA-67.md): dbg tp with a room name as the place list shows it, a comma in it, is refused as an unknown debug command
-- DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
+- [DBG-TP-SAME-MAP-54](DBG-TP-SAME-MAP-54.md): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
 - [DBG-VER-BUILD-LINE-NEVER-WRITTEN-78](DBG-VER-BUILD-LINE-NEVER-WRITTEN-78.md): dbg ver always says the build's commit and date are not recorded, because no build step writes them into the image
@@ -121,7 +121,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77](DBGSCRIPT-PART-CUTS-COMMAND-FROM-WAIT-77.md): A script of more than 64 steps can stop on a wait that times out, when its part of 64 steps ends right after a console command and the wait for that command's reply begins the next part
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75](DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75.md): A script's wait for a console line misses the line when it is printed while an event handler runs
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md): A debug script's wait for a console line misses the reply of a command that loads a place
-- DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
+- [DEBUG-ALIASES-29](DEBUG-ALIASES-29.md): Discoverable video-player aliases and disk-backed help
 - [DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75](DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75.md): After a debug camera orbit, pan or face track ends, the player's view can come back tilted the other way when the player was looking up or down
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door
 - [DEBUG-KILL-DEATH-LATE-TO-RECORD-73](DEBUG-KILL-DEATH-LATE-TO-RECORD-73.md): The debug kill of someone not fighting leaves their death unrecorded for scripts until a script reads that actor
@@ -133,7 +133,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DEBUG-TP-SHIP-FREEZE-32](DEBUG-TP-SHIP-FREEZE-32.md): The game froze once on dbg tp balmora issued 6 s after dbg tp prisonship
 - [DEBUG-TP-TOWN-NAMES-32](DEBUG-TP-TOWN-NAMES-32.md): dbg tp help omits new towns and has no short town names
 - [DEBUG-VIEW-PITCH-DRIFT-54](DEBUG-VIEW-PITCH-DRIFT-54.md): aw_view alone lets the pitch drift, and the greeting camera takes the view during scripted sessions
-- DEV2-REGION-LOAD-CRASH-57 (no report page): v0.0.57-dev1 dev2 image crashes with NUM_FOR_EDICT: bad pointer when a teleport loads another region (dev1 did not)
+- [DEV2-REGION-LOAD-CRASH-57](DEV2-REGION-LOAD-CRASH-57.md): v0.0.57-dev1 dev2 image crashes with NUM_FOR_EDICT: bad pointer when a teleport loads another region (dev1 did not)
 - [EDITOR-DISK-SWAP-WRONG-DISK-77](EDITOR-DISK-SWAP-WRONG-DISK-77.md): Script editor save and log export to floppy can overwrite or remove another disk's recovery files when the disk is changed mid-save
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79](FIGHT-HOLDS-BLOW-FOR-AUTO-BLOCK-79.md): The automated fight waits behind its shield although the block is automatic
@@ -170,7 +170,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GYM-SHOOT-LINE-END-EXTRA-SHOT-74](GYM-SHOOT-LINE-END-EXTRA-SHOT-74.md): When the gym's shooting line ends, one more shot is released with no draw and is not counted
 - [GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74](GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74.md): After the shooting line's partner dies and the gym brings a new one, the next three shots stop short of it and the line ends after one shot
 - [GYM-SHOOT-RANGED-WEAPON-UNSEEN-74](GYM-SHOOT-RANGED-WEAPON-UNSEEN-74.md): dbg gym shoot refuses every bow, crossbow and thrown weapon: the station reads a weapon sheet that holds melee weapons only
-- HORS-FROM-MENU-58 (no report page): dbg aw hors cannot be started from the main menu
+- [HORS-FROM-MENU-58](HORS-FROM-MENU-58.md): dbg aw hors cannot be started from the main menu
 - [HORS-FROM-MENU-REGRESSED-68](HORS-FROM-MENU-REGRESSED-68.md): From the main menu, dbg aw hors 0 stops on a loading screen and returns to the main menu
 - [HORS-IN-PLAY-NO-NEW-GAME-RESET-67](HORS-IN-PLAY-NO-NEW-GAME-RESET-67.md): dbg aw hors 0 started during play keeps the game before's script state: revealed map places, the explored map, the scripts' instances
 - [HORS-SUPER-OVER-ENCUMBERED-78](HORS-SUPER-OVER-ENCUMBERED-78.md): The super test character preset loads over its carry limit and cannot walk
@@ -204,6 +204,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md): The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on
 - [QUEST-VERDICT-MERCHANT-ID-AS-NAME-75](QUEST-VERDICT-MERCHANT-ID-AS-NAME-75.md): The main quest checker fails a good purchase from Miun-Gei: it compares the name the Barter page prints with the merchant's record id, miun_gei
 - [QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75](QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75.md): The main quest checker's potions stage expects the Levitation count to end at exactly two, so a player who already carried some fails it falsely, and the verdict then hides the real failure later in the run
+- [READ-COMMAND-MARKS-SAVE-79](READ-COMMAND-MARKS-SAVE-79.md): The console command ShowVars marks a saved game as changed by debugging, although it only reads
 - [RECORDER-CTRL-R-TOGGLES-SNEAK-77](RECORDER-CTRL-R-TOGGLES-SNEAK-77.md): Ctrl+R for the recorder also toggles sneak, so the player ends up crouching after a recording
 - [RECORDER-MACRO-NAME-SLASH-REFUSED-74](RECORDER-MACRO-NAME-SLASH-REFUSED-74.md): Every recorder command that names a recorded macro (type/name) is answered as an unknown debug command, so a recorded macro fails at its first step and the documented repeat and macro commands cannot be typed
 - [RECORDER-PLAYBACK-SAVE-NO-FOLDER-61](RECORDER-PLAYBACK-SAVE-NO-FOLDER-61.md): A save after playing back a recording made on another machine is not written and nothing says so
@@ -226,15 +227,18 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [SWEEP-GNISIS-LOAD-STALL-57](SWEEP-GNISIS-LOAD-STALL-57.md): Settlement sweep: the teleport to Gnisis shows no game-clock progress for 20 s (hang or a load over 20 s)
 - [SWEEP-SLOW-ARRIVALS-57](SWEEP-SLOW-ARRIVALS-57.md): Settlement sweep: 13 of 82 places run above 50 ms a frame just after arrival at 32 MB Fast
 - [TELEPORT-XY-006](TELEPORT-XY-006.md): No dbg tp X Y; map teleport could land underwater
-- TP-ARRIVAL-ABOVE-DOOR-57 (no report page): Settlement sweep: Bal Isra lands about 250 units above its door arrival (on top of the ruin?)
-- TP-ARRIVAL-BELOW-DOOR-57 (no report page): Settlement sweep: Vivec, Temple and Uvirith s Grave land 160 to 290 units below their door arrivals
+- [TP-ARRIVAL-ABOVE-DOOR-57](TP-ARRIVAL-ABOVE-DOOR-57.md): Settlement sweep: Bal Isra lands about 250 units above its door arrival (on top of the ruin?)
+- [TP-ARRIVAL-BELOW-DOOR-57](TP-ARRIVAL-BELOW-DOOR-57.md): Settlement sweep: Vivec, Temple and Uvirith s Grave land 160 to 290 units below their door arrivals
 - [TP-MENU-LABEL-CUT-63](TP-MENU-LABEL-CUT-63.md): The dbg tp list box is narrower than the longest room names, so their (interior) mark can be cut off
-- TP-PICKER-OPEN-FRAME-COST-57 (no report page): The dbg tp list box redraws the whole paused world every frame: 100 ms a frame open against 16 ms closed
-- TP-PLACES-NO-DOOR-SEA-57 (no report page): Settlement list: Fields of Kummu arrives in the water (a place without a door used its cell middle)
+- [TP-PICKER-OPEN-FRAME-COST-57](TP-PICKER-OPEN-FRAME-COST-57.md): The dbg tp list box redraws the whole paused world every frame: 100 ms a frame open against 16 ms closed
+- [TP-PLACES-NO-DOOR-SEA-57](TP-PLACES-NO-DOOR-SEA-57.md): Settlement list: Fields of Kummu arrives in the water (a place without a door used its cell middle)
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
 - [WALK-FALLS-OFF-RAMP-EDGE-78](WALK-FALLS-OFF-RAMP-EDGE-78.md): The automated walk can leave the open edge of a ramp and fall
 - [WALK-LEAVES-DECK-FOR-GROUND-BELOW-79](WALK-LEAVES-DECK-FOR-GROUND-BELOW-79.md): An automated walk leaves a raised deck for the ground under it and cannot get back up
+- [WALK-NEVER-ENDS-ON-STEEP-FACE-79](WALK-NEVER-ENDS-ON-STEEP-FACE-79.md): An automated walk at the foot of a steep rock never ends: each slide off the ground starts its stall count anew
 - [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
 - [WALK-ROUTE-LONG-PLAN-NO-ANSWER-75](WALK-ROUTE-LONG-PLAN-NO-ANSWER-75.md): The offline walk planner, asked for one 47,600-unit stretch over Red Mountain from Ghostgate to Citadel Vemynal, was still searching after 22 minutes with nothing printed, and was stopped
+- [WAYPOINT-POINT-ON-WATER-LINE-NO-SWIM-79](WAYPOINT-POINT-ON-WATER-LINE-NO-SWIM-79.md): A waypoint walk does not plan a swim to a point that lies exactly on the water's surface, so it can stop while the player wades in
+- [WAYPOINT-REVERSE-NOT-RESUMED-79](WAYPOINT-REVERSE-NOT-RESUMED-79.md): A waypoint file walked in reverse by a macro starts over from the file's first point after a stop, instead of going on from where it stopped
 
 <!-- END GENERATED CATEGORY -->

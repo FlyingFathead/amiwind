@@ -171,13 +171,14 @@ class RulesNativeTests(unittest.TestCase):
 
     def test_the_container_strip_s_targets_are_its_clicks(self):
         # the real strip (aw_cstrip.c AW_CStripScreen) through the report's rules: its frame, its buttons, side names,
-        # arrows and cells; a click at each target's centre does what the target names (the fixture's screen part)
+        # arrows and cells; a click at each target's centre does what the target names (the fixture's screen part); the
+        # side names' targets follow the names as drawn, a long name's too (its names part, LOOT-WINDOW-LAYOUT-60)
         sources = [SRC / n for n in ('aw_inventory.c', 'aw_cstrip.c', 'aw_cstrip_rules.c', 'aw_state.c', 'aw_ledger.c',
                                      'aw_ledger_drops.c', 'mathlib.c', 'aw_msgbox_rules.c', 'aw_layout.c',
                                      'aw_screen_rules.c')]
         native.NativeSourceTests().compile_run('aga_container_strip_open_test.c', sources, defines=('AGA_SCREEN_PART',),
                                                cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'],
-                                               arguments=['screen'])
+                                               argument_sets=[('screen',), ('names',)])
 
     def test_the_run_log_line_cut_or_wrong(self):
         whole = ('screen seq=3 why=push gen=2 f=9 top=journal input=journal stack=journal:1,game:4 title="" texts=' +

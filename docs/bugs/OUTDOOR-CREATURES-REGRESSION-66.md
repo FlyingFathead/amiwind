@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.66-dev1 at 2026-11-13 15:09 +0200: the actor spec check on the v0.0.66-dev1 build (source 7130bd0, before the town join): the town maps place 0 of 4 creatures and 0 of 112 levelled creature points of their cells
 - Reported with v0.0.66 at 2026-11-17 19:42 +0200: seen again in play on the v0.0.66 release: no outdoor creatures at all; v0.0.67-dev1 has the same engine
+- Reported with v0.0.79-dev2 at 2027-01-01 14:01 +0200: Creatures met round a town are lost when the player walks or is taken from the town's map into the wild beside it. Their places are kept in the town map's own units and read back as places on the island, so they come back thousands of units away and are let go at once. Round Seyda Neen 28 mudcrabs and slaughterfish of the coast were alive; after the change to the coast beside it one of them was left, far from its place.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,25 +14,25 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
-| Last checked | 30 November 2026 10:07 UTC, in v0.0.70-dev7, a report |
-| Status reason | Not seen or checked since v0.0.70-dev7 (8 releases); the last look: a return, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. Came back 1 time; last between v0.0.67-dev2 and v0.0.70-dev7. |
+| Status | Open, since 1 January 2027, in v0.0.79-dev2 |
+| Last checked | 1 January 2027 12:01 UTC, in v0.0.79-dev2, a report |
+| Status reason | Fixed in source in v0.0.79 (74c33a91, after v0.0.79-dev3), 2 January 2027; not in a release yet. Came back 2 times; last between v0.0.71-dev2 and v0.0.79-dev2. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
-| Reopened | &bull; 30 November 2026, 10:07 UTC, version v0.0.70-dev7 |
+| Reopened | &bull; 30 November 2026, 10:07 UTC, version v0.0.70-dev7<br>&bull; 1 January 2027, 12:01 UTC, version v0.0.79-dev2 |
 | Where | The whole island outdoors (the Bitter Coast, the waters, the roads) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 13 November 2026, in v0.0.65 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev7 (last seen) |
+| Persists in | v0.0.79-dev2 (last seen) |
 | Severity | critical: the island has no wildlife: no creatures to fight, a core part of the game gone |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Creatures (`creatures`) |
-| Deferred by the maintainer | 2026-12-31: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): creatures outdoors were met in normal play of v0.0.78-dev5 (a rat and a cliff racer); what is left is how many there are and the coast: mudcrabs and slaughterfish counted on the reported route |
+| Deferred by the maintainer | 2027-01-02: moved to v0.0.80 at the v0.0.79 release, after a review of each entry (the maintainer can change it): repaired in v0.0.79 (people and creatures keep their places after a walk to the coast, a save and a load, seen on an emulated Amiga); closes when the reported route is seen in the released image |
 | Regression guard | test `tests/test_aw_actors_native.py::ActorsNativeTests.test_home_cell_joins_its_levelled_points` ([regression markers](../LOOKBOOK.md#regression-markers)) |
-| Regression window | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded) |
+| Regression window | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded)<br>Came back between v0.0.71-dev2 (c21a2cb) and v0.0.79-dev2 (af47876) |
 | Playtest version | v0.0.65 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -48,8 +49,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| shipped | the v0.0.71-dev2 snapshot build | v0.0.71-dev2 (17a33250f, build 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325) | 2026-12-01 02:04 +0200 | the delivered build's commit 17a33250f holds the fix commit c21a2cbd (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
-| fixed in source | a gated commit | v0.0.71-dev2 (c21a2cbd) | 2026-12-04 | gate 14794 | the item that carried the fix is finished |
+| fixed in source | session | v0.0.79 (commit 5696f8507e, merged into the release line) | 2027-01-01 | A save now says in which map's numbers an outdoor person's or creature's place is kept, and a place from an older save that was read with a town's numbers is put right once. Seven game sessions with saves of v0.0.79-dev2: 19 of 19 checks pass; the same sessions on the engine before the last repair fail two of them. | Seyda Neen's and Vivec's maps count from another middle than the open land around them, and the saved place did not say which of the two it meant. |
+| fixed in source | a gated commit | v0.0.79 (74c33a91, after v0.0.79-dev3) | 2027-01-02 | gate 18598 | The outdoor creatures stand at their own places again. (commit 5696f8507e) |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -60,6 +61,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
 | 2026-11-17 19:42 +0200 | v0.0.66 | seen again | - | - | - | - | - | seen again in play on the v0.0.66 release: no outdoor creatures at all; v0.0.67-dev1 has the same engine |
 | 2026-11-30T10:07Z | v0.0.70-dev7 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded). |
+| 2027-01-01 14:01 +0200 | v0.0.79-dev2 | seen again | - | - | - | - | - | Creatures met round a town are lost when the player walks or is taken from the town's map into the wild beside it. |
+| 2027-01-01T12:01Z | v0.0.79-dev2 | came back | 2027_01_01_v0.0.79-dev2_full-v0.0.79-dev2-kithead_af47876 | `vf0690` (exterior, the base game) | global -25500 -69300 125; local 793 83 31; facing N 351, tilt P:0; cell -4,-9; Bitter Coast Region; from a session report | - | the developer | Came back between v0.0.71-dev2 (c21a2cb) and v0.0.79-dev2 (af47876). |
 | unknown | v0.0.67-dev2 | fixed | 0d6f7ab | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -67,6 +70,7 @@ Reopened, oldest first (each return, with its regression window: the cause lies 
 | n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 30 November 2026, 10:07 UTC | v0.0.70-dev7 | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded) | not recorded | Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited. |
+| 2 | 1 January 2027, 12:01 UTC | v0.0.79-dev2 | Came back between v0.0.71-dev2 (c21a2cb) and v0.0.79-dev2 (af47876) | `vf0690` (exterior, the base game); global -25500 -69300 125; local 793 83 31; facing N 351, tilt P:0; cell -4,-9; Bitter Coast Region; from a session report | Creatures met round a town are lost when the player walks or is taken from the town's map into the wild beside it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -79,9 +83,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: Before the regression: shipped, v0.0.67-dev2 (0d6f7ab7, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab) (the v0.0.67-dev2 build; the delivered build holds 635f6a10c (the arrival cell joins its levelled creatures, a new map drops ...
 - 2026-11-28: Before the regression: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (the maintainer's playtest and the opening journeys; in the v0.0.67 release playtest of 2026-11-20 the maintainer fought ...
 - 2026-11-30T10:07Z: came back in v0.0.70-dev7 (fixed in v0.0.67-dev2 before): Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited.
-- 2026-12-01 02:04 +0200: shipped: the v0.0.71-dev2 snapshot build, v0.0.71-dev2 (17a33250f, build 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325); the delivered build's commit 17a33250f holds the fix commit c21a2cbd (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-04: fixed in source: a gated commit, v0.0.71-dev2 (c21a2cbd); gate 14794: the item that carried the fix is finished
-- 2026-12-31: deferred by the maintainer: moved to v0.0.79 at the v0.0.78 release, after a review of each entry (the maintainer can change it): creatures outdoors were met in normal play of v0.0.78-dev5 (a rat and a cliff racer); what is left is how many there are and the coast ...
+- 2026-12-01 02:04 +0200: Before the regression: shipped, v0.0.71-dev2 (17a33250f, build 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325) (the v0.0.71-dev2 snapshot build; the delivered build's commit 17a33250f holds the fix commit c21a2cbd (in its git history) ...
+- 2026-12-04: Before the regression: fixed in source, v0.0.71-dev2 (c21a2cbd) (a gated commit; gate 14794: the item that carried the fix is finished)
+- 2027-01-01: fixed in source: session, v0.0.79 (commit 5696f8507e, merged into the release line); A save now says in which map's numbers an outdoor person's or creature's place is kept, and a place from an older save that was read with a town's numbers is put right once. Seven game sessions with saves of v0.0.79-dev2: 19 of 19 checks pass; the same sessions on the engine before the last repair fail two of them.: Seyda Neen's and Vivec's maps count from another middle than the open land around them, and the saved place did not say which of the two it meant.
+- 2027-01-01 14:01 +0200: seen again in v0.0.79-dev2: Creatures met round a town are lost when the player walks or is taken from the town's map into the wild beside it.
+- 2027-01-01 14:01 +0200: v0.0.79-dev2: Came back in v0.0.79-dev2 after its fix (v0.0.71-dev2, closed internally) did not hold: Creatures met round a town are lost when the player walks or is taken from the town's map into the wild beside it.
+- 2027-01-01T12:01Z: came back in v0.0.79-dev2 (closed internally in v0.0.71-dev2 before): Creatures met round a town are lost when the player walks or is taken from the town's map into the wild beside it.
+- 2027-01-02: fixed in source: a gated commit, v0.0.79 (74c33a91, after v0.0.79-dev3); gate 18598: The outdoor creatures stand at their own places again.
+- 2027-01-02: deferred by the maintainer: moved to v0.0.80 at the v0.0.79 release, after a review of each entry (the maintainer can change it): repaired in v0.0.79 (people and creatures keep their places after a walk to the coast, a save and a load, seen on an emulated Amiga) ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -90,7 +99,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)
@@ -199,10 +208,10 @@ the control (its creatures were there before the fixes too).
 
 Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; the actor placement gate. See [families](README.md#families).
 
-- ACTOR-AMBIENT-STALE-EDICT-57 (no report page): Teleporting from Seyda Neen to the Ascadian Isles crashes the game: NUM_FOR_EDICT: bad pointer (ambient slots of the old map)
-- ACTOR-AMBIENT-WALK-COST-59 (no report page): Walking residents can cost 170 to 300 ms each per think in Seyda Neen
+- [ACTOR-AMBIENT-STALE-EDICT-57](ACTOR-AMBIENT-STALE-EDICT-57.md): Teleporting from Seyda Neen to the Ascadian Isles crashes the game: NUM_FOR_EDICT: bad pointer (ambient slots of the old map)
+- [ACTOR-AMBIENT-WALK-COST-59](ACTOR-AMBIENT-WALK-COST-59.md): Walking residents can cost 170 to 300 ms each per think in Seyda Neen
 - [ACTOR-ANIM-PICK-SLOTS-RECYCLED-69](ACTOR-ANIM-PICK-SLOTS-RECYCLED-69.md): With more than 48 skeletal actors in view the animation state slots are reused, so a fighter can play its draw again
-- ACTOR-ANNOTATE-ROOM-REFERENCE-48 (no report page): The image step stopped on a room corpse: its actor annotation looked up the support class by id alone, but room actors are classified by reference
+- [ACTOR-ANNOTATE-ROOM-REFERENCE-48](ACTOR-ANNOTATE-ROOM-REFERENCE-48.md): The image step stopped on a room corpse: its actor annotation looked up the support class by id alone, but room actors are classified by reference
 - [ACTOR-ATTACK-ONE-CLOCK-69](ACTOR-ATTACK-ONE-CLOCK-69.md): Every weapon swing, shot and hit reaction of a person is timed by one hand-to-hand clip, so the blow lands off the moment the shown weapon strikes
 - [ACTOR-BAKE-CENTRE-SEAM-48](ACTOR-BAKE-CENTRE-SEAM-48.md): Bradil Elarven (Glassworker's Hall) left unbaked: his centre probe falls through the seam of two floor pieces
 - [ACTOR-BAKED-KIT-ONE-CHOP-69](ACTOR-BAKED-KIT-ONE-CHOP-69.md): Fighters without a skeletal table swing one chop for every attack type, never draw, and a two-handed hammer takes the staff stance
@@ -214,7 +223,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-DRAW-STOPS-LEGS-69](ACTOR-DRAW-STOPS-LEGS-69.md): While a fighter draws its weapon the whole body takes the draw pose, so its legs stand still while it runs at its enemy
 - [ACTOR-FIGHT-IN-WATER-LAND-GROUPS-69](ACTOR-FIGHT-IN-WATER-LAND-GROUPS-69.md): A fighter in water plays the land hit, knockdown and death, and a swimmer never plays its swim attacks
 - [ACTOR-FIGHT-WEAPON-NEVER-RERATED-69](ACTOR-FIGHT-WEAPON-NEVER-RERATED-69.md): A fighter never changes weapon during a fight: an archer does not switch to its melee weapon up close or when out of rounds, and does not back away
-- ACTOR-GROUND-BAKE-CHIM-ROOMS-48 (no report page): The image step stopped in the actor ground bake: it loaded the batch-room shell maps as classic collision scenes, and its error named no map
+- [ACTOR-GROUND-BAKE-CHIM-ROOMS-48](ACTOR-GROUND-BAKE-CHIM-ROOMS-48.md): The image step stopped in the actor ground bake: it loaded the batch-room shell maps as classic collision scenes, and its error named no map
 - [ACTOR-GROUNDING-CENSUS-CONFLICTS-67](ACTOR-GROUNDING-CENSUS-CONFLICTS-67.md): The exterior grounding census measures seven people listed as standing on the ground as off the ground, and cannot read five effect models as support
 - [ACTOR-HELD-ITEM-NOT-RACE-SCALED-69](ACTOR-HELD-ITEM-NOT-RACE-SCALED-69.md): A held weapon or shield keeps one size whatever the race size of the actor holding it
 - [ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69](ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md): What an actor holds is fixed per model when the game is built, not taken from what the actor has equipped in play
@@ -269,10 +278,10 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ARENA-RANGED-NO-AMMO-69](ARENA-RANGED-NO-AMMO-69.md): The combat playground's bow, crossbow and thrown fighters are out of ammunition at their first shot, though their records carry rounds
 - [AW-20260928-05](AW-20260928-05.md): Dock guard misses approach interception
 - [AW-20260929-01](AW-20260929-01.md): Player passes through town NPCs
-- AW25-10 (no report page): Actor-contact failures stopped image assembly only after terrain
+- [AW25-10](AW25-10.md): Actor-contact failures stopped image assembly only after terrain
 - [AZURA-SPIRIT-NO-FADE-72](AZURA-SPIRIT-NO-FADE-72.md): Azura's spirit at the end of the main quest is drawn solid: she does not fade in, and after the ending video she stands for nine seconds and then disappears at once
 - [BALMORA-PEOPLE-FLOATING-65](BALMORA-PEOPLE-FLOATING-65.md): In Balmora several people stand in the air above the street, as in early versions
-- BARTER-SOLD-ITEM-LOST-58 (no report page): A thing the player sells to a merchant who does not stock it leaves the game instead of going into the merchants stock
+- [BARTER-SOLD-ITEM-LOST-58](BARTER-SOLD-ITEM-LOST-58.md): A thing the player sells to a merchant who does not stock it leaves the game instead of going into the merchants stock
 - [BLIZZARD-NOT-A-STORM-68](BLIZZARD-NOT-A-STORM-68.md): A blizzard was not treated as a storm: no eye-shielding pose and a fixed drift for its snow
 - [BUILD-ACTOR-SPEC-EMPTY-ROOMS-66](BUILD-ACTOR-SPEC-EMPTY-ROOMS-66.md): The image stage stopped on the actor spec check: the check did not read the room batch stage's new list of empty cells, so the one NPC of an empty Tribunal cell counted as missing
 - [BUILD-ACTOR-SPEC-UNSPAWNABLE-67](BUILD-ACTOR-SPEC-UNSPAWNABLE-67.md): The actor spec check counted every actor table row outdoors as placed, also rows the game cannot spawn
@@ -283,7 +292,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CENSUS-CAPTAIN-OUT-OF-PLACE-69](CENSUS-CAPTAIN-OUT-OF-PLACE-69.md): Sellus Gravius (chargen captain) stands at a different spot than before in the second Census and Excise Office building
 - [CENSUS-GUARD-NO-PATH-TO-THIEF-65](CENSUS-GUARD-NO-PATH-TO-THIEF-65.md): A theft in the census office brings the guard only when he can walk to the player: across the table he cannot
 - [CENSUS-NPC-NO-ATTACK-ANIM-65](CENSUS-NPC-NO-ATTACK-ANIM-65.md): The opening's people fight back with no attack animation
-- CHARGEN-BIRTHSIGN-REVIEW-58 (no report page): Character creation on the v0.0.58-dev5 image: the birthsign step jumps to the confirm box, the review sheet shows an empty name, and Questions is not greyed out without Morrowind.ini
+- [CHARGEN-BIRTHSIGN-REVIEW-58](CHARGEN-BIRTHSIGN-REVIEW-58.md): Character creation on the v0.0.58-dev5 image: the birthsign step jumps to the confirm box, the review sheet shows an empty name, and Questions is not greyed out without Morrowind.ini
 - [CHIM-ACTOR-GROUNDING-POLICY-36](CHIM-ACTOR-GROUNDING-POLICY-36.md): A CHIM area outside the shipped towns stops at its chim-town stage: the NPC grounding policy lists only the shipped towns' NPCs, and the check runs 40 minutes into the build
 - [CHIM-ACTOR-TABLE-BEFORE-FRAME-MAPS-48](CHIM-ACTOR-TABLE-BEFORE-FRAME-MAPS-48.md): The CHIM actor table was written before any frame map existed, so even town residents in it carry no frame-map position (built_rows_used 0)
 - [COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75](COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75.md): Qorwynn in Indoranyon flees for a minute as if the player stood straight above or below him, while both are on one floor
@@ -291,10 +300,10 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [COMBAT-ACTOR-VS-ACTOR-62](COMBAT-ACTOR-VS-ACTOR-62.md): A dialogue answer that sets two characters against each other does nothing: only fights with the player are carried out
 - [COMBAT-ARMOUR-NEVER-WEARS-69](COMBAT-ARMOUR-NEVER-WEARS-69.md): Armour never wears in a fight, and the wear of an actor's weapon and shield is forgotten when the fight ends
 - [COMBAT-BLOW-PASSES-NO-DISEASE-69](COMBAT-BLOW-PASSES-NO-DISEASE-69.md): A diseased creature's or person's blow never passes its disease on
-- COMBAT-DEAD-ACTOR-RELOAD-59 (no report page): A killed actor briefly starts combat when its scene loads again
+- [COMBAT-DEAD-ACTOR-RELOAD-59](COMBAT-DEAD-ACTOR-RELOAD-59.md): A killed actor briefly starts combat when its scene loads again
 - [COMBAT-DIFFICULTY-NOT-SCALED-69](COMBAT-DIFFICULTY-NOT-SCALED-69.md): There is no difficulty setting that scales the damage dealt and taken in melee
 - [COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69](COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69.md): A fire, frost or lightning shield does not hurt the attacker who strikes its bearer
-- COMBAT-FLYER-FLEES-57 (no report page): A cliff racer that turns hostile cannot reach the player and flees instead of diving to attack
+- [COMBAT-FLYER-FLEES-57](COMBAT-FLYER-FLEES-57.md): A cliff racer that turns hostile cannot reach the player and flees instead of diving to attack
 - [COMBAT-KNOCKDOWN-AFTER-ARMOUR-69](COMBAT-KNOCKDOWN-AFTER-ARMOUR-69.md): A knockdown is decided on the damage left after armour instead of the damage before it
 - [COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69](COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69.md): The player's first blow on any calm actor counts as a strike on an unaware target: critical damage and no evasion, without sneaking
 - [COMBAT-PACK-SLOTS-57](COMBAT-PACK-SLOTS-57.md): In a pack of more than four hostiles the fifth never attacks: fallen fighters keep their combat slots
@@ -313,7 +322,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-BAKE-NIF-UNSUPPORTED-47](CREATURE-BAKE-NIF-UNSUPPORTED-47.md): The creature bake refuses 14 of the 39 creature meshes the outdoor world can show, the cliff racer, the rat, the guar and the nix-hound among them
 - [CREATURE-BONES-OVER-MAX-54](CREATURE-BONES-OVER-MAX-54.md): Four creature meshes have more bones than AW_SKEL_MAX_BONES (64): 67, 84, 69 and 74
 - [CREATURE-BOX-NOT-OWN-MODEL-69](CREATURE-BOX-NOT-OWN-MODEL-69.md): A creature collides in a box of a person's width, not in the box of its own model, so the player can walk into the drawn flank of a wide creature and combat reads a person's height
-- CREATURE-COMBAT-ANIM-GROUPS-54 (no report page): A creature does not use its own animation groups in a fight
+- [CREATURE-COMBAT-ANIM-GROUPS-54](CREATURE-COMBAT-ANIM-GROUPS-54.md): A creature does not use its own animation groups in a fight
 - [CREATURE-COMBAT-FRAMES-MISSING-61](CREATURE-COMBAT-FRAMES-MISSING-61.md): In a fight the ancestor ghost asks its model for frames it does not have: "No such frame" fills the console
 - [CREATURE-COMBAT-WEAPON-54](CREATURE-COMBAT-WEAPON-54.md): A creature's carried weapon is not drawn in combat
 - [CREATURE-DAGOTH-UR-ABSENT-52](CREATURE-DAGOTH-UR-ABSENT-52.md): Dagoth Ur and the Heart of Lorkhan are not in their rooms: the room creature list never named them, so Akulakhan s Chamber has neither
@@ -325,7 +334,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [CREATURE-NIXHOUND-HUMAN-MOVES-67](CREATURE-NIXHOUND-HUMAN-MOVES-67.md): A nix-hound moves like a person and attacks with a weapon swing, and its model looks wrong
 - [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md): Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built
 - [CREATURE-RACER-BODY-ABOVE-POSITION-69](CREATURE-RACER-BODY-ABOVE-POSITION-69.md): A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it
-- CREATURE-RACER-DRAWN-TINY-57 (no report page): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
+- [CREATURE-RACER-DRAWN-TINY-57](CREATURE-RACER-DRAWN-TINY-57.md): The cliff racer is drawn many times too small: a dark speck the size of a bird while its hit box is a full cliff racer
 - [CREATURE-RACER-MESH-SPIKE-58](CREATURE-RACER-MESH-SPIKE-58.md): The cliff racer's model is drawn broken: the wings do not join the body, the parts sit apart, and a long spike runs far below
 - [CREATURE-SCALE-KEYS-54](CREATURE-SCALE-KEYS-54.md): The Heart of Lorkhan beats by a scale key, and the skeletal animation table format holds no scale
 - [CREATURE-SCALE-NOT-HELD-66](CREATURE-SCALE-NOT-HELD-66.md): A creature record's own size (scale) is not carried by the build
@@ -337,7 +346,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DAGOTH-UR-CAVERN-VANISHES-72](DAGOTH-UR-CAVERN-VANISHES-72.md): Dagoth Ur moves past the player and disappears from the Facility Cavern after his greeting
 - [DAGOTH-UR-NO-ANIMATIONS-65](DAGOTH-UR-NO-ANIMATIONS-65.md): Dagoth Ur in Akulakhan's Chamber has no running and no attack animations
 - [DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75](DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75.md): In Akulakhan's Chamber Dagoth Ur does not attack the player and does not follow the player onto the bridge to the Heart
-- DANCER-OWN-ANIM-IGNORED-53 (no report page): The Suran dancers only idle: an NPC's own animation file (anim_dancingGirl.nif) was ignored by the skeletal actors
+- [DANCER-OWN-ANIM-IGNORED-53](DANCER-OWN-ANIM-IGNORED-53.md): The Suran dancers only idle: an NPC's own animation file (anim_dancingGirl.nif) was ignored by the skeletal actors
 - [DEAD-BODY-NO-SLOT-READS-ALIVE-74](DEAD-BODY-NO-SLOT-READS-ALIVE-74.md): A dead character can be treated as alive once its fight has ended
 - [DEAD-CREATURES-PRESSED-FLAT-79](DEAD-CREATURES-PRESSED-FLAT-79.md): Dead humanoid creatures are drawn squashed: a skeleton lying dead is a thin sheet with only its skull in the right place
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
@@ -378,7 +387,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [HLAALU-GUARD-SPIKES-DETACHED-73](HLAALU-GUARD-SPIKES-DETACHED-73.md): The spikes of the Hlaalu guards' armour are drawn apart from the body, with gaps between them and the shoulders
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
-- INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [INVENTORY-PREVIEW-BAKED-BODY-59](INVENTORY-PREVIEW-BAKED-BODY-59.md): Inventory preview draws the race's baked body with its own outfit, not what the player wears
 - [KHAJIIT-STICK-LEGS-73](KHAJIIT-STICK-LEGS-73.md): Khajiit characters are drawn with legs much thinner than the original's
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
@@ -443,13 +452,13 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [OUTDOOR-CREATURES-HOME-CELL-67](OUTDOOR-CREATURES-HOME-CELL-67.md): The cell the player arrives in has none of its levelled creatures: the window's home frame never joins the actor table
 - [OUTDOOR-DEAD-BODY-GONE-66](OUTDOOR-DEAD-BODY-GONE-66.md): An outdoor body is gone at once on a later visit: it cannot be looted after leaving
 - [OUTER-HULL-NO-CLEARANCE-72](OUTER-HULL-NO-CLEARANCE-72.md): The outer-hull check passes a reduced garment whose sleeve lies inside the arm under it: the common robe reduced to 336 triangles as one welded surface passes, while most of the forearm and hand lie outside its narrower sleeves
-- PICKUP-E-OWNED-NO-TAKE-58 (no report page): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
+- [PICKUP-E-OWNED-NO-TAKE-58](PICKUP-E-OWNED-NO-TAKE-58.md): On the v0.0.58-dev5 image the activate key on an aimed owned item (the Census Office Quill Pen, red name, red E: Steal) takes nothing; it is not in the inventory after a save and reload
 - [PIER-GUARD-WALKS-INTO-DOOR-65](PIER-GUARD-WALKS-INTO-DOOR-65.md): After the race choice the dock guard walks against the office door for about half a minute before stepping aside
 - [PLAGUE-WOLF-CROWD-SOLSTHEIM-72](PLAGUE-WOLF-CROWD-SOLSTHEIM-72.md): Seven "Plague Wolf" creatures attack together on the Isinfier Plains of Solstheim, more than the original places there
 - [PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md): In third person the Fist of Randagulf gauntlets stand about 2.2 units off an Orc man's forearm, and the left Wraithguard about 2.15 off a Breton man's wrist
 - [PLAYER-3P-GLOVE-PART-OVER-CAP-71](PLAYER-3P-GLOVE-PART-OVER-CAP-71.md): Two gloves draw their third-person hands with 45 to 60 triangles, over the 32 the builder allows a hand
 - [PLAYER-3P-HAND-SEAMS-DETACHED-70](PLAYER-3P-HAND-SEAMS-DETACHED-70.md): In third person the player's hands are drawn apart from the arms: a gap shows at both wrists
-- PLAYER-BODY-THIRD-PERSON-GEAR-59 (no report page): Third-person view: the assembled player body shows no worn clothes or armour, and the shield is not drawn
+- [PLAYER-BODY-THIRD-PERSON-GEAR-59](PLAYER-BODY-THIRD-PERSON-GEAR-59.md): Third-person view: the assembled player body shows no worn clothes or armour, and the shield is not drawn
 - [PLAYER-FP-BODY-SEAMS-UMBRA-78](PLAYER-FP-BODY-SEAMS-UMBRA-78.md): Visible seams in the player's body while the Umbra sword is held
 - [PLAYER-GAIT-RATE-VELOCITY-STEPS-69](PLAYER-GAIT-RATE-VELOCITY-STEPS-69.md): The third-person body's walk, run and sneak play a little too slowly: the body reads the player's speed in steps of 16 units
 - [PLAYER-ROBE-RUN-ANIM-67](PLAYER-ROBE-RUN-ANIM-67.md): With a robe on, the player's run animation does not play in third person
@@ -476,13 +485,13 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SHOT-STRAY-ACTOR-NO-DAMAGE-70](SHOT-STRAY-ACTOR-NO-DAMAGE-70.md): A shot that meets an actor who is not in any fight stops there without hurting it
 - [SHOT-UNAWARE-MELEE-CRITICAL-70](SHOT-UNAWARE-MELEE-CRITICAL-70.md): A shot of the player on an unaware actor takes the four times critical multiplier of a blow, and on an unaware actor that is down both multipliers
 - [SKEL-ANIM-STAGE-52](SKEL-ANIM-STAGE-52.md): Requested: a MiniWind animation stage where NPCs of Seyda Neen and Balmora run every action from the shared table, nothing baked
-- SKEL-BUDGET-SHAPES-52 (no report page): A skeletal resident with many head shapes fits no budget of the ladder: the Vivec town stage stopped on Too many separate shapes for budget
+- [SKEL-BUDGET-SHAPES-52](SKEL-BUDGET-SHAPES-52.md): A skeletal resident with many head shapes fits no budget of the ladder: the Vivec town stage stopped on Too many separate shapes for budget
 - [SKEL-DROPPED-BONES-MOVE-SHAPE-72](SKEL-DROPPED-BONES-MOVE-SHAPE-72.md): Bones the actor bake merges or drops move their vertices with another bone, so the drawn body differs from the original in animated poses: the guar's hips by up to 1.3 units and a person's torso by up to 7.1 units
-- SKEL-GROUND-SOLES-52 (no report page): Two skeletal residents found no standing spot in their CHIM rooms: the rest frame soles came out unlike the baked idle soles
-- SKEL-GROUP-SPAN-52 (no report page): The beast table s spellcast group spanned 200 seconds of other animations: a phased group was cut from its first key to its last
-- SKEL-ITEM-TAGS-52 (no report page): Skeletal actors draw no carried weapon, shield or torch: the item tags hold one row per model frame, and a skeletal model has every table frame
+- [SKEL-GROUND-SOLES-52](SKEL-GROUND-SOLES-52.md): Two skeletal residents found no standing spot in their CHIM rooms: the rest frame soles came out unlike the baked idle soles
+- [SKEL-GROUP-SPAN-52](SKEL-GROUP-SPAN-52.md): The beast table s spellcast group spanned 200 seconds of other animations: a phased group was cut from its first key to its last
+- [SKEL-ITEM-TAGS-52](SKEL-ITEM-TAGS-52.md): Skeletal actors draw no carried weapon, shield or torch: the item tags hold one row per model frame, and a skeletal model has every table frame
 - [SKEL-POSE-GRID-THINS-LIMBS-68](SKEL-POSE-GRID-THINS-LIMBS-68.md): A skeletal model's rest frame is stored on a byte grid spanning every pose, which thins narrow limbs as drawn
-- SKEL-READERS-BLOCK-52 (no report page): The builder s readers of actor models refused or misjudged a skeletal model: the ground check stopped the build, the stream estimate called it unstreamable
+- [SKEL-READERS-BLOCK-52](SKEL-READERS-BLOCK-52.md): The builder s readers of actor models refused or misjudged a skeletal model: the ground check stopped the build, the stream estimate called it unstreamable
 - [SKEL-TABLE-VIVEC-LAYERED-54](SKEL-TABLE-VIVEC-LAYERED-54.md): Vivec's animation table is layered over the whole humanoid base table: 141 groups, 684 KB
 - [SKEL-VERTEX-LIMIT-52](SKEL-VERTEX-LIMIT-52.md): A skeletal actor with the full-detail head (about 3,000 vertices) cannot be read: the skeletal block is read only by the alias stream, which takes at most 2,000 vertices
 - [SOL-COVENTINA-NO-GROUND-CLASS-68](SOL-COVENTINA-NO-GROUND-CLASS-68.md): A Solstheim cell stops converting because one person placed outdoors there has no grounding class yet

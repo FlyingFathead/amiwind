@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Fixed, since 17 October 2026, in v0.0.42-dev1 |
 | Last checked | 10 October 2026, in v0.0.34, a report (time not recorded) |
-| Status reason | Fixed in v0.0.35; no check of the fix is recorded. |
+| Status reason | Fixed in v0.0.35; no check of the fix is recorded as a step of its own. The account written at the time stands in the status text, on this page. |
 | Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1; the maintainer's approval not recorded; fixed |
 | Where | engine/aga/src/aw_harvest_runtime.c AW_HarvestUse |
@@ -72,6 +72,12 @@ Source check (tests/test_engine_review_native.py).
 ## Prevention
 
 Untrusted input and unusual values are checked where they enter the engine; each fix has a regression check.
+
+<!-- BEGIN GENERATED ACCOUNT: edit docs/bugs/bugs.json or its archive file, then run tools/bug_register.py render -->
+**The account written at the time** (the status text, in full):
+
+Fixed in v0.0.35 (3676810, engine review): pickup lines bounded with snprintf; tests/test_engine_review_native.py.
+<!-- END GENERATED ACCOUNT -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

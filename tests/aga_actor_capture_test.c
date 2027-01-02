@@ -21,6 +21,9 @@
 #include "aw_character.h"
 #include "aw_actorstate.h"
 #include "aw_ledger.h"
+#if __has_include("aw_placemark.h")
+#include "aw_placemark.h"
+#endif
 #include <assert.h>
 #if defined(__has_include)
 #if __has_include("aw_actorhealth.h")
@@ -79,7 +82,7 @@ void AW_LedgerActorDrop(aw_ledger_t *l,uint32_t key){
         nrows--;return;
     }
 }
-static void IslandOffset(float *d){d[0]=d[1]=d[2]=0;}
+static int IslandOffset(float *d){d[0]=d[1]=d[2]=0;return 1;}
 static long RoomNumber(void){return 0;}
 static float GameHours(void){return 10;}
 /* the script host's answer the engine before v0.0.74-dev8 asked (aw_mwhost.c binds it at init) */

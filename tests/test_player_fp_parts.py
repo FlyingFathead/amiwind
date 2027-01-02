@@ -335,7 +335,8 @@ class Items(unittest.TestCase):
                          'common_robe_01': item('CLOT', 4, [(3, 'c_robe', None)]),
                          'plain_robe': item('CLOT', 4, [(3, 'c_robe_plain', None)]),
                          'common_glove_left_01': item('CLOT', 6, [(7, 'c_glove', None)])},
-                'ARMO': {'iron_gauntlet_left': item('ARMO', 6, [(7, 'a_gauntlet', None)]),
+                # the gauntlet's own record: the hand's part, and the wrist named without one (its cuff is in the hand's)
+                'ARMO': {'iron_gauntlet_left': item('ARMO', 6, [(7, 'a_gauntlet', None), (9, None, None)]),
                          'iron_cuirass': item('ARMO', 1, [(3, 'a_cuirass', None)]),
                          'iron_helmet': item('ARMO', 0, [(0, 'a_helm', None)])},
                 'BODY': {n: [] for n in ('c_shirt', 'c_shirt_ua', 'c_shirt_ua_f', 'c_robe', 'c_robe.1st', 'c_robe_plain',
@@ -346,7 +347,9 @@ class Items(unittest.TestCase):
         import prepare_player_fp_parts as fp
         rows = {r['id']: r for r in fp.fp_item_rows(self.kinds())}
         # the '.1st' record where the game has one (gloves and gauntlets), the arm slots only
-        self.assertEqual(rows['iron_gauntlet_left']['slots'], {7: ['a_gauntlet.1st', None]})
+        # the wrist a gauntlet names without a part is covered (None), never left to the bare wrist
+        self.assertEqual(rows['iron_gauntlet_left']['slots'], {7: ['a_gauntlet.1st', None], 9: None})
+        # a glove that names the hand alone leaves the wrist as it is
         self.assertEqual(rows['common_glove_left_01']['slots'], {7: ['c_glove.1st', None]})
         self.assertEqual(rows['common_shirt_01']['slots'], {13: ['c_shirt_ua', 'c_shirt_ua_f']})
         self.assertEqual(rows['iron_gauntlet_left']['rank'], 3)
@@ -370,11 +373,33 @@ class Items(unittest.TestCase):
         self.assertEqual(lines[:4], ['AWPP1', 'T h progs/humanoid_1st.awsk 41 21', 'A h 0 -', 'A h 1 -'])
         self.assertIn('R dark|elf 0 h 1.0000 1.0000', lines)
         self.assertIn('S dark|elf 0 7 aaaaaaaaaaa7', lines)
-        self.assertIn('I iron_gauntlet_left 3 7=cccccccccccc/-,cccccccccccc/-', lines)
-        # a part without a model leaves the one under it ('-/-'); a robe covers the arms ('-,-')
+        # a covered wrist is '-,-' (nothing shows), which is not a part without a model: '-/-' leaves the one under it
+        self.assertIn('I iron_gauntlet_left 3 7=cccccccccccc/-,cccccccccccc/- 9=-,-', lines)
+        # a robe covers the arms the same way
         self.assertIn('I common_glove_left_01 2 7=-/-,-/-', lines)
         self.assertIn('I common_robe_01 24 3=dddddddddddd/-,dddddddddddd/- 11=-,- 12=-,- 13=-,- 14=-,-', lines)
         self.assertTrue(text.isascii() and text.endswith('\n') and '\r' not in text)
+
+    def test_first_person_covers_what_third_person_covers(self):
+        """FP-GAUNTLET-BARE-WRIST-79: every arm slot a worn piece covers with nothing on the whole body is covered with
+        nothing in first person too, of both sides, whatever the piece; a robe's own cover keeps its rule (with its
+        first-person sleeves only)."""
+        import prepare_player_fp_parts as fp
+        import prepare_player_parts as ppp
+        kinds = self.kinds()
+        kinds['ARMO'].update({'steel_gauntlet_right': item('ARMO', 7, [(6, 'a_gauntlet', None), (8, None, None)]),
+                              'plain_bracer_left': item('ARMO', 9, [(9, 'a_gauntlet', None)]),
+                              'empty_cover': item('ARMO', 9, [(9, None, None)])})
+        body = {r['id']: r for r in ppp.item_rows(kinds)}
+        arms = {r['id']: r for r in fp.fp_item_rows(kinds)}
+        covered = {(i, s) for i, r in body.items() if r['rank'] != fp.ROBE_RANK
+                   for s, pair in r['slots'].items() if s in fp.FP_SLOTS and not (pair[0] or pair[1])}
+        self.assertEqual(covered, {('iron_gauntlet_left', 9), ('steel_gauntlet_right', 8), ('empty_cover', 9)})
+        for name, slot in covered:
+            self.assertIn(name, arms)
+            self.assertIn(slot, arms[name]['slots'])
+            self.assertIsNone(arms[name]['slots'][slot], (name, slot))
+        self.assertEqual(arms['plain_bracer_left']['slots'], {9: ['a_gauntlet.1st', None]})
 
     def test_caps_cover_every_slot_drawn(self):
         import prepare_player_fp_parts as fp

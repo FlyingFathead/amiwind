@@ -1,6 +1,6 @@
 # Look book page CENSUS-OFFICE-WHOLE
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.75-dev2._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.79-dev3._
 
 The Census and Excise Office is drawn whole: its floor, walls and ceiling where the player stands.
 
@@ -69,3 +69,4 @@ In the Census and Excise Office parts of the floor, a wall and the ceiling are n
 - 2026-12-12 00:34 +0200 confirmed by a test: the census journey, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) (the census fall journey (journey_census_fall.txt) on the dev5 image at 32 MB Fast in FS-UAE: a new game through the opening, the script status and the office piece read on the docks, at the office load and a second later; all 10 of its checks passed)
 - 2026-12-13 confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) (A session played a new game through the prison ship and the registration into the Census and Excise Office and looked at the four reported views: the floor, the walls and the ceiling were all drawn, and the office's wall piece stayed in its place at every view.)
 - 2026-12-13 23:05 +0200 confirmed by the maintainer: the maintainer, v0.0.73-dev11 (34bafaec1) (his own play on the Raspberry Pi 4B stick: a new game, the Census and Excise Office's second room after the paperwork)
+- 2026-12-18 confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) (The look book page `census-office-whole` (macro mechanics/interiors/census_office_whole) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: at both reported spots of the Census and Excise Office the floor and, with the view turned up, the ceiling are drawn whole, and the overflow windows at both spots, looking down and looking up, show no frame short of surfaces or edges. The page passed; stills and a clip in the gallery.)

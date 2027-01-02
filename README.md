@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.79-dev3 (1 January 2027)._
+_Last updated with AmiWind v0.0.79 (2 January 2027)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,70 +33,69 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.78: Vivec Arena Is Open.** It needs 32 MB of Fast RAM.
+**The newest release is v0.0.79: Slim Fit.** It needs 32 MB of Fast RAM. Happy New Year, and a fit and healthy one: the
+Amiga image has lost some weight over the holidays too.
 
 *The game*
 
-- A first two-player Vivec Arena duel over a null-modem cable, and a serial link another computer can play over: both
-  experimental, off until you ask for them, used between emulated Amigas only. The duel over TCP/IP is not offered as
-  working.
-- Weapons in first person keep the part nearest to the eye (the longest still reach past the top of the picture), and the
-  hands hold still by default; a setting saved by an earlier version changes once.
-- Inventory sort buttons and stolen-item marks, Always use best attack off by default, and TCP/IP started only on request.
-
-*The builder*
-
-- The game map is made again only when a file it is made from changes.
+- The whole game, both expansions included, fits on one 2 GB partition: the disk image is about half of v0.0.78's 3.86 GB,
+  with 100 MiB free for saves. Nothing was left out; the files are packed and unpack to exactly the bytes they were made from.
+- Loading asks the disk for far less than it did. Music and sound keep up better when a picture takes long, and clicks and
+  blows are heard sooner.
+- The player's death fills the screen, photo mode keeps the fog, dead creatures lie whole, and Goodbye lights up under the
+  pointer.
+- In first person the weapon stays in the hand while the shield is raised, and gauntlets cover the whole wrist.
+- It starts and plays on [a real THEA1200](docs/THEA1200.md), slowly for now.
 
 *The tools*
 
-- The automated playthrough follows people who walk on and takes stairs it used to stop on, and the Toolkit has a Serial
-  tab for the link.
+- In recorded walks the automated playthrough reached Caius Cosades's order to find the Urshilaku, and its walks in
+  Balmora follow recorded roads.
 
-**Seen working in play**: the duel between two emulated Amigas, from the first step to the winning blow, and the parts of
-the main quest listed under the current development version below. Most other changes are not yet seen in play.
+**Seen working on the release's own disk image**, with 32 MB of Fast RAM, by the automated checks: it starts; Seyda Neen,
+Balmora, Vivec, the Arena pit, Ald-ruhn and Khuul each load when the game is sent there; the scripted opening plays from the
+prison ship to the census office; the look book passes its nine pages, among them the gauntlets over the wrists, the
+full-screen death and the weapon beside the raised shield, and a tenth, the guard at the dock, after the opening.
 
-**Known.** The character and creature models are not repaired yet. The main quest has never been played from start to end
-in one go. The disk image is about 3.9 GB; a smaller installation is planned for v0.0.79.
+**Seen working in play**, on earlier test builds: the parts of the main quest listed under the current development version
+below, and what the release notes list as seen. Most other changes are not yet seen in play.
 
-The detail of v0.0.78: the [v0.0.78 release notes](docs/releases/notes/RELEASE-v0.0.78.md), with its six development
-snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.78-FS-UAE.fs-uae` and
-`AmiWind-v0.0.78-WinUAE.uae`, both with 32 MB of Fast RAM. After it: the roadmap's next work, feature by feature
+**Known.** The character and creature models are still unsettled. With the shield raised both arms are bare, whatever is worn.
+It does not draw faster than v0.0.78. The main quest has never been played from start to end in one go.
+
+The detail of v0.0.79: the [v0.0.79 release notes](docs/releases/notes/RELEASE-v0.0.79.md), with its three development
+snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.79-FS-UAE.fs-uae` and
+`AmiWind-v0.0.79-WinUAE.uae`, both with 32 MB of Fast RAM. After it: the roadmap's next work, feature by feature
 ([the roadmap](docs/ROADMAP.md)).
 
 ## Current development version
 
-**v0.0.79-dev3**, the third snapshot of v0.0.79 (1 January 2027): [its notes](docs/releases/notes/RELEASE-v0.0.79-dev3.md).
-Its emulator presets are `AmiWind-v0.0.79-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.79-dev3-WinUAE.uae`, both with 32 MB of
-Fast RAM.
+The v0.0.79 development line ends with the release above; the next version, v0.0.80, has no snapshot yet.
 
-**What v0.0.79 is for.** v0.0.79, "Slim Fit", is about the game's size: a smaller installation, with the whole game, both
-expansions and its saves on one 2 GB partition, by packing the converted files and storing a model once that is stored
-again today for every tilt it stands at. The rest of the open work is in [the roadmap](docs/ROADMAP.md): the save
-comparison with the original's, the character and creature models repaired so that they keep the original's shape, and
-the main quest played to its end by the automated playthrough.
+**What v0.0.80 is for.** The arms behind a raised shield keep what they wear; the ship and the towns draw with less work; the
+roads on the ground lose their steps; people and the automated walks no longer stop at hulls fuller than their rocks. The
+rest of the open work is in [the roadmap](docs/ROADMAP.md): the save comparison with the original's, the character and
+creature models repaired so that they keep the original's shape, and the main quest played to its end by the automated
+playthrough.
 
-**New in v0.0.79 so far**: the whole game fits on one partition of 1841 MiB, with 100 MiB free for saves: its files are packed
-on the disk and unpacked as they are read, to exactly the bytes they were made from. The disk image is 1.93 GB instead of
-3.86 GB. Loading asks the disk for far less than it did, and the sound repeats much less when pictures take long. The game has
-been started on [a real THEA1200](docs/THEA1200.md), slowly for now. How long a load takes on a real Amiga is not measured
-yet.
+**New in v0.0.80 so far**: nothing yet.
 
 **Seen working in play**, by the automated playthrough, which uses the player's own keys and windows and a character
 set up by its script:
 
-- **Without help:** one character, in one sitting of about 23 minutes, from a new game on the prison ship through Seyda
+- **In recorded walks:** one character, in one sitting of about 23 minutes, from a new game on the prison ship through Seyda
   Neen and Balmora to Caius Cosades and on to the Dwemer puzzle box in Arkngthand, the roads and the fights on the way
-  included. Played on 31 December 2026 on v0.0.78-dev6. From its saves the same character went on without help on
+  included. Played on 31 December 2026 on v0.0.78-dev6. From its saves the same character continued on
   v0.0.79 test builds: back to Hasphat Antabolis with the box, with his notes to Caius Cosades, to Sharn gra-Muzgob,
   after several deaths through Andrano Ancestral Tomb for Llevule Andrano's skull, to Vivec, where it has spoken with the
-  three informants Caius names, Mehra Milo, Huleeya and Addhiranirr, and back to Caius with their reports. One fight there is
-  not counted as its own: Huleeya, who walked with it, struck the last blow on one of three attackers. The next step, to
-  Hassour Zainsubani in Ald-ruhn, is where the run without help stands.
+  three informants Caius names, Mehra Milo, Huleeya and Addhiranirr, back to Caius with their reports, to Hassour
+  Zainsubani in Ald-ruhn and back again, up to Caius's order to find the Urshilaku. Huleeya, who walked with it, finished
+  one fight on the way. The character died on the road to the Urshilaku camp. The saves of these walks carry the mark
+  that debug commands leave, so they are not counted as played without help until they are repeated on clean saves.
 - **With help** (teleports on the roads and other debug aids, each named in the run's record): most of the steps from
   there to the cure of corprus, one at a time, and the ending in one run, from the first chamber of Dagoth Ur's facility
   to the Ring of Azura.
-- **Not played yet:** most of the steps between the cure and the ending have no recorded run, with or without help, and
+- **Not played yet:** most of the steps between the cure and the ending have no recorded run at all, and
   the main quest has not been played from start to end in one go. Every step and the recorded tries:
   [the main quest: tries and outcomes](docs/macros/quest-main.md).
 
@@ -104,11 +103,14 @@ Two Arena practice fights were also played and won over the serial link, on an e
 
 **Being worked on now:** the rest of the save parity comparison, with a public table of every field; the creature and
 character models; recorded routes that the automated playthrough follows, drawn on the Toolkit's map and walked in the
-game; and seeing in play what v0.0.78 changed.
+game; and seeing in play what v0.0.79 changed.
 
 ## Earlier releases
 
-The release before it, **v0.0.77: And The Seventh Brings Return**, brought an in-game script editor, floppy disk support
+The release before it, **v0.0.78: Vivec Arena Is Open**, brought a first two-player Vivec Arena duel over a null-modem cable and a
+serial link another computer can play over (both experimental, used between emulated Amigas only), weapons in first person that
+keep the part nearest to the eye, and inventory sort buttons ([its notes](docs/releases/notes/RELEASE-v0.0.78.md), with its six
+development snapshots in the changelog). Before it, **v0.0.77: And The Seventh Brings Return**, brought an in-game script editor, floppy disk support
 for saves and scripts and a serial cable connection to a second machine (both experimental), and a save that keeps more of
 the player's state ([its notes](docs/releases/notes/RELEASE-v0.0.77.md), with its six development snapshots in the
 changelog). Before it, **v0.0.76: Groove Is In The Heart Chamber**, was about the end of the main quest in Akulakhan's
@@ -138,7 +140,7 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 ## What already works
 
 <!-- BEGIN GENERATED README-WORKS: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**Where the game stands (25 December 2026):** you can go everywhere: every one of the 2,874 places of Vvardenfell, Mournhold and Solstheim (towns, wilderness, rooms, caves and ruins) is in the game. The road below follows 118 parts of the game: 9 for the lands and their places, 46 game systems, 8 for the game's scripts, 37 kinds of things you use in the world and the 18 quest lines. **6 of them play as in the original**, 74 work but are not complete yet, 0 are missing, and 38 are in the game but not yet tried in play. In 5 of them AmiWind does more than the original.
+**Where the game stands (2 January 2027):** you can go everywhere: every one of the 2,874 places of Vvardenfell, Mournhold and Solstheim (towns, wilderness, rooms, caves and ruins) is in the game. The road below follows 118 parts of the game: 9 for the lands and their places, 46 game systems, 8 for the game's scripts, 37 kinds of things you use in the world and the 18 quest lines. **5 of them play as in the original**, 75 work but are not complete yet, 0 are missing, and 38 are in the game but not yet tried in play. In 5 of them AmiWind does more than the original.
 
 - **Vvardenfell.** 1,390 of its 1,390 outdoor cells of land and seabed and 1,131 of its 1,131 rooms, caves and ruins are in the game on CHIM, streamed as you walk, with the people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md), [the map's colours](docs/chim/CHIM_PROGRESS_MAP.md)); every load door of the base game leads in and back out, except the few that are one-way in the original.
 - **Tribunal, Mournhold.** Its city districts (11 of 11 cells) and 91 of its 91 rooms are in the game, reached from Ebonheart as in the original and walked from the palace to the Plaza, together with Tribunal's additions to Vvardenfell.
@@ -193,7 +195,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.79**, in development as the snapshot v0.0.79-dev3; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The newest version is v0.0.79**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -240,8 +242,8 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the newest release, v0.0.78, are
-`AmiWind-v0.0.78-FS-UAE.fs-uae` and `AmiWind-v0.0.78-WinUAE.uae` (in [resources/emulators](resources/emulators/)); both start with 32 MB of Fast
+The emulator presets of the newest release, v0.0.79, are
+`AmiWind-v0.0.79-FS-UAE.fs-uae` and `AmiWind-v0.0.79-WinUAE.uae` (in [resources/emulators](resources/emulators/)); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

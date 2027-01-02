@@ -1,0 +1,76 @@
+# Look book page WEAPON-BESIDE-RAISED-SHIELD (tests/lookbook/pages.json; docs/lookbook/WEAPON-BESIDE-RAISED-SHIELD.md):
+# in first person the weapon stays in the right hand while the shield is held up. The raised shield has arms of its own,
+# and up to v0.0.79-dev3 the weapon was drawn on the ordinary arms only: it was gone until the shield came down
+# (BLOCK-HIDES-WEAPON-79). This page must FAIL there.
+#
+# The number is aw_camera's line of the right hand, read from what the last frame drew: "First-person right hand: MODEL,
+# stance N, on ..." with the weapon in the picture, "First-person right hand: no item model drawn" without. Where the
+# weapon hangs (the bone or the baked tag) is not checked: it may change with the guard's arms. aw_combat_cmd says
+# ", guarding" while the shield is up, so a guard that never rose does not pass.
+# Two weapons: a steel war axe (the one-handed stance, 1) and a throwing knife (the thrown stance, 6; it is kept in the
+# hand by another way). The shield goes up with the block button's own command (+aw_alt) and "Blocking: Hold to block"
+# (aw_combat_block 1, put back to automatic at the end). Every line the game prints after +aw_alt falls into the answer
+# before it: the guard's arms must be loaded there without a complaint.
+cmd aw_inventory unequip light_com_candle_05_64
+cmd aw_inventory grant steel_shield 1
+cmd aw_inventory grant "steel war axe" 1
+cmd aw_inventory grant "iron throwing knife" 5
+wait 1
+cmd aw_inventory equip steel_shield
+wait 2
+cmd aw_inventory equip "steel war axe"
+wait 2
+cmd aw_camera first
+cmd aw_combat_block 1
+cmd aw_readycombat on
+wait 4
+rec lookbook-weapon-beside-raised-shield
+probe shield_worn aw_inventory worn
+expect has shield_worn right hand: steel war axe
+expect has shield_worn left hand: steel_shield
+# the axe, the shield down
+probe shield_axe_down aw_camera
+expect lacks shield_axe_down First-person right hand: no item model drawn
+pick shield_axe_down_stance shield_axe_down after , stance
+expect shield_axe_down_stance == 1
+probe shield_rest aw_combat_cmd
+expect has shield_rest Blocking: hold to block (AmiWind);
+# the shield up
+cmd +aw_alt
+wait 3
+probe shield_guard aw_combat_cmd
+expect has shield_guard Blocking: hold to block (AmiWind), guarding;
+expect lacks shield_rest retaining the current view
+probe shield_axe_up aw_camera
+expect lacks shield_axe_up First-person right hand: no item model drawn
+pick shield_axe_up_stance shield_axe_up after , stance
+expect shield_axe_up_stance == 1
+still axe-and-shield-first
+# the shield down again
+cmd -aw_alt
+wait 3
+probe shield_axe_after aw_camera
+expect lacks shield_axe_after First-person right hand: no item model drawn
+# the throwing knife
+cmd aw_inventory equip "iron throwing knife"
+wait 4
+probe shield_knife_down aw_camera
+expect lacks shield_knife_down First-person right hand: no item model drawn
+cmd +aw_alt
+wait 3
+probe shield_guard_knife aw_combat_cmd
+expect has shield_guard_knife Blocking: hold to block (AmiWind), guarding;
+probe shield_knife_up aw_camera
+expect lacks shield_knife_up First-person right hand: no item model drawn
+pick shield_knife_up_stance shield_knife_up after , stance
+expect shield_knife_up_stance == 6
+still knife-and-shield-first
+cmd -aw_alt
+wait 2
+recstop
+cmd aw_combat_block 0
+cmd aw_readycombat off
+wait 3
+cmd aw_inventory unequip "iron throwing knife"
+cmd aw_inventory unequip steel_shield
+wait 1

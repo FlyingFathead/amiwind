@@ -41,8 +41,9 @@ const aw_cstrip_entry_t *AW_CStripSelected(const aw_cstrip_list_t *list);
 #define AW_CSTRIP_COLUMNS 16       /* cells in view at most (a 640-wide screen) */
 #define AW_CSTRIP_BUTTON_W 56      /* a button's least width */
 #define AW_CSTRIP_BUTTON_PAD 8     /* the room either side of a label wider than that */
-#define AW_CSTRIP_INVENTORY_X 124  /* the Inventory side's name, from the strip's left (a click left of LEFT + 120: the
-                                    * container's side) */
+#define AW_CSTRIP_INVENTORY_X 124  /* the Inventory side's name, from the strip's left, behind a title that ends at least
+                                    * AW_CSTRIP_NAME_GAP before it; behind a wider one it stands that gap after the title */
+#define AW_CSTRIP_NAME_GAP 8       /* the room between the two side names */
 /* the buttons, from the right: Close, Take All (a share's load bar stands in its place), a body's Dispose of Corpse */
 enum {AW_CSTRIP_CLOSE,AW_CSTRIP_TAKE_ALL,AW_CSTRIP_DISPOSE,AW_CSTRIP_BUTTONS};
 typedef struct {
@@ -52,7 +53,10 @@ typedef struct {
     int names_y,names_h;           /* the side names' row */
     int button[AW_CSTRIP_BUTTONS][4];   /* each button's x, y, w, h; w 0: not shown */
     int button_row;                /* 1: the buttons have the top row to themselves, the side names under it */
+    int second_x;                  /* where the second side name starts: drawn there, clicked from there (AW_CSTRIP_SIDE_X) */
 } aw_cstrip_layout_t;
+/* the names' row: left of it a click is the container's side, from it on the inventory's (half way into the gap) */
+#define AW_CSTRIP_SIDE_X(o) ((o)->second_x-AW_CSTRIP_NAME_GAP/2)
 void AW_CStripLayout(int width,int height,int view_bottom,int char_w,int char_h,aw_cstrip_layout_t *layout);
 /* LOOT-WINDOW-LAYOUT-60 / CORPSE-DISPOSE-MISSING-65: the same with the buttons laid out together, as the original's
  * container window lays out Dispose of Corpse, Take All and Close (openmw_container_window.layout: one row, right to
@@ -63,6 +67,17 @@ void AW_CStripLayout(int width,int height,int view_bottom,int char_w,int char_h,
  * AW_CStripLayout is this with Close and Take All at their least width and no names given. */
 void AW_CStripLayoutButtons(int width,int height,int view_bottom,int char_w,int char_h,int names_right,
                             const int label_w[AW_CSTRIP_BUTTONS],aw_cstrip_layout_t *layout);
+/* LOOT-WINDOW-LAYOUT-60: the same from the two side names' widths in the UI's small font, TITLE_W the container's (or
+ * the body's, the companion's) and SECOND_W the inventory's: the one place that says where the second name stands
+ * (layout->second_x, read by the drawing, the click and the screen report). It stands at AW_CSTRIP_INVENTORY_X from the
+ * left while the title leaves AW_CSTRIP_NAME_GAP before it, else that gap behind the title, and the buttons then see where
+ * the names really end. Up to v0.0.78 it stood at AW_CSTRIP_INVENTORY_X whatever the title's width, so a name wider than
+ * that (Mages' Guild Supply Chest, 131 pixels) ran into it.
+ * AW_CStripTitleRoom: the widest title whose second name still ends inside the frame of a WIDTH-wide screen on a row of
+ * their own; a wider one is shortened to it (aw_cstrip.c title_fit). */
+void AW_CStripLayoutNames(int width,int height,int view_bottom,int char_w,int char_h,int title_w,int second_w,
+                          const int label_w[AW_CSTRIP_BUTTONS],aw_cstrip_layout_t *layout);
+int AW_CStripTitleRoom(int width,int second_w);
 /* The button under (X,Y): AW_CSTRIP_CLOSE .. AW_CSTRIP_DISPOSE, -1 none. */
 int AW_CStripButtonAt(const aw_cstrip_layout_t *layout,int x,int y);
 /* The entry under (X,Y) for cells of W x H from (LEFT,TOP), COLUMNS of them: its index on the side shown, -1 none. */

@@ -1,6 +1,6 @@
 # Project media
 
-_Last updated with AmiWind v0.0.36 (11 October 2026)._
+_Last updated with AmiWind v0.0.79 (2 January 2027)._
 
 `resources/media/AmiWind_logo.png` is the AmiWind logo: the gold AmiWind name
 under the line "An open-source RPG engine for the Commodore Amiga", on a
@@ -29,6 +29,22 @@ SHA-256: `3b20caefa58d8bd1056a71acba1413de8525ab35ac29005729a0b35f27f6f346`.
 
 `resources/media/AmiWind_wordmark.png` is the gold AmiWind name under the line.
 The image builder uses it for the startup screen.
+
+## Front cover
+
+<p align="center">
+  <img src="../resources/media/AmiWind_cover.png" width="360" alt="The AmiWind front cover: the gold AmiWind name on black, with the red and white checkered ball and the line The Elder Scrolls III: Morrowind on Commodore Amiga">
+</p>
+
+`resources/media/AmiWind_cover.png` is the AmiWind front cover: the gold AmiWind name, the red and white checkered ball and the
+words "The Elder Scrolls III: Morrowind on Commodore Amiga" on black. It has the shape of a game box, so it can serve as the
+box picture in game launchers such as RetroArch. It was made for this project and supplied by the maintainer on
+2 January 2027; the file holds the pixels exactly as supplied and no metadata. It holds no artwork of the original game,
+whose name belongs to its owners. The game does not use it.
+
+Dimensions: 1049 × 1500 pixels, 8-bit RGB.
+
+SHA-256: `e58f59f313e26b7b8145735daae469ef8f7f6d581a6e7c88e34d4d2fadcd0c8a`.
 
 ## In the game
 

@@ -1,6 +1,6 @@
 # Look book page HELD-LIGHT-IN-HAND
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.71-dev1._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.79-dev3._
 
 A carried light (the debug torch, the glass lantern, a candle) is held in the left hand in first and in third person.
 
@@ -64,6 +64,7 @@ In first person a held torch floats away from the left hand: a regression, the t
 - 2026-11-19 confirmed in play: the look book, v0.0.67-dev3 (a375b13f) (page HELD-LIGHT-IN-HAND (tests/lookbook), the distance read by the debug camera)
 - 2026-11-19 fixed in source: a gated commit, v0.0.67-dev3 (a375b13f) (gate 11450)
 - 2026-11-19 shipped: a development build, v0.0.67-dev3 (a375b13f) (the build of a375b13f, gate 11450, delivered as v0.0.67-dev3)
+- 2026-12-18 confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) (The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: in first person the torch, the lantern and the candle sit in the left hand, their gap to the hand no larger than in third person, in three views looking down. The page passed; stills and a clip in the gallery.)
 
 ### [HELD-LIGHT-ALWAYS-TORCH-61](../bugs/HELD-LIGHT-ALWAYS-TORCH-61.md)
 
@@ -71,9 +72,15 @@ Any carried light held in the hand is drawn and lit as a torch. State: fixed, fi
 
 - 2026-11-06 HELD-LIGHT-ALWAYS-TORCH-61: every carried light is held as the torch: HELD-LIGHT-ALWAYS-TORCH-61: a candle, candlestick or lantern equipped from the inventory goes into the left hand as in the original, but the hand shows the torch model with the torch's flame and light radius, in both views. The records give each light its own radius (torch 256, the candle 128, the three-candle holders and the lanterns 256); the repair draws the held light's own model and flames and scales its light by its record against the torch's.
 - 2026-11-18 Guarded by the look book page HELD-LIGHT-IN-HAND (docs/lookbook/HELD-LIGHT-IN-HAND.md): A carried light (the debug torch, the glass lantern, a candle) is held in the left hand in first and in third person; a change to the code it lives in must pass that page before it is merged (docs/LOOKBOOK.md).
+- 2026-12-18 confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) (The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: each carried light is drawn as itself in the hand, the glass lantern as a lantern and the candle as a candle, not as the torch. The page passed; stills and a clip in the gallery.)
 
 ### [HELD-LIGHT-NOT-IN-HAND-65](../bugs/HELD-LIGHT-NOT-IN-HAND-65.md)
 
-An equipped candlestick is not held in the hand; readying shows only the fists. State: open; found in v0.0.65-rc3.
+An equipped candlestick is not held in the hand; readying shows only the fists. State: fixed, fixed in v0.0.72-dev1; found in v0.0.65-rc3.
 
 - 2026-11-18 Guarded by the look book page HELD-LIGHT-IN-HAND (docs/lookbook/HELD-LIGHT-IN-HAND.md): A carried light (the debug torch, the glass lantern, a candle) is held in the left hand in first and in third person; a change to the code it lives in must pass that page before it is merged (docs/LOOKBOOK.md).
+- 2026-12-04 fixed in source: a gated commit, v0.0.72-dev2 (7c3718be, after v0.0.72-dev1) (gate 15181)
+- 2026-12-04 shipped: a numbered build, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) (the delivered build's commit holds the fix commit 7c3718be (git merge-base, checked 2026-12-04))
+- 2026-12-04 01:30 +0200 seen again on v0.0.71: Seen again on the v0.0.71 release, in part: readying with F now shows the equipped candlestick in the left hand with its flames, but while nothing is readied it is not held, neither in first person nor in third person, where the original holds an equipped light in the left hand.
+- 2026-12-05 confirmed in play: a play session, v0.0.72-dev4 (1d7ed40) (the three-candle candlestick equipped outdoors at night with nothing readied: in first person it is held and lit in the left hand while the view turns (clip b3-held-light-first, stills b3-h1 to b3-h3); F raises the right fist beside it and F again lowers it, the candlestick held throughout; in third person it is held up in the left hand with its three flames (clip b3-held-light-third-orbit, still b3-h4b))
+- 2026-12-18 confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) (The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: the debug torch, the glass lantern and a candle are each worn in the left hand and drawn in it in first person (three views looking down) and in third person, within the page's gap limits. The page passed; stills and a clip in the gallery.)

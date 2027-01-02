@@ -42,6 +42,14 @@ class SaveRefusalTests(unittest.TestCase):
                      "the references' identities", "the actors' changes", "the objects' changes", 'the actor block',
                      'the filled soul gems', 'the dated journal', 'the generation number'):
             self.assertTrue(any(part in line for line in lines), part)
+        # OUTDOOR-CREATURES-REGRESSION-66 (v0.0.79): a game with all 1,024 named facts in use and not the mark of the outdoor
+        # actors' places is refused with its reason, twice and by the quick save key, both generations kept and no fact
+        # dropped; with 1,023 two saves in a row are written
+        self.assertEqual([line for line in lines if line.startswith('full: ')],
+                         ["full: Save refused: the mark of the outdoor actors' places (all 1024 named facts are in use) could "
+                          'not be kept; previous saves retained.'] * 3)
+        self.assertEqual([line for line in lines if line.startswith('facts ')],
+                         ['facts 1024 saved, save 1', 'facts 1024 saved, save 2'])
         # a part named on the short block try, then fitting the grown block, does not name a later refusal
         grown = [line for line in lines if line.startswith('refused 10:')]
         self.assertEqual(len(grown), 1, lines)   # the fixture's ACTORS_GROWN_ROW case
